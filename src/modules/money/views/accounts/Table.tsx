@@ -52,39 +52,24 @@ function txnsForAccount(
   return result;
 }
 
-export function AccountsTable({
-  accounts,
-  vouchers,
-  transfers,
-  role,
-  query,
-  openAccount,
-  onToggle,
-  onOpenVoucher,
-}: {
-  accounts: readonly AccountBalance[];
-  vouchers: readonly LedgerRow[];
-  transfers: readonly TransferView[];
-  role: MoneyRole;
-  query: string;
-  openAccount: FinancialAccount | null;
-  onToggle: (account: FinancialAccount | null) => void;
-  onOpenVoucher: (voucherId: string) => void;
-}) {
-  const canSetOpening = role === "director" || role === "accountant";
-  const page = useTablePage(accounts.length, query);
-  const visible = accounts.slice(page.start, page.start + page.pageSize);
+type AccountExportRow = {
+  account: FinancialAccount;
+  date: string;
+  subject: string;
+  category: string;
+  inbound: number | null;
+  outbound: number | null;
+};
+
+function accountExportRows(
+  accounts: readonly AccountBalance[],
+  vouchers: readonly LedgerRow[],
+  transfers: readonly TransferView[],
+): AccountExportRow[] {
   const openingLabel = labelFor("field", "opening_balance");
-  const exportRows = accounts
+  return accounts
     .flatMap((item) => {
-      const rows: Array<{
-        account: FinancialAccount;
-        date: string;
-        subject: string;
-        category: string;
-        inbound: number | null;
-        outbound: number | null;
-      }> = [
+      const rows: AccountExportRow[] = [
         {
           account: item.account,
           date: "",
@@ -122,23 +107,60 @@ export function AccountsTable({
       return rows;
     })
     .sort((left, right) => right.date.localeCompare(left.date));
+}
+
+export function AccountsExport({
+  accounts,
+  vouchers,
+  transfers,
+}: {
+  accounts: readonly AccountBalance[];
+  vouchers: readonly LedgerRow[];
+  transfers: readonly TransferView[];
+}) {
+  return (
+    <ExportCsvButton
+      testId="export-accounts-csv"
+      filename="tai-khoan.csv"
+      rows={accountExportRows(accounts, vouchers, transfers)}
+      columns={
+        [
+          { header: labelFor("field", "account"), value: (row) => accountLabel(row.account) },
+          { header: labelFor("field", "date"), value: (row) => row.date },
+          { header: "Nội dung", value: (row) => row.subject },
+          { header: labelFor("field", "cash_category"), value: (row) => row.category },
+          { header: labelFor("cash_kind", "receive"), value: (row) => row.inbound },
+          { header: labelFor("cash_kind", "pay"), value: (row) => row.outbound },
+        ] satisfies CsvColumn<AccountExportRow>[]
+      }
+    />
+  );
+}
+
+export function AccountsTable({
+  accounts,
+  vouchers,
+  transfers,
+  role,
+  query,
+  openAccount,
+  onToggle,
+  onOpenVoucher,
+}: {
+  accounts: readonly AccountBalance[];
+  vouchers: readonly LedgerRow[];
+  transfers: readonly TransferView[];
+  role: MoneyRole;
+  query: string;
+  openAccount: FinancialAccount | null;
+  onToggle: (account: FinancialAccount | null) => void;
+  onOpenVoucher: (voucherId: string) => void;
+}) {
+  const canSetOpening = role === "director" || role === "accountant";
+  const page = useTablePage(accounts.length, query);
+  const visible = accounts.slice(page.start, page.start + page.pageSize);
   return (
     <section className="catalog-section money-sheet" data-testid="money-accounts">
-      <ExportCsvButton
-        testId="export-accounts-csv"
-        filename="tai-khoan.csv"
-        rows={exportRows}
-        columns={
-          [
-            { header: labelFor("field", "account"), value: (row) => accountLabel(row.account) },
-            { header: labelFor("field", "date"), value: (row) => row.date },
-            { header: "Nội dung", value: (row) => row.subject },
-            { header: labelFor("field", "cash_category"), value: (row) => row.category },
-            { header: labelFor("cash_kind", "receive"), value: (row) => row.inbound },
-            { header: labelFor("cash_kind", "pay"), value: (row) => row.outbound },
-          ] satisfies CsvColumn<(typeof exportRows)[number]>[]
-        }
-      />
       <CatalogTable
         testId="money-accounts-table"
         wrapRef={page.wrapRef}

@@ -3,6 +3,58 @@ import { CatalogTable, ExportCsvButton, formatTableMoney, Pagination, SmartDate,
 import { formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView, StockUnitFilter } from "./types.ts";
 
+export function filterStockOrders(
+  orders: PurchaseOrderView[],
+  query: string,
+  unitFilter: StockUnitFilter,
+): PurchaseOrderView[] {
+  const normalized = query.trim().toLowerCase();
+  return orders
+    .filter((order) => {
+      if (unitFilter === "van_phat") return order.unit === "van_phat";
+      if (unitFilter === "may_thoi") return order.unit === "blowing_machine";
+      return true;
+    })
+    .filter((order) => {
+      if (!normalized) return true;
+      const matchSupplier = order.supplier.name.toLowerCase().includes(normalized);
+      const matchLines = order.lines.some((l) => l.name.toLowerCase().includes(normalized));
+      return matchSupplier || matchLines;
+    });
+}
+
+export function StockPurchaseExport({
+  orders,
+  query,
+  unitFilter,
+}: {
+  orders: PurchaseOrderView[];
+  query: string;
+  unitFilter: StockUnitFilter;
+}) {
+  return (
+    <ExportCsvButton
+      testId="export-stock-purchase-csv"
+      filename="mua-vat-tu-kho.csv"
+      rows={filterStockOrders(orders, query, unitFilter)}
+      columns={
+        [
+          { header: labelFor("field", "date"), value: (order) => order.createdAt.slice(0, 10) },
+          { header: labelFor("entity", "material"), value: (order) => order.lines.map((line) => line.name).join(", ") },
+          { header: labelFor("field", "quantity"), value: (order) => order.lines.reduce((sum, line) => sum + line.quantity, 0) },
+          { header: labelFor("entity", "supplier"), value: (order) => order.supplier.name },
+          { header: labelFor("field", "amount"), value: (order) => order.amount },
+          {
+            header: labelFor("accounting_unit", "unit"),
+            value: (order) => (order.unit === "blowing_machine" ? labelFor("accounting_unit", "blowing_machine") : labelFor("accounting_unit", "van_phat")),
+          },
+          { header: labelFor("field", "status"), value: (order) => labelFor("purchase_order_state", order.state) },
+        ] satisfies CsvColumn<PurchaseOrderView>[]
+      }
+    />
+  );
+}
+
 export function StockPurchaseTab({
   orders,
   query,
@@ -14,20 +66,7 @@ export function StockPurchaseTab({
   unitFilter: StockUnitFilter;
   onSelectOrder: (orderId: string) => void;
 }) {
-  const normalized = query.trim().toLowerCase();
-
-  const filteredByUnit = orders.filter((order) => {
-    if (unitFilter === "van_phat") return order.unit === "van_phat";
-    if (unitFilter === "may_thoi") return order.unit === "blowing_machine";
-    return true;
-  });
-
-  const filtered = filteredByUnit.filter((order) => {
-    if (!normalized) return true;
-    const matchSupplier = order.supplier.name.toLowerCase().includes(normalized);
-    const matchLines = order.lines.some((l) => l.name.toLowerCase().includes(normalized));
-    return matchSupplier || matchLines;
-  });
+  const filtered = filterStockOrders(orders, query, unitFilter);
 
   const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
     useTablePage(filtered.length, `stock:${unitFilter}:${query}`);
@@ -35,25 +74,6 @@ export function StockPurchaseTab({
 
   return (
     <section className="catalog-section">
-      <ExportCsvButton
-        testId="export-stock-purchase-csv"
-        filename="mua-vat-tu-kho.csv"
-        rows={filtered}
-        columns={
-          [
-            { header: labelFor("field", "date"), value: (order) => order.createdAt.slice(0, 10) },
-            { header: labelFor("entity", "material"), value: (order) => order.lines.map((line) => line.name).join(", ") },
-            { header: labelFor("field", "quantity"), value: (order) => order.lines.reduce((sum, line) => sum + line.quantity, 0) },
-            { header: labelFor("entity", "supplier"), value: (order) => order.supplier.name },
-            { header: labelFor("field", "amount"), value: (order) => order.amount },
-            {
-              header: labelFor("accounting_unit", "unit"),
-              value: (order) => (order.unit === "blowing_machine" ? labelFor("accounting_unit", "blowing_machine") : labelFor("accounting_unit", "van_phat")),
-            },
-            { header: labelFor("field", "status"), value: (order) => labelFor("purchase_order_state", order.state) },
-          ] satisfies CsvColumn<(typeof filtered)[number]>[]
-        }
-      />
       <CatalogTable
         testId="stock-purchase-table"
         wrapRef={wrapRef}

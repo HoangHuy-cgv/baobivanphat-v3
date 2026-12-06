@@ -79,6 +79,38 @@ function InvoiceToggle({
   );
 }
 
+type ReceivableExportRow = { partner: ReceivablePartner; order: ReceivableOrder | null };
+
+function receivableExportRows(lines: readonly ReceivableLine[]): ReceivableExportRow[] {
+  const rows: ReceivableExportRow[] = [];
+  for (const group of groupsOf(lines)) {
+    if (group.orders.length === 0) rows.push({ partner: group.partner, order: null });
+    else for (const order of group.orders) rows.push({ partner: group.partner, order });
+  }
+  return rows;
+}
+
+export function ReceivableExport({ lines }: { lines: readonly ReceivableLine[] }) {
+  return (
+    <ExportCsvButton
+      testId="export-receivable-csv"
+      filename="phai-thu.csv"
+      rows={receivableExportRows(lines)}
+      columns={
+        [
+          { header: "Đối tác", value: (row) => row.partner.name },
+          { header: "Chính sách", value: (row) => paymentModeLabel(row.partner.paymentMode) },
+          { header: "Đơn hàng", value: (row) => (row.order === null ? null : row.order.summary) },
+          { header: "Tổng phát sinh", value: (row) => (row.order === null ? row.partner.totalBilled : row.order.amountToCollect) },
+          { header: labelFor("money", "order_paid"), value: (row) => (row.order === null ? row.partner.totalPaid : row.order.paid) },
+          { header: labelFor("money", "order_receivable"), value: (row) => (row.order === null ? row.partner.receivable : row.order.receivable) },
+          { header: labelFor("invoice", "invoice_number"), value: (row) => row.order?.invoiceNumber ?? null },
+        ] satisfies CsvColumn<ReceivableExportRow>[]
+      }
+    />
+  );
+}
+
 export function ReceivableTable({
   lines,
   query,
@@ -99,29 +131,8 @@ export function ReceivableTable({
   const groups = groupsOf(lines);
   const page = useTablePage(groups.length, `${span}:${query}`);
   const visible = groups.slice(page.start, page.start + page.pageSize);
-  const exportRows: Array<{ partner: Group["partner"]; order: Group["orders"][number] | null }> = [];
-  for (const group of groups) {
-    if (group.orders.length === 0) exportRows.push({ partner: group.partner, order: null });
-    else for (const order of group.orders) exportRows.push({ partner: group.partner, order });
-  }
   return (
     <section className="catalog-section money-sheet" data-testid="money-receivable">
-      <ExportCsvButton
-        testId="export-receivable-csv"
-        filename="phai-thu.csv"
-        rows={exportRows}
-        columns={
-          [
-            { header: "Đối tác", value: (row) => row.partner.name },
-            { header: "Chính sách", value: (row) => paymentModeLabel(row.partner.paymentMode) },
-            { header: "Đơn hàng", value: (row) => (row.order === null ? null : row.order.summary) },
-            { header: "Tổng phát sinh", value: (row) => (row.order === null ? row.partner.totalBilled : row.order.amountToCollect) },
-            { header: labelFor("money", "order_paid"), value: (row) => (row.order === null ? row.partner.totalPaid : row.order.paid) },
-            { header: labelFor("money", "order_receivable"), value: (row) => (row.order === null ? row.partner.receivable : row.order.receivable) },
-            { header: labelFor("invoice", "invoice_number"), value: (row) => row.order?.invoiceNumber ?? null },
-          ] satisfies CsvColumn<(typeof exportRows)[number]>[]
-        }
-      />
       <CatalogTable
         testId="money-receivable-table"
         wrapRef={page.wrapRef}

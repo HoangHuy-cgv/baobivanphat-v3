@@ -23,7 +23,7 @@ The blowing-machine hub: daily output, film sales, direct purchases, and the mon
 - Switch the month on either screen and re-read the month-scoped table: both screens carry the `blowing-month` selector (`Sổ quỹ` and `Chứng từ`); switching months updates the documents table because the loader forwards `?month=` to the board (verified end to end by `tests/e2e/blowing-month-close.spec.ts`, which derives and locks the close per month). The selector lists months that have blowing rows, sales, or daily output. Blowing-machine stock lives on `/blowing-inventory`, covered under the Kho map.
 - Check for page errors: `node scripts/control-v3.mjs console /blowing --phone 0901000002 --expect-screen "Sổ quỹ Máy thổi" --out .audit/evidence/blowing` — exits `0` with no console errors and no page errors (measured 2026-12-02).
 - Check for failed requests: `node scripts/control-v3.mjs network-log /blowing-documents --phone 0901000002 --out .audit/evidence/blowing` — exits `0` with no failed requests (measured 2026-12-02).
-- Read the export button on the cash table: `node scripts/control-v3.mjs open /blowing --phone 0901000002 --expect-screen "Sổ quỹ Máy thổi" --expect-text "Xuất CSV" --expect-no-text "Không có quyền"` — exits `0`; the cash and documents tables each carry their own Xuất CSV button above the table (measured 2026-12-06).
+- Read the export button on the cash table: `node scripts/control-v3.mjs open /blowing --phone 0901000002 --expect-screen "Sổ quỹ Máy thổi" --expect-text "Xuất CSV" --expect-no-text "Không có quyền"` — exits `0`; the cash and documents tabs each keep their Xuất CSV button in the page toolbar row, and `tests/e2e/toolbar-single-row.spec.ts` (`@CSV2`) holds both rows unwrapped at 1280px (measured 2026-12-06).
 
 ## Gotchas
 

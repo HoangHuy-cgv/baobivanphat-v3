@@ -13,15 +13,13 @@ export function ExportCsvButton<T>({
   rows: readonly T[];
 }) {
   return (
-    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
-      <button
-        type="button"
-        className="button button--secondary"
-        data-testid={testId}
-        onClick={() => downloadCsv(filename, columns, rows)}
-      >
-        {labelFor("action", "export_csv")}
-      </button>
-    </div>
+    <button
+      type="button"
+      className="button button--secondary"
+      data-testid={testId}
+      onClick={() => downloadCsv(filename, columns, rows)}
+    >
+      {labelFor("action", "export_csv")}
+    </button>
   );
 }

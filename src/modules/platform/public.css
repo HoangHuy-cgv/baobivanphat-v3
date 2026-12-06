@@ -252,6 +252,33 @@ input[type="number"] {
   font-size: var(--text-base);
 }
 
+@media (min-width: 1280px) {
+  .catalog-toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .catalog-toolbar__actions {
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .catalog-toolbar__actions > .button,
+  .catalog-toolbar__actions > .seg-group {
+    flex-shrink: 0;
+  }
+
+  .catalog-toolbar__actions .catalog-search {
+    flex: 1 1 200px;
+    min-width: 96px;
+  }
+
+  .catalog-toolbar__actions .catalog-search__input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
 .catalog-section {
   flex: 1;
   min-height: 0;

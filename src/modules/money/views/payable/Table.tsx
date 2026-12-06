@@ -13,6 +13,38 @@ function partnerInvoiceSummary(docs: readonly PayableDocument[]): { label: strin
   return { label: `${labelFor("invoice", "not_received")} (${missing})`, tone: "muted" };
 }
 
+type PayableExportRow = { partner: PayablePartner; document: PayableDocument | null };
+
+function payableExportRows(partners: readonly PayablePartner[]): PayableExportRow[] {
+  const rows: PayableExportRow[] = [];
+  for (const partner of partners) {
+    if (partner.documents.length === 0) rows.push({ partner, document: null });
+    else for (const document of partner.documents) rows.push({ partner, document });
+  }
+  return rows;
+}
+
+export function PayableExport({ partners }: { partners: readonly PayablePartner[] }) {
+  return (
+    <ExportCsvButton
+      testId="export-payable-csv"
+      filename="phai-tra.csv"
+      rows={payableExportRows(partners)}
+      columns={
+        [
+          { header: "Đối tác", value: (row) => row.partner.name },
+          { header: "Loại NCC", value: (row) => supplierKindLabel(row.partner.supplierKind) },
+          { header: "Đơn mua", value: (row) => (row.document === null ? null : row.document.summary) },
+          { header: "Tổng phát sinh", value: (row) => (row.document === null ? row.partner.totalBilled : row.document.amount) },
+          { header: labelFor("money", "paid_amount"), value: (row) => (row.document === null ? row.partner.totalPaid : row.document.paid) },
+          { header: labelFor("money", "payable"), value: (row) => (row.document === null ? row.partner.payable : row.document.payable) },
+          { header: labelFor("invoice", "invoice_number"), value: (row) => row.document?.invoiceNumber ?? null },
+        ] satisfies CsvColumn<PayableExportRow>[]
+      }
+    />
+  );
+}
+
 export function PayableTable({
   partners,
   query,
@@ -26,29 +58,8 @@ export function PayableTable({
 }) {
   const page = useTablePage(partners.length, query);
   const visible = partners.slice(page.start, page.start + page.pageSize);
-  const exportRows: Array<{ partner: PayablePartner; document: PayableDocument | null }> = [];
-  for (const partner of partners) {
-    if (partner.documents.length === 0) exportRows.push({ partner, document: null });
-    else for (const document of partner.documents) exportRows.push({ partner, document });
-  }
   return (
     <section className="catalog-section money-sheet" data-testid="money-payable">
-      <ExportCsvButton
-        testId="export-payable-csv"
-        filename="phai-tra.csv"
-        rows={exportRows}
-        columns={
-          [
-            { header: "Đối tác", value: (row) => row.partner.name },
-            { header: "Loại NCC", value: (row) => supplierKindLabel(row.partner.supplierKind) },
-            { header: "Đơn mua", value: (row) => (row.document === null ? null : row.document.summary) },
-            { header: "Tổng phát sinh", value: (row) => (row.document === null ? row.partner.totalBilled : row.document.amount) },
-            { header: labelFor("money", "paid_amount"), value: (row) => (row.document === null ? row.partner.totalPaid : row.document.paid) },
-            { header: labelFor("money", "payable"), value: (row) => (row.document === null ? row.partner.payable : row.document.payable) },
-            { header: labelFor("invoice", "invoice_number"), value: (row) => row.document?.invoiceNumber ?? null },
-          ] satisfies CsvColumn<(typeof exportRows)[number]>[]
-        }
-      />
       <CatalogTable
         testId="money-payable-table"
         wrapRef={page.wrapRef}

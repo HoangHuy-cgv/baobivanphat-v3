@@ -72,6 +72,35 @@
   gap: 8px;
 }
 
+@media (min-width: 1280px) {
+  .money-filter {
+    flex-wrap: nowrap;
+  }
+
+  .money-filter__tabs,
+  .money-filter__tools > .button,
+  .money-filter__tools > .seg-group,
+  .money-filter__tools > .money-span {
+    flex-shrink: 0;
+  }
+
+  .money-filter__tools {
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .money-filter__tools .catalog-search {
+    flex: 1 1 180px;
+    min-width: 96px;
+  }
+
+  .money-filter__tools .catalog-search__input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
 .money-filter .button {
   height: 36px;
   font-size: var(--text-compact);

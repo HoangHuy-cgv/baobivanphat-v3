@@ -3,14 +3,14 @@ import { useLoaderData, useNavigation, useRevalidator, useSearchParams } from "r
 import { labelFor } from "../../../labels/index.ts";
 import { apiFetch, readJson, SearchField, tryReadJson } from "../../platform/public.ts";
 import { readScreenMe, ScreenRefusal, type Role } from "../../access/public.ts";
-import { OrderPurchaseTab } from "./OrderPurchaseTab.tsx";
+import { OrderPurchaseExport, OrderPurchaseTab } from "./OrderPurchaseTab.tsx";
 import {
   nextPurchaseParams,
   readPurchaseQuery,
   readPurchaseTab,
 } from "./purchase-url.ts";
-import { SilkPurchaseTab } from "./SilkPurchaseTab.tsx";
-import { StockPurchaseTab } from "./StockPurchaseTab.tsx";
+import { SilkPurchaseExport, SilkPurchaseTab } from "./SilkPurchaseTab.tsx";
+import { StockPurchaseExport, StockPurchaseTab } from "./StockPurchaseTab.tsx";
 import { PurchaseOrderCreateDrawer } from "./PurchaseOrderCreateDrawer.tsx";
 import { PurchaseOrderViewDrawer } from "./PurchaseOrderViewDrawer.tsx";
 import { PurchaseReturnDrawer } from "./PurchaseReturnDrawer.tsx";
@@ -482,6 +482,12 @@ export default function PurchasePage() {
             >
               {labelFor("action", "create_purchase_order")}
             </button>
+          ) : null}
+
+          {tab === "order" ? <OrderPurchaseExport items={board.orderQueue} query={query} /> : null}
+          {tab === "silk" ? <SilkPurchaseExport items={board.silkOrders} query={query} /> : null}
+          {tab === "stock" ? (
+            <StockPurchaseExport orders={board.stockOrders} query={query} unitFilter={unitFilter} />
           ) : null}
         </div>
       </div>

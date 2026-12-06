@@ -6,12 +6,12 @@ import { labelFor } from "../../../labels/index.ts";
 import { SearchField } from "../../platform/public.ts";
 import { TIME_SPAN_IDS, type FinancialAccount, type TimeSpan } from "../../cash/public.ts";
 import { composeContext } from "./commands.ts";
-import { AccountsTable } from "./accounts/Table.tsx";
+import { AccountsExport, AccountsTable } from "./accounts/Table.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
 import { LedgerDrawer } from "./ledger/Drawer.tsx";
-import { LedgerTable } from "./ledger/Table.tsx";
-import { PayableTable } from "./payable/Table.tsx";
-import { ReceivableTable } from "./receivable/Table.tsx";
+import { LedgerExport, LedgerTable } from "./ledger/Table.tsx";
+import { PayableExport, PayableTable } from "./payable/Table.tsx";
+import { ReceivableExport, ReceivableTable } from "./receivable/Table.tsx";
 import { assemble, decodeLens, href, resolve, type ComposeDocument, type MoneyRoute } from "./lens.ts";
 import { LEDGER_FILTERS, MONEY_TABS, TIME_SPAN_LABEL, formatDong, moneyErrorLabel } from "./labels.ts";
 import { moneyAction, moneyLoader } from "./post.ts";
@@ -182,6 +182,16 @@ export default function MoneyPage() {
           >
             {labelFor("action", "create_voucher")}
           </button>
+          {resolved.surface === "cashbook" ? <LedgerExport rows={resolved.rows} /> : null}
+          {resolved.surface === "receivable" ? <ReceivableExport lines={resolved.lines} /> : null}
+          {resolved.surface === "payable" ? <PayableExport partners={resolved.partners} /> : null}
+          {resolved.surface === "accounts" ? (
+            <AccountsExport
+              accounts={resolved.accounts}
+              vouchers={resolved.vouchers}
+              transfers={resolved.transfers}
+            />
+          ) : null}
         </div>
       </div>
       <div className="money-kpis" role="tablist" aria-label={labelFor("screen", "money")}>
