@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  BANK,
+  CONTRACT_TERMS,
+  CONTRACT_TERMS_READY_MADE,
+  customPayments,
+  fmtVND,
+  NOTES_CUSTOM,
+  NOTES_READY_MADE,
+  numberToVietnameseWords,
+  readyMadePayments,
+  VAT_RATE_PERCENT,
+  vatLabel,
+} from "./print-model.ts";
+
+describe("numberToVietnameseWords", () => {
+  it("reads zero and small numbers", () => {
+    expect(numberToVietnameseWords(0)).toBe("không");
+    expect(numberToVietnameseWords(15)).toBe("mười lăm");
+    expect(numberToVietnameseWords(21)).toBe("hai mươi mốt");
+    expect(numberToVietnameseWords(105)).toBe("một trăm lẻ năm");
+  });
+
+  it("reads document-scale amounts with scales", () => {
+    expect(numberToVietnameseWords(54_000_000)).toBe("năm mươi bốn triệu");
+    expect(numberToVietnameseWords(1_000_005)).toBe("một triệu lẻ năm");
+    expect(numberToVietnameseWords(108_000_000)).toBe("một trăm lẻ tám triệu");
+  });
+});
+
+describe("print money helpers", () => {
+  it("pins the statutory VAT rate and label", () => {
+    expect(VAT_RATE_PERCENT).toBe(8);
+    expect(vatLabel(VAT_RATE_PERCENT)).toBe("VAT 8%");
+    expect(fmtVND(54_000_000)).toBe("54.000.000");
+  });
+
+  it("splits ready-made payments 50/50 over the VAT-inclusive total", () => {
+    const [first, second] = readyMadePayments(50_000_000, 8);
+    expect(first?.label).toContain("Đợt 1");
+    expect(first?.detail).toContain(fmtVND(27_000_000));
+    expect(second?.detail).toContain(fmtVND(27_000_000));
+  });
+
+  it("adds 100% of the shaft fee to the first custom payment only", () => {
+    const [first, second] = customPayments(50_000_000, 10_000_000, 8);
+    expect(first?.detail).toContain("100% tiền trục");
+    expect(first?.detail).toContain(fmtVND(27_000_000));
+    expect(first?.detail).toContain(fmtVND(10_800_000));
+    expect(second?.detail).toContain(fmtVND(27_000_000));
+    expect(second?.detail).not.toContain("tiền trục");
+  });
+
+  it("omits the shaft clause when there is no cylinder fee", () => {
+    const [first] = customPayments(50_000_000, 0, 8);
+    expect(first?.detail).not.toContain("tiền trục");
+  });
+});
+
+describe("print wording blocks", () => {
+  it("keeps both note sets and both contract term sets", () => {
+    expect(NOTES_CUSTOM.length).toBeGreaterThan(0);
+    expect(NOTES_READY_MADE.length).toBeGreaterThan(0);
+    expect(CONTRACT_TERMS.length).toBe(5);
+    expect(CONTRACT_TERMS_READY_MADE.length).toBe(5);
+  });
+
+  it("carries the company bank account in the contract terms", () => {
+    expect(CONTRACT_TERMS.join(" ")).toContain(BANK.account);
+    expect(CONTRACT_TERMS_READY_MADE.join(" ")).toContain(BANK.account);
+  });
+});

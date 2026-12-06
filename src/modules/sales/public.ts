@@ -29,3 +29,4 @@ export {
   type DeliveryRecord,
   type DeliveryUnit,
 } from "./service/deliveries.ts";
+export { designFileUrl, isStoredDesignFile } from "./views/MediaThumb.tsx";

@@ -11,6 +11,7 @@ The buying hub: order-driven and stock purchase orders, goods receipt into stock
 - `po-silk-job` run silk-screen print jobs to the outside shop with dispatch slip, returns, and payable on good returns ([supply.md §3](../../../docs/business/supply.md)).
 - `po-csv-export` download every currently filtered row of the order, silk, and stock queues as a UTF-8 BOM `.csv` with RFC 4180 escaping and formula-injection neutralization ([glossary.md §28](../../../docs/business/glossary.md), `action/export_csv`).
 - `po-invoice-note` record an optional invoice number note (`Số hóa đơn`) alongside the `invoiced` flag on a purchase order or print job: the trimmed note persists with the flag, clears to NULL when un-marked, and the money payable board displays it ([glossary.md §10](../../../docs/business/glossary.md)).
+- `po-print` print the Đơn mua hàng sheet from the purchase view drawer through the isolated iframe with the stored subtotal, VAT and total ([print.md](../../../docs/business/print.md)). Proved by `src/modules/purchase/views/purchase-print.test.tsx`.
 
 ## How to get to it (user POV)
 
