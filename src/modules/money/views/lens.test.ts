@@ -232,4 +232,36 @@ describe("resolve", () => {
     );
     expect(resolved).toMatchObject({ surface: "cashbook", focus: { mode: "missing" } });
   });
+
+  it("hides cancelled vouchers by default, prioritizes pending ones, and finds cancelled via query", () => {
+    const voucherBase = desk.board.vouchers[0]!;
+    const mixedDesk: MoneyDesk = {
+      ...desk,
+      board: {
+        ...desk.board,
+        vouchers: [
+          { ...voucherBase, id: "v-posted", state: "posted" },
+          { ...voucherBase, id: "v-cancel", state: "cancel" },
+          { ...voucherBase, id: "v-draft", state: "draft" },
+          { ...voucherBase, id: "v-unapproved", kind: "pay", state: "unapproved" },
+        ],
+      },
+    };
+    const defaultCashbook = resolve(
+      mixedDesk,
+      { surface: "cashbook", kind: "all", query: "", state: "all", focus: { mode: "shut" } },
+      NOW,
+    );
+    if (defaultCashbook.surface !== "cashbook") throw new Error("expected cashbook");
+    expect(defaultCashbook.pendingCount).toBe(2);
+    expect(defaultCashbook.rows.map((row) => row.id)).toEqual(["v-draft", "v-unapproved", "v-posted"]);
+
+    const cancelledSearch = resolve(
+      mixedDesk,
+      { surface: "cashbook", kind: "all", query: "hủy", state: "all", focus: { mode: "shut" } },
+      NOW,
+    );
+    if (cancelledSearch.surface !== "cashbook") throw new Error("expected cashbook");
+    expect(cancelledSearch.rows.map((row) => row.id)).toEqual(["v-cancel"]);
+  });
 });

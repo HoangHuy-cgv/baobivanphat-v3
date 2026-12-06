@@ -28,6 +28,7 @@ import {
   categoryLabel,
   ledgerGrid,
   ledgerSubject,
+  stateLabel,
   type GridField,
 } from "./labels.ts";
 
@@ -260,6 +261,7 @@ type ResolvedLens =
       query: string;
       state: LedgerFilter;
       role: MoneyRole;
+      pendingCount: number;
       rows: readonly LedgerRow[];
       focus: ResolvedLedgerFocus;
     }
@@ -322,6 +324,10 @@ function resolveBlowingFocus(
   return { mode: "view", row, grid: blowingGrid(row), actions: blowingActions(row, role) };
 }
 
+function isPendingState(state: LedgerRow["state"]): boolean {
+  return state === "draft" || state === "unapproved";
+}
+
 function filterCashbook(
   rows: readonly LedgerRow[],
   kind: CashKindFilter,
@@ -329,21 +335,30 @@ function filterCashbook(
   query: string,
 ): readonly LedgerRow[] {
   const normalized = (query ?? "").trim().toLowerCase();
-  return rows.filter((row) => {
+  const filtered = rows.filter((row) => {
     if (kind !== "all" && row.kind !== kind) return false;
-    if (state !== "all" && row.state !== state) return false;
+    if (state !== "all") {
+      if (row.state !== state) return false;
+    } else if (normalized === "" && row.state === "cancel") {
+      return false;
+    }
     if (normalized === "") return true;
     const subject = ledgerSubject(row).toLowerCase();
     const category = categoryLabel(row.category, row.kind).toLowerCase();
     const note = (row.note ?? "").toLowerCase();
     const account = accountLabel(row.account).toLowerCase();
+    const status = stateLabel(row.state).toLowerCase();
     return (
       subject.includes(normalized) ||
       category.includes(normalized) ||
       note.includes(normalized) ||
-      account.includes(normalized)
+      account.includes(normalized) ||
+      status.includes(normalized)
     );
   });
+  return [...filtered].sort(
+    (left, right) => Number(isPendingState(right.state)) - Number(isPendingState(left.state)),
+  );
 }
 
 export function resolve(desk: MoneyDesk, lens: MoneyLens, now: Date, span: TimeSpan = "all"): ResolvedLens {
@@ -396,15 +411,18 @@ export function resolve(desk: MoneyDesk, lens: MoneyLens, now: Date, span: TimeS
       focus: resolveLedgerFocus(desk, lens.focus),
     };
   }
+  const spanVouchers = desk.board.vouchers.filter((row) => inSpan(row.createdAt, span, now));
+  const pendingCount = spanVouchers.filter(
+    (row) => (lens.kind === undefined || lens.kind === "all" || row.kind === lens.kind) && isPendingState(row.state),
+  ).length;
   return {
     surface: "cashbook",
     kind: lens.kind ?? "all",
     query: lens.query ?? "",
     state: lens.state ?? "all",
     role: desk.role,
-    rows: filterCashbook(desk.board.vouchers, lens.kind ?? "all", lens.state ?? "all", lens.query ?? "").filter((row) =>
-      inSpan(row.createdAt, span, now),
-    ),
+    pendingCount,
+    rows: filterCashbook(spanVouchers, lens.kind ?? "all", lens.state ?? "all", lens.query ?? ""),
     focus: resolveLedgerFocus(desk, lens.focus),
   };
 }

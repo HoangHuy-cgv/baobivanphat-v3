@@ -4,7 +4,7 @@ import { useActionData, useFetcher, useLoaderData, useNavigate, useNavigation, u
 import { ScreenRefusal } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { SearchField } from "../../platform/public.ts";
-import { TIME_SPAN_IDS, type FinancialAccount, type TimeSpan } from "../../cash/public.ts";
+import type { FinancialAccount, TimeSpan } from "../../cash/public.ts";
 import { composeContext } from "./commands.ts";
 import { AccountsExport, AccountsTable } from "./accounts/Table.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
@@ -13,8 +13,10 @@ import { LedgerExport, LedgerTable } from "./ledger/Table.tsx";
 import { PayableExport, PayableTable } from "./payable/Table.tsx";
 import { ReceivableExport, ReceivableTable } from "./receivable/Table.tsx";
 import { assemble, decodeLens, href, resolve, type ComposeDocument, type MoneyRoute } from "./lens.ts";
-import { LEDGER_FILTERS, MONEY_TABS, TIME_SPAN_LABEL, formatDong, moneyErrorLabel } from "./labels.ts";
+import { MONEY_TABS, TIME_SPAN_LABEL, formatDong, moneyErrorLabel } from "./labels.ts";
 import { moneyAction, moneyLoader } from "./post.ts";
+
+const MONEY_TIME_SPANS: readonly TimeSpan[] = ["today", "month", "all"];
 
 export default function MoneyPage() {
   const desk = useLoaderData<typeof moneyLoader>();
@@ -26,6 +28,7 @@ export default function MoneyPage() {
 
   const [query, setQuery] = useState("");
   const [span, setSpan] = useState<TimeSpan>("all");
+  const [pendingOnly, setPendingOnly] = useState(false);
   const [openPartnerId, setOpenPartnerId] = useState<string | null>(null);
   const [openPayablePartnerId, setOpenPayablePartnerId] = useState<string | null>(null);
   const [openAccount, setOpenAccount] = useState<FinancialAccount | null>(null);
@@ -67,6 +70,10 @@ export default function MoneyPage() {
   }
 
   function openTab(tabId: (typeof MONEY_TABS)[number]["id"]) {
+    setPendingOnly(false);
+    if (tabId === "payable" || tabId === "accounts") {
+      setSpan("all");
+    }
     setOpenPartnerId(null);
     setOpenPayablePartnerId(null);
     setOpenAccount(null);
@@ -154,22 +161,48 @@ export default function MoneyPage() {
     },
   ];
 
+  const showTimeSpan = resolved.surface === "cashbook" || resolved.surface === "receivable";
+  const showPendingOnly = resolved.surface === "cashbook" && pendingOnly && resolved.pendingCount > 0;
+  const cashbookRows =
+    resolved.surface === "cashbook"
+      ? showPendingOnly
+        ? resolved.rows.filter((row) => row.state === "draft" || row.state === "unapproved")
+        : resolved.rows
+      : [];
+
   return (
     <div className="page money-page" data-testid="money-page">
       <h1 className="page__title sr-only" data-testid="money-title">{labelFor("screen", "money")}</h1>
       <div className="money-filter">
-        <div className="money-span" role="group" aria-label="Khoảng thời gian">
-          {TIME_SPAN_IDS.map((id) => (
+        <div className="money-filter__left">
+          {showTimeSpan ? (
+            <div className="money-span" role="group" aria-label="Khoảng thời gian">
+              {MONEY_TIME_SPANS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="money-span__chip"
+                  aria-pressed={span === id}
+                  onClick={() => setSpan(id)}
+                >
+                  {TIME_SPAN_LABEL[id]}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {resolved.surface === "cashbook" && resolved.pendingCount > 0 ? (
             <button
-              key={id}
               type="button"
-              className="money-span__chip"
-              aria-pressed={span === id}
-              onClick={() => setSpan(id)}
+              className="money-pending-pill"
+              data-testid="money-pending-filter"
+              aria-pressed={showPendingOnly}
+              onClick={() => setPendingOnly((current) => !current)}
             >
-              {TIME_SPAN_LABEL[id]}
+              <span className="money-pending-pill__dot" aria-hidden="true" />
+              <span>{labelFor("cash_voucher_state", "unapproved")}</span>
+              <span className="money-pending-pill__count">{resolved.pendingCount}</span>
             </button>
-          ))}
+          ) : null}
         </div>
         <div className="money-filter__tools">
           <SearchField
@@ -179,37 +212,7 @@ export default function MoneyPage() {
             query={query}
             onQuery={setQuery}
           />
-          {resolved.surface === "cashbook" ? (
-            <div className="seg-group" role="group" aria-label={labelFor("field", "status")}>
-              {LEDGER_FILTERS.map((filter) => (
-                  <button
-                    key={filter.id}
-                    type="button"
-                    className="seg-btn"
-                    aria-pressed={resolved.state === filter.id}
-                    onClick={() =>
-                      go({
-                        surface: "cashbook",
-                        kind: resolved.kind,
-                        state: filter.id,
-                        focus: { mode: "shut" },
-                      })
-                    }
-                  >
-                    {filter.label}
-                  </button>
-                ))}
-              </div>
-          ) : null}
-          <button
-            type="button"
-            className="button button--primary"
-            data-testid="money-open-compose"
-            onClick={handleOpenCompose}
-          >
-            {labelFor("action", "create_voucher")}
-          </button>
-          {resolved.surface === "cashbook" ? <LedgerExport rows={resolved.rows} /> : null}
+          {resolved.surface === "cashbook" ? <LedgerExport rows={cashbookRows} /> : null}
           {resolved.surface === "receivable" ? <ReceivableExport lines={resolved.lines} /> : null}
           {resolved.surface === "payable" ? <PayableExport partners={resolved.partners} /> : null}
           {resolved.surface === "accounts" ? (
@@ -219,6 +222,14 @@ export default function MoneyPage() {
               transfers={resolved.transfers}
             />
           ) : null}
+          <button
+            type="button"
+            className="button button--primary"
+            data-testid="money-open-compose"
+            onClick={handleOpenCompose}
+          >
+            {labelFor("action", "create_voucher")}
+          </button>
         </div>
       </div>
       <div className="money-kpis" role="tablist" aria-label={labelFor("screen", "money")}>
@@ -254,7 +265,7 @@ export default function MoneyPage() {
       ) : null}
       {resolved.surface === "cashbook" ? (
         <LedgerTable
-          rows={resolved.rows}
+          rows={cashbookRows}
           query={resolved.query}
           span={span}
           onOpen={(voucherId) => go({ ...route, focus: { mode: "view", voucherId } })}

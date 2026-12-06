@@ -266,7 +266,6 @@ test("a draft link opens Sổ quỹ and the create drawer opens", { tag: ["@Y10"
   await page.goto("/money?status=draft");
 
   await expect(page.getByTestId("money-tab-cashbook")).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("button", { name: "Nháp", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("money-ledger-table").getByRole("button", { name: "Chờ duyệt", exact: true })).toHaveCount(0);
   await expect(page.getByTestId("money-ledger-table")).toContainText("Chưa có dữ liệu");
 
