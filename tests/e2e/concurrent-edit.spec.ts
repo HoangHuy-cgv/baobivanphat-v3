@@ -47,20 +47,24 @@ test("C9 concurrent edit: a stale partner save answers 409 and shows the Vietnam
   const editForm = page.getByTestId("edit-partner");
   await expect(editForm).toBeVisible();
 
-  const rivalName = `${name} (bản mới hơn)`;
-  const rivalBody = {
+  const rivalBase = `${name} (bản mới hơn)`;
+  let rivalName = rivalBase;
+  const rivalBody = () => ({
     name: rivalName,
     roles: ["supplier"],
     supplierKind: "material",
     supplierPaymentMode: "postpaid",
-  };
+  });
   const drawerToken = await editForm.locator('input[name="updatedAt"]').inputValue();
   expect(drawerToken).not.toBe("");
   let currentToken = drawerToken;
   for (let attempt = 0; attempt < 3 && currentToken === drawerToken; attempt += 1) {
-    if (attempt > 0) await page.waitForTimeout(1100);
+    if (attempt > 0) {
+      await page.waitForTimeout(1100);
+      rivalName = `${rivalBase} #${attempt + 1}`;
+    }
     const rival = await page.request.patch(`/api/catalog/partners/${partner.id}`, {
-      data: rivalBody,
+      data: rivalBody(),
     });
     expect(rival.status()).toBe(200);
     const listed = await page.request.get("/api/catalog/partners");
