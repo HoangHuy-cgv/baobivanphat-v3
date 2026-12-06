@@ -1,6 +1,7 @@
 import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatTableMoney, useTablePage, type CsvColumn } from "../../../platform/public.ts";
 import type { PayableDocument, PayablePartner } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
+import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 import { supplierKindLabel } from "../labels.ts";
 
 function partnerInvoiceSummary(docs: readonly PayableDocument[]): { label: string; tone: "success" | "muted" | "none" } {
@@ -49,12 +50,21 @@ export function PayableTable({
   partners,
   query,
   openPartnerId,
+  togglingDocId,
   onToggle,
+  onToggleInvoice,
 }: {
   partners: readonly PayablePartner[];
   query: string;
   openPartnerId: string | null;
+  togglingDocId?: string | null;
   onToggle: (partnerId: string | null) => void;
+  onToggleInvoice: (
+    documentId: string,
+    referenceType: PayableDocument["referenceType"],
+    invoiced: boolean,
+    invoiceNumber?: string | null | undefined,
+  ) => void;
 }) {
   const page = useTablePage(partners.length, query);
   const visible = partners.slice(page.start, page.start + page.pageSize);
@@ -76,12 +86,12 @@ export function PayableTable({
         ]}
         colgroup={
           <colgroup>
-            <col style={{ width: "36%" }} />
+            <col style={{ width: "33%" }} />
             <col style={{ width: "17%" }} />
             <col style={{ width: "12%" }} />
             <col style={{ width: "11%" }} />
             <col style={{ width: "12%" }} />
-            <col style={{ width: "12%" }} />
+            <col style={{ width: "15%" }} />
           </colgroup>
         }
       >
@@ -164,13 +174,17 @@ export function PayableTable({
                   <span className="cell-faint">—</span>
                 )}
               </td>
-              <td className="center">
-                <span className={doc.invoiced ? "tone-success" : "cell-muted"}>
-                  {doc.invoiced
-                    ? labelFor("invoice", "received")
-                    : labelFor("invoice", "not_received")}
-                </span>
-                {doc.invoiceNumber ? <span className="cell-muted"> · {doc.invoiceNumber}</span> : null}
+              <td className="center invoice-td">
+                <InvoiceNumberCell
+                  id={doc.id}
+                  invoiced={doc.invoiced}
+                  invoiceNumber={doc.invoiceNumber}
+                  emptyLabel={labelFor("invoice", "not_received")}
+                  legacyIssuedLabel={labelFor("invoice", "received")}
+                  testIdPrefix="payable-invoice"
+                  disabled={togglingDocId === doc.id}
+                  onSave={(invoiced, invoiceNumber) => onToggleInvoice(doc.id, doc.referenceType, invoiced, invoiceNumber)}
+                />
               </td>
             </tr>
             );

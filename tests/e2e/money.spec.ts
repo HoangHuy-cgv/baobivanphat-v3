@@ -132,15 +132,17 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   await expect(childRow).not.toContainText("DH-");
   await expect(childRow).toContainText("· 0 ngày");
 
-  const invoiceToggle = childRow.getByTestId(`order-invoice-${order.id}`);
-  await expect(invoiceToggle).toBeVisible();
-  await expect(invoiceToggle).toHaveAttribute("aria-checked", "false");
-  await invoiceToggle.click();
-  await expect(invoiceToggle).toHaveAttribute("aria-checked", "true");
+  const invoiceChip = childRow.getByTestId(`order-invoice-${order.id}`);
+  await expect(invoiceChip).toBeVisible();
+  await expect(invoiceChip).toContainText("Chưa xuất");
+  await invoiceChip.click();
+  await childRow.getByTestId(`order-invoice-number-${order.id}`).fill("0001284");
+  await childRow.getByTestId(`order-invoice-save-${order.id}`).click();
+  await expect(childRow.getByTestId(`order-invoice-${order.id}`)).toContainText("0001284");
 
   await page.reload();
   await page.locator(`tr[data-partner="${customer.id}"]`).click();
-  await expect(page.getByTestId(`order-invoice-${order.id}`)).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId(`order-invoice-${order.id}`)).toContainText("0001284");
 
   await page.screenshot({ path: `${test.info().outputDir}/money-receivable-expanded.png`, fullPage: true });
 

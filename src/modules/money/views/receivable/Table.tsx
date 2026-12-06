@@ -1,7 +1,7 @@
-import { useRef } from "react";
 import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatTableMoney, useTablePage, type CsvColumn } from "../../../platform/public.ts";
 import type { ReceivableLine, ReceivableOrder, ReceivablePartner, TimeSpan } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
+import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 import { paymentModeLabel } from "../labels.ts";
 
 type Group = { partner: ReceivablePartner; orders: ReceivableOrder[] };
@@ -29,54 +29,6 @@ function partnerInvoiceSummary(orders: readonly ReceivableOrder[]): { label: str
   }
   const missing = orders.length - invoicedCount;
   return { label: `${labelFor("invoice", "not_issued")} (${missing})`, tone: "muted" };
-}
-
-function InvoiceToggle({
-  order,
-  disabled,
-  onToggleInvoice,
-}: {
-  order: ReceivableOrder;
-  disabled?: boolean | undefined;
-  onToggleInvoice: (orderId: string, invoiced: boolean, invoiceNumber?: string | null | undefined) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  return (
-    <span className="invoice-cell">
-      <input
-        key={`${order.id}:${order.invoiceNumber ?? ""}`}
-        ref={inputRef}
-        type="text"
-        className="invoice-number-input"
-        data-testid={`order-invoice-number-${order.id}`}
-        defaultValue={order.invoiceNumber ?? ""}
-        placeholder={labelFor("invoice", "invoice_number")}
-        aria-label={labelFor("invoice", "invoice_number")}
-        disabled={disabled}
-      />
-      <button
-        type="button"
-        role="checkbox"
-        className="invoice-toggle"
-        aria-checked={order.invoiced}
-        data-testid={`order-invoice-${order.id}`}
-        disabled={disabled}
-        onClick={(event) => {
-          event.stopPropagation();
-          onToggleInvoice(order.id, !order.invoiced, inputRef.current?.value ?? null);
-        }}
-      >
-        <span className="invoice-box" aria-hidden="true">
-          {order.invoiced ? "✓" : ""}
-        </span>
-        <span>
-          {order.invoiced
-            ? labelFor("invoice", "issued")
-            : labelFor("invoice", "not_issued")}
-        </span>
-      </button>
-    </span>
-  );
 }
 
 type ReceivableExportRow = { partner: ReceivablePartner; order: ReceivableOrder | null };
@@ -149,12 +101,12 @@ export function ReceivableTable({
         ]}
         colgroup={
           <colgroup>
-            <col style={{ width: "36%" }} />
+            <col style={{ width: "33%" }} />
             <col style={{ width: "17%" }} />
             <col style={{ width: "12%" }} />
             <col style={{ width: "11%" }} />
             <col style={{ width: "12%" }} />
-            <col style={{ width: "12%" }} />
+            <col style={{ width: "15%" }} />
           </colgroup>
         }
       >
@@ -255,11 +207,16 @@ export function ReceivableTable({
                   <span className="cell-faint">—</span>
                 )}
               </td>
-              <td className="center">
-                <InvoiceToggle
-                  order={order}
+              <td className="center invoice-td">
+                <InvoiceNumberCell
+                  id={order.id}
+                  invoiced={order.invoiced}
+                  invoiceNumber={order.invoiceNumber}
+                  emptyLabel={labelFor("invoice", "not_issued")}
+                  legacyIssuedLabel={labelFor("invoice", "issued")}
+                  testIdPrefix="order-invoice"
                   disabled={togglingOrderId === order.id}
-                  onToggleInvoice={onToggleInvoice}
+                  onSave={(invoiced, invoiceNumber) => onToggleInvoice(order.id, invoiced, invoiceNumber)}
                 />
               </td>
             </tr>

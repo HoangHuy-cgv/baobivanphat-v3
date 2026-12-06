@@ -33,6 +33,7 @@ const COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
   "cancel",
   "allocate",
   "toggle-invoiced",
+  "toggle-payable-invoiced",
   "record-blowing-output",
   "create-film-sale",
   "cancel-film-sale",
@@ -80,7 +81,7 @@ function parseCommand(raw: FormDataEntryValue | null): MoneyCommand | null {
   }
 }
 
-function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>): { path: string; body: unknown; method?: "POST" | "PATCH" | "PUT" } {
+function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" | "toggle-payable-invoiced" }>): { path: string; body: unknown; method?: "POST" | "PATCH" | "PUT" } {
   switch (command.kind) {
     case "create-receipt":
       return {
@@ -209,7 +210,7 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>
 }
 
 async function submitCommand(
-  command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>,
+  command: Exclude<MoneyCommand, { kind: "toggle-invoiced" | "toggle-payable-invoiced" }>,
 ): Promise<
   | { status: "ack"; ack: CommandAck }
   | { status: "denied"; code: string }
@@ -343,6 +344,20 @@ export async function moneyAction({ request }: ActionFunctionArgs): Promise<Resp
     if (!response.ok) return { error: "invalid_order_state" };
     return { ok: true };
   }
+  if (command.kind === "toggle-payable-invoiced") {
+    const path =
+      command.referenceType === "print_job"
+        ? `/api/purchase/print-jobs/${command.documentId}/invoiced`
+        : `/api/purchase/orders/${command.documentId}/invoiced`;
+    const response = await apiFetch(path, {
+      method: "POST",
+      json: { invoiced: command.invoiced, invoiceNumber: command.invoiceNumber ?? null },
+    });
+    if (response.status === 401) return redirect("/sign-in");
+    if (response.status === 409) return redirect("/change-password");
+    if (!response.ok) return { error: "invalid_order_state" };
+    return { ok: true };
+  }
   const result = await submitCommand(command);
   if (result.status === "unauthorized") return redirect("/sign-in");
   if (result.status === "password") return redirect("/change-password");
@@ -390,7 +405,9 @@ export async function blowingAction({ request }: ActionFunctionArgs): Promise<Re
   const form = await request.formData();
   const command = parseCommand(form.get("command"));
   if (command === null) return { error: "invalid_voucher_amount" };
-  if (command.kind === "toggle-invoiced") return { error: "invalid_voucher_amount" };
+  if (command.kind === "toggle-invoiced" || command.kind === "toggle-payable-invoiced") {
+    return { error: "invalid_voucher_amount" };
+  }
   const result = await submitCommand(command);
   if (result.status === "unauthorized") return redirect("/sign-in");
   if (result.status === "password") return redirect("/change-password");
