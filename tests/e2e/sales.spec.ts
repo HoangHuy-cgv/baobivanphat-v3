@@ -593,6 +593,36 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
     await expect(accountant.getByTestId("sales-invoice-number-input")).toHaveValue("0001234");
   });
 
+  await test.step("Escape exits invoice edit without closing the Order Drawer", async () => {
+    await expect(accountant.getByTestId("sales-invoice-number-input")).toBeVisible();
+    await accountant.getByTestId("sales-invoice-number-input").press("Escape");
+    await expect(accountant.getByTestId("sales-invoice-number-input")).toHaveCount(0);
+    await expect(accountant.getByTestId("sales-invoice-pill")).toBeVisible();
+    await expect(accountant.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
+    await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("0001234");
+  });
+
+  await test.step("Clearing the invoice number and saving empty un-marks the invoice", async () => {
+    await accountant.getByTestId("sales-invoice-pill").click();
+    await expect(accountant.getByTestId("sales-invoice-number-input")).toHaveValue("0001234");
+    await accountant.getByTestId("sales-invoice-number-input").fill("");
+    const [unmarkRes] = await Promise.all([
+      accountant.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === `/api/sales/orders/${rotoId}/invoiced` &&
+          res.request().method() === "POST",
+      ),
+      accountant.getByTestId("sales-invoice-save").click(),
+    ]);
+    expect(unmarkRes.status()).toBe(200);
+    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Chưa xuất");
+    await expect(accountant.getByTestId("sales-invoiced-row")).not.toContainText("0001234");
+    await accountant.goto(`/sales?open=${rotoId}`);
+    await accountant.getByTestId("sales-linked-docs").locator("summary").click();
+    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Chưa xuất");
+    await expect(accountant.getByTestId("sales-invoiced-row")).not.toContainText("0001234");
+  });
+
   await test.step("Customer product ownership enforcement: rotoCustA owned by custA refused on custB", async () => {
     sales = await newPage(browser, SALES_PHONE);
     const crossCust = await api(sales, "POST", "/api/sales/orders", {

@@ -395,7 +395,11 @@ export function OrderWorkspacePanel({
                     value={invoiceDraft}
                     onChange={(event) => setInvoiceDraft(event.target.value)}
                     onKeyDown={(event) => {
-                      if (event.key === "Escape") setEditingInvoice(false);
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setEditingInvoice(false);
+                      }
                     }}
                     placeholder={labelFor("invoice", "invoice_number")}
                     aria-label={labelFor("invoice", "invoice_number")}
