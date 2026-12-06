@@ -50,6 +50,7 @@
   font-family: var(--font);
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -70,6 +71,35 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+@media (min-width: 1280px) {
+  .money-filter {
+    flex-wrap: nowrap;
+  }
+
+  .money-filter__tabs,
+  .money-filter > .money-span,
+  .money-filter__tools > .button,
+  .money-filter__tools > .seg-group {
+    flex-shrink: 0;
+  }
+
+  .money-filter__tools {
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .money-filter__tools .catalog-search {
+    flex: 1 1 180px;
+    min-width: 96px;
+  }
+
+  .money-filter__tools .catalog-search__input {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 .money-filter .button {

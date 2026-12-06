@@ -12,33 +12,19 @@ type DocumentRow =
 
 export type BlowingDocTab = "all" | "output" | "sale" | "purchase";
 
-export function BlowingDocumentsTable({
-  outputs,
-  sales,
-  trades,
-  month,
-  docTab = "all",
-  sellerFilter = null,
-  query,
-  onOpenSale,
-  onOpenTrade,
-}: {
-  outputs: readonly BlowingOutputView[];
-  sales: readonly FilmSaleView[];
-  trades: readonly FilmTradeView[];
-  month: string;
-  docTab?: BlowingDocTab;
-  sellerFilter?: "van_phat" | "tue_nhi" | null;
-  query: string;
-  onOpenSale: (saleId: string) => void;
-  onOpenTrade: (tradeId: string) => void;
-}) {
+function documentRows(
+  outputs: readonly BlowingOutputView[],
+  sales: readonly FilmSaleView[],
+  trades: readonly FilmTradeView[],
+  docTab: BlowingDocTab,
+  query: string,
+): DocumentRow[] {
   const rows: DocumentRow[] = [
     ...outputs.map((row) => ({ kind: "output" as const, row })),
     ...sales.map((row) => ({ kind: "sale" as const, row })),
     ...trades.map((row) => ({ kind: "trade" as const, row })),
   ].sort((left, right) => right.row.createdAt.localeCompare(left.row.createdAt));
-  const filtered = rows.filter((entry) => {
+  return rows.filter((entry) => {
     if (docTab === "output" && entry.kind !== "output") return false;
     if (docTab === "sale" && entry.kind !== "sale") return false;
     if (docTab === "purchase" && entry.kind !== "trade") return false;
@@ -63,6 +49,83 @@ export function BlowingDocumentsTable({
       labelFor("film_purchase_seller", entry.row.seller),
     ]);
   });
+}
+
+export function BlowingDocumentsExport({
+  outputs,
+  sales,
+  trades,
+  docTab = "all",
+  query,
+}: {
+  outputs: readonly BlowingOutputView[];
+  sales: readonly FilmSaleView[];
+  trades: readonly FilmTradeView[];
+  docTab?: BlowingDocTab;
+  query: string;
+}) {
+  return (
+    <ExportCsvButton
+      testId="export-blowing-documents-csv"
+      filename="chung-tu-may-thoi.csv"
+      rows={documentRows(outputs, sales, trades, docTab, query)}
+      columns={
+        [
+          { header: labelFor("field", "date"), value: (entry) => entry.row.createdAt.slice(0, 10) },
+          { header: labelFor("field", "document"), value: (entry) => entry.row.code },
+          {
+            header: "Nội dung",
+            value: (entry) => {
+              if (entry.kind === "output") {
+                return `${entry.row.materialName}${entry.row.note === null ? "" : ` · ${entry.row.note}`}`;
+              }
+              if (entry.kind === "trade") {
+                return `${labelFor("film_purchase_seller", entry.row.seller)}${entry.row.partnerName === null ? "" : ` · ${entry.row.partnerName}`} · ${entry.row.materialName}`;
+              }
+              return `${labelFor("field", "film_seller")}: ${labelFor("film_sale_buyer", entry.row.seller ?? entry.row.buyer)} · ${entry.row.materialName} · Khách hàng: ${(entry.row.customerName ?? entry.row.partnerName) ?? "Vạn Phát (nội bộ)"}`;
+            },
+          },
+          { header: labelFor("field", "quantity"), value: (entry) => entry.row.quantity },
+          {
+            header: labelFor("field", "status"),
+            value: (entry) =>
+              entry.kind === "output"
+                ? "Sản lượng"
+                : entry.kind === "trade"
+                  ? labelFor("action", "record_film_purchase")
+                  : labelFor("action", "create_film_sale"),
+          },
+          { header: labelFor("field", "unit_price"), value: (entry) => (entry.kind === "output" ? null : entry.row.unitPrice) },
+          { header: labelFor("field", "vat_amount"), value: (entry) => (entry.kind === "output" ? null : entry.row.vat) },
+          { header: labelFor("field", "amount"), value: (entry) => (entry.kind === "output" ? null : entry.row.total) },
+        ] satisfies CsvColumn<DocumentRow>[]
+      }
+    />
+  );
+}
+
+export function BlowingDocumentsTable({
+  outputs,
+  sales,
+  trades,
+  month,
+  docTab = "all",
+  sellerFilter = null,
+  query,
+  onOpenSale,
+  onOpenTrade,
+}: {
+  outputs: readonly BlowingOutputView[];
+  sales: readonly FilmSaleView[];
+  trades: readonly FilmTradeView[];
+  month: string;
+  docTab?: BlowingDocTab;
+  sellerFilter?: "van_phat" | "tue_nhi" | null;
+  query: string;
+  onOpenSale: (saleId: string) => void;
+  onOpenTrade: (tradeId: string) => void;
+}) {
+  const filtered = documentRows(outputs, sales, trades, docTab, query);
   const page = useTablePage(
     filtered.length,
     `blowing-documents:${month}:${docTab}:${sellerFilter ?? "all"}:${query}`,
@@ -70,42 +133,6 @@ export function BlowingDocumentsTable({
   const visible = filtered.slice(page.start, page.start + page.pageSize);
   return (
     <section className="catalog-section" data-testid="blowing-documents-wrap">
-      <ExportCsvButton
-        testId="export-blowing-documents-csv"
-        filename="chung-tu-may-thoi.csv"
-        rows={filtered}
-        columns={
-          [
-            { header: labelFor("field", "date"), value: (entry) => entry.row.createdAt.slice(0, 10) },
-            { header: labelFor("field", "document"), value: (entry) => entry.row.code },
-            {
-              header: "Nội dung",
-              value: (entry) => {
-                if (entry.kind === "output") {
-                  return `${entry.row.materialName}${entry.row.note === null ? "" : ` · ${entry.row.note}`}`;
-                }
-                if (entry.kind === "trade") {
-                  return `${labelFor("film_purchase_seller", entry.row.seller)}${entry.row.partnerName === null ? "" : ` · ${entry.row.partnerName}`} · ${entry.row.materialName}`;
-                }
-                return `${labelFor("field", "film_seller")}: ${labelFor("film_sale_buyer", entry.row.seller ?? entry.row.buyer)} · ${entry.row.materialName} · Khách hàng: ${(entry.row.customerName ?? entry.row.partnerName) ?? "Vạn Phát (nội bộ)"}`;
-              },
-            },
-            { header: labelFor("field", "quantity"), value: (entry) => entry.row.quantity },
-            {
-              header: labelFor("field", "status"),
-              value: (entry) =>
-                entry.kind === "output"
-                  ? "Sản lượng"
-                  : entry.kind === "trade"
-                    ? labelFor("action", "record_film_purchase")
-                    : labelFor("action", "create_film_sale"),
-            },
-            { header: labelFor("field", "unit_price"), value: (entry) => (entry.kind === "output" ? null : entry.row.unitPrice) },
-            { header: labelFor("field", "vat_amount"), value: (entry) => (entry.kind === "output" ? null : entry.row.vat) },
-            { header: labelFor("field", "amount"), value: (entry) => (entry.kind === "output" ? null : entry.row.total) },
-          ] satisfies CsvColumn<(typeof filtered)[number]>[]
-        }
-      />
       <CatalogTable
         testId="blowing-documents-table"
         wrapRef={page.wrapRef}

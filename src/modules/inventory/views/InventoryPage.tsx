@@ -29,7 +29,7 @@ import {
   type StockStatus,
 } from "../model/inventory.ts";
 import { DeliveryPanel } from "./DeliveryPanel.tsx";
-import { ScrapSalePanel } from "./ScrapSalePanel.tsx";
+import { ScrapSaleExport, ScrapSalePanel } from "./ScrapSalePanel.tsx";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
 import type { DeliveryBoard, ScrapSaleView, StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
 
@@ -352,6 +352,8 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
             />
             </>
             ) : null}
+            {showsTable ? <StockBalanceExport rows={rows} /> : null}
+            {view === "scrap" && data.canSellScrap ? <ScrapSaleExport sales={scopedScrapSales} /> : null}
           </div>
         ) : null}
       </div>
@@ -411,6 +413,30 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   );
 }
 
+export function StockBalanceExport({ rows }: { rows: StockBalanceRow[] }) {
+  return (
+    <ExportCsvButton
+      testId="export-inventory-csv"
+      filename="ton-kho.csv"
+      rows={rows}
+      columns={
+        [
+          { header: labelFor("field", "stock_item"), value: (row) => row.name },
+          { header: labelFor("field", "unit"), value: (row) => labelFor("unit", row.unit) },
+          { header: labelFor("field", "opening_quantity"), value: (row) => row.openingQuantity },
+          { header: labelFor("field", "in_quantity"), value: (row) => row.inQuantity },
+          { header: labelFor("field", "out_quantity"), value: (row) => row.outQuantity },
+          { header: labelFor("field", "closing_quantity"), value: (row) => row.closingQuantity },
+          { header: labelFor("field", "incoming_quantity"), value: (row) => row.incomingQuantity },
+          { header: labelFor("field", "unit_price"), value: (row) => row.unitPrice },
+          { header: labelFor("field", "closing_value"), value: (row) => row.closingValue },
+          { header: labelFor("field", "status"), value: (row) => labelFor("stock_status", row.status) },
+        ] satisfies CsvColumn<StockBalanceRow>[]
+      }
+    />
+  );
+}
+
 function StockBalanceTable({
   rows,
   queryKey,
@@ -427,25 +453,6 @@ function StockBalanceTable({
 
   return (
     <section className="catalog-section" aria-busy={busy}>
-      <ExportCsvButton
-        testId="export-inventory-csv"
-        filename="ton-kho.csv"
-        rows={rows}
-        columns={
-          [
-            { header: labelFor("field", "stock_item"), value: (row) => row.name },
-            { header: labelFor("field", "unit"), value: (row) => labelFor("unit", row.unit) },
-            { header: labelFor("field", "opening_quantity"), value: (row) => row.openingQuantity },
-            { header: labelFor("field", "in_quantity"), value: (row) => row.inQuantity },
-            { header: labelFor("field", "out_quantity"), value: (row) => row.outQuantity },
-            { header: labelFor("field", "closing_quantity"), value: (row) => row.closingQuantity },
-            { header: labelFor("field", "incoming_quantity"), value: (row) => row.incomingQuantity },
-            { header: labelFor("field", "unit_price"), value: (row) => row.unitPrice },
-            { header: labelFor("field", "closing_value"), value: (row) => row.closingValue },
-            { header: labelFor("field", "status"), value: (row) => labelFor("stock_status", row.status) },
-          ] satisfies CsvColumn<(typeof rows)[number]>[]
-        }
-      />
       <CatalogTable
         testId="inventory-table"
         wrapRef={page.wrapRef}

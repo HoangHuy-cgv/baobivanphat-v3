@@ -6,8 +6,8 @@ import { labelFor } from "../../../labels/index.ts";
 import { SearchField } from "../../platform/public.ts";
 import { composeContext } from "./commands.ts";
 import { BlowingDrawer } from "./blowing/Drawer.tsx";
-import { BlowingTable } from "./blowing/Table.tsx";
-import { BlowingDocumentsTable, type BlowingDocTab } from "./blowing/DocumentsTable.tsx";
+import { BlowingExport, BlowingTable } from "./blowing/Table.tsx";
+import { BlowingDocumentsExport, BlowingDocumentsTable, type BlowingDocTab } from "./blowing/DocumentsTable.tsx";
 import { FilmSaleDrawer } from "./blowing/FilmSaleDrawer.tsx";
 import { FilmTradeDrawer } from "./blowing/FilmTradeDrawer.tsx";
 import {
@@ -274,6 +274,7 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
             >
               {labelFor("action", "close_blowing_month")}
             </button>
+            <BlowingExport rows={visibleRows} query={query} />
           </div>
         </div>
       ) : (
@@ -353,6 +354,13 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
             >
               Tạo chứng từ
             </button>
+            <BlowingDocumentsExport
+              outputs={desk.outputs}
+              sales={visibleSales}
+              trades={visibleTrades}
+              docTab={docTab}
+              query={query}
+            />
           </div>
         </div>
       )}

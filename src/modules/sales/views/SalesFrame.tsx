@@ -40,6 +40,7 @@ import {
   type EditDraft,
   type FrameAlert,
   type FrameDrawer,
+  type OrderRowView,
   type SalesTab,
 } from "./frame.ts";
 import {
@@ -117,6 +118,29 @@ function OrderThumbContent({ designFileKey }: { designFileKey: string | null }) 
       </svg>
       <span className="order-thumb__name">{designFileKey}</span>
     </>
+  );
+}
+
+function SalesExport({ rows }: { rows: readonly OrderRowView[] }) {
+  return (
+    <ExportCsvButton
+      testId="export-sales-csv"
+      filename="don-hang.csv"
+      rows={rows}
+      columns={
+        [
+          { header: labelFor("field", "date"), value: (row) => row.createdAt.slice(0, 10) },
+          { header: "Mã đơn", value: (row) => row.code },
+          { header: labelFor("entity", "customer"), value: (row) => row.customerName },
+          { header: labelFor("entity", "brand"), value: (row) => row.brandDisplay },
+          { header: labelFor("field", "quantity"), value: (row) => row.quantityLabel },
+          { header: labelFor("field", "status"), value: (row) => row.faceLabel },
+          { header: labelFor("money", "goods_amount"), value: (row) => row.amountToCollectValue },
+          { header: labelFor("money", "order_paid"), value: (row) => row.orderPaidValue },
+          { header: labelFor("invoice", "invoice_number"), value: (row) => row.invoiceNumber },
+        ] satisfies CsvColumn<OrderRowView>[]
+      }
+    />
   );
 }
 
@@ -394,28 +418,11 @@ export function SalesFrame({
               Tạo đơn hàng
             </button>
           ) : null}
+          <SalesExport rows={rows} />
         </div>
       </div>
 
       <section className="catalog-section">
-        <ExportCsvButton
-          testId="export-sales-csv"
-          filename="don-hang.csv"
-          rows={rows}
-          columns={
-            [
-              { header: labelFor("field", "date"), value: (row) => row.createdAt.slice(0, 10) },
-              { header: "Mã đơn", value: (row) => row.code },
-              { header: labelFor("entity", "customer"), value: (row) => row.customerName },
-              { header: labelFor("entity", "brand"), value: (row) => row.brandDisplay },
-              { header: labelFor("field", "quantity"), value: (row) => row.quantityLabel },
-              { header: labelFor("field", "status"), value: (row) => row.faceLabel },
-              { header: labelFor("money", "goods_amount"), value: (row) => row.amountToCollectValue },
-              { header: labelFor("money", "order_paid"), value: (row) => row.orderPaidValue },
-              { header: labelFor("invoice", "invoice_number"), value: (row) => row.invoiceNumber },
-            ] satisfies CsvColumn<(typeof rows)[number]>[]
-          }
-        />
         <CatalogTable
           testId="sales-table"
           wrapRef={wrapRef}

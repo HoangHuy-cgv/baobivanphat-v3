@@ -3,19 +3,9 @@ import { CatalogTable, ExportCsvButton, formatTableMoney, Pagination, SmartDate,
 import { formatNumber, purchaseOrderTone } from "./format.ts";
 import type { OrderQueueItem, OrderQueueNeed } from "./types.ts";
 
-export function OrderPurchaseTab({
-  items,
-  query,
-  onSelectOrder,
-  onCreateFromNeed,
-}: {
-  items: OrderQueueItem[];
-  query: string;
-  onSelectOrder: (orderId: string) => void;
-  onCreateFromNeed: (need: OrderQueueNeed) => void;
-}) {
+export function filterOrderQueue(items: OrderQueueItem[], query: string): OrderQueueItem[] {
   const normalized = query.trim().toLowerCase();
-  const filtered = items.filter((item) => {
+  return items.filter((item) => {
     if (!normalized) return true;
     if (item.kind === "need") {
       const matchCustomer = item.salesOrder.customer.name.toLowerCase().includes(normalized);
@@ -27,6 +17,55 @@ export function OrderPurchaseTab({
     const matchLines = item.order.lines.some((l) => l.name.toLowerCase().includes(normalized));
     return matchSupplier || matchCustomer || matchLines;
   });
+}
+
+export function OrderPurchaseExport({ items, query }: { items: OrderQueueItem[]; query: string }) {
+  return (
+    <ExportCsvButton
+      testId="export-order-purchase-csv"
+      filename="mua-theo-don.csv"
+      rows={filterOrderQueue(items, query)}
+      columns={
+        [
+          { header: labelFor("field", "date"), value: (item) => item.createdAt.slice(0, 10) },
+          { header: labelFor("entity", "customer"), value: (item) => (item.kind === "need" ? item.salesOrder.customer.name : (item.order.customer?.name ?? null)) },
+          {
+            header: labelFor("entity", "product"),
+            value: (item) => (item.kind === "need" ? item.lines.map((line) => line.name).join(", ") : item.order.lines.map((line) => line.name).join(", ")),
+          },
+          {
+            header: labelFor("field", "quantity"),
+            value: (item) => (item.kind === "need" ? item.lines.reduce((sum, line) => sum + line.quantity, 0) : item.order.lines.reduce((sum, line) => sum + line.quantity, 0)),
+          },
+          { header: labelFor("entity", "supplier"), value: (item) => (item.kind === "need" ? null : item.order.supplier.name) },
+          { header: labelFor("field", "amount"), value: (item) => (item.kind === "need" ? null : item.order.amount) },
+          {
+            header: labelFor("field", "status"),
+            value: (item) =>
+              item.kind === "need"
+                ? item.blockedBy === "missing_route"
+                  ? labelFor("error", "missing_route")
+                  : labelFor("action", "create_purchase_order")
+                : labelFor("purchase_order_state", item.order.state),
+          },
+        ] satisfies CsvColumn<OrderQueueItem>[]
+      }
+    />
+  );
+}
+
+export function OrderPurchaseTab({
+  items,
+  query,
+  onSelectOrder,
+  onCreateFromNeed,
+}: {
+  items: OrderQueueItem[];
+  query: string;
+  onSelectOrder: (orderId: string) => void;
+  onCreateFromNeed: (need: OrderQueueNeed) => void;
+}) {
+  const filtered = filterOrderQueue(items, query);
 
   const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
     useTablePage(filtered.length, `order:${query}`);
@@ -34,36 +73,6 @@ export function OrderPurchaseTab({
 
   return (
     <section className="catalog-section">
-      <ExportCsvButton
-        testId="export-order-purchase-csv"
-        filename="mua-theo-don.csv"
-        rows={filtered}
-        columns={
-          [
-            { header: labelFor("field", "date"), value: (item) => item.createdAt.slice(0, 10) },
-            { header: labelFor("entity", "customer"), value: (item) => (item.kind === "need" ? item.salesOrder.customer.name : (item.order.customer?.name ?? null)) },
-            {
-              header: labelFor("entity", "product"),
-              value: (item) => (item.kind === "need" ? item.lines.map((line) => line.name).join(", ") : item.order.lines.map((line) => line.name).join(", ")),
-            },
-            {
-              header: labelFor("field", "quantity"),
-              value: (item) => (item.kind === "need" ? item.lines.reduce((sum, line) => sum + line.quantity, 0) : item.order.lines.reduce((sum, line) => sum + line.quantity, 0)),
-            },
-            { header: labelFor("entity", "supplier"), value: (item) => (item.kind === "need" ? null : item.order.supplier.name) },
-            { header: labelFor("field", "amount"), value: (item) => (item.kind === "need" ? null : item.order.amount) },
-            {
-              header: labelFor("field", "status"),
-              value: (item) =>
-                item.kind === "need"
-                  ? item.blockedBy === "missing_route"
-                    ? labelFor("error", "missing_route")
-                    : labelFor("action", "create_purchase_order")
-                  : labelFor("purchase_order_state", item.order.state),
-            },
-          ] satisfies CsvColumn<(typeof filtered)[number]>[]
-        }
-      />
       <CatalogTable
         testId="order-purchase-table"
         wrapRef={wrapRef}

@@ -46,7 +46,7 @@ export const SALES_TABS: readonly { id: SalesTab; label: string; testId: string 
 
 type ListLine = { name: string; quantityLabel: string };
 
-type OrderRowView = {
+export type OrderRowView = {
   id: string;
   code: string;
   tab: SalesTab;
