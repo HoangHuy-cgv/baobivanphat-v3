@@ -19,7 +19,7 @@ action and the silk-shop slip are untouched.
 - `Drawer` gains `onDownloadPdf`; Sales/Quotation/Purchase drawers wire it.
 - `public/fonts/be-vietnam-pro-{400,700}.ttf` (OFL, same family as the app
   woff2).
-- Tests: 3 unit files (11 tests) + `tests/e2e/pdf-download.spec.ts`.
+- Tests: 3 unit files (8 tests) + `tests/e2e/pdf-download.spec.ts`.
 - Docs: `docs/business/print.md` §5, feature-map rows (`sales-print`,
   `quote-print`, `po-print`).
 
@@ -36,7 +36,7 @@ only on click; entry stays 210 KB raw / 65 KB gzip, under the 300 KB /
 
 - Full `node scripts/check.mjs`: 10/10 pass (comments, architecture,
   labels, refusals, features, binding types, typecheck, lint, build, unit
-  tests incl. 11 new PDF tests).
+  tests incl. 8 new PDF tests).
 - E2E `tests/e2e/pdf-download.spec.ts` (@P1): 1 passed — 8 real `download`
   events, every file starts with `%PDF-1.7`, 28–37 KB each, zero page or
   console errors.
