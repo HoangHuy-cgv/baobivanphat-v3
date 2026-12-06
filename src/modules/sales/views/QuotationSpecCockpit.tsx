@@ -13,6 +13,7 @@ import {
   formatQuoteSizeSummary,
   isCustomQuoteGroup,
   quoteQtyLabel,
+  shortProductName,
 } from "./quotation-frame.ts";
 
 export type PriceInputRow = { unitPrice: string; moq: string };
@@ -115,10 +116,7 @@ export function QuotationSpecCockpit({
           </thead>
           <tbody>
             {quote.lines.map((line) => {
-              const brandSuffix = quote.brand ? ` - ${quote.brand.trim()}` : "";
-              const shortName = line.productName.endsWith(brandSuffix)
-                ? line.productName.slice(0, -brandSuffix.length)
-                : line.productName;
+              const shortName = shortProductName(line.productName, quote.brand);
               return (
                 <tr key={line.id}>
                   <td>
@@ -269,10 +267,7 @@ export function QuotationPricingPanel({
         </thead>
         <tbody>
           {quote.lines.map((line, index) => {
-            const brandSuffix = quote.brand ? ` - ${quote.brand.trim()}` : "";
-            const shortName = line.productName.endsWith(brandSuffix)
-              ? line.productName.slice(0, -brandSuffix.length)
-              : line.productName;
+            const shortName = shortProductName(line.productName, quote.brand);
             const currentPrice = priceInputs[line.id]?.unitPrice;
             const displayPrice =
               currentPrice !== undefined

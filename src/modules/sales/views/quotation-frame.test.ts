@@ -6,6 +6,7 @@ import {
   defaultUiClosureForStyle,
   exceptionChipsFor,
   QUOTE_POUCH_OPTIONS_BY_GROUP,
+  shortProductName,
   uiClosureOf,
 } from "./quotation-frame.ts";
 
@@ -124,5 +125,12 @@ describe("option A pouch matrix", () => {
       (entry) => entry.key === "add_tag",
     )!;
     expect(tag.on).toMatchObject({ toggleFeature: "tag" });
+  });
+
+  it("strips the brand suffix for display titles", () => {
+    expect(shortProductName("Túi Bún Bò - Hương Việt", "Hương Việt")).toBe("Túi Bún Bò");
+    expect(shortProductName("Túi Bún Bò", "Hương Việt")).toBe("Túi Bún Bò");
+    expect(shortProductName("Túi Bún Bò - Hương Việt", null)).toBe("Túi Bún Bò - Hương Việt");
+    expect(shortProductName("Túi Bún Bò", "")).toBe("Túi Bún Bò");
   });
 });

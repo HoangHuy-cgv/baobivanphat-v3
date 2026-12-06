@@ -39,6 +39,7 @@ import {
   emptyQuoteDraft,
   projectQuotations,
   quoteDraftFromView,
+  shortProductName,
   type QuoteDraft,
   type QuotationTab,
 } from "./quotation-frame.ts";
@@ -212,10 +213,7 @@ export function QuotationFrame({
 
   const isBulkQuote = activeQuote?.productGroup === "single_film_pouch";
   const leadProductName = activeQuote?.lines[0]?.productName ?? "";
-  const brandSuffix = activeQuote?.brand ? ` - ${activeQuote.brand.trim()}` : "";
-  const cleanTitle = leadProductName.endsWith(brandSuffix)
-    ? leadProductName.slice(0, -brandSuffix.length)
-    : leadProductName;
+  const cleanTitle = activeQuote ? shortProductName(leadProductName, activeQuote.brand) : "";
   const viewTitle = activeQuote
     ? convertOpen
       ? "Chuyển thành đơn hàng"
