@@ -50,7 +50,7 @@ export const routes: ApiRoute[] = [
               body: JSON.stringify({ ...body, revokeOtherSessions: true }),
             });
       const response = await handleAuth(c.env, authRequest);
-      if (response.ok && actor) await clearPasswordChangeRequired(c.env, actor.userId, actor);
+      if (response.ok) await clearPasswordChangeRequired(c.env, actor.userId, actor);
       return response;
     },
   },
