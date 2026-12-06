@@ -89,19 +89,25 @@ export function SilkDispatchDrawer({
       onClose={onClose}
     >
       <div className="purchase-drawer-body">
-        <select
-          className="purchase-select"
-          value={supplierId}
-          onChange={(e) => setSupplierId(e.target.value)}
-          aria-label={labelFor("entity", "supplier")}
-          data-testid="silk-supplier-select"
-        >
-          {silkSuppliers.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+        {silkSuppliers.length === 1 ? (
+          <div className="purchase-supplier-static" data-testid="silk-supplier-name">
+            {silkSuppliers[0]?.name ?? ""}
+          </div>
+        ) : (
+          <select
+            className="purchase-select"
+            value={supplierId}
+            onChange={(e) => setSupplierId(e.target.value)}
+            aria-label={labelFor("entity", "supplier")}
+            data-testid="silk-supplier-select"
+          >
+            {silkSuppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        )}
 
         <table className="purchase-drawer-lines-table">
           <thead>

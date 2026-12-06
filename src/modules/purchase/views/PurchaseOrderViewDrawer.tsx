@@ -1,6 +1,11 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import { Drawer, SmartDate } from "../../platform/public.ts";
+import {
+  PurchaseDesignThumb,
+  PurchaseLedgerRows,
+  formatInputOnBlur,
+} from "./drawer-shared.tsx";
 import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
 
@@ -36,6 +41,8 @@ export function PurchaseOrderViewDrawer({
   const invoiceInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen || !order) return null;
+
+  const isOrderOrigin = order.origin === "order";
 
   const remainingLines = (): Record<string, string> => {
     const init: Record<string, string> = {};
@@ -120,6 +127,8 @@ export function PurchaseOrderViewDrawer({
     order.actions.receive ||
     order.actions.return;
 
+  const docCount = isOrderOrigin ? 2 : 1;
+
   return (
     <Drawer
       isOpen={isOpen}
@@ -131,6 +140,37 @@ export function PurchaseOrderViewDrawer({
         >
           {labelFor("purchase_order_state", order.state)}
         </span>
+      }
+      subtitle={
+        <div className="order-drawer-meta" data-testid="po-view-meta">
+          {isOrderOrigin ? (
+            <Fragment>
+              {order.customer ? <span>{order.customer.name}</span> : null}
+              {order.orderType ? (
+                <Fragment>
+                  <span className="order-drawer-meta__sep" aria-hidden="true">·</span>
+                  <span className={`order-type-text order-type-text--${order.orderType}`}>
+                    {labelFor("order_type", order.orderType)}
+                  </span>
+                </Fragment>
+              ) : null}
+              {order.route ? (
+                <Fragment>
+                  <span className="order-drawer-meta__sep" aria-hidden="true">·</span>
+                  <span>{labelFor("route", order.route)}</span>
+                </Fragment>
+              ) : null}
+              {order.createdByName ? (
+                <Fragment>
+                  <span className="order-drawer-meta__sep" aria-hidden="true">·</span>
+                  <span>{order.createdByName}</span>
+                </Fragment>
+              ) : null}
+            </Fragment>
+          ) : (
+            <Fragment>{order.createdByName ? <span>{order.createdByName}</span> : null}</Fragment>
+          )}
+        </div>
       }
       onPrint={() => window.print()}
       onClose={onClose}
@@ -156,6 +196,40 @@ export function PurchaseOrderViewDrawer({
             ))}
           </tbody>
         </table>
+
+        {order.note && order.note.trim() !== "" ? (
+          <div className="order-note-inline" data-testid="po-note-strip">
+            <strong>Ghi chú:</strong>
+            <span>{order.note}</span>
+          </div>
+        ) : null}
+
+        {isOrderOrigin ? (
+          <div className="order-summary">
+            <PurchaseDesignThumb designFileKey={order.designFileKey} />
+            <div className="order-pay">
+              <PurchaseLedgerRows
+                subtotal={order.subtotal}
+                vat={order.vat}
+                total={order.amount}
+                paid={order.paid}
+                testPrefix="po"
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="order-pay-sheet order-pay-sheet--alone">
+            <div className="order-pay">
+              <PurchaseLedgerRows
+                subtotal={order.subtotal}
+                vat={order.vat}
+                total={order.amount}
+                paid={order.paid}
+                testPrefix="po"
+              />
+            </div>
+          </div>
+        )}
 
         {receiving ? (
           <div className="purchase-inline-receive-panel" data-testid="inline-receive-panel">
@@ -194,6 +268,12 @@ export function PurchaseOrderViewDrawer({
                               [line.id]: e.target.value,
                             }))
                           }
+                          onBlur={(e) =>
+                            setReceiveLines((prev) => ({
+                              ...prev,
+                              [line.id]: formatInputOnBlur(e.target.value),
+                            }))
+                          }
                           data-testid={`receive-qty-input-${line.id}`}
                         />
                       </td>
@@ -204,32 +284,6 @@ export function PurchaseOrderViewDrawer({
             </table>
           </div>
         ) : null}
-
-        <div className="order-pay-sheet">
-          <div />
-          <div className="order-pay">
-            <span className="order-pay__label">{labelFor("money", "goods_amount")}</span>
-            <span className="num" data-testid="po-subtotal">{formatMoney(order.subtotal)}</span>
-
-            <span className="order-pay__label">{labelFor("money", "vat_amount")}</span>
-            <span className="num" data-testid="po-vat">{formatMoney(order.vat)}</span>
-
-            <div className="order-pay__rule" />
-
-            <span className="order-pay__label order-pay__total">{labelFor("money", "grand_total")}</span>
-            <span className="num order-pay__total" data-testid="po-amount">{formatMoney(order.amount)}</span>
-
-            <span className="order-pay__label">{labelFor("money", "paid_amount")}</span>
-            <span className="num">{formatMoney(order.paid)}</span>
-
-            <div className="order-pay__rule" />
-
-            <span className="order-pay__label order-pay__total--payable">{labelFor("money", "payable")}</span>
-            <span className="num order-pay__total--payable">
-              {formatMoney(order.payable)}
-            </span>
-          </div>
-        </div>
 
         {order.receipts.length > 0 ? (
           <div className="purchase-receipts-list">
@@ -278,30 +332,43 @@ export function PurchaseOrderViewDrawer({
           </div>
         ) : null}
 
-        {onToggleInvoiced && order.state !== "cancel" ? (
-          <div className="purchase-invoice-row">
-            <label className="purchase-checkbox-label">
-              <input
-                type="checkbox"
-                checked={order.invoiced}
-                data-testid="po-toggle-invoiced"
-                onChange={(e) => onToggleInvoiced(order.id, e.target.checked, invoiceInputRef.current?.value ?? null)}
-              />
-              {order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}
-              {order.invoiceNumber ? ` · ${order.invoiceNumber}` : null}
-            </label>
-            <input
-              key={`${order.id}:${order.invoiceNumber ?? ""}`}
-              ref={invoiceInputRef}
-              type="text"
-              className="purchase-table-input"
-              defaultValue={order.invoiceNumber ?? ""}
-              placeholder={labelFor("invoice", "invoice_number")}
-              aria-label={labelFor("invoice", "invoice_number")}
-              data-testid="po-invoice-number-input"
-            />
+        <details className="sales-details" data-testid="po-view-docs">
+          <summary className="sales-details__title">
+            Chứng từ liên quan ({docCount})
+          </summary>
+          <div className="purchase-docs-body">
+            {isOrderOrigin && order.salesOrderCode ? (
+              <div className="purchase-docs-row">
+                <span>Đơn hàng nguồn</span>
+                <span className="purchase-docs-code">{order.salesOrderCode}</span>
+              </div>
+            ) : null}
+            {onToggleInvoiced && order.state !== "cancel" ? (
+              <div className="purchase-invoice-row">
+                <label className="purchase-checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={order.invoiced}
+                    data-testid="po-toggle-invoiced"
+                    onChange={(e) => onToggleInvoiced(order.id, e.target.checked, invoiceInputRef.current?.value ?? null)}
+                  />
+                  {order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}
+                  {order.invoiceNumber ? ` · ${order.invoiceNumber}` : null}
+                </label>
+                <input
+                  key={`${order.id}:${order.invoiceNumber ?? ""}`}
+                  ref={invoiceInputRef}
+                  type="text"
+                  className="purchase-table-input"
+                  defaultValue={order.invoiceNumber ?? ""}
+                  placeholder={labelFor("invoice", "invoice_number")}
+                  aria-label={labelFor("invoice", "invoice_number")}
+                  data-testid="po-invoice-number-input"
+                />
+              </div>
+            ) : null}
           </div>
-        ) : null}
+        </details>
 
         {errorMsg ? (
           <div className="status-pill status-pill--danger" role="alert">
@@ -358,7 +425,7 @@ export function PurchaseOrderViewDrawer({
               type="button"
               className="button button--secondary"
               data-testid="receive-close-submit-btn"
-              onClick={() => handleSubmitReceive(true)}
+              onClick={() => void handleSubmitReceive(true)}
               disabled={pending}
             >
               {labelFor("action", "close_purchase_order")}
@@ -367,7 +434,7 @@ export function PurchaseOrderViewDrawer({
               type="button"
               className="button button--primary"
               data-testid="receive-submit-btn"
-              onClick={() => handleSubmitReceive(false)}
+              onClick={() => void handleSubmitReceive(false)}
               disabled={pending}
             >
               {labelFor("action", "desktop_receipt_post")}
@@ -394,7 +461,7 @@ export function PurchaseOrderViewDrawer({
                 type="button"
                 className="button button--secondary"
                 data-testid="po-close-short-btn"
-                onClick={handleCloseShort}
+                onClick={() => void handleCloseShort()}
                 disabled={pending}
               >
                 {labelFor("action", "close_purchase_order")}

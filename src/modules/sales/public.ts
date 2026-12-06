@@ -8,7 +8,7 @@ export {
   type DeliveryLineQuantity,
   type DeliverySource,
 } from "./model/delivery.ts";
-export { listOrderViews, loadOrderView, readOrderCodes, readOrderCustomerIds, readOrderSnapshot, scopedBundle, type OrderSnapshot } from "./service/orders.ts";
+export { listOrderViews, loadOrderView, readOrderCodes, readOrderCustomerIds, readOrderPurchaseHeaders, readOrderSnapshot, scopedBundle, type OrderPurchaseHeader, type OrderSnapshot } from "./service/orders.ts";
 export { readLineProduction, recordLineProductionStatement } from "./service/line-ledger.ts";
 export {
   cancelDeliveryDraft,

@@ -11,6 +11,9 @@ export type DrawerState =
       origin: "order" | "stock";
       salesOrderId?: string | undefined;
       customerName?: string | undefined;
+      orderType?: "new_print" | "reprint" | "reprint_edit" | null | undefined;
+      route?: "in_house" | "combine" | "trading" | null | undefined;
+      designFileKey?: string | null | undefined;
       initialLines?: Array<{
         materialId?: string | null | undefined;
         quantity: string;
@@ -43,6 +46,9 @@ export type OrderHead = {
   createdAt: string;
   customer: { id: string; code: string; name: string };
   brand: string | null;
+  orderType: "new_print" | "reprint" | "reprint_edit" | null;
+  route: "in_house" | "combine" | "trading" | null;
+  designFileKey: string | null;
   summary: string;
 };
 
@@ -115,6 +121,11 @@ export type PurchaseOrderView = {
   invoiced: boolean;
   invoiceNumber: string | null;
   note: string | null;
+  createdBy: string;
+  createdByName: string | null;
+  orderType: "new_print" | "reprint" | "reprint_edit" | null;
+  route: "in_house" | "combine" | "trading" | null;
+  designFileKey: string | null;
   createdAt: string;
   updatedAt: string;
   subtotal: number;

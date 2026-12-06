@@ -117,10 +117,10 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await needRow.getByTestId("need-create-po-btn").click();
 
   await expect(page.locator(".drawer-panel")).toBeVisible();
-  const supplierSelect = page.getByTestId("po-supplier-select");
-  await expect(supplierSelect).toBeVisible();
+  const supplierChip = page.getByTestId(`po-supplier-chip-${supplier.id}`);
+  await expect(supplierChip).toBeVisible();
   await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_create_po_1920.png"), fullPage: true, animations: "disabled" });
-  await supplierSelect.selectOption(supplier.id);
+  await supplierChip.click();
 
   await page.getByTestId("po-create-submit-btn").click();
 
@@ -281,10 +281,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await expect(page.locator(".drawer-panel")).toBeVisible();
   await expect(page.getByTestId("silk-dispatch-submit-btn")).toBeVisible();
-  const silkSupplierSelect = page.getByTestId("silk-supplier-select");
-  await expect(silkSupplierSelect).toBeVisible();
-  await expect(silkSupplierSelect.locator("option")).toHaveCount(1);
-  await expect(silkSupplierSelect).toContainText(`In Thanh Tung ${stamp}`);
+  await expect(page.getByTestId("silk-supplier-name")).toHaveText(`In Thanh Tung ${stamp}`);
   await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_silk_dispatch_1920.png"), fullPage: true, animations: "disabled" });
   await page.getByTestId("silk-dispatch-submit-btn").click();
 
@@ -309,7 +306,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await page.getByTestId("stock-create-po-btn").click();
   await expect(page.locator(".drawer-panel")).toBeVisible();
   await expect(page.getByTestId("po-create-submit-btn")).toBeVisible();
-  await page.getByTestId("po-supplier-select").selectOption(supplier.id);
+  await page.getByTestId(`po-supplier-chip-${supplier.id}`).click();
   await page.getByTestId("po-create-submit-btn").click();
 
   await expect(page.getByTestId("stock-purchase-table")).toBeVisible();
@@ -396,7 +393,7 @@ test("PO order-driven create-receive-reload-reread: stored supplier/line/status 
     await expect(needRow).toBeVisible();
     await needRow.getByTestId("need-create-po-btn").click();
     await expect(page.locator(".drawer-panel")).toBeVisible();
-    await page.getByTestId("po-supplier-select").selectOption(supplier.id);
+    await page.getByTestId(`po-supplier-chip-${supplier.id}`).click();
     const [created] = await Promise.all([
       page.waitForResponse(
         (response) =>
