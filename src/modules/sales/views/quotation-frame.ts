@@ -439,6 +439,18 @@ export function formatQuoteSizeSummary(spec: Record<string, unknown>, group: Pro
   return dims.join(" ") || "—";
 }
 
+/** Printed spec lines for a quotation line in v1 printSpecs order. */
+export function quotationSpecLines(spec: Record<string, unknown>, group: ProductGroup): string[] {
+  const out: string[] = [];
+  const size = formatQuoteSizeSummary(spec, group);
+  if (size !== "" && size !== "—") out.push(size);
+  const material = formatQuoteMaterial(spec);
+  if (material !== "" && material !== "—") out.push(`Chất liệu: ${material}`);
+  const pouch = formatQuotePouchSummary(spec, group);
+  if (pouch !== "" && pouch !== "—") out.push(`Kiểu dáng: ${pouch}`);
+  return out;
+}
+
 export type QuoteSpecDraft = {
   materialSpec: string;
   pouchStyle: string;

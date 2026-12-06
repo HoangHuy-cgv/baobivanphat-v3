@@ -104,7 +104,7 @@ function viewLine(
 
 export function buildOrderView(
   order: StoredOrder,
-  customer: { id: string; code: string; name: string },
+  customer: { id: string; code: string; name: string; taxCode: string | null; contactPhone: string | null; shippingAddress: string | null },
   salesperson: string | null,
   lines: StoredLine[],
   products: Map<string, string>,

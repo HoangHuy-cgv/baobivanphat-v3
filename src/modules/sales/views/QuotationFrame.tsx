@@ -46,6 +46,7 @@ import {
   type QuotationTab,
 } from "./quotation-frame.ts";
 import { buildConvertPayload, buildPricePayload } from "./quotation-payloads.ts";
+import { printSalesSheet, QuotationPrintSheet, sheetElementId } from "./order-print.tsx";
 import type { SalesActionData } from "./sales-action.ts";
 import type { OptionCustomer, OptionProduct, OrderHistoryBody } from "./types.ts";
 
@@ -387,7 +388,7 @@ export function QuotationFrame({
           activeQuote &&
           !convertOpen &&
           (activeQuote.effectiveState === "priced" || activeQuote.effectiveState === "converted")
-            ? () => window.print()
+            ? () => printSalesSheet("quotation")
             : undefined
         }
         onClose={() => {
@@ -714,6 +715,16 @@ export function QuotationFrame({
                 </div>
               );
             })()}
+          </div>
+        ) : null}
+        {activeQuote &&
+        !convertOpen &&
+        (activeQuote.effectiveState === "priced" ||
+          activeQuote.effectiveState === "converted") ? (
+          <div style={{ display: "none" }}>
+            <div id={sheetElementId("quotation")}>
+              <QuotationPrintSheet quote={activeQuote} />
+            </div>
           </div>
         ) : null}
       </Drawer>

@@ -45,7 +45,7 @@ function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
     code: "DH-2611-001",
     quotationId: null,
     quotationCode: null,
-    customer: { id: "c1", code: "DT-00001", name: "Công ty An Phát" },
+    customer: { id: "c1", code: "DT-00001", name: "Công ty An Phát", taxCode: null, contactPhone: null, shippingAddress: null },
     salesperson: "Nguyễn Văn An",
     brand: "Vạn Phát",
     paymentMode: "prepaid",

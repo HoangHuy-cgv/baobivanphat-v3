@@ -34,6 +34,41 @@ export { SearchField } from "./views/SearchField.tsx";
 export { formatDocumentDate, formatSmartDate } from "./views/date.ts";
 export { formatGroupedInput, formatTableMoney, parseGroupedInput } from "./views/format.ts";
 export { SmartDate } from "./views/SmartDate.tsx";
+export {
+  ContractTermsList,
+  DesignAppendix,
+  GoodsTable,
+  Letterhead,
+  NotesBlock,
+  PaymentBlock,
+  Signatures,
+  SingleSignature,
+  Watermark,
+  type GoodsLine,
+  type PrintTotals,
+} from "./views/print/print-shell.tsx";
+export {
+  buildIsolatedPrintHtml,
+  pageCssForKind,
+  printHtmlInIsolatedIframe,
+  type IsolatedPrintKind,
+} from "./views/print/print-service.ts";
+export {
+  BANK,
+  capitalizeWords,
+  COMPANY,
+  CONTRACT_TERMS,
+  CONTRACT_TERMS_READY_MADE,
+  customPayments,
+  fmtVND,
+  NOTES_CUSTOM,
+  NOTES_READY_MADE,
+  numberToVietnameseWords,
+  readyMadePayments,
+  VAT_RATE_PERCENT,
+  vatLabel,
+  type PaymentLine,
+} from "./views/print/print-model.ts";
 export { useFitPagination } from "./views/fit-page.ts";
 export { matchesQuery, useTablePage } from "./views/table-page.ts";
 export { textOrNull } from "./model/text.ts";

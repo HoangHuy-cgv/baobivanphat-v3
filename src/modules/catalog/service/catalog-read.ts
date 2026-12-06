@@ -22,6 +22,9 @@ export type CatalogPartner = {
   code: string;
   name: string;
   fullName: string | null;
+  taxCode: string | null;
+  contactPhone: string | null;
+  shippingAddress: string | null;
   paymentMode: PaymentMode;
   salespersonId: string | null;
   brands: string[];
@@ -53,6 +56,9 @@ type PartnerRow = {
   code: string;
   name: string;
   full_name: string | null;
+  tax_code: string | null;
+  contact_phone: string | null;
+  shipping_address: string | null;
   is_customer: number;
   is_supplier: number;
   customer_payment_mode: PaymentMode | null;
@@ -93,7 +99,7 @@ type ProductRow = {
 };
 
 const PARTNER_COLUMNS =
-  "id, code, name, full_name, is_customer, is_supplier, customer_payment_mode, supplier_kind, supplier_payment_mode, " +
+  "id, code, name, full_name, tax_code, contact_phone, shipping_address, is_customer, is_supplier, customer_payment_mode, supplier_kind, supplier_payment_mode, " +
   "salesperson_id, brands_json, status";
 
 const PRODUCT_COLUMNS =
@@ -139,6 +145,9 @@ function toPartner(row: PartnerRow): CatalogPartner {
     code: row.code,
     name: row.name,
     fullName: row.full_name,
+    taxCode: row.tax_code,
+    contactPhone: row.contact_phone,
+    shippingAddress: row.shipping_address,
     paymentMode: row.customer_payment_mode ?? "prepaid",
     salespersonId: row.salesperson_id,
     brands: parseBrandsJson(row.brands_json),

@@ -541,7 +541,14 @@ export type OrderView = {
   code: string;
   quotationId: string | null;
   quotationCode: string | null;
-  customer: { id: string; code: string; name: string };
+  customer: {
+    id: string;
+    code: string;
+    name: string;
+    taxCode: string | null;
+    contactPhone: string | null;
+    shippingAddress: string | null;
+  };
   salesperson: string | null;
   brand: string | null;
   paymentMode: PaymentMode;

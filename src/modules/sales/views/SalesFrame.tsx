@@ -21,6 +21,16 @@ import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
 import { designFileUrl, isDesignPdf, useDesignUpload } from "./MediaThumb.tsx";
 import { OrderWorkspacePanel, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
+import {
+  ContractPrintSheet,
+  ORDER_DRAWER_PRINT_DOCS,
+  OrderPrintSheet,
+  SALES_PRINT_DOC_LABEL,
+  StationPrintSheet,
+  printSalesSheet,
+  sheetElementId,
+  type SalesPrintDoc,
+} from "./order-print.tsx";
 import { openSalesView, type SalesViewLoader } from "./sales-view-loader.ts";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
 import {
@@ -269,6 +279,7 @@ export function SalesFrame({
       : null,
   );
   const [receiptToggle, setReceiptToggle] = useState<{ orderId: string; open: boolean } | null>(null);
+  const [printDoc, setPrintDoc] = useState<SalesPrintDoc>("order");
   const [prevAction, setPrevAction] = useState<SalesActionData | undefined>(actionData);
   const viewSeq = useRef(0);
 
@@ -573,7 +584,7 @@ export function SalesFrame({
           ) : undefined
         }
         subtitle={activeOrder ? <OrderHeaderMeta order={activeOrder} /> : undefined}
-        onPrint={activeOrder && placedActive ? () => window.print() : undefined}
+        onPrint={activeOrder && placedActive ? () => printSalesSheet(printDoc) : undefined}
         onClose={() => {
           setDrawer({ kind: "closed" });
           setSubView(null);
@@ -583,6 +594,21 @@ export function SalesFrame({
         {activeOrder ? (
           <div className="drawer-view">
             <div className="drawer-view__body order-drawer">
+              <div className="sales-print-picker">
+                <label htmlFor="sales-print-target">Mẫu in:</label>
+                <select
+                  id="sales-print-target"
+                  data-testid="sales-print-target"
+                  value={printDoc}
+                  onChange={(event) => setPrintDoc(event.target.value as SalesPrintDoc)}
+                >
+                  {ORDER_DRAWER_PRINT_DOCS.map((doc) => (
+                    <option key={doc} value={doc}>
+                      {SALES_PRINT_DOC_LABEL[doc]}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {activeAlert ? <AlertBox alert={activeAlert} /> : null}
 
               <table className="order-lines" data-testid="sales-view-lines">
@@ -788,6 +814,26 @@ export function SalesFrame({
                 </summary>
                 <ChangeLog history={activeHistory} />
               </details>
+              <div style={{ display: "none" }}>
+                <div id={sheetElementId("order")}>
+                  <OrderPrintSheet order={activeOrder} />
+                </div>
+                <div id={sheetElementId("contract")}>
+                  <ContractPrintSheet order={activeOrder} />
+                </div>
+                <div id={sheetElementId("production")}>
+                  <StationPrintSheet doc="production" order={activeOrder} />
+                </div>
+                <div id={sheetElementId("payment_request")}>
+                  <StationPrintSheet doc="payment_request" order={activeOrder} />
+                </div>
+                <div id={sheetElementId("delivery")}>
+                  <StationPrintSheet doc="delivery" order={activeOrder} />
+                </div>
+                <div id={sheetElementId("settlement")}>
+                  <StationPrintSheet doc="settlement" order={activeOrder} />
+                </div>
+              </div>
             </div>
 
             <OrderActions

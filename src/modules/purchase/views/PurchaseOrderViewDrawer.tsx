@@ -5,6 +5,7 @@ import {
   PurchaseDesignThumb,
   PurchaseLedgerRows,
 } from "./drawer-shared.tsx";
+import { PURCHASE_PRINT_SHEET_ID, PurchaseOrderPrintSheet, printPurchaseOrderSheet } from "./purchase-print.tsx";
 import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
 
@@ -171,7 +172,7 @@ export function PurchaseOrderViewDrawer({
           )}
         </div>
       }
-      onPrint={() => window.print()}
+      onPrint={() => printPurchaseOrderSheet()}
       onClose={onClose}
     >
       <div className="purchase-drawer-body">
@@ -480,6 +481,11 @@ export function PurchaseOrderViewDrawer({
           </div>
         </div>
       ) : null}
+      <div style={{ display: "none" }}>
+        <div id={PURCHASE_PRINT_SHEET_ID}>
+          <PurchaseOrderPrintSheet order={order} />
+        </div>
+      </div>
     </Drawer>
   );
 }
