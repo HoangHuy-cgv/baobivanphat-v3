@@ -190,6 +190,10 @@ test("P1 pdf download: one-click vector PDF for all eight sheets", { tag: ["@P1"
   await test.step("six sales sheets download as real PDFs", async () => {
     await director.goto(`/sales?open=${orderId}`);
     await expect(director.getByTestId("sales-print-target")).toBeVisible();
+    await expect(director.getByTestId("drawer-pdf-download")).toBeVisible();
+    await director
+      .locator(".drawer-panel")
+      .screenshot({ path: path.join(dir, "pdf-drawer-tai-pdf.png") });
     const pickerCases = [
       { doc: "order", pattern: /-don-dat-hang\.pdf$/ },
       { doc: "contract", pattern: /-hop-dong-mua-ban\.pdf$/ },
