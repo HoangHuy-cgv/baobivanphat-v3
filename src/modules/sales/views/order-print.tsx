@@ -234,7 +234,7 @@ const bookedGoodsLines = (order: OrderView): GoodsLine[] =>
     amount: l.unitPrice === null ? 0 : lineGoodsFromMicros(l.quantityMicros, l.unitPrice),
   }));
 
-const bookedTotals = (order: OrderView): { subtotal: number; vat: number; grand: number; lines: GoodsLine[] } => {
+export const bookedTotals = (order: OrderView): { subtotal: number; vat: number; grand: number; lines: GoodsLine[] } => {
   const lines = [...bookedGoodsLines(order), ...toolRowsFor(order)];
   const subtotal = lines.reduce((sum, l) => sum + (l.amount ?? 0), 0);
   return { subtotal, vat: order.orderTotal - subtotal, grand: order.orderTotal, lines };
@@ -585,7 +585,7 @@ const settledLines = (order: OrderView): GoodsLine[] =>
     return { name: l.productName, specs: [], unit: unitFor(l.productGroup), qty, price: l.unitPrice ?? 0, amount: l.lineAmount };
   });
 
-const settledTotals = (
+export const settledTotals = (
   order: OrderView,
 ): { subtotal: number; vat: number; grand: number; lines: GoodsLine[] } => {
   const lines = [...settledLines(order), ...toolRowsFor(order)];
