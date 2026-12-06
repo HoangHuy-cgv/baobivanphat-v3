@@ -16,6 +16,7 @@ export type GoodsLine = {
   unit: string;
   qty: number;
   price: number;
+  amount?: number;
 };
 
 export const Watermark = () => (
@@ -69,20 +70,20 @@ export const GoodsTable = ({
       </colgroup>
       <thead>
         <tr>
-          <th className="print-stt">STT</th>
-          <th>Nội Dung &amp; Quy Cách Sản Xuất</th>
-          <th className="print-dvt">ĐVT</th>
-          <th>
+          <th scope="col" className="print-stt">STT</th>
+          <th scope="col">Nội Dung &amp; Quy Cách Sản Xuất</th>
+          <th scope="col" className="print-dvt">ĐVT</th>
+          <th scope="col">
             Số Lượng
             <br />
             (Dự Kiến)
           </th>
-          <th>
+          <th scope="col">
             Giá
             <br />
             Chưa VAT
           </th>
-          <th>
+          <th scope="col">
             Thành Tiền
             <br />
             Chưa VAT
@@ -111,7 +112,7 @@ export const GoodsTable = ({
               <b>{fmtVND(l.price)}</b>
             </td>
             <td className="print-right">
-              <b>{fmtVND(l.qty * l.price)}</b>
+              <b>{fmtVND(l.amount ?? Math.round(l.qty * l.price))}</b>
             </td>
           </tr>
         ))}

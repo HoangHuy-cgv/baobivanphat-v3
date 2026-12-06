@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { settlementTotal } from "../model/order.ts";
+import { lineGoodsFromMicros, settlementTotal } from "../model/order.ts";
 import type { OrderView } from "../model/order.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import {
@@ -58,7 +58,7 @@ const ORDER: OrderView = {
   code: "DH-2612-001",
   quotationId: "q-1",
   quotationCode: "BG-2612-001",
-  customer: { id: "c-1", code: "KH01", name: "Khách Hàng Kiểm Thử" },
+  customer: { id: "c-1", code: "KH01", name: "Khách Hàng Kiểm Thử", taxCode: "0312345678", contactPhone: "0901234567", shippingAddress: "123 Xa Lộ Hà Nội, TP.HCM" },
   salesperson: null,
   brand: null,
   paymentMode: "prepaid",
@@ -151,6 +151,95 @@ describe("OrderPrintSheet and ContractPrintSheet", () => {
     expect(html).toContain("BÊN B: BÊN MUA");
     expect(html).toContain("Bản quyền &amp; Hiệu lực");
     expect(html).toContain("35.640.000");
+  });
+});
+
+describe("print reconciliation (rows sum to the printed subtotal)", () => {
+  it("prints the cylinder fee as its own quotation row", () => {
+    const model = quotationPrintModel(QUOTE);
+    expect(model.lines.some((l) => l.name === "Trục in ống đồng 3 màu")).toBe(true);
+    const rows = model.lines.reduce((sum, l) => sum + (l.amount ?? 0), 0);
+    expect(rows).toBe(33_000_000);
+    expect(model.goods + model.tool).toBe(rows);
+    const html = renderToStaticMarkup(<QuotationPrintSheet quote={QUOTE} />);
+    expect(html).toContain("Trục in ống đồng 3 màu");
+    expect(html).toContain("33.000.000");
+  });
+
+  it("prints quotation item specs from the line spec", () => {
+    const specQuote: QuotationView = {
+      ...QUOTE,
+      lines: [
+        {
+          ...QUOTE.lines[0]!,
+          spec: {
+            lengthMm: "220",
+            widthMm: "150",
+            thicknessMic: "80",
+            bottomGussetMm: "40",
+            sideGussetMm: "",
+            materialSpec: "PET / MPET / PE Sữa",
+            pouchStyle: "stand_up_pouch",
+            sealType: "none",
+            closure: "open",
+            spoutMm: "",
+            features: [],
+            handleType: "none",
+            cutPitchMm: "",
+            webWidthMm: "",
+            finishedWidthMm: "",
+          },
+        },
+      ],
+    };
+    const model = quotationPrintModel(specQuote);
+    expect(model.lines[0]?.specs.length).toBeGreaterThan(0);
+    const html = renderToStaticMarkup(<QuotationPrintSheet quote={specQuote} />);
+    expect(html).toContain("220 × 150");
+    expect(html).toContain("Chất liệu: PET / MPET / PE Sữa");
+  });
+
+  it("keeps decimal kg quantities on the domain micros amount (no 1-đồng drift)", () => {
+    const microOrder: OrderView = {
+      ...ORDER,
+      lines: [
+        {
+          ...ORDER.lines[0]!,
+          quantity: 100.067,
+          quantityMicros: 100_067_000,
+          unitPrice: 18_500,
+          lineAmount: 1_851_240,
+          ledger: { ...ORDER.lines[0]!.ledger, settled: 100.067 },
+        },
+      ],
+      goods: 1_851_240,
+      orderTotal: 8_479_339,
+      settlementTotal: 8_479_339,
+      amountToCollect: 8_479_339,
+      orderReceivable: 8_479_339,
+    };
+    const expected = lineGoodsFromMicros(100_067_000, 18_500);
+    expect(expected).toBe(1_851_240);
+    const html = renderToStaticMarkup(<OrderPrintSheet order={microOrder} />);
+    expect(html).toContain("1.851.240");
+    expect(html).toContain("8.479.339");
+  });
+
+  it("prints the customer tax code, phone and shipping address on order and contract", () => {
+    const orderHtml = renderToStaticMarkup(<OrderPrintSheet order={ORDER} />);
+    expect(orderHtml).toContain("0312345678");
+    expect(orderHtml).toContain("0901234567");
+    expect(orderHtml).toContain("123 Xa Lộ Hà Nội");
+    const contractHtml = renderToStaticMarkup(<ContractPrintSheet order={ORDER} />);
+    expect(contractHtml).toContain("0312345678");
+    expect(contractHtml).toContain("0901234567");
+    expect(contractHtml).toContain("123 Xa Lộ Hà Nội");
+  });
+
+  it("settles the payment notice on domain line amounts with the tool row included", () => {
+    const html = renderToStaticMarkup(<StationPrintSheet doc="payment_request" order={ORDER} />);
+    expect(html).toContain("Trục in ống đồng 3 màu");
+    expect(html).toContain("37.098.000");
   });
 });
 

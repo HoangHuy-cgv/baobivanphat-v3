@@ -130,6 +130,19 @@ const readHundreds = (n: number): string => {
 
 const VN_SCALES = ["", "nghìn", "triệu", "tỷ", "nghìn tỷ", "triệu tỷ", "tỷ tỷ"];
 
+const readFullGroup = (n: number): string => {
+  const h = Math.floor(n / 100);
+  const rest = n % 100;
+  if (h === 0) {
+    if (rest === 0) return "không trăm";
+    const t = Math.floor(rest / 10);
+    const u = rest % 10;
+    if (t === 0) return `không trăm lẻ ${VN_DIGITS[u]}`;
+    return `không trăm ${readTens(t, u)}`;
+  }
+  return readHundreds(n);
+};
+
 export const numberToVietnameseWords = (amount: number): string => {
   const n = Math.round(Math.abs(amount));
   if (n === 0) return "không";
@@ -143,7 +156,7 @@ export const numberToVietnameseWords = (amount: number): string => {
   for (let i = groups.length - 1; i >= 0; i--) {
     const g = groups[i];
     if (g === 0 || g === undefined) continue;
-    let chunk = readHundreds(g);
+    let chunk = parts.length === 0 || i === 0 ? readHundreds(g) : readFullGroup(g);
     if (i === 0 && parts.length > 0 && g < 10) chunk = `lẻ ${chunk}`;
     const scale = VN_SCALES[i] ?? "";
     parts.push(scale ? `${chunk} ${scale}` : chunk);

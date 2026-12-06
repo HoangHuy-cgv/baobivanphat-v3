@@ -54,7 +54,7 @@ function view(
 ): OrderView {
   return buildOrderView(
     ORDER,
-    { id: "customer-1", code: "KH-1", name: "Khách" },
+    { id: "customer-1", code: "KH-1", name: "Khách", taxCode: null, contactPhone: null, shippingAddress: null },
     null,
     lines,
     new Map([["product-1", "SP-1"]]),
@@ -169,7 +169,7 @@ describe("production settlement on the order view", () => {
     const credit: StoredOrder = { ...ORDER, paymentMode: "credit" };
     const built = buildOrderView(
       credit,
-      { id: "customer-1", code: "KH-1", name: "Khách" },
+      { id: "customer-1", code: "KH-1", name: "Khách", taxCode: null, contactPhone: null, shippingAddress: null },
       null,
       [line()],
       new Map(),
@@ -196,7 +196,7 @@ describe("production settlement on the order view", () => {
   it("adds only approved post-sale charges to the order base, VAT once, and Gate 2", () => {
     const built = buildOrderView(
       ORDER,
-      { id: "customer-1", code: "KH-1", name: "Khách" },
+      { id: "customer-1", code: "KH-1", name: "Khách", taxCode: null, contactPhone: null, shippingAddress: null },
       null,
       [line()],
       new Map([["product-1", "SP-1"]]),
@@ -222,7 +222,7 @@ describe("production settlement on the order view", () => {
   it("keeps the drafted charge out of the order total and receivable", () => {
     const built = buildOrderView(
       ORDER,
-      { id: "customer-1", code: "KH-1", name: "Khách" },
+      { id: "customer-1", code: "KH-1", name: "Khách", taxCode: null, contactPhone: null, shippingAddress: null },
       null,
       [line()],
       new Map([["product-1", "SP-1"]]),

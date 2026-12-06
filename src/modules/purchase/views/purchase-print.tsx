@@ -80,10 +80,10 @@ export const PurchaseOrderPrintSheet = ({ order }: { order: PurchaseOrderView })
     <table className="print-table">
       <thead>
         <tr>
-          <th>Tên hàng</th>
-          <th>Số lượng</th>
-          <th>Đơn vị</th>
-          <th>Thành tiền</th>
+          <th scope="col">Tên hàng</th>
+          <th scope="col">Số lượng</th>
+          <th scope="col">Đơn vị</th>
+          <th scope="col">Thành tiền</th>
         </tr>
       </thead>
       <tbody>

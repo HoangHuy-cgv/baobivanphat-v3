@@ -15,19 +15,24 @@ goods table, signatures, isolated-iframe `@page` rules) lives in
 
 | Sheet | v3 home | Money source |
 | :--- | :--- | :--- |
-| Báo giá | Xin giá view drawer (priced/converted only) | Quotation lines (`quantity × unit_price`), `toolAmount`, fixed 8% VAT |
-| Đơn đặt hàng | Đơn hàng view drawer (`Mẫu in` picker) | Server `orderTotal` with `goods + toolAmount + toolChargeAmount` base |
+| Báo giá | Xin giá view drawer (priced/converted only) | Quotation rows (`lineGoodsFromMicros(quantityMicros, unit_price)`) + `toolAmount`, fixed 8% VAT |
+| Đơn đặt hàng | Đơn hàng view drawer (`Mẫu in` picker) | Server `orderTotal`; rows = booked lines (`lineGoodsFromMicros`) + tool rows, VAT derived |
 | Hợp đồng mua bán | Đơn hàng view drawer (`Mẫu in` picker) | Same booked totals as Đơn đặt hàng |
-| Lệnh sản xuất | Đơn hàng view drawer (`Mẫu in` picker) | Booked goods table; workshop checkbox steps |
-| Thông báo thanh toán | Đơn hàng view drawer (`Mẫu in` picker) | `settlementTotal` basis, server `orderPaid` / `orderReceivable` |
+| Lệnh sản xuất | Đơn hàng view drawer (`Mẫu in` picker) | Booked goods table incl. tool rows; workshop checkbox steps |
+| Thông báo thanh toán | Đơn hàng view drawer (`Mẫu in` picker) | Server `settlementTotal`; rows = domain `lineAmount` (settled) + tool rows, VAT derived; `orderPaid` / `orderReceivable` |
 | Phiếu xuất kho (A5 landscape) | Đơn hàng view drawer (`Mẫu in` picker) | `ledger.settled` quantities; no money |
-| Biên bản đối soát công nợ (per order) | Đơn hàng view drawer (`Mẫu in` picker) | `settlementTotal` basis, server `orderPaid` / `orderReceivable` |
+| Biên bản đối soát công nợ (per order) | Đơn hàng view drawer (`Mẫu in` picker) | Server `settlementTotal`; rows = domain `lineAmount` (settled) + tool rows, VAT derived; `orderPaid` / `orderReceivable` |
 | Đơn mua hàng | Purchase view drawer (print icon) | Stored `subtotal` / `vat` / `amount` |
 
-No sheet recomputes VAT or totals from rows: the shown grand is the
-server-owned view field (or `settlementTotal` recomputed with the domain
-`settlementTotal` function on the same inputs, covered by
-`order-print.test.tsx`).
+No sheet recomputes money from displayed floats: booked and settled sheets
+take the grand from the server-owned view field (`orderTotal` /
+`settlementTotal`) and derive VAT as `grand − subtotal`, where the subtotal is
+the exact sum of the printed rows (per-line micros amounts and tool rows).
+Quotation sheets compute from the same micros arithmetic as the domain
+(`lineGoodsFromMicros`); the cylinder fee prints as its own
+"Trục in ống đồng N màu" row (v1 parity) so rows always sum to the subtotal.
+Covered by `src/modules/sales/views/order-print.test.tsx` and
+`tests/e2e/print-sheets.spec.ts`.
 
 ## 2. Business-rule reconciliation
 
@@ -54,8 +59,11 @@ The port omits what v3 cannot supply and never invents it.
   factory `336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh`,
   representative `DOÃN THỊ TƯỜNG LAM – Giám Đốc`.
 - Bank: Sacombank `060158384267`, CN Bình Chánh, owner as above.
-- Customer tax code, phone and delivery address: v1 sheets print them; the
-  v3 order view carries only the customer name, so these rows are omitted.
+- Customer tax code, phone and delivery address: Đơn đặt hàng and Hợp đồng
+  mua bán print them from the order view (`customer.taxCode` /
+  `contactPhone` / `shippingAddress`, carried from the catalog partner, "—"
+  when empty), matching v1. The Báo giá sheet prints the customer name only,
+  matching v1 (its template has no tax/phone/address block).
 - Warehouse line on Phiếu xuất kho (`Kho Bình Chánh — 336 …`) is v1 copy.
 
 ## 4. Known gaps (not ported, no v3 data or no matching module yet)

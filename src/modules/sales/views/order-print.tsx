@@ -26,9 +26,11 @@ import {
   type PaymentLine,
 } from "../../platform/public.ts";
 import type { OrderView, ProductGroup } from "../model/order.ts";
+import { lineGoodsFromMicros } from "../model/order.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { GROUP_UNIT } from "./labels.ts";
 import { designFileUrl } from "./MediaThumb.tsx";
+import { quotationSpecLines } from "./quotation-frame.ts";
 
 export type SalesPrintDoc =
   | "quotation"
@@ -86,14 +88,37 @@ export const quotationPrintModel = (quote: QuotationView): {
   readyMade: boolean;
 } => {
   const readyMade = isReadyMadeGroup(quote.productGroup);
-  const lines: GoodsLine[] = quote.lines.map((l) => ({
+  const goodsLines: GoodsLine[] = quote.lines.map((l) => ({
     name: l.productName,
-    specs: [],
+    specs: quotationSpecLines(l.spec, quote.productGroup),
     unit: unitFor(quote.productGroup),
     qty: l.quantity,
     price: l.unitPrice ?? 0,
+    amount: l.unitPrice === null ? 0 : lineGoodsFromMicros(l.quantityMicros, l.unitPrice),
   }));
-  const goods = lines.reduce((sum, l) => sum + Math.round(l.qty * l.price), 0);
+  const toolLines: GoodsLine[] = [];
+  if (quote.cylinderQuantity > 0 && quote.cylinderUnitPrice > 0) {
+    toolLines.push({
+      name: `Trục in ống đồng ${quote.cylinderQuantity} màu`,
+      specs: [],
+      unit: "trục",
+      qty: quote.cylinderQuantity,
+      price: quote.cylinderUnitPrice,
+      amount: quote.cylinderQuantity * quote.cylinderUnitPrice,
+    });
+  }
+  if (quote.plateFee > 0) {
+    toolLines.push({
+      name: "Phí chế bản in",
+      specs: [],
+      unit: "lần",
+      qty: 1,
+      price: quote.plateFee,
+      amount: quote.plateFee,
+    });
+  }
+  const lines = [...goodsLines, ...toolLines];
+  const goods = goodsLines.reduce((sum, l) => sum + (l.amount ?? 0), 0);
   const tool = quote.toolAmount;
   const grand = Math.round((goods + tool) * (1 + VAT_RATE_PERCENT / 100));
   const shaft = quote.printType === "rotogravure" ? tool : 0;
@@ -164,19 +189,56 @@ export const QuotationPrintSheet = ({ quote }: { quote: QuotationView }) => {
 };
 
 
-const bookedTotals = (order: OrderView): { subtotal: number; vat: number; grand: number } => {
-  const subtotal = order.goods + order.toolAmount + order.toolChargeAmount;
-  return { subtotal, vat: order.orderTotal - subtotal, grand: order.orderTotal };
+const toolRowsFor = (order: Pick<OrderView, "tool" | "toolChargeAmount">): GoodsLine[] => {
+  const rows: GoodsLine[] = [];
+  if (order.tool.cylinderQuantity > 0 && order.tool.cylinderUnitPrice > 0) {
+    rows.push({
+      name: `Trục in ống đồng ${order.tool.cylinderQuantity} màu`,
+      specs: [],
+      unit: "trục",
+      qty: order.tool.cylinderQuantity,
+      price: order.tool.cylinderUnitPrice,
+      amount: order.tool.cylinderQuantity * order.tool.cylinderUnitPrice,
+    });
+  }
+  if (order.tool.plateFee > 0) {
+    rows.push({
+      name: "Phí chế bản in",
+      specs: [],
+      unit: "lần",
+      qty: 1,
+      price: order.tool.plateFee,
+      amount: order.tool.plateFee,
+    });
+  }
+  if (order.toolChargeAmount > 0) {
+    rows.push({
+      name: "Trục in phát sinh (đã duyệt)",
+      specs: [],
+      unit: "khoản",
+      qty: 1,
+      price: order.toolChargeAmount,
+      amount: order.toolChargeAmount,
+    });
+  }
+  return rows;
 };
 
-const bookedLines = (order: OrderView): GoodsLine[] =>
+const bookedGoodsLines = (order: OrderView): GoodsLine[] =>
   order.lines.map((l) => ({
     name: l.productName,
     specs: [],
     unit: unitFor(l.productGroup),
     qty: l.quantity,
     price: l.unitPrice ?? 0,
+    amount: l.unitPrice === null ? 0 : lineGoodsFromMicros(l.quantityMicros, l.unitPrice),
   }));
+
+const bookedTotals = (order: OrderView): { subtotal: number; vat: number; grand: number; lines: GoodsLine[] } => {
+  const lines = [...bookedGoodsLines(order), ...toolRowsFor(order)];
+  const subtotal = lines.reduce((sum, l) => sum + (l.amount ?? 0), 0);
+  return { subtotal, vat: order.orderTotal - subtotal, grand: order.orderTotal, lines };
+};
 
 export const OrderPrintSheet = ({ order }: { order: OrderView }) => {
   const readyMade = isReadyMadeGroup(order.productGroup);
@@ -201,6 +263,18 @@ export const OrderPrintSheet = ({ order }: { order: OrderView }) => {
                 {order.customer.name}
               </td>
             </tr>
+            <tr>
+              <td className="lbl">Mã số thuế:</td>
+              <td className="val">{order.customer.taxCode ?? "—"}</td>
+              <td className="lbl">Điện thoại:</td>
+              <td className="val">{order.customer.contactPhone ?? "—"}</td>
+            </tr>
+            <tr>
+              <td className="lbl">Địa chỉ nhận hàng:</td>
+              <td className="val" colSpan={3}>
+                {order.customer.shippingAddress ?? "—"}
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -215,16 +289,16 @@ export const OrderPrintSheet = ({ order }: { order: OrderView }) => {
         </colgroup>
         <thead>
           <tr>
-            <th>STT</th>
-            <th>Tên hàng &amp; Quy cách kỹ thuật</th>
-            <th>ĐVT</th>
-            <th>Số lượng</th>
-            <th>Đơn giá (VNĐ)</th>
-            <th>Thành tiền (VNĐ)</th>
+            <th scope="col">STT</th>
+            <th scope="col">Tên hàng &amp; Quy cách kỹ thuật</th>
+            <th scope="col">ĐVT</th>
+            <th scope="col">Số lượng</th>
+            <th scope="col">Đơn giá (VNĐ)</th>
+            <th scope="col">Thành tiền (VNĐ)</th>
           </tr>
         </thead>
         <tbody>
-          {bookedLines(order).map((l, i) => (
+          {t.lines.map((l, i) => (
             <tr key={i}>
               <td className="col-c">{i + 1}</td>
               <td>
@@ -236,7 +310,7 @@ export const OrderPrintSheet = ({ order }: { order: OrderView }) => {
               </td>
               <td className="col-r">{fmtVND(l.price)}</td>
               <td className="col-r">
-                <b>{fmtVND(Math.round(l.qty * l.price))}</b>
+                <b>{fmtVND(l.amount ?? 0)}</b>
               </td>
             </tr>
           ))}
@@ -394,6 +468,13 @@ export const ContractPrintSheet = ({ order }: { order: OrderView }) => {
                 <b>Đơn vị:</b> {order.customer.name.toUpperCase()}
               </div>
               <div className="party-line">
+                <b>Mã số thuế:</b> {order.customer.taxCode ?? "—"} &nbsp;|&nbsp;{" "}
+                <b>Điện thoại:</b> {order.customer.contactPhone ?? "—"}
+              </div>
+              <div className="party-line">
+                <b>Địa chỉ:</b> {order.customer.shippingAddress ?? "—"}
+              </div>
+              <div className="party-line">
                 <b>Đại diện:</b> Giám Đốc hoặc Người Đại Diện Hợp Pháp
               </div>
             </td>
@@ -411,16 +492,16 @@ export const ContractPrintSheet = ({ order }: { order: OrderView }) => {
         </colgroup>
         <thead>
           <tr>
-            <th>STT</th>
-            <th>Tên hàng &amp; Quy cách kỹ thuật</th>
-            <th>ĐVT</th>
-            <th>Số lượng</th>
-            <th>Đơn giá (VNĐ)</th>
-            <th>Thành tiền (VNĐ)</th>
+            <th scope="col">STT</th>
+            <th scope="col">Tên hàng &amp; Quy cách kỹ thuật</th>
+            <th scope="col">ĐVT</th>
+            <th scope="col">Số lượng</th>
+            <th scope="col">Đơn giá (VNĐ)</th>
+            <th scope="col">Thành tiền (VNĐ)</th>
           </tr>
         </thead>
         <tbody>
-          {bookedLines(order).map((l, i) => (
+          {t.lines.map((l, i) => (
             <tr key={i}>
               <td className="col-c">{i + 1}</td>
               <td>
@@ -432,7 +513,7 @@ export const ContractPrintSheet = ({ order }: { order: OrderView }) => {
               </td>
               <td className="col-r">{fmtVND(l.price)}</td>
               <td className="col-r">
-                <b>{fmtVND(Math.round(l.qty * l.price))}</b>
+                <b>{fmtVND(l.amount ?? 0)}</b>
               </td>
             </tr>
           ))}
@@ -501,17 +582,15 @@ export const ContractPrintSheet = ({ order }: { order: OrderView }) => {
 const settledLines = (order: OrderView): GoodsLine[] =>
   order.lines.map((l) => {
     const qty = l.ledger.settled > 0 ? l.ledger.settled : l.quantity;
-    return { name: l.productName, specs: [], unit: unitFor(l.productGroup), qty, price: l.unitPrice ?? 0 };
+    return { name: l.productName, specs: [], unit: unitFor(l.productGroup), qty, price: l.unitPrice ?? 0, amount: l.lineAmount };
   });
 
 const settledTotals = (
   order: OrderView,
 ): { subtotal: number; vat: number; grand: number; lines: GoodsLine[] } => {
-  const lines = settledLines(order);
-  const goods = lines.reduce((sum, l) => sum + Math.round(l.qty * l.price), 0);
-  const subtotal = goods + order.toolAmount + order.toolChargeAmount;
-  const grand = Math.round(subtotal * (1 + VAT_RATE_PERCENT / 100));
-  return { subtotal, vat: grand - subtotal, grand, lines };
+  const lines = [...settledLines(order), ...toolRowsFor(order)];
+  const subtotal = lines.reduce((sum, l) => sum + (l.amount ?? 0), 0);
+  return { subtotal, vat: order.settlementTotal - subtotal, grand: order.settlementTotal, lines };
 };
 
 const StationShell = ({
@@ -588,12 +667,12 @@ export const StationPrintSheet = ({
           </colgroup>
           <thead>
             <tr>
-              <th>STT</th>
-              <th>Tên hàng hóa &amp; Quy cách bao bì</th>
-              <th>ĐVT</th>
-              <th>Số lượng yêu cầu</th>
-              <th>Thực xuất</th>
-              <th>Ghi chú</th>
+              <th scope="col">STT</th>
+              <th scope="col">Tên hàng hóa &amp; Quy cách bao bì</th>
+              <th scope="col">ĐVT</th>
+              <th scope="col">Số lượng yêu cầu</th>
+              <th scope="col">Thực xuất</th>
+              <th scope="col">Ghi chú</th>
             </tr>
           </thead>
           <tbody>
@@ -637,12 +716,13 @@ export const StationPrintSheet = ({
     );
   }
   if (doc === "production") {
+    const t = bookedTotals(order);
     return (
       <StationShell title="LỆNH SẢN XUẤT" order={order}>
         <GoodsTable
-          lines={bookedLines(order)}
+          lines={t.lines}
           vatRatePercent={VAT_RATE_PERCENT}
-          totals={bookedTotals(order)}
+          totals={t}
         />
         <div className="print-notes">
           <div className="print-notes-title">Công đoạn xưởng:</div>
@@ -650,7 +730,7 @@ export const StationPrintSheet = ({
             <thead>
               <tr>
                 {WORKSHOP_STEPS.map((s) => (
-                  <th key={s}>{s}</th>
+                  <th scope="col" key={s}>{s}</th>
                 ))}
               </tr>
             </thead>
@@ -696,16 +776,16 @@ export const StationPrintSheet = ({
         <table className="print-table">
           <thead>
             <tr>
-              <th className="print-stt">STT</th>
-              <th>Nội Dung &amp; Quy Cách Sản Xuất</th>
-              <th className="print-dvt">ĐVT</th>
-              <th>Số lượng</th>
-              <th>
+              <th scope="col" className="print-stt">STT</th>
+              <th scope="col">Nội Dung &amp; Quy Cách Sản Xuất</th>
+              <th scope="col" className="print-dvt">ĐVT</th>
+              <th scope="col">Số lượng</th>
+              <th scope="col">
                 Giá
                 <br />
                 Chưa VAT
               </th>
-              <th>
+              <th scope="col">
                 Thành Tiền
                 <br />
                 Chưa VAT
@@ -729,7 +809,7 @@ export const StationPrintSheet = ({
                   <b>{fmtVND(l.price)}</b>
                 </td>
                 <td className="print-right">
-                  <b>{fmtVND(Math.round(l.qty * l.price))}</b>
+                  <b>{fmtVND(l.amount ?? 0)}</b>
                 </td>
               </tr>
             ))}
