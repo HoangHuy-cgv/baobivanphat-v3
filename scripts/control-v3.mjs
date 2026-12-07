@@ -243,7 +243,7 @@ async function runMaintain(rest) {
   if (!reached.reachable) throw new ControlError(unreachableMessage());
   const offered = await withScreen(
     resolveTarget("/"),
-    { phone: options.phone, click: null, actions: [], viewport: options.viewport },
+    { phone: options.phone, click: null, actions: [], viewport: options.viewport, allowEmpty: true },
     async (page) => shellScreens(page),
   );
   const home = MAINTAIN_ANCHORS.filter((entry) => entry.route === "/");
@@ -261,7 +261,7 @@ async function runMaintain(rest) {
     const target = resolveTarget(entry.route);
     const landed = await withScreen(
       target,
-      { phone: entry.phone, click: null, actions: [], viewport: options.viewport },
+      { phone: entry.phone, click: null, actions: [], viewport: options.viewport, allowEmpty: true },
       async (
       _page,
       result,
