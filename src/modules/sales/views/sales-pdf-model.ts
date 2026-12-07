@@ -269,10 +269,11 @@ function contractTfootRows(
   vat: number,
   grand: number,
   grandLabel: string,
+  vatLabel?: string | undefined,
 ): NonNullable<PdfSheetSpec["table"]["tfootRows"]> {
   return [
     { label: "Tổng Tiền Hàng Chưa VAT:", value: fmtVND(subtotal) },
-    { label: `Thuế GTGT (VAT ${VAT_RATE_PERCENT}%):`, value: fmtVND(vat) },
+    { label: vatLabel ?? `Thuế GTGT (VAT ${VAT_RATE_PERCENT}%):`, value: fmtVND(vat) },
     { label: grandLabel, value: fmtVND(grand) },
   ];
 }
@@ -656,6 +657,21 @@ export const orderSheetPdfSpec = (
     return {
       filename: pdfFilenameFor("contract", order.code),
       pageSetup: "a4-portrait",
+      typography: {
+        baseSize: "11pt",
+        titleSize: "16pt",
+        metaSize: "11pt",
+        leading: "4.5pt",
+        spacing: "7pt",
+        tableSize: "10pt",
+        tableCellInset: "(x: 6pt, y: 4pt)",
+        footerSize: "8.5pt",
+        hintSize: "8.5pt",
+        listSpacing: "7pt",
+        pageMargin: "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+      },
+      compactChrome: true,
+      justifySections: true,
       title: "HỢP ĐỒNG MUA BÁN",
       subtitleSpans: [
         { text: "Số hợp đồng: " },
@@ -667,16 +683,15 @@ export const orderSheetPdfSpec = (
       showLetterhead: true,
       infoBlocks: [
         {
-          kind: "parties-2col",
-          leftTitle: "BÊN A: BÊN BÁN (VẠN PHÁT)",
+          kind: "parties-stacked",
+          leftTitle: "BÊN A (BÊN BÁN)",
           leftLines: [
             { label: "Đơn vị:", value: COMPANY.name },
             { label: "Mã số thuế:", value: `${COMPANY.taxId} | Hotline: ${COMPANY.hotline}` },
             { label: "Nhà máy:", value: "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM" },
-            { label: "Tài khoản:", value: `${BANK.account} – ${BANK.bank} CN Bình Chánh` },
             { label: "Đại diện:", value: `${COMPANY.repName} – ${COMPANY.repRole}` },
           ],
-          rightTitle: "BÊN B: BÊN MUA (KHÁCH HÀNG)",
+          rightTitle: "BÊN B (BÊN MUA)",
           rightLines: [
             { label: "Đơn vị:", value: order.customer.name.toUpperCase() },
             {
@@ -697,6 +712,7 @@ export const orderSheetPdfSpec = (
           booked.vat,
           booked.grand,
           "TỔNG GIÁ TRỊ HỢP ĐỒNG:",
+          "Thuế GTGT (8%):",
         ),
       },
       wordsLine: {
@@ -713,14 +729,15 @@ export const orderSheetPdfSpec = (
       ],
       signatures: {
         layout: "columns",
+        gapMm: 28,
         items: [
           {
-            role: "ĐẠI DIỆN BÊN B (KHÁCH HÀNG)",
-            hint: "(Ký duyệt, ghi rõ họ tên & đóng dấu)",
+            role: "ĐẠI DIỆN BÊN A",
+            hint: "(Ký, ghi rõ họ tên và đóng dấu)",
           },
           {
-            role: "ĐẠI DIỆN BÊN A (VẠN PHÁT)",
-            hint: "(Ký duyệt, ghi rõ họ tên & đóng dấu)",
+            role: "ĐẠI DIỆN BÊN B",
+            hint: "(Ký, ghi rõ họ tên và đóng dấu)",
           },
         ],
       },

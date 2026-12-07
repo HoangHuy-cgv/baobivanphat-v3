@@ -46,19 +46,19 @@ export const NOTES_READY_MADE = [
 ] as const;
 
 export const CONTRACT_TERMS: readonly string[] = [
-  "Tiêu chuẩn & Dung sai: Hàng mới 100%, độ chuẩn màu in đạt từ 8/10 trở lên so với file duyệt hoặc mẫu thực tế. Dung sai sản xuất giao vượt tối đa +20% theo quy chuẩn ngành bao bì màng ghép phức hợp, quyết toán theo số lượng thực xuất (thực giao – thực thu).",
-  "Thời gian & Giao nhận: Khắc trục in 05 – 07 ngày làm việc; sản xuất và giao hàng 17 – 22 ngày làm việc kể từ ngày hoàn tất trục in và duyệt mẫu (trừ Chủ nhật, ngày lễ). Giao tại địa chỉ Bên B đăng ký.",
-  "Tiến độ thanh toán: Đợt 1 cọc 50% tiền hàng + 100% tiền trục in ngay khi ký hợp đồng và duyệt file in; Đợt 2 tất toán 50% còn lại trước khi đóng vòi (đối với túi có vòi) hoặc trước khi Bên A xuất kho giao hàng.",
-  "Tài khoản thụ hưởng: 060158384267 – Sacombank CN Bình Chánh, TP.HCM. Tên người thụ hưởng: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
-  "Bản quyền & Hiệu lực: Bên B cam kết chịu trách nhiệm pháp lý 100% về nhãn hiệu và bản quyền in ấn. Hợp đồng lập thành 02 bản có giá trị pháp lý như nhau, có hiệu lực kể từ ngày ký.",
+  "Tiêu chuẩn & Dung sai: Hàng mới 100%, màu in đạt tối thiểu 8/10 so với mẫu duyệt. Dung sai sản xuất tối đa ±20% (cho phép thiếu hoặc vượt), quyết toán theo số lượng thực xuất.",
+  "Thời gian & Giao nhận: Khắc trục 05 – 07 ngày làm việc; sản xuất và giao tại địa chỉ Bên B đăng ký trong 17 – 22 ngày làm việc sau khi xong trục và duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
+  "Tiến độ thanh toán: Đợt 1 cọc 50% tiền hàng và 100% tiền trục khi ký hợp đồng, duyệt file in; Đợt 2 tất toán phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
+  "Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
+  "Bản quyền & Hiệu lực: Bên B chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và bản quyền thiết kế in ấn. Hợp đồng lập thành 02 bản có giá trị như nhau, hiệu lực từ ngày ký.",
 ] as const;
 
 export const CONTRACT_TERMS_READY_MADE: readonly string[] = [
-  "Tiêu chuẩn & Dung sai: Hàng có sẵn, phôi nền in trục sẵn, thương hiệu in lụa theo mẫu duyệt; độ chuẩn màu in đạt từ 8/10 trở lên so với file duyệt mẫu (phôi nền in trục, thương hiệu in lụa). Đơn hàng không áp dụng dung sai; số lượng thực xuất = số lượng đặt hàng.",
-  "Thời gian & Giao nhận: Giao hàng 06 – 08 ngày làm việc kể từ ngày duyệt mẫu (trừ T7, Chủ nhật, ngày lễ). Giao tại địa chỉ Bên B đăng ký.",
-  "Tiến độ thanh toán: Đợt 1 cọc 50% tiền hàng ngay khi duyệt mẫu; Đợt 2 tất toán 50% còn lại trước khi đóng vòi (đối với túi có vòi) hoặc trước khi Bên A xuất kho giao hàng.",
-  "Tài khoản thụ hưởng: 060158384267 – Sacombank CN Bình Chánh, TP.HCM. Tên người thụ hưởng: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
-  "Bản quyền & Hiệu lực: Bên B cam kết chịu trách nhiệm pháp lý 100% về nhãn hiệu và bản quyền in ấn. Hợp đồng lập thành 02 bản có giá trị pháp lý như nhau, có hiệu lực kể từ ngày ký.",
+  "Tiêu chuẩn & Dung sai: Hàng có sẵn (phôi nền in trục, in lụa thương hiệu), màu in đạt tối thiểu 8/10 so với mẫu duyệt. Giao đúng số lượng đặt, không áp dụng dung sai.",
+  "Thời gian & Giao nhận: 06 – 08 ngày làm việc kể từ ngày duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ), giao tại địa chỉ Bên B đăng ký.",
+  "Tiến độ thanh toán: Đợt 1 cọc 50% tiền hàng khi duyệt mẫu; Đợt 2 tất toán phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
+  "Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
+  "Bản quyền & Hiệu lực: Bên B chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và bản quyền thiết kế in ấn. Hợp đồng lập thành 02 bản có giá trị như nhau, hiệu lực từ ngày ký.",
 ] as const;
 
 const withVat = (subtotal: number, ratePercent: number): number =>

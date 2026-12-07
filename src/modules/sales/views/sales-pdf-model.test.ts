@@ -408,12 +408,53 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     const contractTypst = buildTypstDocument(contractSpec, null);
     expect(contractTypst).toContain("HỢP ĐỒNG MUA BÁN");
     expect(contractTypst).toContain(escapeTypst("HĐ-DH-2612-001"));
-    expect(contractTypst).toContain("BÊN B: BÊN MUA");
+    expect(contractTypst).toContain("BÊN B (BÊN MUA)");
     expect(contractTypst).toContain("Bản quyền & Hiệu lực");
     expect(contractTypst).toContain("0312345678");
     expect(contractTypst).toContain("0901234567");
     expect(contractTypst).toContain("123 Xa Lộ Hà Nội");
     expect(contractTypst).toContain("TỔNG GIÁ TRỊ HỢP ĐỒNG:");
+  });
+
+  it("stacks contract parties full-width with bank account only in the payment terms", () => {
+    const contractSpec = orderSheetPdfSpec("contract", ORDER);
+    expect(contractSpec.typography).toMatchObject({
+      baseSize: "11pt",
+      titleSize: "16pt",
+      metaSize: "11pt",
+      leading: "4.5pt",
+      spacing: "7pt",
+      tableSize: "10pt",
+      tableCellInset: "(x: 6pt, y: 4pt)",
+      footerSize: "8.5pt",
+      hintSize: "8.5pt",
+      listSpacing: "7pt",
+      pageMargin: "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+    });
+    expect(contractSpec.compactChrome).toBe(true);
+    expect(contractSpec.justifySections).toBe(true);
+    expect(contractSpec.signatures?.gapMm).toBe(28);
+    expect(contractSpec.signatures?.items.map((item) => item.role)).toEqual([
+      "ĐẠI DIỆN BÊN A",
+      "ĐẠI DIỆN BÊN B",
+    ]);
+    const info = contractSpec.infoBlocks?.[0];
+    expect(info?.kind).toBe("parties-stacked");
+    if (info?.kind === "parties-stacked") {
+      expect(info.leftTitle).toContain("BÊN A");
+      expect(info.rightTitle).toContain("BÊN B");
+      expect(info.leftLines).toHaveLength(4);
+      expect(info.rightLines).toHaveLength(4);
+      expect(info.leftLines.some((line) => line.label.includes("Tài khoản"))).toBe(false);
+      expect(info.rightLines.some((line) => line.label.includes("Tài khoản"))).toBe(false);
+    }
+    const contractTypst = buildTypstDocument(contractSpec, null);
+    expect(contractTypst).toContain("BÊN A (BÊN BÁN)");
+    expect(contractTypst).toContain("BÊN B (BÊN MUA)");
+    expect(contractTypst.split("060158384267").length - 1).toBe(1);
+    expect(contractTypst).toContain("justify: true");
+    expect(contractTypst).toContain("Tiến độ thanh toán");
+    expect(contractTypst).toContain("Tài khoản nhận thanh toán");
   });
 
   it("appends one page per pictured line on the contract, header artwork otherwise", () => {
