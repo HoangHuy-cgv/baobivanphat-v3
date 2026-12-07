@@ -566,7 +566,7 @@ export function QuotationFormDrawer({
           <table className="order-lines" data-testid="quote-added-lines">
             <thead>
               <tr>
-                <th scope="col">Mẫu in / Sản phẩm</th>
+                <th scope="col">{labelFor("entity", "product")}</th>
                 <th scope="col" className="num">{labelFor("field", "quantity")}</th>
                 <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
                 <th scope="col" className="num" style={{ width: 32 }}></th>

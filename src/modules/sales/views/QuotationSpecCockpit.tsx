@@ -286,7 +286,7 @@ export function QuotationPricingPanel({
       <table className="order-lines quote-pricing-table" data-testid="quote-view-lines">
         <thead>
           <tr>
-            <th scope="col">{isCustom ? "Mẫu in / Sản phẩm" : "Sản phẩm / Quy cách"}</th>
+            <th scope="col">{labelFor("entity", "product")}</th>
             <th scope="col" className="num">SL dự kiến</th>
             <th scope="col" className="num">MOQ</th>
             <th scope="col" className="num">{labelFor("field", "unit_price")}</th>

@@ -619,7 +619,7 @@ export function SalesFrame({
               <table className="order-lines" data-testid="sales-view-lines">
                 <thead>
                   <tr>
-                    <th scope="col">{labelFor("field", "product_name")}</th>
+                    <th scope="col">{labelFor("entity", "product")}</th>
                     <th scope="col" className="num">{labelFor("field", "quantity")}</th>
                     <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
                     <th scope="col" className="num">{labelFor("money", "line_amount")}</th>

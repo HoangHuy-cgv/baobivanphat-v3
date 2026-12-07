@@ -211,7 +211,7 @@ export function DeliveryCandidatesExport({ candidates }: { candidates: DeliveryC
           { header: labelFor("field", "order_code"), value: (entry) => entry.orderCode },
           { header: labelFor("entity", "customer"), value: (entry) => entry.customerName },
           { header: labelFor("field", "payment_mode"), value: (entry) => labelFor("payment_mode", entry.paymentMode) },
-          { header: labelFor("field", "product_name"), value: (entry) => lineProducts(entry.lines) },
+          { header: labelFor("entity", "product"), value: (entry) => lineProducts(entry.lines) },
           { header: labelFor("field", "quantity"), value: (entry) => quantities(entry.lines.map((line) => line.ordered)) },
           { header: labelFor("field", "produced_quantity"), value: (entry) => quantities(entry.lines.map((line) => line.produced)) },
           { header: labelFor("field", "delivered_quantity"), value: (entry) => quantities(entry.lines.map((line) => line.delivered)) },
@@ -279,7 +279,7 @@ function DeliveryCandidatesTable({
           <th scope="col" key="order">{labelFor("field", "order_code")}</th>,
           <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
           <th scope="col" key="payment">{labelFor("field", "payment_mode")}</th>,
-          <th scope="col" key="product">{labelFor("field", "product_name")}</th>,
+          <th scope="col" key="product">{labelFor("entity", "product")}</th>,
           <th scope="col" key="ordered" className="num">{labelFor("field", "quantity")}</th>,
           <th scope="col" key="produced" className="num">{labelFor("field", "produced_quantity")}</th>,
           <th scope="col" key="delivered" className="num">{labelFor("field", "delivered_quantity")}</th>,
@@ -616,7 +616,7 @@ function NoteDrawer({
           <table className="catalog-table inventory-card-table">
             <thead>
               <tr>
-                <th scope="col">{labelFor("field", "product_name")}</th>
+                <th scope="col">{labelFor("entity", "product")}</th>
                 <th scope="col" className="num">{labelFor("field", "quantity")}</th>
                 <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
               </tr>
