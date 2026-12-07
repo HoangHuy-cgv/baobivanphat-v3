@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { bomUnits, readProducts } from "../../catalog/public.ts";
-import { allocateCode, tryClaimIdempotencyKey, type Env } from "../../platform/public.ts";
+import { allocateCode, chunkIds, tryClaimIdempotencyKey, type Env } from "../../platform/public.ts";
 import {
   assertStockCovers,
   printOutstandingMicros,
@@ -155,15 +155,18 @@ async function readSilkOutstandingMicros(env: Env, salesOrderId: string): Promis
 async function accessoriesDone(env: Env, lineIds: readonly string[]): Promise<boolean> {
   const unique = [...new Set(lineIds.filter((id) => id !== ""))];
   if (unique.length === 0) return true;
-  const marks = unique.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    "select wos.done_at as doneAt " +
-      "from work_order wo join work_order_stage wos on wos.work_order_id = wo.id " +
-      `where wo.sales_order_line_id in (${marks}) and wo.state <> 'cancel' and wos.stage = 'accessories'`,
-  )
-    .bind(...unique)
-    .all<{ doneAt: number | null }>();
-  return (result.results ?? []).every((row) => row.doneAt !== null);
+  for (const chunk of chunkIds(unique)) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      "select wos.done_at as doneAt " +
+        "from work_order wo join work_order_stage wos on wos.work_order_id = wo.id " +
+        `where wo.sales_order_line_id in (${marks}) and wo.state <> 'cancel' and wos.stage = 'accessories'`,
+    )
+      .bind(...chunk)
+      .all<{ doneAt: number | null }>();
+    if (!(result.results ?? []).every((row) => row.doneAt !== null)) return false;
+  }
+  return true;
 }
 
 async function readSilkReturnedGoodBatch(
@@ -171,7 +174,7 @@ async function readSilkReturnedGoodBatch(
   orderIds: readonly string[],
 ): Promise<Map<string, Map<string, number>>> {
   const byOrder = new Map<string, Map<string, number>>();
-  for (const chunk of chunkOf([...new Set(orderIds)], 50)) {
+  for (const chunk of chunkIds([...new Set(orderIds)])) {
     if (chunk.length === 0) continue;
     const marks = chunk.map(() => "?").join(",");
     const result = await env.DB.prepare(
@@ -195,7 +198,7 @@ async function readSilkReturnedGoodBatch(
 
 async function readSilkOutstandingBatch(env: Env, orderIds: readonly string[]): Promise<Map<string, number>> {
   const outstanding = new Map<string, number>();
-  for (const chunk of chunkOf([...new Set(orderIds)], 50)) {
+  for (const chunk of chunkIds([...new Set(orderIds)])) {
     if (chunk.length === 0) continue;
     const marks = chunk.map(() => "?").join(",");
     const result = await env.DB.prepare(
@@ -221,14 +224,6 @@ async function readSilkOutstandingBatch(env: Env, orderIds: readonly string[]): 
   return outstanding;
 }
 
-function chunkOf(values: readonly string[], size: number): string[][] {
-  const chunks: string[][] = [];
-  for (let start = 0; start < values.length; start += size) {
-    chunks.push(values.slice(start, start + size));
-  }
-  return chunks;
-}
-
 async function readAccessoryDoneBatch(
   env: Env,
   lineIds: readonly string[],
@@ -236,7 +231,7 @@ async function readAccessoryDoneBatch(
   const unique = [...new Set(lineIds.filter((id) => id !== ""))];
   const doneByLine = new Map<string, boolean>();
   for (const id of unique) doneByLine.set(id, true);
-  for (const chunk of chunkOf(unique, 50)) {
+  for (const chunk of chunkIds(unique)) {
     if (chunk.length === 0) continue;
     const marks = chunk.map(() => "?").join(",");
     const result = await env.DB.prepare(
@@ -628,15 +623,18 @@ async function readDeliveryNotes(env: Env): Promise<DeliveryNoteView[]> {
   ).all<DeliveryNoteRow>();
   const notes = result.results ?? [];
   if (notes.length === 0) return [];
-  const marks = notes.map(() => "?").join(",");
-  const lineResult = await env.DB.prepare(
-    "select dl.delivery_id as deliveryId, dl.product_id as productId, " +
-      "dl.quantity_micros as quantityMicros, dl.unit_price as unitPrice from delivery_line dl " +
-      `where dl.delivery_id in (${marks}) order by dl.created_at asc, dl.id asc`,
-  )
-    .bind(...notes.map((note) => note.id))
-    .all<DeliveryNoteLineRow>();
-  const lineRows = lineResult.results ?? [];
+  const lineRows: DeliveryNoteLineRow[] = [];
+  for (const chunk of chunkIds(notes.map((note) => note.id))) {
+    const marks = chunk.map(() => "?").join(",");
+    const lineResult = await env.DB.prepare(
+      "select dl.delivery_id as deliveryId, dl.product_id as productId, " +
+        "dl.quantity_micros as quantityMicros, dl.unit_price as unitPrice from delivery_line dl " +
+        `where dl.delivery_id in (${marks}) order by dl.created_at asc, dl.id asc`,
+    )
+      .bind(...chunk)
+      .all<DeliveryNoteLineRow>();
+    lineRows.push(...(lineResult.results ?? []));
+  }
   const products = await readProducts(
     env,
     [...new Set(lineRows.map((line) => line.productId))],

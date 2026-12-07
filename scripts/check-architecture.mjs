@@ -377,6 +377,34 @@ if (statSync(e2eDir, { throwIfNoEntry: false })) {
   }
 }
 
+// #d1-chunked-in: every D1 IN list goes through the platform helper.
+const d1HelperRel = "src/modules/platform/service/d1-chunks.ts";
+const d1HelperFile = path.join(root, d1HelperRel);
+for (const mod of moduleDirs) {
+  for (const file of walkFiles(path.join(modulesDir, mod), (entry) => /\.(ts|tsx)$/.test(entry) && !entry.endsWith(".test.ts") && !entry.endsWith(".test.tsx"))) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    if (rel === d1HelperRel) continue;
+    const src = readFileSync(file, "utf8");
+    const clean = stripComments(src);
+    if (/(?:const|let|var)\s+D1_MAX_(?:PARAMS|IN_PARAMS)\b/.test(clean) || /function\s+chunk(?:Of|Ids)\s*\(/.test(clean)) {
+      failures.push(
+        `${rel}: defines a local D1 chunk constant or helper. Import { chunkIds, D1_MAX_IN_PARAMS } from "src/modules/platform/public.ts" instead; one helper owns the 100-parameter cap.`,
+      );
+    }
+    const usesInList = /\binArray\s*\(/.test(clean) || /in\s*\(\$\{marks\}\)/.test(clean);
+    const usesHelper = /\bchunkIds\s*\(/.test(clean) || /\bselectInChunks\s*\(/.test(clean) || /\bqueryInChunks\s*\(/.test(clean) || /\bD1_MAX_IN_PARAMS\b/.test(clean);
+    if (usesInList && !usesHelper) {
+      failures.push(
+        `${rel}: builds a D1 IN list without chunkIds/selectInChunks. Route it through the platform d1-chunks helper so boards stay within the D1 bound-parameter cap.`,
+      );
+    }
+  }
+}
+
+if (!statSync(d1HelperFile, { throwIfNoEntry: false })) {
+  failures.push(`${d1HelperRel}: missing. The shared D1 chunk helper owns the bound-parameter cap.`);
+}
+
 if (failures.length > 0) {
   console.error("Architecture check failed:\n" + failures.map((f) => `- ${f}`).join("\n"));
   process.exit(1);

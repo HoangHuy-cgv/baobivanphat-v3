@@ -1,6 +1,6 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 
-import { allocateCode, recordChange, recordFields, type Actor, type Env } from "../../platform/public.ts";
+import { allocateCode, chunkIds, recordChange, recordFields, type Actor, type Env } from "../../platform/public.ts";
 import {
   parsePrintJobState,
   parsePrintUnit,
@@ -85,11 +85,16 @@ function toRecord(job: JobRow, lineRows: readonly LineRow[]): PrintJobRecord {
 
 async function recordsFor(env: Env, jobs: readonly JobRow[]): Promise<PrintJobRecord[]> {
   if (jobs.length === 0) return [];
-  const lineRows = await dbFor(env)
-    .select()
-    .from(printJobLine)
-    .where(inArray(printJobLine.printJobId, jobs.map((job) => job.id)))
-    .all();
+  const lineRows: (typeof printJobLine.$inferSelect)[] = [];
+  for (const chunk of chunkIds(jobs.map((job) => job.id))) {
+    lineRows.push(
+      ...(await dbFor(env)
+        .select()
+        .from(printJobLine)
+        .where(inArray(printJobLine.printJobId, chunk))
+        .all()),
+    );
+  }
   return jobs.map((job) => toRecord(job, lineRows));
 }
 
@@ -111,19 +116,25 @@ export async function livePrintLinesForSalesOrders(
   salesOrderIds: readonly string[],
 ): Promise<{ salesOrderId: string; salesOrderLineId: string; id: string; code: string; sentMicros: number; createdAt: Date }[]> {
   if (salesOrderIds.length === 0) return [];
-  return dbFor(env)
-    .select({
-      salesOrderId: printJobLine.salesOrderId,
-      salesOrderLineId: printJobLine.salesOrderLineId,
-      id: printJobLine.id,
-      code: printJob.code,
-      sentMicros: printJobLine.sentMicros,
-      createdAt: printJobLine.createdAt,
-    })
-    .from(printJobLine)
-    .innerJoin(printJob, eq(printJob.id, printJobLine.printJobId))
-    .where(and(inArray(printJobLine.salesOrderId, [...salesOrderIds]), ne(printJob.state, "cancel")))
-    .all();
+  const rows: { salesOrderId: string; salesOrderLineId: string; id: string; code: string; sentMicros: number; createdAt: Date }[] = [];
+  for (const chunk of chunkIds([...new Set(salesOrderIds.filter((id) => id !== ""))])) {
+    rows.push(
+      ...(await dbFor(env)
+        .select({
+          salesOrderId: printJobLine.salesOrderId,
+          salesOrderLineId: printJobLine.salesOrderLineId,
+          id: printJobLine.id,
+          code: printJob.code,
+          sentMicros: printJobLine.sentMicros,
+          createdAt: printJobLine.createdAt,
+        })
+        .from(printJobLine)
+        .innerJoin(printJob, eq(printJob.id, printJobLine.printJobId))
+        .where(and(inArray(printJobLine.salesOrderId, chunk), ne(printJob.state, "cancel")))
+        .all()),
+    );
+  }
+  return rows;
 }
 
 export async function createPrintJobRecord(

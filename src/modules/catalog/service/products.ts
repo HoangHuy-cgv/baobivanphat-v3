@@ -2,7 +2,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ActionCode } from "../../access/public.ts";
-import { InputError, isInputError, allocateCode, listChanges, prepareChangeStatement, recordChange, recordFields, staleEditResponse, type Actor, type ChangeRecord, type Env,  } from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, chunkIds, listChanges, prepareChangeStatement, recordChange, recordFields, staleEditResponse, type Actor, type ChangeRecord, type Env,  } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import { isRecord } from "../model/record.ts";
 import {
@@ -55,11 +55,16 @@ function bomFailed(error: BomError | InputError): Response {
 
 async function materialLookup(env: Env, ids: string[]): Promise<MaterialLookup> {
   if (ids.length === 0) return new Map();
-  const rows = await dbFor(env)
-    .select({ id: material.id, code: material.code, name: material.name })
-    .from(material)
-    .where(inArray(material.id, ids))
-    .all();
+  const rows: { id: string; code: string; name: string }[] = [];
+  for (const chunk of chunkIds(ids)) {
+    rows.push(
+      ...(await dbFor(env)
+        .select({ id: material.id, code: material.code, name: material.name })
+        .from(material)
+        .where(inArray(material.id, chunk))
+        .all()),
+    );
+  }
   return new Map(rows.map((row) => [row.id, { code: row.code, name: row.name }]));
 }
 
@@ -83,11 +88,16 @@ async function bomForProducts(
   productIds: string[],
 ): Promise<Map<string, readonly BomLineRow[]>> {
   if (productIds.length === 0) return new Map();
-  const rows = await dbFor(env)
-    .select()
-    .from(productComponent)
-    .where(inArray(productComponent.productId, productIds))
-    .all();
+  const rows: (typeof productComponent.$inferSelect)[] = [];
+  for (const chunk of chunkIds(productIds)) {
+    rows.push(
+      ...(await dbFor(env)
+        .select()
+        .from(productComponent)
+        .where(inArray(productComponent.productId, chunk))
+        .all()),
+    );
+  }
   const materials = await materialLookup(env, [
     ...new Set(rows.map((row) => row.materialId)),
   ]);
@@ -396,11 +406,16 @@ export async function saveProductBom(
   if (!current) return json({ error: "product_not_found" }, 404);
   try {
     const lines = parseBomLines(await readJson(request));
-    const known = await db
-      .select({ id: material.id })
-      .from(material)
-      .where(inArray(material.id, lines.map((line) => line.materialId)))
-      .all();
+    const known: { id: string }[] = [];
+    for (const chunk of chunkIds(lines.map((line) => line.materialId))) {
+      known.push(
+        ...(await db
+          .select({ id: material.id })
+          .from(material)
+          .where(inArray(material.id, chunk))
+          .all()),
+      );
+    }
     if (known.length !== lines.length) {
       throw new BomError("unknown_material", "a BOM line links a stored material");
     }
@@ -625,7 +640,10 @@ export async function clearProductPendingPlateFees(
 ): Promise<void> {
   if (productIds.length === 0) return;
   const db = dbFor(env);
-  const rows = await db.select().from(product).where(inArray(product.id, productIds)).all();
+  const rows: (typeof product.$inferSelect)[] = [];
+  for (const chunk of chunkIds(productIds)) {
+    rows.push(...(await db.select().from(product).where(inArray(product.id, chunk)).all()));
+  }
   const now = new Date();
   for (const row of rows) {
     if (row.pendingPlateFee > 0) {
@@ -653,7 +671,10 @@ export async function bindCustomProductCustomerIfNull(
 ): Promise<void> {
   if (productIds.length === 0) return;
   const db = dbFor(env);
-  const rows = await db.select().from(product).where(inArray(product.id, productIds)).all();
+  const rows: (typeof product.$inferSelect)[] = [];
+  for (const chunk of chunkIds(productIds)) {
+    rows.push(...(await db.select().from(product).where(inArray(product.id, chunk)).all()));
+  }
   const now = new Date();
   for (const row of rows) {
     if (

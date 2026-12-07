@@ -8,7 +8,7 @@ import {
   readProducts,
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { InputError, isInputError, allocateCode, type Env } from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, chunkIds, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
 import {
   SalesError,
@@ -49,16 +49,6 @@ import {
 } from "./session.ts";
 
 const DRAFT_ACTION = "create_or_edit_draft" as const;
-
-const D1_MAX_PARAMS = 100;
-
-function chunkOf(values: string[], size: number): string[][] {
-  const chunks: string[][] = [];
-  for (let start = 0; start < values.length; start += size) {
-    chunks.push(values.slice(start, start + size));
-  }
-  return chunks;
-}
 
 export function dbFor(env: Env) {
   return drizzle(env.DB, {
@@ -138,12 +128,15 @@ export async function loadBundle(env: Env, orderId: string) {
 async function quotationCodesFor(env: Env, quotationIds: string[]): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   if (quotationIds.length === 0) return map;
-  const rows = await dbFor(env)
-    .select({ id: quotation.id, code: quotation.code })
-    .from(quotation)
-    .where(inArray(quotation.id, quotationIds))
-    .all();
-  for (const row of rows) map.set(row.id, row.code);
+  const db = dbFor(env);
+  for (const chunk of chunkIds([...new Set(quotationIds.filter((id) => id !== ""))])) {
+    const rows = await db
+      .select({ id: quotation.id, code: quotation.code })
+      .from(quotation)
+      .where(inArray(quotation.id, chunk))
+      .all();
+    for (const row of rows) map.set(row.id, row.code);
+  }
   return map;
 }
 
@@ -348,7 +341,7 @@ export async function readOrderCodes(
   const out = new Map<string, string>();
   const unique = [...new Set(orderIds.filter((id) => id !== ""))];
   if (unique.length === 0) return out;
-  for (const chunk of chunkOf(unique, D1_MAX_PARAMS)) {
+  for (const chunk of chunkIds(unique)) {
     const rows = await dbFor(env)
       .select({ id: salesOrder.id, code: salesOrder.code })
       .from(salesOrder)
@@ -375,34 +368,47 @@ export async function readOrderPurchaseHeaders(
   const unique = [...new Set(orderIds.filter((id) => id !== ""))];
   if (unique.length === 0) return out;
   const db = dbFor(env);
-  const [orders, lines] = await Promise.all([
-    db
-      .select({
-        id: salesOrder.id,
-        brand: salesOrder.brand,
-        orderType: salesOrder.orderType,
-        designFileKey: salesOrder.designFileKey,
-      })
-      .from(salesOrder)
-      .where(inArray(salesOrder.id, unique))
-      .all(),
-    db
-      .select({ orderId: salesOrderLine.orderId, productGroup: salesOrderLine.productGroup, printType: salesOrderLine.printType, route: salesOrderLine.route })
-      .from(salesOrderLine)
-      .where(inArray(salesOrderLine.orderId, unique))
-      .all(),
-  ]);
+  const orderRows: { id: string; brand: string | null; orderType: OrderType | null; designFileKey: string | null }[] = [];
+  const lineRows: { orderId: string; productGroup: ProductGroup; printType: PrintType; route: Route | null }[] = [];
+  for (const chunk of chunkIds(unique)) {
+    const [orders, lines] = await Promise.all([
+      db
+        .select({
+          id: salesOrder.id,
+          brand: salesOrder.brand,
+          orderType: salesOrder.orderType,
+          designFileKey: salesOrder.designFileKey,
+        })
+        .from(salesOrder)
+        .where(inArray(salesOrder.id, chunk))
+        .all(),
+      db
+        .select({ orderId: salesOrderLine.orderId, productGroup: salesOrderLine.productGroup, printType: salesOrderLine.printType, route: salesOrderLine.route })
+        .from(salesOrderLine)
+        .where(inArray(salesOrderLine.orderId, chunk))
+        .all(),
+    ]);
+    orderRows.push(...orders.map((row) => ({ ...row, orderType: row.orderType as OrderType | null })));
+    lineRows.push(
+      ...lines.map((row) => ({
+        orderId: row.orderId,
+        productGroup: row.productGroup as ProductGroup,
+        printType: row.printType as PrintType,
+        route: row.route as Route | null,
+      })),
+    );
+  }
   const byOrder = new Map<string, { productGroup: ProductGroup; printType: PrintType; route: Route | null }[]>();
-  for (const line of lines) {
+  for (const line of lineRows) {
     const group = byOrder.get(line.orderId) ?? [];
     group.push({
-      productGroup: line.productGroup as ProductGroup,
-      printType: line.printType as PrintType,
-      route: line.route as Route | null,
+      productGroup: line.productGroup,
+      printType: line.printType,
+      route: line.route,
     });
     byOrder.set(line.orderId, group);
   }
-  for (const order of orders) {
+  for (const order of orderRows) {
     const routed = byOrder.get(order.id) ?? [];
     const group = orderProductGroup(routed);
     const route =
@@ -427,12 +433,15 @@ export async function readOrderCustomerIds(
   const out = new Map<string, string>();
   const unique = [...new Set(orderIds.filter((id) => id !== ""))];
   if (unique.length === 0) return out;
-  const rows = await dbFor(env)
-    .select({ id: salesOrder.id, customerId: salesOrder.customerId })
-    .from(salesOrder)
-    .where(inArray(salesOrder.id, unique))
-    .all();
-  for (const row of rows) out.set(row.id, row.customerId);
+  const db = dbFor(env);
+  for (const chunk of chunkIds(unique)) {
+    const rows = await db
+      .select({ id: salesOrder.id, customerId: salesOrder.customerId })
+      .from(salesOrder)
+      .where(inArray(salesOrder.id, chunk))
+      .all();
+    for (const row of rows) out.set(row.id, row.customerId);
+  }
   return out;
 }
 
@@ -443,14 +452,17 @@ export async function readOrderLineDesignKeys(
   const out = new Map<string, string>();
   const unique = [...new Set(lineIds.filter((id) => id !== ""))];
   if (unique.length === 0) return out;
-  const rows = await dbFor(env)
-    .select({ id: salesOrderLine.id, designFileKey: salesOrderLine.designFileKey })
-    .from(salesOrderLine)
-    .where(inArray(salesOrderLine.id, unique))
-    .all();
-  for (const row of rows) {
-    const key = (row.designFileKey ?? "").trim();
-    if (key !== "") out.set(row.id, key);
+  const db = dbFor(env);
+  for (const chunk of chunkIds(unique)) {
+    const rows = await db
+      .select({ id: salesOrderLine.id, designFileKey: salesOrderLine.designFileKey })
+      .from(salesOrderLine)
+      .where(inArray(salesOrderLine.id, chunk))
+      .all();
+    for (const row of rows) {
+      const key = (row.designFileKey ?? "").trim();
+      if (key !== "") out.set(row.id, key);
+    }
   }
   return out;
 }
@@ -500,10 +512,10 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
     .filter((id): id is string => typeof id === "string" && id !== "");
   const quoteCodes = await quotationCodesFor(env, quotationIds);
   const people = await listSalespeople(env);
-  const allLineRows =
-    orderIds.length === 0
-      ? []
-      : await db.select().from(salesOrderLine).where(inArray(salesOrderLine.orderId, orderIds)).all();
+  const allLineRows: (typeof salesOrderLine.$inferSelect)[] = [];
+  for (const chunk of chunkIds([...new Set(orderIds.filter((id) => id !== ""))])) {
+    allLineRows.push(...(await db.select().from(salesOrderLine).where(inArray(salesOrderLine.orderId, chunk)).all()));
+  }
   const allProducts = await readProducts(
     env,
     [...new Set(allLineRows.map((line) => line.productId))],

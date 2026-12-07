@@ -10,7 +10,7 @@ import {
   readCustomer,
 } from "../../catalog/public.ts";
 import { listSalespeople } from "../../access/public.ts";
-import { InputError, isInputError, allocateCode, listChanges, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, chunkIds, listChanges, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
   isCustomOwnedGroup,
@@ -57,9 +57,6 @@ function quotationFail(error: QuotationError | InputError): Response {
   return json({ error: error.code }, 400);
 }
 
-const D1_MAX_PARAMS = 100;
-
-
 export async function listQuotations(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
@@ -92,15 +89,14 @@ export async function listQuotations(env: Env, request: Request): Promise<Respon
     if (row.convertedOrderId !== null) convertedOrderIds.push(row.convertedOrderId);
   }
   if (visible.length > 0) {
-    for (let start = 0; start < visible.length; start += D1_MAX_PARAMS) {
-      const chunk = visible.slice(start, start + D1_MAX_PARAMS);
+    for (const chunk of chunkIds(visible.map((row) => row.id))) {
       const allLines = await db
         .select()
         .from(quotationLine)
         .where(
           inArray(
             quotationLine.quotationId,
-            chunk.map((row) => row.id),
+            chunk,
           ),
         )
         .all();

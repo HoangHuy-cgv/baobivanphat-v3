@@ -1,4 +1,4 @@
-import type { Env } from "../../platform/public.ts";
+import { chunkIds, type Env } from "../../platform/public.ts";
 import { listPrintJobRecords } from "./print-jobs.ts";
 import { listPurchaseOrderRecords } from "./purchase-orders.ts";
 
@@ -67,11 +67,13 @@ export async function readSupplierDocumentCodes(
   for (const [referenceType, table] of Object.entries(tables)) {
     const ids = refs.filter((ref) => ref.referenceType === referenceType).map((ref) => ref.referenceId);
     if (ids.length === 0) continue;
-    const marks = ids.map(() => "?").join(",");
-    const rows = await env.DB.prepare(`select id, code from ${table} where id in (${marks})`)
-      .bind(...ids)
-      .all<{ id: string; code: string }>();
-    for (const row of rows.results ?? []) codes.set(`${referenceType}:${row.id}`, row.code);
+    for (const chunk of chunkIds(ids)) {
+      const marks = chunk.map(() => "?").join(",");
+      const rows = await env.DB.prepare(`select id, code from ${table} where id in (${marks})`)
+        .bind(...chunk)
+        .all<{ id: string; code: string }>();
+      for (const row of rows.results ?? []) codes.set(`${referenceType}:${row.id}`, row.code);
+    }
   }
   return codes;
 }

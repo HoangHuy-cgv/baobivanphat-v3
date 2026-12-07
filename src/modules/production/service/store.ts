@@ -1,4 +1,4 @@
-import type { Env } from "../../platform/public.ts";
+import { chunkIds, type Env } from "../../platform/public.ts";
 import type { StockUnit } from "../../supply/public.ts";
 import type { ScrapKind, Stage, WorkOrderOrigin, WorkOrderState } from "../model/production.ts";
 
@@ -153,127 +153,151 @@ export async function listLineWorkOrders(env: Env, lineId: string): Promise<Work
 
 export async function listMaterialRows(env: Env, workOrderIds: readonly string[]): Promise<MaterialLineRow[]> {
   if (workOrderIds.length === 0) return [];
-  const marks = workOrderIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    `select id, work_order_id, material_id, product_id, unit, warehouse, quantity_micros, created_at ` +
-      `from work_order_material where work_order_id in (${marks}) order by created_at, id`,
-  )
-    .bind(...workOrderIds)
-    .all<{
-      id: string;
-      work_order_id: string;
-      material_id: string;
-      product_id: string | null;
-      unit: StockUnit;
-      warehouse: string;
-      quantity_micros: number;
-      created_at: number;
-    }>();
-  return (result.results ?? []).map((row) => ({
-    id: row.id,
-    workOrderId: row.work_order_id,
-    materialId: row.material_id,
-    productId: row.product_id,
-    unit: row.unit,
-    warehouse: row.warehouse,
-    quantityMicros: Number(row.quantity_micros),
-    createdAt: new Date(Number(row.created_at) * 1000),
-  }));
+  const out: MaterialLineRow[] = [];
+  for (const chunk of chunkIds([...new Set(workOrderIds)])) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      `select id, work_order_id, material_id, product_id, unit, warehouse, quantity_micros, created_at ` +
+        `from work_order_material where work_order_id in (${marks}) order by created_at, id`,
+    )
+      .bind(...chunk)
+      .all<{
+        id: string;
+        work_order_id: string;
+        material_id: string;
+        product_id: string | null;
+        unit: StockUnit;
+        warehouse: string;
+        quantity_micros: number;
+        created_at: number;
+      }>();
+    out.push(
+      ...(result.results ?? []).map((row) => ({
+        id: row.id,
+        workOrderId: row.work_order_id,
+        materialId: row.material_id,
+        productId: row.product_id,
+        unit: row.unit,
+        warehouse: row.warehouse,
+        quantityMicros: Number(row.quantity_micros),
+        createdAt: new Date(Number(row.created_at) * 1000),
+      })),
+    );
+  }
+  return out;
 }
 
 export async function listIssueRows(env: Env, workOrderIds: readonly string[]): Promise<IssueRow[]> {
   if (workOrderIds.length === 0) return [];
-  const marks = workOrderIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    `select id, work_order_id, kind, material_id, product_id, unit, quantity_micros, note, created_by, created_at ` +
-      `from work_order_issue where work_order_id in (${marks}) order by created_at, id`,
-  )
-    .bind(...workOrderIds)
-    .all<{
-      id: string;
-      work_order_id: string;
-      kind: IssueRow["kind"];
-      material_id: string;
-      product_id: string | null;
-      unit: StockUnit;
-      quantity_micros: number;
-      note: string | null;
-      created_by: string;
-      created_at: number;
-    }>();
-  return (result.results ?? []).map((row) => ({
-    id: row.id,
-    workOrderId: row.work_order_id,
-    kind: row.kind,
-    materialId: row.material_id,
-    productId: row.product_id,
-    unit: row.unit,
-    quantityMicros: Number(row.quantity_micros),
-    note: row.note,
-    createdBy: row.created_by,
-    createdAt: new Date(Number(row.created_at) * 1000),
-  }));
+  const out: IssueRow[] = [];
+  for (const chunk of chunkIds([...new Set(workOrderIds)])) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      `select id, work_order_id, kind, material_id, product_id, unit, quantity_micros, note, created_by, created_at ` +
+        `from work_order_issue where work_order_id in (${marks}) order by created_at, id`,
+    )
+      .bind(...chunk)
+      .all<{
+        id: string;
+        work_order_id: string;
+        kind: IssueRow["kind"];
+        material_id: string;
+        product_id: string | null;
+        unit: StockUnit;
+        quantity_micros: number;
+        note: string | null;
+        created_by: string;
+        created_at: number;
+      }>();
+    out.push(
+      ...(result.results ?? []).map((row) => ({
+        id: row.id,
+        workOrderId: row.work_order_id,
+        kind: row.kind,
+        materialId: row.material_id,
+        productId: row.product_id,
+        unit: row.unit,
+        quantityMicros: Number(row.quantity_micros),
+        note: row.note,
+        createdBy: row.created_by,
+        createdAt: new Date(Number(row.created_at) * 1000),
+      })),
+    );
+  }
+  return out;
 }
 
 export async function listStageRows(env: Env, workOrderIds: readonly string[]): Promise<StageRow[]> {
   if (workOrderIds.length === 0) return [];
-  const marks = workOrderIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    `select id, work_order_id, stage, sequence, output_micros, claimed_at, done_at, scrap_kind, scrap_micros, ` +
-      `reported_by, created_at, updated_at from work_order_stage where work_order_id in (${marks}) ` +
-      `order by work_order_id, sequence`,
-  )
-    .bind(...workOrderIds)
-    .all<{
-      id: string;
-      work_order_id: string;
-      stage: Stage;
-      sequence: number;
-      output_micros: number;
-      claimed_at: number | null;
-      done_at: number | null;
-      scrap_kind: ScrapKind | null;
-      scrap_micros: number | null;
-      reported_by: string | null;
-      created_at: number;
-      updated_at: number;
-    }>();
-  return (result.results ?? []).map((row) => ({
-    id: row.id,
-    workOrderId: row.work_order_id,
-    stage: row.stage,
-    sequence: Number(row.sequence),
-    outputMicros: Number(row.output_micros),
-    claimedAt: instant(row.claimed_at),
-    doneAt: instant(row.done_at),
-    scrapKind: row.scrap_kind,
-    scrapMicros: row.scrap_micros === null ? null : Number(row.scrap_micros),
-    reportedBy: row.reported_by,
-    createdAt: new Date(Number(row.created_at) * 1000),
-    updatedAt: new Date(Number(row.updated_at) * 1000),
-  }));
+  const out: StageRow[] = [];
+  for (const chunk of chunkIds([...new Set(workOrderIds)])) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      `select id, work_order_id, stage, sequence, output_micros, claimed_at, done_at, scrap_kind, scrap_micros, ` +
+        `reported_by, created_at, updated_at from work_order_stage where work_order_id in (${marks}) ` +
+        `order by work_order_id, sequence`,
+    )
+      .bind(...chunk)
+      .all<{
+        id: string;
+        work_order_id: string;
+        stage: Stage;
+        sequence: number;
+        output_micros: number;
+        claimed_at: number | null;
+        done_at: number | null;
+        scrap_kind: ScrapKind | null;
+        scrap_micros: number | null;
+        reported_by: string | null;
+        created_at: number;
+        updated_at: number;
+      }>();
+    out.push(
+      ...(result.results ?? []).map((row) => ({
+        id: row.id,
+        workOrderId: row.work_order_id,
+        stage: row.stage,
+        sequence: Number(row.sequence),
+        outputMicros: Number(row.output_micros),
+        claimedAt: instant(row.claimed_at),
+        doneAt: instant(row.done_at),
+        scrapKind: row.scrap_kind,
+        scrapMicros: row.scrap_micros === null ? null : Number(row.scrap_micros),
+        reportedBy: row.reported_by,
+        createdAt: new Date(Number(row.created_at) * 1000),
+        updatedAt: new Date(Number(row.updated_at) * 1000),
+      })),
+    );
+  }
+  return out;
 }
 
 export async function listFlagRows(env: Env, workOrderIds: readonly string[]): Promise<FlagRow[]> {
   if (workOrderIds.length === 0) return [];
-  const marks = workOrderIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    `select work_order_id, priority, paused_at, pause_reason, updated_at from work_order_flag ` +
-      `where work_order_id in (${marks})`,
-  )
-    .bind(...workOrderIds)
-    .all<{
-      work_order_id: string;
-      priority: number;
-      paused_at: number | null;
-      pause_reason: string | null;
-      updated_at: number;
-    }>();
-  return (result.results ?? []).map((row) => ({
-    workOrderId: row.work_order_id,
-    priority: Number(row.priority) === 1,
-    pausedAt: instant(row.paused_at),
-    pauseReason: row.pause_reason,
-    updatedAt: new Date(Number(row.updated_at) * 1000),
-  }));
+  const out: FlagRow[] = [];
+  for (const chunk of chunkIds([...new Set(workOrderIds)])) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      `select work_order_id, priority, paused_at, pause_reason, updated_at from work_order_flag ` +
+        `where work_order_id in (${marks})`,
+    )
+      .bind(...chunk)
+      .all<{
+        work_order_id: string;
+        priority: number;
+        paused_at: number | null;
+        pause_reason: string | null;
+        updated_at: number;
+      }>();
+    out.push(
+      ...(result.results ?? []).map((row) => ({
+        workOrderId: row.work_order_id,
+        priority: Number(row.priority) === 1,
+        pausedAt: instant(row.paused_at),
+        pauseReason: row.pause_reason,
+        updatedAt: new Date(Number(row.updated_at) * 1000),
+      })),
+    );
+  }
+  return out;
 }

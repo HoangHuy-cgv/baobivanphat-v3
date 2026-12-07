@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
-import type { Env } from "../../platform/public.ts";
+import { chunkIds, type Env } from "../../platform/public.ts";
 import {
   purchaseOrderAmount,
   purchaseOrderState,
@@ -111,19 +111,33 @@ function assemble(
 async function loadRecords(env: Env, orders: readonly OrderRow[]): Promise<PurchaseOrderRecord[]> {
   if (orders.length === 0) return [];
   const db = dbFor(env);
-  const ids = orders.map((order) => order.id);
-  const [lineRows, receiptRows] = await Promise.all([
-    db.select().from(purchaseOrderLine).where(inArray(purchaseOrderLine.purchaseOrderId, ids)).all(),
-    db.select().from(receipt).where(inArray(receipt.purchaseOrderId, ids)).all(),
-  ]);
+  const ids = [...new Set(orders.map((order) => order.id))];
+  const lineRows: (typeof purchaseOrderLine.$inferSelect)[] = [];
+  const receiptRows: (typeof receipt.$inferSelect)[] = [];
+  for (const chunk of chunkIds(ids)) {
+    const [lines, receipts] = await Promise.all([
+      db.select().from(purchaseOrderLine).where(inArray(purchaseOrderLine.purchaseOrderId, chunk)).all(),
+      db.select().from(receipt).where(inArray(receipt.purchaseOrderId, chunk)).all(),
+    ]);
+    lineRows.push(...lines);
+    receiptRows.push(...receipts);
+  }
   const receiptLineRows =
     receiptRows.length === 0
       ? []
-      : await db
-          .select()
-          .from(receiptLine)
-          .where(inArray(receiptLine.receiptId, receiptRows.map((row) => row.id)))
-          .all();
+      : await (async () => {
+          const out: (typeof receiptLine.$inferSelect)[] = [];
+          for (const chunk of chunkIds(receiptRows.map((row) => row.id))) {
+            out.push(
+              ...(await db
+                .select()
+                .from(receiptLine)
+                .where(inArray(receiptLine.receiptId, chunk))
+                .all()),
+            );
+          }
+          return out;
+        })();
   const receipts = receiptRows.map((row) => toReceipt(row, receiptLineRows));
   return orders.map((order) =>
     assemble(
@@ -173,15 +187,19 @@ export async function livePurchaseOrdersForSalesOrders(
   salesOrderIds: readonly string[],
 ): Promise<{ salesOrderId: string; id: string; code: string; createdAt: Date }[]> {
   if (salesOrderIds.length === 0) return [];
-  const rows = await dbFor(env)
-    .select({
-      salesOrderId: purchaseOrder.salesOrderId,
-      id: purchaseOrder.id,
-      code: purchaseOrder.code,
-      createdAt: purchaseOrder.createdAt,
-    })
-    .from(purchaseOrder)
-    .where(and(inArray(purchaseOrder.salesOrderId, [...salesOrderIds]), isNull(purchaseOrder.cancelledAt)))
-    .all();
-  return rows.flatMap((row) => (row.salesOrderId === null ? [] : [{ ...row, salesOrderId: row.salesOrderId }]));
+  const rows: { salesOrderId: string; id: string; code: string; createdAt: Date }[] = [];
+  for (const chunk of chunkIds([...new Set(salesOrderIds.filter((id) => id !== ""))])) {
+    const found = await dbFor(env)
+      .select({
+        salesOrderId: purchaseOrder.salesOrderId,
+        id: purchaseOrder.id,
+        code: purchaseOrder.code,
+        createdAt: purchaseOrder.createdAt,
+      })
+      .from(purchaseOrder)
+      .where(and(inArray(purchaseOrder.salesOrderId, chunk), isNull(purchaseOrder.cancelledAt)))
+      .all();
+    rows.push(...found.filter((row) => row.salesOrderId !== null).map((row) => ({ ...row, salesOrderId: row.salesOrderId as string })));
+  }
+  return rows;
 }

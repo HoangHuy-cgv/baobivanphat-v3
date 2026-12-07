@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import type { Env } from "../../platform/public.ts";
+import { chunkIds, type Env } from "../../platform/public.ts";
 import {
   createCredentialUser,
   jsonResponse,
@@ -82,9 +82,9 @@ export async function seedEmployees(env: Env): Promise<Response> {
     });
     created += 1;
   }
-  await db
-    .delete(signInAttempt)
-    .where(inArray(signInAttempt.phone, SEED_EMPLOYEES.map((seed) => seed.phone)));
+  for (const chunk of chunkIds(SEED_EMPLOYEES.map((seed) => seed.phone))) {
+    await db.delete(signInAttempt).where(inArray(signInAttempt.phone, chunk));
+  }
   await reserveSeriesValues(env, {
     series: "NV",
     values: SEED_EMPLOYEES.map((_, index) => index + 1),

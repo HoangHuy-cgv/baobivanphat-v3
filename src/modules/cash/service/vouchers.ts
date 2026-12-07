@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import { allocateCode, recordChange, type Actor, type Env } from "../../platform/public.ts";
+import { allocateCode, chunkIds, recordChange, type Actor, type Env } from "../../platform/public.ts";
 import {
   ACCOUNTS,
   MoneyError,
@@ -228,30 +228,32 @@ export async function readPaidAmountsForOrders(
 ): Promise<Map<string, number>> {
   const paid = new Map<string, number>();
   if (orderIds.length === 0) return paid;
-  const marks = orderIds.map(() => "?").join(",");
-  const rows = await env.DB.prepare(
-    `select cvl.reference_id as orderId, coalesce(sum(cvl.allocated_amount), 0) as total ` +
-      `from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id ` +
-      `where cv.kind = 'receive' and cv.state = 'posted' ` +
-      `and cvl.reference_type = 'sales_order' and cvl.reference_id in (${marks}) ` +
-      `group by cvl.reference_id`,
-  )
-    .bind(...orderIds)
-    .all<{ orderId: string; total: number }>();
-  for (const row of rows.results ?? []) {
-    paid.set(row.orderId, Number(row.total ?? 0));
-  }
-  const refunds = await env.DB.prepare(
-    `select cvl.reference_id as orderId, coalesce(sum(cvl.allocated_amount), 0) as total ` +
-      `from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id ` +
-      `where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' ` +
-      `and cvl.reference_type = 'sales_order' and cvl.reference_id in (${marks}) ` +
-      `group by cvl.reference_id`,
-  )
-    .bind(...orderIds)
-    .all<{ orderId: string; total: number }>();
-  for (const row of refunds.results ?? []) {
-    paid.set(row.orderId, (paid.get(row.orderId) ?? 0) - Number(row.total ?? 0));
+  for (const chunk of chunkIds([...new Set(orderIds)])) {
+    const marks = chunk.map(() => "?").join(",");
+    const rows = await env.DB.prepare(
+      `select cvl.reference_id as orderId, coalesce(sum(cvl.allocated_amount), 0) as total ` +
+        `from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id ` +
+        `where cv.kind = 'receive' and cv.state = 'posted' ` +
+        `and cvl.reference_type = 'sales_order' and cvl.reference_id in (${marks}) ` +
+        `group by cvl.reference_id`,
+    )
+      .bind(...chunk)
+      .all<{ orderId: string; total: number }>();
+    for (const row of rows.results ?? []) {
+      paid.set(row.orderId, (paid.get(row.orderId) ?? 0) + Number(row.total ?? 0));
+    }
+    const refunds = await env.DB.prepare(
+      `select cvl.reference_id as orderId, coalesce(sum(cvl.allocated_amount), 0) as total ` +
+        `from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id ` +
+        `where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' ` +
+        `and cvl.reference_type = 'sales_order' and cvl.reference_id in (${marks}) ` +
+        `group by cvl.reference_id`,
+    )
+      .bind(...chunk)
+      .all<{ orderId: string; total: number }>();
+    for (const row of refunds.results ?? []) {
+      paid.set(row.orderId, (paid.get(row.orderId) ?? 0) - Number(row.total ?? 0));
+    }
   }
   return paid;
 }
@@ -312,11 +314,16 @@ export async function listUnallocatedCustomerReceipts(
     (row) => row.kind === "receive" && row.category === "customer_receipt" && row.state === "posted",
   );
   if (candidates.length === 0) return [];
-  const allLines = await db
-    .select()
-    .from(cashVoucherLine)
-    .where(inArray(cashVoucherLine.cashVoucherId, candidates.map((row) => row.id)))
-    .all();
+  const allLines: (typeof cashVoucherLine.$inferSelect)[] = [];
+  for (const chunk of chunkIds(candidates.map((row) => row.id))) {
+    allLines.push(
+      ...(await db
+        .select()
+        .from(cashVoucherLine)
+        .where(inArray(cashVoucherLine.cashVoucherId, chunk))
+        .all()),
+    );
+  }
   const out: UnallocatedReceiptSummary[] = [];
   for (const row of candidates) {
     const allocated = allLines

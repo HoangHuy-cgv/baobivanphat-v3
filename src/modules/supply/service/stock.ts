@@ -1,4 +1,4 @@
-import type { Env } from "../../platform/public.ts";
+import { chunkIds, type Env } from "../../platform/public.ts";
 import { SupplyError, type StockMove, type StockUnit, type StockWarehouse } from "../model/supply.ts";
 import { stockLedgerEntry } from "../schema.ts";
 import { dbFor } from "./db.ts";
@@ -261,18 +261,22 @@ export async function readSupplyCodes(
 ): Promise<Map<string, string>> {
   const codes = new Map<string, string>();
   if (receiptIds.length > 0) {
-    const marks = receiptIds.map(() => "?").join(",");
-    const result = await env.DB.prepare(`select id, code from receipt where id in (${marks})`)
-      .bind(...receiptIds)
-      .all<{ id: string; code: string }>();
-    for (const row of result.results ?? []) codes.set(`receipt:${row.id}`, row.code);
+    for (const chunk of chunkIds([...new Set(receiptIds)])) {
+      const marks = chunk.map(() => "?").join(",");
+      const result = await env.DB.prepare(`select id, code from receipt where id in (${marks})`)
+        .bind(...chunk)
+        .all<{ id: string; code: string }>();
+      for (const row of result.results ?? []) codes.set(`receipt:${row.id}`, row.code);
+    }
   }
   if (printJobIds.length > 0) {
-    const marks = printJobIds.map(() => "?").join(",");
-    const result = await env.DB.prepare(`select id, code from print_job where id in (${marks})`)
-      .bind(...printJobIds)
-      .all<{ id: string; code: string }>();
-    for (const row of result.results ?? []) codes.set(`print_job:${row.id}`, row.code);
+    for (const chunk of chunkIds([...new Set(printJobIds)])) {
+      const marks = chunk.map(() => "?").join(",");
+      const result = await env.DB.prepare(`select id, code from print_job where id in (${marks})`)
+        .bind(...chunk)
+        .all<{ id: string; code: string }>();
+      for (const row of result.results ?? []) codes.set(`print_job:${row.id}`, row.code);
+    }
   }
   return codes;
 }

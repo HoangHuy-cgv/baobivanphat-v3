@@ -85,3 +85,10 @@ export { textOrNull } from "./model/text.ts";
 export { apiFetch, readJson, tryReadJson } from "./views/read-json.ts";
 export { listChanges, prepareChangeStatement, recordChange, recordFields } from "./service/change-log.ts";
 export { hasImportMarker } from "./service/import-marker.ts";
+export {
+  chunkIds,
+  dedupeIds,
+  D1_MAX_IN_PARAMS,
+  queryInChunks,
+  selectInChunks,
+} from "./service/d1-chunks.ts";

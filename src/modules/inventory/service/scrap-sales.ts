@@ -14,7 +14,7 @@ import {
   updateVoucherStateRow,
   type ScrapSaleRow,
 } from "../../cash/public.ts";
-import { allocateCode, recordChange, type Env } from "../../platform/public.ts";
+import { allocateCode, chunkIds, recordChange, type Env } from "../../platform/public.ts";
 import {
   isOneOf,
   member,
@@ -37,8 +37,6 @@ function parseWarehouse(value: unknown): StockWarehouse {
 }
 
 const SCRAP_SALE_STATES = ["posted", "cancel"] as const;
-
-const D1_MAX_PARAMS = 100;
 
 function parseScrapState(value: unknown): (typeof SCRAP_SALE_STATES)[number] {
   if (!isOneOf(SCRAP_SALE_STATES, value)) {
@@ -67,8 +65,7 @@ async function readAdjustmentCodes(env: Env, ids: readonly string[]): Promise<Ma
   const unique = [...new Set(ids)];
   if (unique.length === 0) return new Map();
   const out = new Map<string, string>();
-  for (let start = 0; start < unique.length; start += D1_MAX_PARAMS) {
-    const chunk = unique.slice(start, start + D1_MAX_PARAMS);
+  for (const chunk of chunkIds(unique)) {
     const marks = chunk.map(() => "?").join(",");
     const result = await env.DB.prepare(`select id, code from stock_adjustment where id in (${marks})`)
       .bind(...chunk)

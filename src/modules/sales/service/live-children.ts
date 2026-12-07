@@ -1,4 +1,4 @@
-import type { Env } from "../../platform/public.ts";
+import { chunkIds, type Env } from "../../platform/public.ts";
 import { liveSupplyChildren } from "../../supply/public.ts";
 import type { LiveChild } from "../model/order.ts";
 
@@ -15,17 +15,19 @@ async function liveWorkOrdersForSalesOrders(
 ): Promise<Map<string, LiveChild[]>> {
   const children = new Map<string, LiveChild[]>();
   if (salesOrderIds.length === 0) return children;
-  const marks = salesOrderIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at from work_order " +
-      `where sales_order_id in (${marks}) and state in ('draft', 'ready', 'in_progress')`,
-  )
-    .bind(...salesOrderIds)
-    .all<ChildRow>();
-  for (const row of result.results ?? []) {
-    const list = children.get(row.salesOrderId) ?? [];
-    list.push({ kind: "work_order", id: row.id, code: row.code, at: Number(row.at) });
-    children.set(row.salesOrderId, list);
+  for (const chunk of chunkIds([...new Set(salesOrderIds)])) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at from work_order " +
+        `where sales_order_id in (${marks}) and state in ('draft', 'ready', 'in_progress')`,
+    )
+      .bind(...chunk)
+      .all<ChildRow>();
+    for (const row of result.results ?? []) {
+      const list = children.get(row.salesOrderId) ?? [];
+      list.push({ kind: "work_order", id: row.id, code: row.code, at: Number(row.at) });
+      children.set(row.salesOrderId, list);
+    }
   }
   return children;
 }
@@ -36,17 +38,19 @@ async function liveDeliveriesForSalesOrders(
 ): Promise<Map<string, LiveChild[]>> {
   const children = new Map<string, LiveChild[]>();
   if (salesOrderIds.length === 0) return children;
-  const marks = salesOrderIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at from delivery " +
-      `where sales_order_id in (${marks}) and state in ('delivery_draft', 'delivery_done')`,
-  )
-    .bind(...salesOrderIds)
-    .all<ChildRow>();
-  for (const row of result.results ?? []) {
-    const list = children.get(row.salesOrderId) ?? [];
-    list.push({ kind: "delivery", id: row.id, code: row.code, at: Number(row.at) });
-    children.set(row.salesOrderId, list);
+  for (const chunk of chunkIds([...new Set(salesOrderIds)])) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at from delivery " +
+        `where sales_order_id in (${marks}) and state in ('delivery_draft', 'delivery_done')`,
+    )
+      .bind(...chunk)
+      .all<ChildRow>();
+    for (const row of result.results ?? []) {
+      const list = children.get(row.salesOrderId) ?? [];
+      list.push({ kind: "delivery", id: row.id, code: row.code, at: Number(row.at) });
+      children.set(row.salesOrderId, list);
+    }
   }
   return children;
 }

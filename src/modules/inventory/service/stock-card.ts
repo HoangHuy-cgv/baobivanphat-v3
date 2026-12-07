@@ -1,4 +1,4 @@
-import type { Env } from "../../platform/public.ts";
+import { chunkIds, type Env } from "../../platform/public.ts";
 import {
   STOCK_WAREHOUSES,
   member,
@@ -40,19 +40,23 @@ async function referenceCodes(env: Env, rows: readonly StockLedgerRecord[]): Pro
   const codes = await readSupplyCodes(env, [...new Set(receiptIds)], [...new Set(printJobIds)]);
   const uniqueAdjustments = [...new Set(adjustmentIds)];
   if (uniqueAdjustments.length > 0) {
-    const marks = uniqueAdjustments.map(() => "?").join(",");
-    const result = await env.DB.prepare(`select id, code from stock_adjustment where id in (${marks})`)
-      .bind(...uniqueAdjustments)
-      .all<{ id: string; code: string }>();
-    for (const row of result.results ?? []) codes.set(`adjustment:${row.id}`, row.code);
+    for (const chunk of chunkIds(uniqueAdjustments)) {
+      const marks = chunk.map(() => "?").join(",");
+      const result = await env.DB.prepare(`select id, code from stock_adjustment where id in (${marks})`)
+        .bind(...chunk)
+        .all<{ id: string; code: string }>();
+      for (const row of result.results ?? []) codes.set(`adjustment:${row.id}`, row.code);
+    }
   }
   const uniqueOutputs = [...new Set(outputIds)];
   if (uniqueOutputs.length > 0) {
-    const marks = uniqueOutputs.map(() => "?").join(",");
-    const result = await env.DB.prepare(`select id, code from blowing_output where id in (${marks})`)
-      .bind(...uniqueOutputs)
-      .all<{ id: string; code: string }>();
-    for (const row of result.results ?? []) codes.set(`blowing_output:${row.id}`, row.code);
+    for (const chunk of chunkIds(uniqueOutputs)) {
+      const marks = chunk.map(() => "?").join(",");
+      const result = await env.DB.prepare(`select id, code from blowing_output where id in (${marks})`)
+        .bind(...chunk)
+        .all<{ id: string; code: string }>();
+      for (const row of result.results ?? []) codes.set(`blowing_output:${row.id}`, row.code);
+    }
   }
   return codes;
 }
