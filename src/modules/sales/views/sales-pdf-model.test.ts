@@ -145,7 +145,7 @@ const ORDER: OrderView = {
       quantity: 2000,
       quantityMicros: 2_000_000_000,
       unitPrice: 13_500,
-      lineAmount: 27_000_000,
+      lineAmount: 28_350_000,
       deliveryDate: null,
       designFileKey: null,
       bomVersion: 1,
@@ -575,6 +575,15 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
       "2.100 túi",
     ]);
     expect(paymentSpec.table.rows[1]?.slice(2, 3)).toEqual(["3 trục"]);
+    expect(paymentSpec.table.rows[0]?.slice(2)).toEqual(["2.100 túi", "13.500", "28.350.000"]);
+    expect(paymentSpec.table.tfootRows?.[0]).toMatchObject({
+      label: "Giá trị hàng thực tế:",
+      value: "34.350.000",
+    });
+    expect(paymentSpec.table.tfootRows?.[1]).toMatchObject({
+      label: "Thuế GTGT (8%):",
+      value: "2.748.000",
+    });
     expect(paymentSpec.table.tfootRows?.map((row) => row.label)).toEqual([
       "Giá trị hàng thực tế:",
       "Thuế GTGT (8%):",
