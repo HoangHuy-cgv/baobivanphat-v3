@@ -402,7 +402,10 @@ for (const mod of moduleDirs) {
 }
 
 if (!statSync(d1HelperFile, { throwIfNoEntry: false })) {
-  failures.push(`${d1HelperRel}: missing. The shared D1 chunk helper owns the bound-parameter cap.`);
+  const platformDir = path.join(modulesDir, "platform");
+  if (statSync(platformDir, { throwIfNoEntry: false })) {
+    failures.push(`${d1HelperRel}: missing. The shared D1 chunk helper owns the bound-parameter cap.`);
+  }
 }
 
 if (failures.length > 0) {

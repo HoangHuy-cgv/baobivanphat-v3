@@ -51,4 +51,35 @@ describe("check-architecture", () => {
     expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain("cycle");
   });
+
+  it("accepts a D1 IN list routed through chunkIds", () => {
+    const result = run({
+      "src/modules/platform/public.ts": "export const x = 1;\n",
+      "src/modules/platform/service/d1-chunks.ts": "export const D1_MAX_IN_PARAMS = 100;\n",
+      "src/modules/sales/service/orders.ts":
+        'import { inArray } from "drizzle-orm";\nimport { chunkIds } from "../../platform/public";\n' +
+        "export async function f(db, ids) {\n  const out = [];\n  for (const chunk of chunkIds(ids)) {\n" +
+        "    out.push(await db.where(inArray('id', chunk)));\n  }\n  return out;\n}\n",
+    });
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  it("refuses a D1 IN list that bypasses the chunk helper", () => {
+    const result = run({
+      "src/modules/sales/service/orders.ts":
+        'import { inArray } from "drizzle-orm";\nexport async function f(db, ids) {\n' +
+        "  return db.where(inArray('id', ids));\n}\n",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("chunkIds");
+  });
+
+  it("refuses a local D1 chunk duplicate", () => {
+    const result = run({
+      "src/modules/sales/service/orders.ts":
+        "const D1_MAX_PARAMS = 100;\nexport const x = D1_MAX_PARAMS;\n",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("local D1 chunk");
+  });
 });
