@@ -81,6 +81,16 @@ The port omits what v3 cannot supply and never invents it.
   `contactPhone` / `shippingAddress`, carried from the catalog partner, "—"
   when empty), matching v1. The Báo giá sheet prints the customer name only,
   matching v1 (its template has no tax/phone/address block).
+- Hợp đồng mua bán renders the parties stacked full-width (BÊN A (BÊN BÁN)
+  above BÊN B (BÊN MUA), 4 balanced rows each); the bank account appears only
+  once, in the payment terms, not in Bên A. Table VAT row reads
+  `Thuế GTGT (8%):`; signatures read `ĐẠI DIỆN BÊN A` / `ĐẠI DIỆN BÊN B`. The contract (and only the contract) uses the Hướng A
+  reading size: `Be Vietnam Pro` 11pt body / 10pt table / 16pt bold title /
+  8.5pt footer and signature hints, margins top 12mm / bottom 12mm / left
+  25mm (binding) / right 15mm, 4.5pt leading with 7pt gaps, justified clause
+  text, compact
+  letterhead/footer chrome, and signatures BÊN A left / BÊN B right with
+  28mm stamp space so the standard contract fits on one A4 page.
 - Warehouse line on Phiếu xuất kho (`Kho Bình Chánh — 336 …`) is v1 copy.
 - Phiếu xuất kho prints the customer name joined from its sales order and the
   `PX` actual delivered lines; Phiếu nhập kho prints the supplier name from its

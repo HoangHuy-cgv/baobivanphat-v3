@@ -64,12 +64,27 @@ export type PdfInfoBlock =
       >;
     }
   | {
-      kind: "parties-2col";
+      kind: "parties-stacked";
       leftTitle: string;
       leftLines: Array<{ label: string; value: string }>;
       rightTitle: string;
       rightLines: Array<{ label: string; value: string }>;
     };
+
+/** Per-sheet typography overrides. Absent fields fall back to the page-setup geometry and shared defaults. */
+export type PdfTypographyOverrides = {
+  baseSize?: string | undefined;
+  titleSize?: string | undefined;
+  metaSize?: string | undefined;
+  leading?: string | undefined;
+  spacing?: string | undefined;
+  tableSize?: string | undefined;
+  tableCellInset?: string | undefined;
+  footerSize?: string | undefined;
+  hintSize?: string | undefined;
+  listSpacing?: string | undefined;
+  pageMargin?: string | undefined;
+};
 
 /** Bullet item inside a notes, terms, or payment schedule section. */
 export type PdfSectionItem = {
@@ -99,6 +114,9 @@ export type PdfSignatureItem = {
 export type PdfSheetSpec = {
   filename: string;
   pageSetup: PdfPageSetup;
+  typography?: PdfTypographyOverrides | undefined;
+  compactChrome?: boolean | undefined;
+  justifySections?: boolean | undefined;
   title: string;
   subtitleSpans?: PdfRichSpan[] | undefined;
   showWatermark?: boolean | undefined;
@@ -270,7 +288,22 @@ function renderCell(cell: PdfCellContent): string {
   return `[${titleMarkup} #linebreak() ${extra}]`;
 }
 
-function renderLetterhead(): string {
+function renderLetterhead(compact?: boolean | undefined): string {
+  if (compact === true) {
+    return [
+      "#table(",
+      "  columns: (1fr, 22mm),",
+      "  stroke: none,",
+      "  inset: 0pt,",
+      "  align: (left + bottom, right + bottom),",
+      `  [#text(size: 10pt, weight: "bold", fill: rgb("#0b66c3"))[${escapeTypst(COMPANY.fullName)}]#linebreak()#text(size: 7.5pt, fill: rgb("#333333"))[#strong[MST:] ${escapeTypst(COMPANY.taxId)} • #strong[Hotline:] ${escapeTypst(COMPANY.hotline)} • #strong[Website:] ${escapeTypst(COMPANY.web)}#linebreak()#strong[Nhà máy:] ${escapeTypst(COMPANY.address)}]],`,
+      '  [#image("/logo.svg", width: 20mm)],',
+      ")",
+      "#v(2pt)",
+      '#line(length: 100%, stroke: 1pt + rgb("#0b66c3"))',
+      "#v(5pt)"
+    ].join("\n");
+  }
   return [
     "#table(",
     "  columns: (1fr, 28mm),",
@@ -370,26 +403,41 @@ function renderInfoBlock(block: PdfInfoBlock): string {
     ].join("\n");
   }
 
-  const formatParty = (title: string, lines: Array<{ label: string; value: string }>): string => {
+  const formatPartyBox = (
+    title: string,
+    lines: Array<{ label: string; value: string }>,
+  ): string => {
     const header = `#text(weight: "bold")[${escapeTypst(title)}]`;
-    const body = lines
-      .map((line) => `#strong[${escapeTypst(line.label)}] ${renderLines(line.value)}`)
-      .join(" #linebreak() ");
-    return `[${header} #linebreak() ${body}]`;
+    const cells = lines.flatMap((line) => [
+      `[#strong[${escapeTypst(line.label)}]]`,
+      `[${renderLines(line.value)}]`,
+    ]);
+    return [
+      "#rect(stroke: 0.6pt + rgb(\"#333333\"), inset: 6pt, width: 100%)[",
+      `  ${header}`,
+      "  #v(3pt)",
+      "  #table(",
+      "    columns: (auto, 1fr),",
+      "    stroke: none,",
+      "    inset: (x: 3pt, y: 2.5pt),",
+      ...cells.map((cell) => `    ${cell},`),
+      "  )",
+      "]"
+    ].join("\n");
   };
   return [
-    "#table(",
-    "  columns: (1fr, 1fr),",
-    '  stroke: 0.6pt + rgb("#333333"),',
-    "  inset: 6pt,",
-    `  ${formatParty(block.leftTitle, block.leftLines)},`,
-    `  ${formatParty(block.rightTitle, block.rightLines)},`,
-    ")",
-    "#v(6pt)",
+    formatPartyBox(block.leftTitle, block.leftLines),
+    "#v(8pt)",
+    formatPartyBox(block.rightTitle, block.rightLines),
+    "#v(7pt)"
   ].join("\n");
 }
 
-function renderMainTable(tableSpec: PdfSheetSpec["table"]): string {
+function renderMainTable(
+  tableSpec: PdfSheetSpec["table"],
+  size?: string | undefined,
+  cellInset?: string | undefined,
+): string {
   const colWidths = tableSpec.columns.map((c) => `${String(c.widthPct)}%`).join(", ");
   const colAligns = tableSpec.columns.map((c) => c.align).join(", ");
   const colCount = tableSpec.columns.length;
@@ -412,11 +460,12 @@ function renderMainTable(tableSpec: PdfSheetSpec["table"]): string {
   });
 
   return [
+    ...(size !== undefined ? [`#text(size: ${size})[`] : []),
     "#table(",
     `  columns: (${colWidths}),`,
     `  align: (${colAligns}),`,
     '  stroke: 0.6pt + rgb("#222222"),',
-    "  inset: (x: 6pt, y: 5pt),",
+    `  inset: ${cellInset ?? "(x: 6pt, y: 5pt)"},`,
     "  table.header(",
     "    repeat: true,",
     ...headerCells.map((cell) => `    ${cell},`),
@@ -424,11 +473,16 @@ function renderMainTable(tableSpec: PdfSheetSpec["table"]): string {
     ...bodyCells.map((cell) => `  ${cell},`),
     ...tfootCells.map((cell) => `  ${cell},`),
     ")",
+    ...(size !== undefined ? ["]"] : []),
     "#v(5pt)",
   ].join("\n");
 }
 
-function renderSectionBlock(section: PdfSectionBlock): string {
+function renderSectionBlock(
+  section: PdfSectionBlock,
+  listSpacing?: string | undefined,
+  justify?: boolean | undefined,
+): string {
   const headingText = section.uppercaseHeading
     ? section.heading.toUpperCase()
     : section.heading;
@@ -449,10 +503,11 @@ function renderSectionBlock(section: PdfSectionBlock): string {
 
   return [
     "#block(breakable: true)[",
+    ...(justify === true ? ["  #set par(justify: true)"] : []),
     ...(section.heading ? [`  ${headingMarkup}`, "  #v(3pt)"] : []),
     "  #list(",
     "    marker: [•],",
-    "    spacing: 4pt,",
+    `    spacing: ${listSpacing ?? "4pt"},`,
     ...itemsMarkup,
     "  )",
     "]",
@@ -460,14 +515,19 @@ function renderSectionBlock(section: PdfSectionBlock): string {
   ].join("\n");
 }
 
-function renderSignatures(signatures: NonNullable<PdfSheetSpec["signatures"]>): string {
+function renderSignatures(
+  signatures: NonNullable<PdfSheetSpec["signatures"]>,
+  hintSize?: string | undefined,
+  preGap?: string | undefined,
+): string {
   const gapMm = signatures.gapMm ?? 16;
+  const hint = hintSize ?? "7.5pt";
   const formatItem = (item: PdfSignatureItem): string => {
     const parts = [`#strong[${renderLines(item.role)}]`];
     if (item.sub) parts.push(`#linebreak() #strong[${renderLines(item.sub)}]`);
     if (item.hint) {
       parts.push(
-        `#linebreak() #text(size: 7.5pt, style: "italic", fill: rgb("#555555"))[${renderLines(item.hint)}]`,
+        `#linebreak() #text(size: ${hint}, style: "italic", fill: rgb("#555555"))[${renderLines(item.hint)}]`,
       );
     }
     parts.push(`#v(${String(gapMm)}mm)`);
@@ -478,7 +538,7 @@ function renderSignatures(signatures: NonNullable<PdfSheetSpec["signatures"]>): 
     const first = signatures.items[0];
     if (first === undefined) return "";
     return [
-      "#v(10pt)",
+      `#v(${preGap ?? "10pt"})`,
       "#block(breakable: false)[",
       "  #table(",
       "    columns: (1fr, 58mm),",
@@ -493,7 +553,7 @@ function renderSignatures(signatures: NonNullable<PdfSheetSpec["signatures"]>): 
   const cols = signatures.items.map(() => "1fr").join(", ");
   const cells = signatures.items.map(formatItem).join(", ");
   return [
-    "#v(10pt)",
+    `#v(${preGap ?? "10pt"})`,
     "#block(breakable: false)[",
     "  #table(",
     `    columns: (${cols}),`,
@@ -512,13 +572,17 @@ export function buildTypstDocument(
   extraByUrl?: Map<string, TypstAppendixAsset> | undefined,
 ): string {
   const geometry = PAGE_GEOMETRY[spec.pageSetup];
+  const typo = spec.typography ?? {};
+  const baseSize = typo.baseSize ?? geometry.baseSize;
+  const titleSize = typo.titleSize ?? geometry.titleSize;
+  const metaSize = typo.metaSize ?? geometry.metaSize;
   const parts: string[] = [];
 
   parts.push(`#set document(title: "${escapeTypstString(spec.title)}")`);
   parts.push("#set page(");
   parts.push(`  width: ${geometry.width},`);
   parts.push(`  height: ${geometry.height},`);
-  parts.push(`  margin: ${geometry.margin},`);
+  parts.push(`  margin: ${typo.pageMargin ?? geometry.margin},`);
   if (spec.showWatermark) {
     parts.push(
       `  background: place(center + horizon, image("/watermark.svg", width: ${geometry.watermarkWidth})),`,
@@ -528,8 +592,8 @@ export function buildTypstDocument(
   parts.push("    let total = counter(page).final().first()");
   parts.push("    let current = counter(page).get().first()");
   parts.push('    align(center)[#line(length: 100%, stroke: 0.5pt + rgb("#cccccc"))]');
-  parts.push("    v(3pt)");
-  parts.push('    align(center, text(size: 7.5pt, fill: rgb("#737373"))[');
+  parts.push(spec.compactChrome === true ? "    v(2pt)" : "    v(3pt)");
+  parts.push(`    align(center, text(size: ${typo.footerSize ?? "7.5pt"}, fill: rgb("#737373"))[`);
   parts.push(
     "      Vạn Phát • baobivanphat.com#if total > 1 [ • Trang #current/#total]",
   );
@@ -537,13 +601,13 @@ export function buildTypstDocument(
   parts.push("  },");
   parts.push(")");
   parts.push(
-    `#set text(font: "Be Vietnam Pro", lang: "vi", hyphenate: false, size: ${geometry.baseSize}, fill: rgb("#111111"))`,
+    `#set text(font: "Be Vietnam Pro", lang: "vi", hyphenate: false, size: ${baseSize}, fill: rgb("#111111"))`,
   );
-  parts.push("#set par(leading: 4.5pt, spacing: 6pt)");
+  parts.push(`#set par(leading: ${typo.leading ?? "4.5pt"}, spacing: ${typo.spacing ?? "6pt"})`);
   parts.push("");
 
   if (spec.showLetterhead) {
-    parts.push(renderLetterhead());
+    parts.push(renderLetterhead(spec.compactChrome === true));
   } else if (spec.compactCompanyHeader) {
     parts.push(
       `#align(center, text(size: 10pt, weight: "bold", fill: rgb("#0b66c3"))[${escapeTypst(spec.compactCompanyHeader)}])`,
@@ -552,21 +616,21 @@ export function buildTypstDocument(
   }
 
   parts.push(
-    `#align(center, text(size: ${geometry.titleSize}, weight: "bold", fill: rgb("#111111"))[${escapeTypst(spec.title)}])`,
+    `#align(center, text(size: ${titleSize}, weight: "bold", fill: rgb("#111111"))[${escapeTypst(spec.title)}])`,
   );
   if (spec.subtitleSpans && spec.subtitleSpans.length > 0) {
-    parts.push("#v(3pt)");
+    parts.push(spec.compactChrome === true ? "#v(2pt)" : "#v(3pt)");
     parts.push(
-      `#align(center, text(size: ${geometry.metaSize}, fill: rgb("#444444"))[${renderRichSpans(spec.subtitleSpans)}])`,
+      `#align(center, text(size: ${metaSize}, fill: rgb("#444444"))[${renderRichSpans(spec.subtitleSpans)}])`,
     );
   }
-  parts.push("#v(8pt)");
+  parts.push(spec.compactChrome === true ? "#v(6pt)" : "#v(8pt)");
 
   for (const block of spec.infoBlocks ?? []) {
     parts.push(renderInfoBlock(block));
   }
 
-  parts.push(renderMainTable(spec.table));
+  parts.push(renderMainTable(spec.table, typo.tableSize, typo.tableCellInset));
 
   if (spec.wordsLine) {
     const labelPart =
@@ -613,7 +677,7 @@ export function buildTypstDocument(
   }
 
   for (const section of spec.sections ?? []) {
-    parts.push(renderSectionBlock(section));
+    parts.push(renderSectionBlock(section, typo.listSpacing, spec.justifySections === true));
   }
 
   if (spec.debtSummary && spec.debtSummary.length > 0) {
@@ -648,7 +712,7 @@ export function buildTypstDocument(
   }
 
   if (spec.signatures) {
-    parts.push(renderSignatures(spec.signatures));
+    parts.push(renderSignatures(spec.signatures, typo.hintSize, spec.compactChrome === true ? "6pt" : undefined));
   }
 
   if (spec.appendix !== undefined && appendix !== null) {
@@ -656,7 +720,7 @@ export function buildTypstDocument(
     for (let page = 1; page <= appendix.pageCount; page += 1) {
       parts.push("#pagebreak()");
       parts.push(
-        `#align(center, text(size: ${geometry.titleSize}, weight: "bold")[${escapeTypst(spec.appendix.title)}])`,
+        `#align(center, text(size: ${titleSize}, weight: "bold")[${escapeTypst(spec.appendix.title)}])`,
       );
       parts.push("#v(2pt)");
       const pageSuffix =
@@ -664,7 +728,7 @@ export function buildTypstDocument(
           ? ` — Trang ${String(page)}/${String(appendix.pageCount)}`
           : "";
       parts.push(
-        `#align(center, text(size: ${geometry.metaSize}, fill: rgb("#555555"))[${renderRichSpans(spec.appendix.captionSpans)}${escapeTypst(pageSuffix)}])`,
+        `#align(center, text(size: ${metaSize}, fill: rgb("#555555"))[${renderRichSpans(spec.appendix.captionSpans)}${escapeTypst(pageSuffix)}])`,
       );
       parts.push("#v(3pt)");
       parts.push('#line(length: 100%, stroke: 1.5pt + rgb("#111111"))');
@@ -690,17 +754,17 @@ export function buildTypstDocument(
       for (let page = 1; page <= asset.pageCount; page += 1) {
         parts.push("#pagebreak()");
         parts.push(
-          `#align(center, text(size: ${geometry.titleSize}, weight: "bold")[${escapeTypst("PHỤ LỤC: HÌNH ẢNH SẢN PHẨM")}])`,
+          `#align(center, text(size: ${titleSize}, weight: "bold")[${escapeTypst("PHỤ LỤC: HÌNH ẢNH SẢN PHẨM")}])`,
         );
         parts.push("#v(3pt)");
         const positionSuffix =
           total > 1 ? ` — Sản phẩm ${String(index + 1)}/${String(total)}` : "";
         parts.push(
-          `#align(center, text(size: ${geometry.metaSize}, fill: rgb("#555555"))[${renderRichSpans(spec.subtitleSpans ?? [])}${escapeTypst(positionSuffix)}])`,
+          `#align(center, text(size: ${metaSize}, fill: rgb("#555555"))[${renderRichSpans(spec.subtitleSpans ?? [])}${escapeTypst(positionSuffix)}])`,
         );
         parts.push("#v(3pt)");
         parts.push(
-          `#align(left, text(size: ${geometry.baseSize})[#strong[Tên sản phẩm:] ${renderLines(item.name)}${item.code !== undefined ? ` #linebreak() #strong[Mã hàng:] ${renderLines(item.code)}` : ""}${item.detail !== undefined ? ` #linebreak() #strong[Quy cách:] ${renderLines(item.detail)}` : ""}])`,
+          `#align(left, text(size: ${baseSize})[#strong[Tên sản phẩm:] ${renderLines(item.name)}${item.code !== undefined ? ` #linebreak() #strong[Mã hàng:] ${renderLines(item.code)}` : ""}${item.detail !== undefined ? ` #linebreak() #strong[Quy cách:] ${renderLines(item.detail)}` : ""}])`,
         );
         parts.push("#v(3pt)");
         parts.push('#line(length: 100%, stroke: 1.5pt + rgb("#111111"))');
