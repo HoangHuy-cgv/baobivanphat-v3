@@ -2,7 +2,7 @@ import { listSupplierAllocations, postedSupplierPaid } from "../../cash/public.t
 import { listEmployeeNames } from "../../access/public.ts";
 import { listPartners, readProducts, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
-import { readOrderCodes, readOrderCustomerIds, readOrderPurchaseHeaders, type OrderPurchaseHeader } from "../../sales/public.ts";
+import { readOrderCodes, readOrderCustomerIds, readOrderLineDesignKeys, readOrderPurchaseHeaders, type OrderPurchaseHeader } from "../../sales/public.ts";
 import {
   lineAmount,
   printOutstandingMicros,
@@ -21,6 +21,7 @@ type ViewContext = {
   orderCustomers: Map<string, { id: string; name: string }>;
   orderHeaders: Map<string, OrderPurchaseHeader>;
   creatorNames: Map<string, string>;
+  lineDesignKeys: Map<string, string>;
   materialSpecs: Map<string, string | null>;
 };
 
@@ -28,8 +29,9 @@ export async function loadViewContext(
   env: Env,
   salesOrderIds: readonly string[],
   productIds: readonly string[] = [],
+  salesOrderLineIds: readonly string[] = [],
 ): Promise<ViewContext> {
-  const [partners, allocations, orderCodes, customerIds, products, orderHeaders, employeeNames] = await Promise.all([
+  const [partners, allocations, orderCodes, customerIds, products, orderHeaders, employeeNames, lineDesignKeys] = await Promise.all([
     listPartners(env),
     listSupplierAllocations(env),
     readOrderCodes(env, [...new Set(salesOrderIds)]),
@@ -37,6 +39,7 @@ export async function loadViewContext(
     readProducts(env, [...new Set(productIds)]),
     readOrderPurchaseHeaders(env, [...new Set(salesOrderIds)]),
     listEmployeeNames(env),
+    readOrderLineDesignKeys(env, [...new Set(salesOrderLineIds)]),
   ]);
   const partnersMap = new Map(partners.map((partner) => [partner.id, partner]));
   const orderCustomers = new Map(
@@ -53,6 +56,7 @@ export async function loadViewContext(
     orderCustomers,
     orderHeaders,
     creatorNames: new Map(employeeNames.map((entry) => [entry.id, entry.name])),
+    lineDesignKeys,
     materialSpecs,
   };
 }
@@ -125,6 +129,7 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
       materialId: line.materialId,
       productId: line.productId,
       salesOrderLineId: line.salesOrderLineId,
+      designFileKey: line.salesOrderLineId === null ? null : (context.lineDesignKeys.get(line.salesOrderLineId) ?? null),
       name: line.name,
       fullName: line.fullName,
       unit: line.unit,
@@ -169,6 +174,7 @@ export function printJobView(record: PrintJobRecord, context: ViewContext) {
       customer: context.orderCustomers.get(line.salesOrderId) ?? null,
       salesOrderLineId: line.salesOrderLineId,
       productId: line.productId,
+      designFileKey: context.lineDesignKeys.get(line.salesOrderLineId) ?? null,
       name: line.name,
       materialSpec: context.materialSpecs.get(line.productId) ?? null,
       unit: line.unit,

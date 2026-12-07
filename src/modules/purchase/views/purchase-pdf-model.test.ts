@@ -13,9 +13,10 @@ import {
 import {
   printJobPdfSpec,
   purchaseOrderPdfSpec,
+  purchaseReceiptPdfSpec,
   shouldIncludePurchaseImagePage,
 } from "./purchase-pdf-model.ts";
-import type { PrintJobView, PurchaseOrderView } from "./types.ts";
+import type { PrintJobView, PurchaseOrderView, ReceiptView } from "./types.ts";
 
 const rootDir = path.resolve(import.meta.dirname, "../../../..");
 
@@ -82,6 +83,7 @@ const ORDER: PurchaseOrderView = {
       materialId: "mat-pet",
       productId: "p-1",
       salesOrderLineId: "l-1",
+      designFileKey: null,
       name: "PET 888 Phấn Thơm",
       fullName: "Màng PET in 888 phấn thơm K620 12mic",
       unit: "kg",
@@ -118,6 +120,7 @@ const PRINT_JOB: PrintJobView = {
       customer: { id: "c-1", name: "Khách Hàng Kiểm Thử" },
       salesOrderLineId: "l-1",
       productId: "p-1",
+      designFileKey: null,
       name: "Túi NGCS In Lụa 25x35",
       materialSpec: "PE trắng sữa 80 mic",
       unit: "piece",
@@ -144,6 +147,12 @@ describe("shouldIncludePurchaseImagePage", () => {
       lines: [{ ...ORDER.lines[0]!, kind: "accessory" }],
     };
     expect(shouldIncludePurchaseImagePage(stock)).toBe(false);
+    const stockPrinted: PurchaseOrderView = {
+      ...ORDER,
+      origin: "stock",
+      designFileKey: "design-file-abc",
+    };
+    expect(shouldIncludePurchaseImagePage(stockPrinted)).toBe(false);
   });
 });
 
@@ -175,11 +184,11 @@ describe("purchaseOrderPdfSpec", () => {
 });
 
 describe("printJobPdfSpec", () => {
-  it("builds Sheet 9 on A5 portrait with materialSpec, compact header, and zero money strings", async () => {
+  it("builds Sheet 9 on A5 landscape with materialSpec, compact header, and zero money strings", async () => {
     const spec = printJobPdfSpec(PRINT_JOB);
     expect(spec.filename).toBe("IN-2612-001-phieu-giao-hang-gia-cong.pdf");
-    expect(spec.pageSetup).toBe("a5-portrait");
-    expect(spec.showWatermark).toBe(false);
+    expect(spec.pageSetup).toBe("a5-landscape");
+    expect(spec.showWatermark).toBe(true);
     expect(spec.showLetterhead).toBe(false);
     expect(spec.compactCompanyHeader).toBe("BAO BÌ VẠN PHÁT");
     expect(spec.table.columns).toHaveLength(5);
@@ -206,7 +215,100 @@ describe("printJobPdfSpec", () => {
     const doc = await PDFDocument.load(compiled.pdfBytes);
     expect(doc.getPageCount()).toBe(1);
     const page = doc.getPage(0);
-    expect(Math.round(page.getWidth())).toBe(420);
-    expect(Math.round(page.getHeight())).toBe(595);
+    expect(Math.round(page.getWidth())).toBe(595);
+    expect(Math.round(page.getHeight())).toBe(420);
+  }, 20_000);
+});
+
+describe("purchase appendix rules", () => {
+  it("appends one page per pictured line for print-film orders", async () => {
+    const appendixPdf = await PDFDocument.create();
+    appendixPdf.addPage([300, 400]);
+    const appendixBytes = new Uint8Array(await appendixPdf.save());
+    const spec = purchaseOrderPdfSpec({
+      ...ORDER,
+      lines: [{ ...ORDER.lines[0]!, designFileKey: "design-file-l1" }],
+    });
+    expect(spec.appendix).toBeUndefined();
+    expect(spec.productAppendices).toHaveLength(1);
+    expect(spec.productAppendices?.[0]?.imageUrl).toBe("/api/sales/designs/design-file-l1");
+
+    const typst = buildTypstDocument(
+      spec,
+      null,
+      new Map([
+        ["/api/sales/designs/design-file-l1", { virtualPath: "/appendix-2.png", pageCount: 1 }],
+      ]),
+    );
+    expect(typst).toContain("PHỤ LỤC: HÌNH ẢNH SẢN PHẨM");
+
+    const compiled = await compilePdfSheet(spec, {
+      ...loadTestOverrides(),
+      extraAppendixBytes: [appendixBytes],
+      extraAppendixExts: ["pdf"],
+    });
+    const doc = await PDFDocument.load(compiled.pdfBytes);
+    expect(doc.getPageCount()).toBe(2);
+    expect(compiled.svgPages).toHaveLength(2);
+  }, 20_000);
+
+  it("omits every appendix for stock-supply orders", () => {
+    const spec = purchaseOrderPdfSpec({
+      ...ORDER,
+      origin: "stock",
+      designFileKey: "design-file-abc",
+      lines: [{ ...ORDER.lines[0]!, designFileKey: "design-file-l1" }],
+    });
+    expect(spec.appendix).toBeUndefined();
+    expect(spec.productAppendices).toBeUndefined();
+  });
+
+  it("falls back to the single header artwork when no line carries an image", () => {
+    const spec = purchaseOrderPdfSpec({ ...ORDER, designFileKey: "design-file-abc" });
+    expect(spec.productAppendices).toBeUndefined();
+    expect(spec.appendix?.imageUrl).toBe("/api/sales/designs/design-file-abc");
+  });
+});
+
+const RECEIPT: ReceiptView = {
+  id: "rcpt-1",
+  code: "PN-2612-001",
+  state: "receipt_done",
+  isReturn: false,
+  returnAgainst: null,
+  returnReason: null,
+  proofPhotoKey: null,
+  proofPhotoUrl: null,
+  note: null,
+  createdAt: "2026-12-06T00:00:00.000Z",
+  postedAt: "2026-12-07T00:00:00.000Z",
+  lines: [{ purchaseOrderLineId: "line-1", quantity: 400 }],
+};
+
+describe("purchaseReceiptPdfSpec", () => {
+  it("builds the PN sheet on A5 landscape from actual received quantities", async () => {
+    const spec = purchaseReceiptPdfSpec(ORDER, RECEIPT);
+    expect(spec.filename).toBe("PN-2612-001-phieu-nhap-kho.pdf");
+    expect(spec.pageSetup).toBe("a5-landscape");
+    expect(spec.title).toBe("PHIẾU NHẬP KHO");
+    expect(spec.showWatermark).toBe(true);
+    expect(spec.showLetterhead).toBe(false);
+    expect(spec.table.columns).toHaveLength(4);
+    expect(spec.signatures?.items).toHaveLength(3);
+
+    const typst = buildTypstDocument(spec, null);
+    expect(typst).toContain("PHIẾU NHẬP KHO");
+    expect(typst).toContain(escapeTypst("PN-2612-001"));
+    expect(typst).toContain(escapeTypst("PO-2612-001"));
+    expect(typst).toContain("Màng PET in 888 phấn thơm K620 12mic");
+    expect(typst).toContain("400");
+
+    const compiled = await compilePdfSheet(spec, loadTestOverrides());
+    expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    const doc = await PDFDocument.load(compiled.pdfBytes);
+    expect(doc.getPageCount()).toBe(1);
+    const page = doc.getPage(0);
+    expect(Math.round(page.getWidth())).toBe(595);
+    expect(Math.round(page.getHeight())).toBe(420);
   }, 20_000);
 });

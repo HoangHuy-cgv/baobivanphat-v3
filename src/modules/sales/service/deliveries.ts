@@ -100,6 +100,7 @@ export type DeliveryNoteView = {
   id: string;
   code: string;
   orderCode: string;
+  customerName: string;
   state: DeliveryState;
   photoKey: string | null;
   postedBy: string | null;
@@ -514,6 +515,7 @@ type DeliveryNoteRow = {
   postedAt: number | null;
   createdAt: number;
   orderCode: string;
+  customerName: string;
 };
 
 type DeliveryNoteLineRow = {
@@ -530,8 +532,10 @@ function isoFromSeconds(value: number): string {
 async function readDeliveryNotes(env: Env): Promise<DeliveryNoteView[]> {
   const result = await env.DB.prepare(
     "select d.id as id, d.code as code, d.state as state, d.photo_key as photoKey, " +
-      "d.posted_by as postedBy, d.posted_at as postedAt, d.created_at as createdAt, o.code as orderCode " +
+      "d.posted_by as postedBy, d.posted_at as postedAt, d.created_at as createdAt, o.code as orderCode, " +
+      "p.name as customerName " +
       "from delivery d join sales_order o on o.id = d.sales_order_id " +
+      "left join partner p on p.id = o.customer_id " +
       "order by d.created_at desc, d.id desc",
   ).all<DeliveryNoteRow>();
   const notes = result.results ?? [];
@@ -566,6 +570,7 @@ async function readDeliveryNotes(env: Env): Promise<DeliveryNoteView[]> {
     id: note.id,
     code: note.code,
     orderCode: note.orderCode,
+    customerName: note.customerName ?? "",
     state: parseDeliveryState(note.state),
     photoKey: note.photoKey,
     postedBy: note.postedBy,

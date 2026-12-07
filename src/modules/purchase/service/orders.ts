@@ -53,7 +53,12 @@ export function originAction(origin: PurchaseOrigin): ActionCode {
 export async function respondWithOrder(env: Env, id: string, status = 200): Promise<Response> {
   const record = await readPurchaseOrderRecord(env, id);
   if (!record) throw new SupplyError("purchase_order_not_found", id);
-  const context = await loadViewContext(env, record.salesOrderId === null ? [] : [record.salesOrderId]);
+  const context = await loadViewContext(
+    env,
+    record.salesOrderId === null ? [] : [record.salesOrderId],
+    [],
+    record.lines.flatMap((line) => (line.salesOrderLineId === null ? [] : [line.salesOrderLineId])),
+  );
   return json({ order: purchaseOrderView(record, context) }, status);
 }
 

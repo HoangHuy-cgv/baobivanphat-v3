@@ -25,6 +25,7 @@ export type PdfSheetFilenameKind =
   | "delivery"
   | "settlement"
   | "purchase"
+  | "receipt"
   | "silk_job";
 
 /** Formatted inline text run inside headers, captions, or subtitles. */
@@ -159,6 +160,14 @@ export type PdfSheetSpec = {
         imageUrl: string;
       }
     | undefined;
+  productAppendices?:
+    | Array<{
+        name: string;
+        code?: string | undefined;
+        detail?: string | undefined;
+        imageUrl: string;
+      }>
+    | undefined;
 };
 
 const FILENAME_SLUG: Record<PdfSheetFilenameKind, string> = {
@@ -170,6 +179,7 @@ const FILENAME_SLUG: Record<PdfSheetFilenameKind, string> = {
   delivery: "phieu-xuat-kho",
   settlement: "bien-ban-doi-soat-cong-no",
   purchase: "don-mua-hang",
+  receipt: "phieu-nhap-kho",
   silk_job: "phieu-giao-hang-gia-cong",
 };
 
@@ -194,12 +204,12 @@ const PAGE_GEOMETRY: Record<PdfPageSetup, PageGeometry> = {
   "a4-portrait": {
     width: "210mm",
     height: "297mm",
-    margin: "(top: 10mm, right: 12mm, bottom: 14mm, left: 12mm)",
+    margin: "(top: 14mm, right: 15mm, bottom: 15mm, left: 15mm)",
     baseSize: "9pt",
-    titleSize: "15pt",
-    metaSize: "8.5pt",
-    watermarkWidth: "110mm",
-    appendixMaxHeight: "225mm",
+    titleSize: "16.5pt",
+    metaSize: "9pt",
+    watermarkWidth: "120mm",
+    appendixMaxHeight: "228mm",
   },
   "a5-landscape": {
     width: "210mm",
@@ -270,9 +280,9 @@ function renderLetterhead(): string {
     `  [#text(size: 10.5pt, weight: "bold", fill: rgb("#0b66c3"))[${escapeTypst(COMPANY.fullName)}]#linebreak()#text(size: 8pt, fill: rgb("#333333"))[#strong[MST:] ${escapeTypst(COMPANY.taxId)} • #strong[Hotline:] ${escapeTypst(COMPANY.hotline)} • #strong[Website:] ${escapeTypst(COMPANY.web)}#linebreak()#strong[Nhà máy:] ${escapeTypst(COMPANY.address)}]],`,
     '  [#image("/logo.svg", width: 26mm)],',
     ")",
-    "#v(4pt)",
+    "#v(3pt)",
     '#line(length: 100%, stroke: 1.5pt + rgb("#0b66c3"))',
-    "#v(6pt)",
+    "#v(8pt)",
   ].join("\n");
 }
 
@@ -315,7 +325,7 @@ function renderInfoBlock(block: PdfInfoBlock): string {
         "#table(",
         "  columns: (auto, 1fr, auto, 1fr),",
         "  stroke: none,",
-        "  inset: (x: 3pt, y: 2pt),",
+        "  inset: (x: 3pt, y: 3pt),",
         ...cells.map((cell) => `  ${cell},`),
         ")",
         "#v(5pt)",
@@ -329,7 +339,7 @@ function renderInfoBlock(block: PdfInfoBlock): string {
       "#table(",
       "  columns: (auto, 1fr),",
       "  stroke: none,",
-      "  inset: (x: 3pt, y: 2pt),",
+      "  inset: (x: 3pt, y: 3pt),",
       ...cells.map((cell) => `  ${cell},`),
       ")",
       "#v(5pt)",
@@ -351,9 +361,9 @@ function renderInfoBlock(block: PdfInfoBlock): string {
     }
     return [
       "#table(",
-      "  columns: (auto, 1fr, auto, 1fr),",
+      "  columns: (34mm, 1fr, 26mm, 1fr),",
       "  stroke: none,",
-      "  inset: (x: 3pt, y: 2pt),",
+      "  inset: (x: 2pt, y: 3pt),",
       ...cells.map((cell) => `  ${cell},`),
       ")",
       "#v(5pt)",
@@ -406,7 +416,7 @@ function renderMainTable(tableSpec: PdfSheetSpec["table"]): string {
     `  columns: (${colWidths}),`,
     `  align: (${colAligns}),`,
     '  stroke: 0.6pt + rgb("#222222"),',
-    "  inset: (x: 5pt, y: 4pt),",
+    "  inset: (x: 6pt, y: 5pt),",
     "  table.header(",
     "    repeat: true,",
     ...headerCells.map((cell) => `    ${cell},`),
@@ -439,14 +449,14 @@ function renderSectionBlock(section: PdfSectionBlock): string {
 
   return [
     "#block(breakable: true)[",
-    ...(section.heading ? [`  ${headingMarkup}`, "  #v(2pt)"] : []),
+    ...(section.heading ? [`  ${headingMarkup}`, "  #v(3pt)"] : []),
     "  #list(",
     "    marker: [•],",
-    "    tight: true,",
+    "    spacing: 4pt,",
     ...itemsMarkup,
     "  )",
     "]",
-    "#v(5pt)",
+    "#v(6pt)",
   ].join("\n");
 }
 
@@ -468,7 +478,7 @@ function renderSignatures(signatures: NonNullable<PdfSheetSpec["signatures"]>): 
     const first = signatures.items[0];
     if (first === undefined) return "";
     return [
-      "#v(6pt)",
+      "#v(10pt)",
       "#block(breakable: false)[",
       "  #table(",
       "    columns: (1fr, 58mm),",
@@ -483,7 +493,7 @@ function renderSignatures(signatures: NonNullable<PdfSheetSpec["signatures"]>): 
   const cols = signatures.items.map(() => "1fr").join(", ");
   const cells = signatures.items.map(formatItem).join(", ");
   return [
-    "#v(6pt)",
+    "#v(10pt)",
     "#block(breakable: false)[",
     "  #table(",
     `    columns: (${cols}),`,
@@ -499,6 +509,7 @@ function renderSignatures(signatures: NonNullable<PdfSheetSpec["signatures"]>): 
 export function buildTypstDocument(
   spec: PdfSheetSpec,
   appendix: TypstAppendixAsset | null,
+  extraByUrl?: Map<string, TypstAppendixAsset> | undefined,
 ): string {
   const geometry = PAGE_GEOMETRY[spec.pageSetup];
   const parts: string[] = [];
@@ -516,6 +527,8 @@ export function buildTypstDocument(
   parts.push("  footer: context {");
   parts.push("    let total = counter(page).final().first()");
   parts.push("    let current = counter(page).get().first()");
+  parts.push('    align(center)[#line(length: 100%, stroke: 0.5pt + rgb("#cccccc"))]');
+  parts.push("    v(3pt)");
   parts.push('    align(center, text(size: 7.5pt, fill: rgb("#737373"))[');
   parts.push(
     "      Vạn Phát • baobivanphat.com#if total > 1 [ • Trang #current/#total]",
@@ -526,6 +539,7 @@ export function buildTypstDocument(
   parts.push(
     `#set text(font: "Be Vietnam Pro", lang: "vi", hyphenate: false, size: ${geometry.baseSize}, fill: rgb("#111111"))`,
   );
+  parts.push("#set par(leading: 4.5pt, spacing: 6pt)");
   parts.push("");
 
   if (spec.showLetterhead) {
@@ -541,12 +555,12 @@ export function buildTypstDocument(
     `#align(center, text(size: ${geometry.titleSize}, weight: "bold", fill: rgb("#111111"))[${escapeTypst(spec.title)}])`,
   );
   if (spec.subtitleSpans && spec.subtitleSpans.length > 0) {
-    parts.push("#v(2pt)");
+    parts.push("#v(3pt)");
     parts.push(
       `#align(center, text(size: ${geometry.metaSize}, fill: rgb("#444444"))[${renderRichSpans(spec.subtitleSpans)}])`,
     );
   }
-  parts.push("#v(6pt)");
+  parts.push("#v(8pt)");
 
   for (const block of spec.infoBlocks ?? []) {
     parts.push(renderInfoBlock(block));
@@ -567,12 +581,12 @@ export function buildTypstDocument(
     } else {
       parts.push(`#text[${content}]`);
     }
-    parts.push("#v(4pt)");
+    parts.push("#v(5pt)");
   }
 
   if (spec.italicNote) {
     parts.push(`#emph[${escapeTypst(spec.italicNote)}]`);
-    parts.push("#v(4pt)");
+    parts.push("#v(5pt)");
   }
 
   if (spec.workshopSteps) {
@@ -610,7 +624,7 @@ export function buildTypstDocument(
     parts.push("#table(");
     parts.push("  columns: (auto, 1fr),");
     parts.push("  stroke: none,");
-    parts.push("  inset: (x: 3pt, y: 2pt),");
+    parts.push("  inset: (x: 3pt, y: 3pt),");
     for (const cell of cells) parts.push(`  ${cell},`);
     parts.push(")");
     parts.push("#v(5pt)");
@@ -623,14 +637,14 @@ export function buildTypstDocument(
     );
     parts.push("#block(breakable: false)[");
     parts.push(`  #underline[#strong[${escapeTypst(spec.bankBox.heading)}]]`);
-    parts.push("  #v(2pt)");
+    parts.push("  #v(3pt)");
     parts.push("  #list(");
     parts.push("    marker: [•],");
-    parts.push("    tight: true,");
+    parts.push("    spacing: 4pt,");
     for (const item of listItems) parts.push(item);
     parts.push("  )");
     parts.push("]");
-    parts.push("#v(5pt)");
+    parts.push("#v(6pt)");
   }
 
   if (spec.signatures) {
@@ -667,6 +681,43 @@ export function buildTypstDocument(
     }
   }
 
+  if (spec.productAppendices !== undefined && extraByUrl !== undefined) {
+    const total = spec.productAppendices.length;
+    spec.productAppendices.forEach((item, index) => {
+      const asset = extraByUrl.get(item.imageUrl);
+      if (asset === undefined) return;
+      const isPdf = asset.virtualPath.endsWith(".pdf");
+      for (let page = 1; page <= asset.pageCount; page += 1) {
+        parts.push("#pagebreak()");
+        parts.push(
+          `#align(center, text(size: ${geometry.titleSize}, weight: "bold")[${escapeTypst("PHỤ LỤC: HÌNH ẢNH SẢN PHẨM")}])`,
+        );
+        parts.push("#v(3pt)");
+        const positionSuffix =
+          total > 1 ? ` — Sản phẩm ${String(index + 1)}/${String(total)}` : "";
+        parts.push(
+          `#align(center, text(size: ${geometry.metaSize}, fill: rgb("#555555"))[${renderRichSpans(spec.subtitleSpans ?? [])}${escapeTypst(positionSuffix)}])`,
+        );
+        parts.push("#v(3pt)");
+        parts.push(
+          `#align(left, text(size: ${geometry.baseSize})[#strong[Tên sản phẩm:] ${renderLines(item.name)}${item.code !== undefined ? ` #linebreak() #strong[Mã hàng:] ${renderLines(item.code)}` : ""}${item.detail !== undefined ? ` #linebreak() #strong[Quy cách:] ${renderLines(item.detail)}` : ""}])`,
+        );
+        parts.push("#v(3pt)");
+        parts.push('#line(length: 100%, stroke: 1.5pt + rgb("#111111"))');
+        parts.push("#v(6pt)");
+        if (isPdf) {
+          parts.push(
+            `#align(center, image("${asset.virtualPath}", page: ${String(page)}, width: 100%, height: ${geometry.appendixMaxHeight}, fit: "contain"))`,
+          );
+        } else {
+          parts.push(
+            `#align(center, image("${asset.virtualPath}", width: 100%, height: ${geometry.appendixMaxHeight}, fit: "contain"))`,
+          );
+        }
+      }
+    });
+  }
+
   return parts.join("\n");
 }
 
@@ -678,7 +729,8 @@ export function compilePdfSheet(
   return compileTypstDocument(
     {
       appendixUrl: spec.appendix?.imageUrl,
-      buildSource: (appendix) => buildTypstDocument(spec, appendix),
+      extraAppendixUrls: (spec.productAppendices ?? []).map((item) => item.imageUrl),
+      buildSource: (appendix, extraByUrl) => buildTypstDocument(spec, appendix, extraByUrl),
     },
     overrides,
   );

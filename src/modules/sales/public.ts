@@ -8,7 +8,7 @@ export {
   type DeliveryLineQuantity,
   type DeliverySource,
 } from "./model/delivery.ts";
-export { listOrderViews, loadOrderView, readOrderCodes, readOrderCustomerIds, readOrderPurchaseHeaders, readOrderSnapshot, scopedBundle, type OrderPurchaseHeader, type OrderSnapshot } from "./service/orders.ts";
+export { listOrderViews, loadOrderView, readOrderCodes, readOrderCustomerIds, readOrderLineDesignKeys, readOrderPurchaseHeaders, readOrderSnapshot, scopedBundle, type OrderPurchaseHeader, type OrderSnapshot } from "./service/orders.ts";
 export { readLineProduction, recordLineProductionStatement } from "./service/line-ledger.ts";
 export {
   cancelDeliveryDraft,
@@ -30,3 +30,4 @@ export {
   type DeliveryUnit,
 } from "./service/deliveries.ts";
 export { designFileUrl, isStoredDesignFile } from "./views/MediaThumb.tsx";
+export { deliveryNotePdfSpec } from "./views/sales-pdf-model.ts";

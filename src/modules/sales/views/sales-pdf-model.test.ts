@@ -19,12 +19,14 @@ import type { OrderView } from "../model/order.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import {
   bookedTotals,
+  deliveryNotePdfSpec,
   orderSheetPdfSpec,
   quotationPdfSpec,
   quotationPrintModel,
   quotationSpecLines,
   settledTotals,
 } from "./sales-pdf-model.ts";
+import type { DeliveryNoteView } from "../public.ts";
 
 const rootDir = path.resolve(import.meta.dirname, "../../../..");
 
@@ -179,8 +181,23 @@ const ORDER: OrderView = {
 
 const parseVnd = (text: string): number => Number(text.replace(/[^\d]/g, ""));
 
+const NOTE: DeliveryNoteView = {
+  id: "px-1",
+  code: "PX-2612-001",
+  orderCode: "DH-2612-001",
+  customerName: "Khách Hàng Kiểm Thử",
+  state: "delivery_done",
+  photoKey: null,
+  postedBy: null,
+  postedAt: null,
+  createdAt: "2026-12-06T00:00:00.000Z",
+  lines: [
+    { productName: "Túi màng ghép kiểm thử", unit: "piece", quantity: "2.100", unitPrice: 13500 },
+  ],
+};
+
 describe("pdfFilenameFor", () => {
-  it("emits clean ASCII document-coded filenames for all nine sheets", () => {
+  it("emits clean ASCII document-coded filenames for every sheet kind", () => {
     expect(pdfFilenameFor("quotation", "BG-2612-001")).toBe("BG-2612-001-bao-gia.pdf");
     expect(pdfFilenameFor("order", "DH-2612-001")).toBe("DH-2612-001-don-dat-hang.pdf");
     expect(pdfFilenameFor("contract", "DH-2612-001")).toBe("DH-2612-001-hop-dong-mua-ban.pdf");
@@ -193,6 +210,7 @@ describe("pdfFilenameFor", () => {
       "DH-2612-001-bien-ban-doi-soat-cong-no.pdf",
     );
     expect(pdfFilenameFor("purchase", "PO-2612-001")).toBe("PO-2612-001-don-mua-hang.pdf");
+    expect(pdfFilenameFor("receipt", "PN-2612-001")).toBe("PN-2612-001-phieu-nhap-kho.pdf");
     expect(pdfFilenameFor("silk_job", "IN-2612-001")).toBe(
       "IN-2612-001-phieu-giao-hang-gia-cong.pdf",
     );
@@ -286,6 +304,49 @@ describe("quotationPdfSpec and domain reconciliation", () => {
 });
 
 describe("orderSheetPdfSpec and domain reconciliation", () => {
+  it("emits one product appendix page per order line image, replacing the header design appendix", () => {
+    const withLineImages = orderSheetPdfSpec("order", {
+      ...ORDER,
+      designFileKey: "design-file-order",
+      lines: [
+        { ...ORDER.lines[0]!, designFileKey: "design/mau.png" },
+        {
+          ...ORDER.lines[0]!,
+          id: "l-2",
+          productName: "Túi đứng có vòi kiểm thử",
+          designFileKey: "design/offset.png",
+        },
+      ],
+    });
+    expect(withLineImages.productAppendices).toHaveLength(2);
+    expect(withLineImages.productAppendices?.[0]?.imageUrl).toBe("/design/mau.png");
+    expect(withLineImages.productAppendices?.[0]?.name).toContain("Túi màng ghép kiểm thử");
+    expect(withLineImages.productAppendices?.[1]?.imageUrl).toBe("/design/offset.png");
+    expect(withLineImages.appendix).toBeUndefined();
+
+    const typst = buildTypstDocument(
+      withLineImages,
+      null,
+      new Map([
+        ["/design/mau.png", { virtualPath: "/appendix-2.png", pageCount: 1 }],
+        ["/design/offset.png", { virtualPath: "/appendix-3.png", pageCount: 1 }],
+      ]),
+    );
+    expect(typst.match(/#pagebreak\(\)/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(typst).toContain("PHỤ LỤC: HÌNH ẢNH SẢN PHẨM");
+    expect(typst).toContain("Túi đứng có vòi kiểm thử");
+    expect(typst).toContain("Sản phẩm 1\\/2");
+    expect(typst).toContain("Sản phẩm 2\\/2");
+  });
+
+  it("keeps the single header design appendix when order lines have no images", () => {
+    const spec = orderSheetPdfSpec("order", { ...ORDER, designFileKey: "design-file-o1" });
+    expect(spec.productAppendices).toBeUndefined();
+    expect(spec.appendix?.imageUrl).toBe("/api/sales/designs/design-file-o1");
+    const typst = buildTypstDocument(spec, null);
+    expect(typst).not.toContain("PHỤ LỤC: HÌNH ẢNH SẢN PHẨM");
+  });
+
   it("anchors booked sheets (order, contract, production) to orderTotal with rows summing to subtotal", () => {
     for (const doc of ["order", "contract", "production"] as const) {
       const booked = bookedTotals(ORDER);
@@ -355,6 +416,25 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     expect(contractTypst).toContain("TỔNG GIÁ TRỊ HỢP ĐỒNG:");
   });
 
+  it("appends one page per pictured line on the contract, header artwork otherwise", () => {
+    const withLines = orderSheetPdfSpec("contract", {
+      ...ORDER,
+      lines: [{ ...ORDER.lines[0]!, designFileKey: "design-file-l1" }],
+    });
+    expect(withLines.appendix).toBeUndefined();
+    expect(withLines.productAppendices).toHaveLength(1);
+    expect(withLines.productAppendices?.[0]?.name).toBe("Túi màng ghép kiểm thử");
+
+    const headerOnly = orderSheetPdfSpec("contract", {
+      ...ORDER,
+      designFileKey: "design-file-o1",
+    });
+    expect(headerOnly.productAppendices).toBeUndefined();
+    expect(headerOnly.appendix?.captionSpans.map((s) => s.text).join("")).toContain(
+      "HĐ-DH-2612-001",
+    );
+  });
+
   it("anchors settled sheets (payment_request, settlement) to settlementTotal with debt summary", () => {
     const expected = settlementTotal(
       ORDER.lines.map((l) => ({ quantity: l.ledger.settled, unitPrice: l.unitPrice ?? 0 })),
@@ -401,8 +481,9 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     expect(typst).toContain("Giao đúng tiến độ");
   });
 
-  it("renders delivery slip on A5 landscape with watermark only, no letterhead, no money, 4 signers", () => {
-    const spec = orderSheetPdfSpec("delivery", { ...ORDER, designFileKey: "design-file-o1" });
+  it("renders the PX delivery slip on A5 landscape from actual note lines, no money, 4 signers", () => {
+    const spec = deliveryNotePdfSpec(NOTE);
+    expect(spec.filename).toBe("PX-2612-001-phieu-xuat-kho.pdf");
     expect(spec.pageSetup).toBe("a5-landscape");
     expect(spec.showWatermark).toBe(true);
     expect(spec.showLetterhead).toBe(false);
@@ -414,13 +495,47 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     expect(spec.table.rows[0]).toContain("Đủ chuẩn");
     const typst = buildTypstDocument(spec, null);
     expect(typst).toContain("PHIẾU XUẤT KHO");
+    expect(typst).toContain(escapeTypst("PX-2612-001"));
     expect(typst).toContain("THỦ KHO XUẤT");
-    expect(typst).toContain("KHÁCH HÀNG GHI NHẬN".replace("GHI ", ""));
+    expect(typst).toContain("KHÁCH HÀNG NHẬN");
     expect(typst).not.toContain("Trục in ống đồng");
   });
 });
 
 describe("Typst compilation for all 7 sales sheets", () => {
+  it("compiles the polished order sheet with two product image appendix pages", async () => {
+    const overrides = loadTestOverrides();
+    const pngA = new Uint8Array(
+      readFileSync(path.join(rootDir, "public/design/mau.png")),
+    );
+    const pngB = new Uint8Array(
+      readFileSync(path.join(rootDir, "public/design/offset.png")),
+    );
+    const spec = orderSheetPdfSpec("order", {
+      ...ORDER,
+      lines: [
+        { ...ORDER.lines[0]!, designFileKey: "design/mau.png" },
+        {
+          ...ORDER.lines[0]!,
+          id: "l-2",
+          productName: "Túi đứng có vòi kiểm thử",
+          designFileKey: "design/offset.png",
+        },
+      ],
+    });
+    expect(spec.productAppendices).toHaveLength(2);
+    const compiled = await compilePdfSheet(spec, {
+      ...overrides,
+      extraAppendixBytes: [pngA, pngB],
+      extraAppendixExts: ["png", "png"],
+    });
+    expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    const doc = await PDFDocument.load(compiled.pdfBytes);
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(3);
+    expect(compiled.svgPages.length).toBe(doc.getPageCount());
+    expect(compiled.svgPages[0]).toContain("ĐƠN ĐẶT HÀNG");
+  }, 30_000);
+
   it("compiles quotation and all 6 sales order sheets into valid PDFs with expected MediaBoxes", async () => {
     const overrides = loadTestOverrides();
     const cases: Array<{ label: string; spec: PdfSheetSpec; expectedPortrait: boolean }> = [
@@ -433,7 +548,7 @@ describe("Typst compilation for all 7 sales sheets", () => {
         spec: orderSheetPdfSpec("payment_request", ORDER),
         expectedPortrait: true,
       },
-      { label: "delivery", spec: orderSheetPdfSpec("delivery", ORDER), expectedPortrait: false },
+      { label: "delivery_note", spec: deliveryNotePdfSpec(NOTE), expectedPortrait: false },
       { label: "settlement", spec: orderSheetPdfSpec("settlement", ORDER), expectedPortrait: true },
     ];
 

@@ -100,7 +100,7 @@ async function downloadPdfViaPreview(
   return { file, bytes: raw.length };
 }
 
-test("P1 pdf download: Typst preview downloads vector PDF for all nine sheets", { tag: ["@P1"] }, async ({
+test("P1 pdf download: Typst preview downloads vector PDF for all eight sheets", { tag: ["@P1"] }, async ({
   browser,
   request,
 }) => {
@@ -217,7 +217,7 @@ test("P1 pdf download: Typst preview downloads vector PDF for all nine sheets", 
     await api(director, "POST", `/api/sales/orders/${orderId}/route`, { route: "in_house" }),
   ).toMatchObject({ status: 200 });
 
-  await test.step("six sales sheets download as real PDFs through preview modal", async () => {
+  await test.step("three sales sheets download as real PDFs through preview modal", async () => {
     await director.goto(`/sales?open=${orderId}`);
     await expect(director.getByTestId("sales-print-target")).toBeVisible();
     await expect(director.getByTestId("drawer-print-preview")).toBeVisible();
@@ -227,10 +227,7 @@ test("P1 pdf download: Typst preview downloads vector PDF for all nine sheets", 
     const pickerCases = [
       { doc: "order", title: "ĐƠN ĐẶT HÀNG", pattern: /-don-dat-hang\.pdf$/, capture: path.join(dir, "pdf-preview-modal-order.png") },
       { doc: "contract", title: "HỢP ĐỒNG MUA BÁN", pattern: /-hop-dong-mua-ban\.pdf$/ },
-      { doc: "production", title: "LỆNH SẢN XUẤT", pattern: /-lenh-san-xuat\.pdf$/ },
       { doc: "payment_request", title: "THÔNG BÁO THANH TOÁN", pattern: /-thong-bao-thanh-toan\.pdf$/ },
-      { doc: "delivery", title: "PHIẾU XUẤT KHO", pattern: /-phieu-xuat-kho\.pdf$/ },
-      { doc: "settlement", title: "BIÊN BẢN ĐỐI SOÁT CÔNG NỢ", pattern: /-bien-ban-doi-soat-cong-no\.pdf$/ },
     ] as const;
     for (const item of pickerCases) {
       await director.getByTestId("sales-print-target").selectOption(item.doc);
@@ -329,7 +326,7 @@ test("P1 pdf download: Typst preview downloads vector PDF for all nine sheets", 
     manifest.push(`purchase: ${path.basename(saved.file)} (${saved.bytes} bytes)`);
   });
 
-  await test.step("silk job downloads the A5 portrait Phieu giao hang gia cong PDF", async () => {
+  await test.step("silk job downloads the A5 landscape Phieu giao hang gia cong PDF", async () => {
     const pouchRes = await api(director, "POST", "/api/catalog/products", {
       name: `Tui Lua Pdf ${stamp}`,
       materialSpec: `PE Sữa 75mic ${stamp}`,

@@ -6,10 +6,11 @@ import {
 } from "../../platform/public.ts";
 import { designFileUrl } from "../../sales/public.ts";
 import { formatMoney, formatNumber } from "./format.ts";
-import type { PrintJobLineView, PrintJobView, PurchaseOrderView } from "./types.ts";
+import type { PrintJobLineView, PrintJobView, PurchaseOrderView, ReceiptView } from "./types.ts";
 
 /** Determine whether a purchase order PDF should append a design artwork appendix page. */
 export const shouldIncludePurchaseImagePage = (order: PurchaseOrderView): boolean =>
+  order.origin === "order" &&
   order.lines.some((l) => l.kind === "printed_film" || l.kind === "pouch") &&
   order.designFileKey !== null;
 
@@ -20,6 +21,32 @@ function silkUnitOf(line: PrintJobLineView): string {
 /** Build the Typst sheet spec for Sheet 8 (Đơn mua hàng). */
 export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => {
   const date = formatDocumentDate(order.createdAt);
+  const lineAppendices =
+    order.origin === "order"
+      ? order.lines
+          .filter((line) => line.designFileKey !== null && line.designFileKey.trim() !== "")
+          .map((line) => ({
+            name: line.fullName ?? line.name,
+            detail: `${formatNumber(line.quantity)} ${labelFor("unit", line.unit)}`,
+            imageUrl: designFileUrl((line.designFileKey as string).trim()),
+          }))
+      : [];
+  const singleAppendix =
+    lineAppendices.length === 0 &&
+    shouldIncludePurchaseImagePage(order) &&
+    order.designFileKey
+      ? {
+          title: "PHỤ LỤC: HÌNH ẢNH THIẾT KẾ DUYỆT MẪU",
+          captionSpans: [
+            { text: "(Đính kèm theo đơn mua hàng số: " },
+            { text: order.code, bold: true },
+            { text: " — Ngày: " },
+            { text: date, bold: true },
+            { text: ")" },
+          ],
+          imageUrl: designFileUrl(order.designFileKey),
+        }
+      : undefined;
   return {
     filename: pdfFilenameFor("purchase", order.code),
     pageSetup: "a4-portrait",
@@ -66,29 +93,27 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
         { role: "ĐẠI DIỆN NHÀ CUNG CẤP", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
       ],
     },
-    appendix:
-      shouldIncludePurchaseImagePage(order) && order.designFileKey
-        ? {
-            title: "PHỤ LỤC: HÌNH ẢNH THIẾT KẾ DUYỆT MẪU",
-            captionSpans: [
-              { text: "(Đính kèm theo đơn mua hàng số: " },
-              { text: order.code, bold: true },
-              { text: " — Ngày: " },
-              { text: date, bold: true },
-              { text: ")" },
-            ],
-            imageUrl: designFileUrl(order.designFileKey),
-          }
-        : undefined,
+    appendix: singleAppendix,
+    productAppendices: lineAppendices.length > 0 ? lineAppendices : undefined,
   };
 };
 
-/** Build the Typst sheet spec for Sheet 9 (Phiếu giao hàng gia công — A5 portrait, zero money). */
+/** Build the Typst sheet spec for Sheet 9 (Phiếu giao hàng gia công — A5 landscape, zero money). */
 export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
   const date = formatDocumentDate(job.sentAt ?? job.createdAt);
+  const lineAppendices = job.lines
+    .filter((line) => line.designFileKey !== null && line.designFileKey.trim() !== "")
+    .map((line) => ({
+      name: line.name,
+      detail:
+        line.materialSpec === null
+          ? `${formatNumber(line.sent)} ${silkUnitOf(line)} • Đã gửi`
+          : `${line.materialSpec} • ${formatNumber(line.sent)} ${silkUnitOf(line)} • Đã gửi`,
+      imageUrl: designFileUrl((line.designFileKey as string).trim()),
+    }));
   return {
     filename: pdfFilenameFor("silk_job", job.code),
-    pageSetup: "a5-portrait",
+    pageSetup: "a5-landscape",
     title: "PHIẾU GIAO HÀNG GIA CÔNG",
     subtitleSpans: [
       { text: `${labelFor("entity", "print_job")}: ` },
@@ -96,7 +121,7 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
       { text: `   |   ${labelFor("field", "date")}: ` },
       { text: date, bold: true },
     ],
-    showWatermark: false,
+    showWatermark: true,
     showLetterhead: false,
     compactCompanyHeader: "BAO BÌ VẠN PHÁT",
     infoBlocks: [
@@ -135,6 +160,70 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
       items: [
         { role: "Người giao hàng" },
         { role: labelFor("entity", "supplier") },
+      ],
+    },
+    productAppendices: lineAppendices.length > 0 ? lineAppendices : undefined,
+  };
+};
+
+/** Build the Typst sheet spec for the PN receiving-note Phiếu nhập kho (Nhận hàng drawer, A5 landscape). */
+export const purchaseReceiptPdfSpec = (
+  order: PurchaseOrderView,
+  receipt: ReceiptView,
+): PdfSheetSpec => {
+  const date = formatDocumentDate(receipt.postedAt ?? receipt.createdAt);
+  const lineById = new Map(order.lines.map((line) => [line.id, line]));
+  return {
+    filename: pdfFilenameFor("receipt", receipt.code),
+    pageSetup: "a5-landscape",
+    title: "PHIẾU NHẬP KHO",
+    subtitleSpans: [
+      { text: "Số phiếu: " },
+      { text: receipt.code, bold: true },
+      { text: "   •   Ngày nhập: " },
+      { text: date, bold: true },
+      { text: "   •   Theo đơn mua: " },
+      { text: order.code, bold: true },
+    ],
+    showWatermark: true,
+    showLetterhead: false,
+    infoBlocks: [
+      {
+        kind: "kv",
+        rows: [
+          { label: "Nhà cung cấp:", value: order.supplier.name, boldValue: true },
+          { label: "Số đơn mua:", value: order.code },
+          ...(receipt.note !== null && receipt.note.trim() !== ""
+            ? [{ label: "Ghi chú:", value: receipt.note }]
+            : []),
+        ],
+      },
+    ],
+    table: {
+      columns: [
+        { header: "STT", widthPct: 8, align: "center" },
+        { header: "Tên vật tư / Hàng hóa", widthPct: 58, align: "left" },
+        { header: "ĐVT", widthPct: 14, align: "center" },
+        { header: "Số lượng thực nhận", widthPct: 20, align: "right" },
+      ],
+      headerFill: "#f0f4f8",
+      rows: receipt.lines.map((line, index) => {
+        const ordered = lineById.get(line.purchaseOrderLineId);
+        return [
+          String(index + 1),
+          { title: ordered?.fullName ?? ordered?.name ?? "—" },
+          ordered === undefined ? "—" : labelFor("unit", ordered.unit),
+          formatNumber(line.quantity),
+        ];
+      }),
+    },
+    signatures: {
+      layout: "columns",
+      gapMm: 12,
+      items: [
+        { role: "NGƯỜI GIAO HÀNG", hint: "(Ký, ghi rõ họ tên)" },
+        { role: "THỦ KHO NHẬN", hint: "(Ký xác nhận nhập)" },
+        { role: "KẾ TOÁN", hint: "(Ký xác nhận)" },
       ],
     },
   };

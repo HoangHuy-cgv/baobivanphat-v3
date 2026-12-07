@@ -12,7 +12,7 @@ import {
   PurchaseDesignThumb,
   PurchaseLedgerRows,
 } from "./drawer-shared.tsx";
-import { purchaseOrderPdfSpec } from "./purchase-pdf-model.ts";
+import { purchaseOrderPdfSpec, purchaseReceiptPdfSpec } from "./purchase-pdf-model.ts";
 import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
 
@@ -331,6 +331,18 @@ export function PurchaseOrderViewDrawer({
                       >
                         Xem ảnh
                       </a>
+                    ) : null}
+                    {!rcpt.isReturn && rcpt.state === "receipt_done" ? (
+                      <button
+                        type="button"
+                        className="button button--secondary button--sm"
+                        data-testid={`po-receipt-print-${rcpt.id}`}
+                        onClick={() => {
+                          void pdfPreview.open(purchaseReceiptPdfSpec(order, rcpt));
+                        }}
+                      >
+                        In phiếu nhập
+                      </button>
                     ) : null}
                     {!rcpt.isReturn && rcpt.state === "receipt_done" ? (
                       <button

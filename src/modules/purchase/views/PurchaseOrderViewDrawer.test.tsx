@@ -36,6 +36,7 @@ const CANCELLED_STOCK_ORDER: PurchaseOrderView = {
       materialId: "mat-keo",
       productId: null,
       salesOrderLineId: null,
+      designFileKey: null,
       name: "Keo",
       fullName: "Keo",
       unit: "kg",
