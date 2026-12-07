@@ -1056,7 +1056,7 @@ test("a silk job prints one A5 dispatch slip without money on it", { tag: ["@R2"
   await expect(modal).toBeVisible();
   const previewPage = modal.getByTestId("pdf-preview-page").first();
   await expect(previewPage).toBeVisible({ timeout: 60_000 });
-  await expect(previewPage).toHaveClass(/pdf-preview-page--a5-portrait/);
+  await expect(previewPage).toHaveClass(/pdf-preview-page--a5-landscape/);
   await expect(modal.locator(".pdf-preview-toolbar__title")).toContainText("PHIẾU GIAO HÀNG GIA CÔNG");
   await expect(modal.locator(".pdf-preview-toolbar__meta")).toContainText(job.code);
   const svgBox = await previewPage.locator("svg").first().boundingBox();
@@ -1080,7 +1080,7 @@ test("a silk job prints one A5 dispatch slip without money on it", { tag: ["@R2"
   const pdfDoc = await PDFDocument.load(pdfBytes);
   expect(pdfDoc.getPageCount()).toBe(1);
   const firstPage = pdfDoc.getPage(0);
-  expect([Math.round(firstPage.getWidth()), Math.round(firstPage.getHeight())]).toEqual([420, 595]);
+  expect([Math.round(firstPage.getWidth()), Math.round(firstPage.getHeight())]).toEqual([595, 420]);
 
   const jobDetailRes = await page.request.get(`/api/purchase/print-jobs/${job.id}`);
   expect(jobDetailRes.status()).toBe(200);

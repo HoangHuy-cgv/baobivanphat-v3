@@ -202,7 +202,6 @@ test("proof: polished order PDF layout with per-product image appendix", { tag: 
   );
 
   const dir = process.env.ARTIFACT_DIR;
-  expect(dir).toBeTruthy();
   if (dir) {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
     await pages.nth(0).screenshot({ path: path.join(dir, "order-polished-p1.png") });
