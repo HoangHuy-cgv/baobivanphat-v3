@@ -198,6 +198,7 @@
   display: grid;
   grid-template-columns: max-content max-content;
   justify-content: end;
+  align-content: start;
   column-gap: 20px;
   row-gap: 8px;
   align-items: baseline;
@@ -1609,16 +1610,6 @@
   margin-top: 6px;
 }
 
-.quote-split-band {
-  display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  min-width: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-
 .quote-pricing-form {
   display: flex;
   flex-direction: column;
@@ -1768,30 +1759,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.quote-breakdown {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  justify-content: center;
-}
-
-.quote-breakdown__row {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: var(--text-base);
-}
-
-.quote-breakdown__total {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--border);
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
 }
 
 .quote-split-placeholder {
