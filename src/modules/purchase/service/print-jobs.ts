@@ -81,6 +81,7 @@ async function respondWithJob(env: Env, id: string, status = 200): Promise<Respo
     env,
     record.lines.map((line) => line.salesOrderId),
     record.lines.map((line) => line.productId),
+    record.lines.map((line) => line.salesOrderLineId),
   );
   return json({ printJob: printJobView(record, context) }, status);
 }

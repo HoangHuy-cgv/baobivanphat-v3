@@ -19,7 +19,9 @@ import {
   type PdfSheetSpec,
 } from "../../platform/public.ts";
 import type { OrderView, ProductGroup } from "../model/order.ts";
+import type { DeliveryNoteView } from "../public.ts";
 import { lineGoodsFromMicros } from "../model/order.ts";
+import { labelFor } from "../../../labels/index.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { GROUP_UNIT } from "./labels.ts";
 import { designFileUrl } from "./MediaThumb.tsx";
@@ -38,7 +40,7 @@ export type SalesPrintDoc =
   | "settlement";
 
 /** Printable sheet identifiers available inside the sales order drawer. */
-export type OrderPrintDoc = Exclude<SalesPrintDoc, "quotation">;
+export type OrderPrintDoc = Exclude<SalesPrintDoc, "quotation" | "delivery">;
 
 /** Vietnamese display labels for each sales print sheet. */
 export const SALES_PRINT_DOC_LABEL: Record<SalesPrintDoc, string> = {
@@ -55,10 +57,7 @@ export const SALES_PRINT_DOC_LABEL: Record<SalesPrintDoc, string> = {
 export const ORDER_DRAWER_PRINT_DOCS: OrderPrintDoc[] = [
   "order",
   "contract",
-  "production",
   "payment_request",
-  "delivery",
-  "settlement",
 ];
 
 /** Printable goods or tooling row shared by quotation and sales order sheets. */
@@ -432,75 +431,73 @@ export const quotationPdfSpec = (quote: QuotationView): PdfSheetSpec => {
   };
 };
 
+/** Build the Typst sheet spec for the PX delivery-note Phiếu xuất kho (Giao hàng drawer, A5 landscape). */
+export const deliveryNotePdfSpec = (note: DeliveryNoteView): PdfSheetSpec => {
+  const date = formatDocumentDate(note.createdAt);
+  const customer = note.customerName.trim() === "" ? "—" : note.customerName;
+  return {
+    filename: pdfFilenameFor("delivery", note.code),
+    pageSetup: "a5-landscape",
+    title: "PHIẾU XUẤT KHO",
+    subtitleSpans: [
+      { text: "Số phiếu: " },
+      { text: note.code, bold: true },
+      { text: "   •   Ngày xuất: " },
+      { text: date, bold: true },
+      { text: "   •   Theo đơn hàng: " },
+      { text: note.orderCode, bold: true },
+    ],
+    showWatermark: true,
+    showLetterhead: false,
+    infoBlocks: [
+      {
+        kind: "kv",
+        rows: [
+          { label: "Khách hàng:", value: customer.toUpperCase(), boldValue: true },
+          {
+            label: "Kho xuất hàng:",
+            value: "Kho Bình Chánh — 336 Đoàn Nguyễn Tuấn, Xã Hưng Long, H. Bình Chánh, TP.HCM",
+            boldValue: true,
+          },
+        ],
+      },
+    ],
+    table: {
+      columns: [
+        { header: "STT", widthPct: 6, align: "center" },
+        { header: "Tên hàng hóa & Quy cách bao bì", widthPct: 48, align: "left" },
+        { header: "ĐVT", widthPct: 10, align: "center" },
+        { header: "Số lượng thực xuất", widthPct: 18, align: "right" },
+        { header: "Ghi chú", widthPct: 18, align: "center" },
+      ],
+      headerFill: "#f0f4f8",
+      rows: note.lines.map((line, index) => [
+        String(index + 1),
+        { title: line.productName },
+        labelFor("unit", line.unit),
+        line.quantity,
+        "Đủ chuẩn",
+      ]),
+    },
+    signatures: {
+      layout: "columns",
+      gapMm: 12,
+      items: [
+        { role: "NGƯỜI LẬP BIỂU", hint: "(Ký, ghi rõ họ tên)" },
+        { role: "THỦ KHO XUẤT", hint: "(Ký xác nhận xuất)" },
+        { role: "NGƯỜI GIAO HÀNG", hint: "(Ký xác nhận nhận)" },
+        { role: "KHÁCH HÀNG NHẬN", hint: "(Ký, ghi rõ họ tên)" },
+      ],
+    },
+  };
+};
+
 /** Build the Typst sheet spec for Sheets 2–7 (all sales order drawer sheets). */
 export const orderSheetPdfSpec = (
-  doc: Exclude<SalesPrintDoc, "quotation">,
+  doc: Exclude<SalesPrintDoc, "quotation" | "delivery">,
   order: OrderView,
 ): PdfSheetSpec => {
   const date = formatDocumentDate(order.createdAt);
-
-  if (doc === "delivery") {
-    return {
-      filename: pdfFilenameFor("delivery", order.code),
-      pageSetup: "a5-landscape",
-      title: "PHIẾU XUẤT KHO",
-      subtitleSpans: [
-        { text: "Số phiếu: " },
-        { text: order.code, bold: true },
-        { text: "   •   Ngày xuất: " },
-        { text: date, bold: true },
-        { text: "   •   Theo đơn hàng: " },
-        { text: order.code, bold: true },
-      ],
-      showWatermark: true,
-      showLetterhead: false,
-      infoBlocks: [
-        {
-          kind: "kv",
-          rows: [
-            { label: "Khách hàng:", value: order.customer.name.toUpperCase(), boldValue: true },
-            {
-              label: "Kho xuất hàng:",
-              value: "Kho Bình Chánh — 336 Đoàn Nguyễn Tuấn, Xã Hưng Long, H. Bình Chánh, TP.HCM",
-              boldValue: true,
-            },
-          ],
-        },
-      ],
-      table: {
-        columns: [
-          { header: "STT", widthPct: 5, align: "center" },
-          { header: "Tên hàng hóa & Quy cách bao bì", widthPct: 45, align: "left" },
-          { header: "ĐVT", widthPct: 10, align: "center" },
-          { header: "Số lượng yêu cầu", widthPct: 14, align: "right" },
-          { header: "Thực xuất", widthPct: 14, align: "right" },
-          { header: "Ghi chú", widthPct: 12, align: "center" },
-        ],
-        headerFill: "#f0f4f8",
-        rows: order.lines.map((line, index) => {
-          const actualQty = line.ledger.settled > 0 ? line.ledger.settled : line.quantity;
-          return [
-            String(index + 1),
-            { title: line.productName },
-            unitFor(line.productGroup),
-            fmtVND(line.quantity),
-            fmtVND(actualQty),
-            "Đủ chuẩn",
-          ];
-        }),
-      },
-      signatures: {
-        layout: "columns",
-        gapMm: 12,
-        items: [
-          { role: "NGƯỜI LẬP BIỂU", hint: "(Ký, ghi rõ họ tên)" },
-          { role: "THỦ KHO XUẤT", hint: "(Ký xác nhận xuất)" },
-          { role: "NGƯỜI GIAO HÀNG", hint: "(Ký xác nhận nhận)" },
-          { role: "KHÁCH HÀNG NHẬN", hint: "(Ký, ghi rõ họ tên)" },
-        ],
-      },
-    };
-  }
 
   if (doc === "production") {
     const booked = bookedTotals(order);
@@ -655,6 +652,7 @@ export const orderSheetPdfSpec = (
     const readyMade = isReadyMadeGroup(order.productGroup);
     const terms = readyMade ? CONTRACT_TERMS_READY_MADE : CONTRACT_TERMS;
     const contractCode = `HĐ-${order.code}`;
+    const lineAppendices = orderProductAppendices(order);
     return {
       filename: pdfFilenameFor("contract", order.code),
       pageSetup: "a4-portrait",
@@ -726,12 +724,16 @@ export const orderSheetPdfSpec = (
           },
         ],
       },
-      appendix: designAppendix(
-        "Đính kèm theo hợp đồng số:",
-        contractCode,
-        order.createdAt,
-        order.designFileKey,
-      ),
+      appendix:
+        lineAppendices.length > 0
+          ? undefined
+          : designAppendix(
+              "Đính kèm theo hợp đồng số:",
+              contractCode,
+              order.createdAt,
+              order.designFileKey,
+            ),
+      productAppendices: lineAppendices.length > 0 ? lineAppendices : undefined,
     };
   }
 

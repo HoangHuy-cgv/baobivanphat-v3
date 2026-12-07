@@ -14,6 +14,11 @@ import {
 const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
 const WORKSHOP_PHONE = "0901000005";
+const ACCOUNTANT_PHONE = "0901000002";
+const PNG_1X1 = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 type ApiReply = {
   status: number;
@@ -86,6 +91,16 @@ async function openAndVerifyPreview(
   expectedPageClass?: string,
 ): Promise<void> {
   await page.getByTestId("drawer-print-preview").click();
+  await verifyOpenPreview(page, expectedTitle, expectedFilePattern, artifactName, expectedPageClass);
+}
+
+async function verifyOpenPreview(
+  page: Page,
+  expectedTitle: string,
+  expectedFilePattern: RegExp,
+  artifactName?: string,
+  expectedPageClass?: string,
+): Promise<void> {
   const modal = page.getByTestId("pdf-preview-modal");
   await expect(modal).toBeVisible();
   const firstPage = modal.getByTestId("pdf-preview-page").first();
@@ -118,11 +133,11 @@ async function closePreviewWithEscape(page: Page): Promise<void> {
   await expect(page.locator(".drawer-panel")).toBeVisible();
 }
 
-test("P1 print sheets: single-button Typst preview drives all 9 sheets and isolated print iframe", { tag: ["@P1"] }, async ({
+test("P1 print sheets: single-button Typst preview drives all 8 sheets and isolated print iframe", { tag: ["@P1"] }, async ({
   browser,
   request,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   await resetFixture(request);
   await assertNonEmptyState(request, DIRECTOR_PHONE);
   const stamp = Date.now();
@@ -228,10 +243,7 @@ test("P1 print sheets: single-button Typst preview drives all 9 sheets and isola
     expect(labels).toEqual([
       "Đơn đặt hàng",
       "Hợp đồng mua bán",
-      "Lệnh sản xuất",
       "Thông báo thanh toán",
-      "Phiếu xuất kho",
-      "Biên bản đối soát công nợ",
     ]);
     await expect(director.getByTestId("sales-view-lines")).toContainText("Mang Ghep In");
     await snapArtifact(director, "print-drawer-mau-in-picker");
@@ -240,10 +252,7 @@ test("P1 print sheets: single-button Typst preview drives all 9 sheets and isola
   const sheets = [
     { doc: "order", title: "ĐƠN ĐẶT HÀNG", slug: "don-dat-hang", file: "print-don-dat-hang", pageClass: "pdf-preview-page--a4-portrait" },
     { doc: "contract", title: "HỢP ĐỒNG MUA BÁN", slug: "hop-dong-mua-ban", file: "print-hop-dong", pageClass: "pdf-preview-page--a4-portrait" },
-    { doc: "production", title: "LỆNH SẢN XUẤT", slug: "lenh-san-xuat", file: "print-lenh-san-xuat", pageClass: "pdf-preview-page--a4-portrait" },
     { doc: "payment_request", title: "THÔNG BÁO THANH TOÁN", slug: "thong-bao-thanh-toan", file: "print-thong-bao-thanh-toan", pageClass: "pdf-preview-page--a4-portrait" },
-    { doc: "delivery", title: "PHIẾU XUẤT KHO", slug: "phieu-xuat-kho", file: "print-phieu-xuat-kho", pageClass: "pdf-preview-page--a5-landscape" },
-    { doc: "settlement", title: "BIÊN BẢN ĐỐI SOÁT CÔNG NỢ", slug: "bien-ban-doi-soat-cong-no", file: "print-bien-ban-doi-soat", pageClass: "pdf-preview-page--a4-portrait" },
   ] as const;
 
   await test.step("each picker choice opens Typst SVG preview and Escape keeps drawer open", async () => {
@@ -381,6 +390,7 @@ test("P1 print sheets: single-button Typst preview drives all 9 sheets and isola
     await workshop.context().close();
   });
 
+  let poId = "";
   await test.step("purchase order sheet previews through Typst modal", async () => {
     await director.goto("/purchase");
     await expect(director.getByTestId("order-purchase-table")).toBeVisible();
@@ -399,6 +409,8 @@ test("P1 print sheets: single-button Typst preview drives all 9 sheets and isola
       director.getByTestId("po-create-submit-btn").click(),
     ]);
     expect(createdPo.status()).toBe(201);
+    const createdPoBody = (await createdPo.json()) as { order?: { id: string; code: string } };
+    poId = must(createdPoBody.order, "purchase order").id;
     await expect(director.getByTestId("order-purchase-table")).toBeVisible();
     const poRow = director.locator('tr[data-testid^="po-row-"]').first();
     await expect(poRow).toBeVisible();
@@ -414,7 +426,60 @@ test("P1 print sheets: single-button Typst preview drives all 9 sheets and isola
     await closePreviewWithEscape(director);
   });
 
-  await test.step("silk job A5 portrait dispatch slip previews through Typst modal", async () => {
+  await test.step("posted receipt prints the PN sheet through Typst modal", async () => {
+    await director.goto("/purchase");
+    await expect(director.locator(`tr[data-testid="po-row-${poId}"]`)).toBeVisible();
+    await director.locator(`tr[data-testid="po-row-${poId}"]`).click();
+    await expect(director.locator(".drawer-panel")).toBeVisible();
+    await director.getByTestId("po-receive-open-btn").click();
+    await expect(director.getByTestId("inline-receive-panel")).toBeVisible();
+    const receiveInput = director.locator('input[data-testid^="receive-qty-input-"]').first();
+    await receiveInput.fill("1.000");
+    const [receiptCreated] = await Promise.all([
+      director.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === `/api/purchase/orders/${poId}/receipts` &&
+          res.request().method() === "POST",
+      ),
+      director.getByTestId("receive-submit-btn").click(),
+    ]);
+    expect(receiptCreated.status()).toBe(201);
+
+    const poDetail = await api(director, "GET", `/api/purchase/orders/${poId}`);
+    expect(poDetail.status).toBe(200);
+    const receipts = (poDetail as { order?: { receipts?: { id: string; isReturn: boolean; state: string }[] } }).order?.receipts ?? [];
+    const done = receipts.find((entry) => !entry.isReturn && entry.state === "receipt_done");
+    expect(done).toBeTruthy();
+
+    await director.goto("/purchase");
+    await expect(director.locator(`tr[data-testid="po-row-${poId}"]`)).toBeVisible();
+    await director.locator(`tr[data-testid="po-row-${poId}"]`).click();
+    await expect(director.locator(".drawer-panel")).toBeVisible();
+    await expect(director.getByTestId(`po-receipt-print-${must(done, "receipt").id}`)).toBeVisible();
+    await director.getByTestId(`po-receipt-print-${must(done, "receipt").id}`).click();
+    const receiptCode = must(
+      (poDetail as { order?: { receipts?: { id: string; code: string }[] } }).order?.receipts?.find(
+        (entry) => entry.id === must(done, "receipt").id,
+      ),
+      "receipt code",
+    ).code;
+    await verifyOpenPreview(
+      director,
+      "PHIẾU NHẬP KHO",
+      new RegExp(`^${receiptCode}-phieu-nhap-kho\\.pdf · \\d+ trang$`),
+      "print-phieu-nhap-kho",
+      "pdf-preview-page--a5-landscape",
+    );
+    const pnDir = process.env.ARTIFACT_DIR;
+    if (pnDir) {
+      const pnDownload = director.waitForEvent("download");
+      await director.getByTestId("pdf-preview-download").click();
+      await (await pnDownload).saveAs(path.join(pnDir, `${receiptCode}-phieu-nhap-kho.pdf`));
+    }
+    await closePreviewWithEscape(director);
+  });
+
+  await test.step("silk job A5 landscape dispatch slip previews through Typst modal", async () => {
     const pouchRes = await api(director, "POST", "/api/catalog/products", {
       name: `Tui Lua In ${stamp}`,
       materialSpec: `PE Sữa 70mic ${stamp}`,
@@ -481,9 +546,110 @@ test("P1 print sheets: single-button Typst preview drives all 9 sheets and isola
       "PHIẾU GIAO HÀNG GIA CÔNG",
       new RegExp(`^${printJob.code}-phieu-giao-hang-gia-cong\\.pdf · \\d+ trang$`),
       "print-phieu-giao-hang-gia-cong",
-      "pdf-preview-page--a5-portrait",
+      "pdf-preview-page--a5-landscape",
     );
     await closePreviewWithEscape(director);
+  });
+
+  await test.step("PX delivery note prints the Phieu xuat kho sheet through Typst modal", async () => {
+    const readyRes = await api(director, "POST", "/api/catalog/products", {
+      name: `Tui San Giao Ngay ${stamp}`,
+      productGroup: "single_film_pouch",
+      printType: "no_print",
+      pouchStyle: "flat_open_bag",
+      sealType: "back_center",
+      closure: "open",
+      features: [],
+      handleType: "none",
+      lengthMm: "240",
+      widthMm: "160",
+      thicknessMic: "60",
+      sellingPrice: "10000",
+    });
+    expect(readyRes.status).toBe(201);
+    const readyId = (readyRes as { product?: { id: string } }).product?.id;
+    expect(readyId).toBeTruthy();
+    expect(
+      (
+        await api(director, "POST", "/api/inventory/adjust", {
+          itemId: readyId,
+          warehouse: "van_phat",
+          actualQuantity: 1000,
+          note: `Seed ${stamp}`,
+        })
+      ).status,
+    ).toBe(201);
+
+    const creditRes = await api(director, "POST", "/api/catalog/partners", {
+      name: `Cong no ${stamp}`,
+      brands: [`Cong no ${stamp}`],
+      roles: ["customer"],
+      customerPaymentMode: "credit",
+      salespersonId: sellerId,
+    });
+    expect(creditRes.status).toBe(201);
+    const creditId = must(creditRes.partner, "partner").id;
+
+    const pxOrderRes = await api(director, "POST", "/api/sales/orders", {
+      customerId: creditId,
+      brand: `Cong no ${stamp}`,
+      lines: [{ productId: readyId, quantity: 600, unitPrice: 10000 }],
+    });
+    expect(pxOrderRes.status).toBe(201);
+    const pxOrder = must(pxOrderRes.order, "order");
+    expect(
+      (await api(director, "POST", `/api/sales/orders/${pxOrder.id}/confirm`)).status,
+    ).toBe(200);
+
+    const accountant = await newPage(browser, ACCOUNTANT_PHONE);
+    await accountant.goto("/inventory?view=delivery");
+    const candidate = accountant.getByTestId(`delivery-candidate-${pxOrder.id}`);
+    await expect(candidate).toBeVisible();
+    await candidate.click();
+    await expect(accountant.getByTestId("delivery-draft-drawer")).toBeVisible();
+    await accountant
+      .getByTestId("delivery-photo-input")
+      .setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: PNG_1X1 });
+    const [draftCreated] = await Promise.all([
+      accountant.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === "/api/inventory/deliveries" &&
+          res.request().method() === "POST",
+      ),
+      accountant.getByTestId("delivery-save").click(),
+    ]);
+    expect(draftCreated.status()).toBe(201);
+    const draftBody = (await draftCreated.json()) as { delivery: { id: string; code: string } };
+    const noteId = must(draftBody.delivery, "delivery").id;
+    const noteCode = must(draftBody.delivery, "delivery").code;
+    const noteRow = accountant.getByTestId(`delivery-note-${noteId}`);
+    await expect(noteRow).toBeVisible();
+    await noteRow.click();
+    await expect(accountant.getByTestId("delivery-note-drawer")).toBeVisible();
+    const [confirmed] = await Promise.all([
+      accountant.waitForResponse((res) =>
+        res.url().endsWith(`/api/inventory/deliveries/${noteId}/confirm`),
+      ),
+      accountant.getByTestId("delivery-confirm").click(),
+    ]);
+    expect(confirmed.status()).toBe(200);
+    await expect(accountant.getByTestId("delivery-note-drawer")).toContainText("Đã giao");
+    await accountant.getByTestId("drawer-print-preview").click();
+    await verifyOpenPreview(
+      accountant,
+      "PHIẾU XUẤT KHO",
+      new RegExp(`^${noteCode}-phieu-xuat-kho\\.pdf · \\d+ trang$`),
+      "print-px-phieu-xuat-kho",
+      "pdf-preview-page--a5-landscape",
+    );
+    const pxDir = process.env.ARTIFACT_DIR;
+    if (pxDir) {
+      const pxDownload = accountant.waitForEvent("download");
+      await accountant.getByTestId("pdf-preview-download").click();
+      await (await pxDownload).saveAs(path.join(pxDir, `${noteCode}-phieu-xuat-kho.pdf`));
+    }
+    await closePreviewWithEscape(accountant);
+    await accountant.context().close();
   });
   } finally {
     if (createdSilkSupplierId) {

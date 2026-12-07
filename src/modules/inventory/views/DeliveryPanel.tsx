@@ -10,11 +10,14 @@ import {
   formatGroupedInput,
   Pagination,
   parseGroupedInput,
+  PdfPreviewModal,
   SmartDate,
   tryReadJson,
+  usePdfPreview,
   useTablePage,
   type CsvColumn,
 } from "../../platform/public.ts";
+import { deliveryNotePdfSpec } from "../../sales/public.ts";
 import type {
   DeliveryBoard,
   DeliveryCandidate,
@@ -549,6 +552,7 @@ function NoteDrawer({
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pdfPreview = usePdfPreview();
 
   const mutate = async (action: "confirm" | "cancel"): Promise<boolean> => {
     setPending(true);
@@ -574,12 +578,16 @@ function NoteDrawer({
   };
 
   return (
+    <>
     <Drawer
       isOpen
       title={note.code}
       status={
         <span className="inventory-pill inventory-pill--unit">{labelFor("delivery_state", note.state)}</span>
       }
+      onPrint={() => {
+        void pdfPreview.open(deliveryNotePdfSpec(note));
+      }}
       onClose={onClose}
     >
       <div className="drawer-view" data-testid="delivery-note-drawer">
@@ -672,5 +680,12 @@ function NoteDrawer({
         ) : null}
       </div>
     </Drawer>
+      <PdfPreviewModal
+        state={pdfPreview.state}
+        onClose={pdfPreview.close}
+        onDownload={pdfPreview.download}
+        onPrint={pdfPreview.print}
+      />
+    </>
   );
 }

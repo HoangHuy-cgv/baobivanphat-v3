@@ -25,6 +25,7 @@ export type PdfSheetFilenameKind =
   | "delivery"
   | "settlement"
   | "purchase"
+  | "receipt"
   | "silk_job";
 
 /** Formatted inline text run inside headers, captions, or subtitles. */
@@ -178,6 +179,7 @@ const FILENAME_SLUG: Record<PdfSheetFilenameKind, string> = {
   delivery: "phieu-xuat-kho",
   settlement: "bien-ban-doi-soat-cong-no",
   purchase: "don-mua-hang",
+  receipt: "phieu-nhap-kho",
   silk_job: "phieu-giao-hang-gia-cong",
 };
 

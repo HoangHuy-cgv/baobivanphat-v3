@@ -143,7 +143,17 @@ describe("compilePdfSheet", () => {
     }
   });
 
-  it("compiles A5 landscape delivery sheet and A5 portrait silk_job sheet", async () => {
+  it("contains the text-selection overlay to its text frame in every SVG page", async () => {
+    const result = await compilePdfSheet(BASE_SPEC, loadTestOverrides());
+    expect(result.svgPages.length).toBeGreaterThanOrEqual(1);
+    for (const svg of result.svgPages) {
+      expect(svg).not.toContain("position: fixed");
+      expect(svg).toContain("position: absolute");
+      expect(svg).toContain("foreignObject{position:relative}");
+    }
+  });
+
+  it("compiles A5 landscape delivery and silk_job sheets", async () => {
     const overrides = loadTestOverrides();
     const [delivery, silk] = await Promise.all([
       compilePdfSheet(
@@ -171,7 +181,7 @@ describe("compilePdfSheet", () => {
         {
           ...BASE_SPEC,
           filename: pdfFilenameFor("silk_job", "IN-2612-001"),
-          pageSetup: "a5-portrait",
+          pageSetup: "a5-landscape",
           title: "PHIẾU GIAO HÀNG GIA CÔNG",
           showWatermark: false,
           showLetterhead: false,
@@ -197,7 +207,11 @@ describe("compilePdfSheet", () => {
 
     const silkDoc = await PDFDocument.load(silk.pdfBytes);
     const sPage = silkDoc.getPage(0);
-    expect(sPage.getHeight()).toBeGreaterThan(sPage.getWidth());
+    expect(sPage.getWidth()).toBeGreaterThan(sPage.getHeight());
+  });
+
+  it("emits the receipt filename slug for PN sheets", () => {
+    expect(pdfFilenameFor("receipt", "PN-2612-001")).toBe("PN-2612-001-phieu-nhap-kho.pdf");
   });
 
   it("embeds multi-page PDF appendices by probing pages 1..N", async () => {

@@ -393,7 +393,7 @@ function splitViaDomParser(rawSvg: string, dimensions: PageDimension[]): string[
   }
 
   if (pageNodes.length === 0) return null;
-  const preamble = preambleParts.join("");
+  const preamble = containSelectionOverlayToTextFrame(preambleParts.join(""));
 
   return pageNodes.map((pageNode, index) => {
     const cloned = pageNode.cloneNode(true) as Element;
@@ -456,7 +456,9 @@ function splitViaTagScan(rawSvg: string, dimensions: PageDimension[]): string[] 
   const firstPageIdx = rawSvg.indexOf('<g class="typst-page"');
   if (firstPageIdx === -1) return [];
 
-  const preamble = rawSvg.slice(svgTagClose + 1, firstPageIdx);
+  const preamble = containSelectionOverlayToTextFrame(
+    rawSvg.slice(svgTagClose + 1, firstPageIdx),
+  );
   const pages: string[] = [];
   let cursor = firstPageIdx;
   let pageIndex = 0;
@@ -481,6 +483,12 @@ function splitViaTagScan(rawSvg: string, dimensions: PageDimension[]): string[] 
   }
 
   return pages;
+}
+
+function containSelectionOverlayToTextFrame(preamble: string): string {
+  return preamble
+    .replace("position: fixed", "position: absolute")
+    .replace("</style>", "foreignObject{position:relative}</style>");
 }
 
 /** Split multi-page Typst SVG output into standalone per-page SVG strings. */

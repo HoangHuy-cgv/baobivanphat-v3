@@ -417,6 +417,25 @@ export async function readOrderCustomerIds(
   return out;
 }
 
+export async function readOrderLineDesignKeys(
+  env: Env,
+  lineIds: readonly string[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const unique = [...new Set(lineIds.filter((id) => id !== ""))];
+  if (unique.length === 0) return out;
+  const rows = await dbFor(env)
+    .select({ id: salesOrderLine.id, designFileKey: salesOrderLine.designFileKey })
+    .from(salesOrderLine)
+    .where(inArray(salesOrderLine.id, unique))
+    .all();
+  for (const row of rows) {
+    const key = (row.designFileKey ?? "").trim();
+    if (key !== "") out.set(row.id, key);
+  }
+  return out;
+}
+
 async function persistOrder(env: Env, input: CreateInput): Promise<string> {
   const created = await persistOrderRecord(env, {
     quotationId: null,

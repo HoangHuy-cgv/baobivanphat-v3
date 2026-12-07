@@ -7,5 +7,5 @@ its proof lands; do not mark a row done.
 | :--- | :--- | :--- |
 | Partner-level debt statement (Biên bản đối soát công nợ across all open orders of one customer, as in `appvanphat`) | v3 prints per-order settlement only; no cross-order statement exists (print.md §4) | Merged PR with the statement sheet + test |
 | Paper Phiếu thu / Phiếu chi (`PT` / `PC` per Thông tư 99/2025/TT-BTC) | v3 money vouchers have no paper form (print.md §4) | Merged PR with voucher sheets + test |
-| `SX` work-order and `PX` delivery-note paper slips | v1 station sheets are order-level; v3 `SX`/`PX` docs have no paper form (print.md §4) | Merged PR with `SX`/`PX` sheets + test |
+| `SX` work-order paper slip | v1 station sheets are order-level; v3 `SX` docs have no paper form and the owner needs no production printout (print.md §4); the `PX` slip ships on this rollout | Merged PR with the `SX` sheet + test |
 | v1 company/bank/VAT/paper-copy verification by Sếp | Company block, bank details and v1 wording are owner-approved copy, not `docs/business/` rules (print.md §3) | Sếp confirms each print.md §3 field or corrects it |

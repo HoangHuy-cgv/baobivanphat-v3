@@ -159,14 +159,54 @@ test("proof: polished order PDF layout with per-product image appendix", { tag: 
   expect(modalHtml.match(/<image/g)?.length).toBeGreaterThanOrEqual(6);
   const p2Text = await pages.nth(1).innerText();
   expect(p2Text).toContain("PHỤ LỤC: HÌNH ẢNH SẢN PHẨM");
+  const titleBox = await pages.nth(1).evaluate((root: Element) => {
+    const overlays = Array.from(root.querySelectorAll(".tsel"));
+    for (const overlay of overlays) {
+      if (!(overlay.textContent ?? "").includes("PHỤ LỤC")) continue;
+      let node: Element | null = overlay;
+      let glyphGroup: Element | null = null;
+      while (node !== null && node !== root) {
+        if (node.tagName.toLowerCase() === "g" && node.classList.contains("typst-text")) {
+          glyphGroup = node;
+          break;
+        }
+        node = node.parentElement;
+      }
+      if (glyphGroup === null) continue;
+      const glyphs = glyphGroup.getBoundingClientRect();
+      const frame = root.querySelector("svg")?.getBoundingClientRect();
+      if (!frame) return null;
+      return {
+        x: glyphs.x,
+        y: glyphs.y,
+        width: glyphs.width,
+        height: glyphs.height,
+        frameX: frame.x,
+        frameY: frame.y,
+        frameWidth: frame.width,
+        frameHeight: frame.height,
+      };
+    }
+    return null;
+  });
+  expect(titleBox).not.toBeNull();
+  expect(titleBox!.width).toBeGreaterThan(0);
+  expect(titleBox!.height).toBeGreaterThan(0);
+  expect(titleBox!.x).toBeGreaterThanOrEqual(titleBox!.frameX);
+  expect(titleBox!.y).toBeGreaterThanOrEqual(titleBox!.frameY);
+  expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(
+    titleBox!.frameX + titleBox!.frameWidth,
+  );
+  expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(
+    titleBox!.frameY + titleBox!.frameHeight,
+  );
 
   const dir = process.env.ARTIFACT_DIR;
   expect(dir).toBeTruthy();
   if (dir) {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
     await pages.nth(0).screenshot({ path: path.join(dir, "order-polished-p1.png") });
-    await pages.nth(1).scrollIntoViewIfNeeded();
-    await modal.screenshot({ path: path.join(dir, "order-polished-appendix-p2.png") });
+    await pages.nth(1).screenshot({ path: path.join(dir, "order-polished-appendix-p2.png") });
     const download = modal.getByTestId("pdf-preview-download");
     const downloadPromise = director.waitForEvent("download");
     await download.click();

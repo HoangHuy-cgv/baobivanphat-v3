@@ -89,6 +89,7 @@ export type PurchaseOrderLineView = {
   materialId: string | null;
   productId: string | null;
   salesOrderLineId: string | null;
+  designFileKey: string | null;
   name: string;
   fullName: string | null;
   unit: StockUnit;
@@ -145,6 +146,7 @@ export type PrintJobLineView = {
   customer: { id: string; name: string } | null;
   salesOrderLineId: string;
   productId: string;
+  designFileKey: string | null;
   name: string;
   materialSpec: string | null;
   unit: "piece" | "kg";
