@@ -8,10 +8,13 @@ import {
   type MoneyBoard,
 } from "../../cash/public.ts";
 import { summarizeBlowing } from "../model/blowing.ts";
+import type { BoardReads } from "./board-reads.ts";
 import { filmSaleViews } from "./blowing-sales.ts";
 
-export async function blowingBoard(env: Env): Promise<MoneyBoard["blowing"]> {
-  const [rawRows, sales] = await Promise.all([listLedgerBlowingRows(env), filmSaleViews(env)]);
+export async function blowingBoard(env: Env, reads?: BoardReads): Promise<MoneyBoard["blowing"]> {
+  const [rawRows, sales] = reads
+    ? [reads.blowingLedgerRows, await filmSaleViews(env, reads)]
+    : await Promise.all([listLedgerBlowingRows(env), filmSaleViews(env)]);
   const rows: BlowingLine[] = rawRows.map((raw) => {
     const createdAt = new Date(Number(raw.createdAtSec) * 1000);
     const kind = raw.kind === "receive" ? "receive" : "pay";

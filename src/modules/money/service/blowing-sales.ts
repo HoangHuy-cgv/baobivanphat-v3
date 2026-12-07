@@ -25,6 +25,7 @@ import {
 } from "../../cash/public.ts";
 import { isInputError, recordChange, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { parseMicros, parsePrice, SupplyError } from "../../supply/public.ts";
+import type { BoardReads } from "./board-reads.ts";
 import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
 import { syncFilmPurchaseForSale } from "./film-trades.ts";
@@ -61,12 +62,10 @@ function saleView(
   };
 }
 
-export async function filmSaleViews(env: Env): Promise<FilmSaleView[]> {
-  const [rows, materials, partners] = await Promise.all([
-    listFilmSaleRecords(env),
-    listMaterials(env),
-    listPartners(env),
-  ]);
+export async function filmSaleViews(env: Env, reads?: BoardReads): Promise<FilmSaleView[]> {
+  const rows = reads?.filmSaleRecords ?? (await listFilmSaleRecords(env));
+  const materials = reads?.materials ?? (await listMaterials(env));
+  const partners = reads?.partners ?? (await listPartners(env));
   const materialNames = new Map(materials.map((material) => [material.id, material.name]));
   const partnerNames = new Map(partners.map((partner) => [partner.id, partnerLegalName(partner)]));
   return rows.map((row) =>

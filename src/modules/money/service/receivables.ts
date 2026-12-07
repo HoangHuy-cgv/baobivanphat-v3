@@ -5,10 +5,13 @@ import {
   parseFilmBuyer,
   postedFilmSalePaid,
   type BlowingReceivablePartner,
+  type FilmSaleAllocation,
+  type FilmSaleRow,
 } from "../../cash/public.ts";
 import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
 import { listOrderViews, orderSummary, type OrderView } from "../../sales/public.ts";
 import type { Env } from "../../platform/public.ts";
+import type { BoardReads } from "./board-reads.ts";
 
 type ReceivableBoard = {
   total: number;
@@ -77,16 +80,17 @@ export function groupReceivables(
   };
 }
 
-export async function receivablesByPartner(env: Env): Promise<ReceivableBoard> {
-  const [orders, partners] = await Promise.all([listOrderViews(env), listPartners(env)]);
+export async function receivablesByPartner(env: Env, reads?: BoardReads): Promise<ReceivableBoard> {
+  const orders = reads?.orderViews ?? (await listOrderViews(env));
+  const partners = reads?.partners ?? (await listPartners(env));
   return groupReceivables(orders, partners, new Date());
 }
 
-export async function blowingInternalDebtsBySeller(
-  env: Env,
+export function groupBlowingInternalDebts(
+  sales: readonly FilmSaleRow[],
+  partners: readonly CatalogPartner[],
   month: string,
-): Promise<{ total: number; sellers: BlowingInternalDebtSeller[] }> {
-  const [sales, partners] = await Promise.all([listFilmSaleRecords(env), listPartners(env)]);
+): { total: number; sellers: BlowingInternalDebtSeller[] } {
   const byId = new Map(partners.map((partner) => [partner.id, partner]));
   const grouped = new Map<string, BlowingInternalDebtSeller>();
   for (const sale of sales) {
@@ -117,17 +121,24 @@ export async function blowingInternalDebtsBySeller(
   return { total: sellers.reduce((sum, row) => sum + row.total, 0), sellers };
 }
 
-export async function blowingReceivablesByPartner(
+export async function blowingInternalDebtsBySeller(
   env: Env,
-): Promise<{ total: number; partners: BlowingReceivablePartner[] }> {
-  const [sales, partners, allocations] = await Promise.all([
-    listFilmSaleRecords(env),
-    listPartners(env),
-    listFilmSaleAllocations(env),
-  ]);
+  month: string,
+  reads?: BoardReads,
+): Promise<{ total: number; sellers: BlowingInternalDebtSeller[] }> {
+  const sales = reads?.filmSaleRecords ?? (await listFilmSaleRecords(env));
+  const partners = reads?.partners ?? (await listPartners(env));
+  return groupBlowingInternalDebts(sales, partners, month);
+}
+
+export function groupBlowingReceivables(
+  sales: readonly FilmSaleRow[],
+  partners: readonly CatalogPartner[],
+  allocations: readonly FilmSaleAllocation[],
+  today: Date = new Date(),
+): { total: number; partners: BlowingReceivablePartner[] } {
   const paid = postedFilmSalePaid(allocations);
   const byId = new Map(partners.map((partner) => [partner.id, partner]));
-  const today = new Date();
   const grouped = new Map<string, BlowingReceivablePartner>();
   for (const sale of sales) {
     if (sale.state !== "posted" || sale.partnerId === null) continue;
@@ -173,4 +184,14 @@ export async function blowingReceivablesByPartner(
     }))
     .sort((left, right) => right.receivable - left.receivable);
   return { total: rows.reduce((sum, row) => sum + row.receivable, 0), partners: rows };
+}
+
+export async function blowingReceivablesByPartner(
+  env: Env,
+  reads?: BoardReads,
+): Promise<{ total: number; partners: BlowingReceivablePartner[] }> {
+  const sales = reads?.filmSaleRecords ?? (await listFilmSaleRecords(env));
+  const partners = reads?.partners ?? (await listPartners(env));
+  const allocations = reads?.filmSaleAllocations ?? (await listFilmSaleAllocations(env));
+  return groupBlowingReceivables(sales, partners, allocations, new Date());
 }
