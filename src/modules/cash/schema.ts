@@ -135,6 +135,8 @@ export const blowingFilmSale = sqliteTable(
     vatAmount: integer("vat_amount").notNull(),
     total: integer("total").notNull(),
     state: text("state").notNull().default("posted"),
+    invoiced: integer("invoiced", { mode: "boolean" }).notNull().default(false),
+    invoiceNumber: text("invoice_number"),
     note: text("note"),
     createdBy: text("created_by").notNull(),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),

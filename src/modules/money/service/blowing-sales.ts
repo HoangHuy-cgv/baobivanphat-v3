@@ -16,6 +16,7 @@ import {
   parseFilmBuyer,
   parseFilmSaleState,
   readFilmSaleRecord,
+  setFilmSaleInvoicedRecord,
   updateFilmSaleRecord,
   type FilmSaleCreate,
   type FilmSaleParty,
@@ -51,6 +52,8 @@ function saleView(
     vat: Number(row.vatAmount),
     total: Number(row.total),
     state: parseFilmSaleState(row.state),
+    invoiced: row.invoiced ?? false,
+    invoiceNumber: row.invoiceNumber ?? null,
     note: row.note,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -225,6 +228,59 @@ export async function cancelFilmSale(
     const cancelled = (await filmSaleViews(env)).find((view) => view.id === stored.id);
     if (!cancelled) throw new MoneyError("film_sale_not_found", stored.id);
     return json({ sale: cancelled }, 200);
+  } catch (error) {
+    if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
+    throw error;
+  }
+}
+
+export async function toggleFilmSaleInvoiced(
+  env: Env,
+  request: Request,
+  saleId: string,
+  now: Date = new Date(),
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
+  try {
+    const current = await readFilmSaleRecord(env, saleId);
+    if (!current) throw new MoneyError("film_sale_not_found", saleId);
+    if (current.state !== "posted") {
+      throw new MoneyError("invalid_film_sale_state", `${current.code} is not posted`);
+    }
+    const raw = await readJsonRecord(request);
+    const invoiced =
+      raw !== null && typeof raw.invoiced === "boolean" ? raw.invoiced : !current.invoiced;
+    let invoiceNumber = current.invoiceNumber;
+    if (!invoiced) {
+      invoiceNumber = null;
+    } else if (raw !== null && Object.hasOwn(raw, "invoiceNumber")) {
+      invoiceNumber = textOrNull(raw.invoiceNumber);
+    }
+    if (invoiced !== current.invoiced || invoiceNumber !== current.invoiceNumber) {
+      await setFilmSaleInvoicedRecord(env, saleId, invoiced, invoiceNumber, now);
+      const fields: { field: string; before: string; after: string }[] = [];
+      if (invoiced !== current.invoiced) {
+        fields.push({
+          field: "invoiced",
+          before: String(current.invoiced),
+          after: String(invoiced),
+        });
+      }
+      if (invoiceNumber !== current.invoiceNumber) {
+        fields.push({
+          field: "invoice_number",
+          before: current.invoiceNumber ?? "",
+          after: invoiceNumber ?? "",
+        });
+      }
+      await recordFields(env, session.actor, "blowing_film_sale", saleId, fields);
+    }
+    const updated = (await filmSaleViews(env)).find((view) => view.id === saleId);
+    if (!updated) throw new MoneyError("film_sale_not_found", saleId);
+    return json({ sale: updated }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
     if (isInputError(error)) return moneyFail(error);

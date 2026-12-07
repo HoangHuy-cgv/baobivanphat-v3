@@ -91,3 +91,20 @@ export async function cancelFilmSaleRecord(env: Env, id: string, now: Date): Pro
   if (!stored) throw new MoneyError("film_sale_not_found", id);
   return stored;
 }
+
+export async function setFilmSaleInvoicedRecord(
+  env: Env,
+  id: string,
+  invoiced: boolean,
+  invoiceNumber: string | null,
+  now: Date,
+): Promise<FilmSaleRow> {
+  const db = dbFor(env);
+  await db
+    .update(blowingFilmSale)
+    .set({ invoiced, invoiceNumber, updatedAt: now })
+    .where(eq(blowingFilmSale.id, id));
+  const stored = await readFilmSaleRecord(env, id);
+  if (!stored) throw new MoneyError("film_sale_not_found", id);
+  return stored;
+}

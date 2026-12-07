@@ -38,6 +38,8 @@ export type FilmSaleView = {
   vat: number;
   total: number;
   state: FilmSaleState;
+  invoiced: boolean;
+  invoiceNumber: string | null;
   note: string | null;
   createdAt: string;
   updatedAt: string;

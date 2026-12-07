@@ -5,7 +5,7 @@ import { moneyBoard } from "./service/board.ts";
 import { closeBlowingMonth, readBlowingClose } from "./service/blowing-close.ts";
 import { createBlowingPayout } from "./service/blowing-payout.ts";
 import { listOpeningBalancesRoute, setOpeningBalanceRoute } from "./service/opening-balances.ts";
-import { cancelFilmSale, createFilmSale, listFilmSales, updateFilmSale } from "./service/blowing-sales.ts";
+import { cancelFilmSale, createFilmSale, listFilmSales, toggleFilmSaleInvoiced, updateFilmSale } from "./service/blowing-sales.ts";
 import {
   cancelFilmPurchase,
   createFilmPurchase,
@@ -141,6 +141,12 @@ export const routes: ApiRoute[] = [
     path: "/api/money/blowing/sales/:id/cancel",
     access: "employee",
     handler: (c) => cancelFilmSale(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/money/blowing/sales/:id/invoiced",
+    access: "employee",
+    handler: (c) => toggleFilmSaleInvoiced(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",

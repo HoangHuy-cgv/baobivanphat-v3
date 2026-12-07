@@ -5,6 +5,7 @@ import { Drawer, SmartDate } from "../../../platform/public.ts";
 import type { FilmSaleView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { MoneyCommand } from "../commands.ts";
+import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 import { formatDong, moneyErrorLabel } from "../labels.ts";
 
 const QUANTITY = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
@@ -12,13 +13,17 @@ const QUANTITY = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
 export function FilmSaleDrawer({
   sale,
   submitting,
+  togglingInvoice = false,
   error,
   onClose,
+  onToggleInvoice,
 }: {
   sale: FilmSaleView;
   submitting: boolean;
+  togglingInvoice?: boolean;
   error: string | null;
   onClose: () => void;
+  onToggleInvoice?: (invoiced: boolean, invoiceNumber?: string | null) => void;
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [reason, setReason] = useState("");
@@ -78,6 +83,29 @@ export function FilmSaleDrawer({
             <div className="money-spec-item">
               <dt>{labelFor("money", "grand_total")}</dt>
               <dd className="num-tabular">{formatDong(sale.total)}</dd>
+            </div>
+            <div className="money-spec-item">
+              <dt>Hóa đơn</dt>
+              <dd>
+                {sale.state === "posted" && onToggleInvoice ? (
+                  <InvoiceNumberCell
+                    id={sale.id}
+                    invoiced={sale.invoiced}
+                    invoiceNumber={sale.invoiceNumber}
+                    emptyLabel="Nhập hóa đơn"
+                    legacyIssuedLabel={labelFor("invoice", "issued")}
+                    testIdPrefix="film-sale-drawer-invoice"
+                    disabled={togglingInvoice}
+                    onSave={onToggleInvoice}
+                  />
+                ) : sale.invoiceNumber ? (
+                  `${labelFor("invoice", "issued")} · ${sale.invoiceNumber}`
+                ) : sale.invoiced ? (
+                  labelFor("invoice", "issued")
+                ) : (
+                  labelFor("invoice", "not_issued")
+                )}
+              </dd>
             </div>
           </dl>
           {error === null ? null : (

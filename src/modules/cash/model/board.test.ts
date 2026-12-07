@@ -154,6 +154,8 @@ describe("blowing slice", () => {
     vat: 80_000,
     total: 1_080_000,
     state: "posted",
+    invoiced: false,
+    invoiceNumber: null,
     note: null,
     createdAt: "2026-09-15T03:00:00.000Z",
     updatedAt: "2026-09-15T03:00:00.000Z",

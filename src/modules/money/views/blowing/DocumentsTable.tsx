@@ -2,6 +2,7 @@ import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatTableMoney,
 import type { FilmSaleView, FilmTradeView } from "../../../cash/public.ts";
 import type { BlowingOutputView } from "../../../inventory/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
+import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 
 const QUANTITY = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
 
@@ -37,6 +38,7 @@ function documentRows(
         entry.row.materialName,
         entry.row.partnerName,
         entry.row.customerName,
+        entry.row.invoiceNumber,
         entry.row.note,
         labelFor("film_sale_buyer", entry.row.buyer),
       ]);
@@ -98,6 +100,10 @@ export function BlowingDocumentsExport({
           { header: labelFor("field", "unit_price"), value: (entry) => (entry.kind === "output" ? null : entry.row.unitPrice) },
           { header: labelFor("field", "vat_amount"), value: (entry) => (entry.kind === "output" ? null : entry.row.vat) },
           { header: labelFor("field", "amount"), value: (entry) => (entry.kind === "output" ? null : entry.row.total) },
+          {
+            header: labelFor("invoice", "invoice_number"),
+            value: (entry) => (entry.kind === "sale" ? entry.row.invoiceNumber : null),
+          },
         ] satisfies CsvColumn<DocumentRow>[]
       }
     />
@@ -112,8 +118,10 @@ export function BlowingDocumentsTable({
   docTab = "all",
   sellerFilter = null,
   query,
+  togglingSaleId = null,
   onOpenSale,
   onOpenTrade,
+  onToggleSaleInvoice,
 }: {
   outputs: readonly BlowingOutputView[];
   sales: readonly FilmSaleView[];
@@ -122,8 +130,10 @@ export function BlowingDocumentsTable({
   docTab?: BlowingDocTab;
   sellerFilter?: "van_phat" | "tue_nhi" | null;
   query: string;
+  togglingSaleId?: string | null;
   onOpenSale: (saleId: string) => void;
   onOpenTrade: (tradeId: string) => void;
+  onToggleSaleInvoice: (saleId: string, invoiced: boolean, invoiceNumber?: string | null) => void;
 }) {
   const filtered = documentRows(outputs, sales, trades, docTab, query);
   const page = useTablePage(
@@ -147,15 +157,17 @@ export function BlowingDocumentsTable({
           <th scope="col" key="price" className="num">{labelFor("field", "unit_price")}</th>,
           <th scope="col" key="vat" className="num">{labelFor("field", "vat_amount")}</th>,
           <th scope="col" key="total" className="num">{labelFor("field", "amount")}</th>,
+          <th scope="col" key="invoice" className="center">Hóa đơn</th>,
         ]}
         colgroup={
           <colgroup>
             <col style={{ width: "8%" }} />
-            <col style={{ width: "13%" }} />
-            <col style={{ width: "28%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "10%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "24%" }} />
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "8%" }} />
             <col style={{ width: "10%" }} />
             <col style={{ width: "11%" }} />
           </colgroup>
@@ -175,6 +187,7 @@ export function BlowingDocumentsTable({
                 <td className="num"><span className="cell-faint">—</span></td>
                 <td className="num"><span className="cell-faint">—</span></td>
                 <td className="num"><span className="cell-faint">—</span></td>
+                <td className="center"><span className="cell-faint">—</span></td>
               </tr>
             );
           }
@@ -202,6 +215,7 @@ export function BlowingDocumentsTable({
                 <td className="num">{formatTableMoney(row.unitPrice) ?? <span className="cell-faint">—</span>}</td>
                 <td className="num">{formatTableMoney(row.vat) ?? <span className="cell-faint">—</span>}</td>
                 <td className="num">{formatTableMoney(row.total) ?? <span className="cell-faint">—</span>}</td>
+                <td className="center"><span className="cell-faint">—</span></td>
               </tr>
             );
           }
@@ -228,6 +242,22 @@ export function BlowingDocumentsTable({
               <td className="num">{formatTableMoney(row.unitPrice) ?? <span className="cell-faint">—</span>}</td>
               <td className="num">{formatTableMoney(row.vat) ?? <span className="cell-faint">—</span>}</td>
               <td className="num">{formatTableMoney(row.total) ?? <span className="cell-faint">—</span>}</td>
+              <td className="center invoice-td">
+                {canceled ? (
+                  <span className="cell-faint">—</span>
+                ) : (
+                  <InvoiceNumberCell
+                    id={row.id}
+                    invoiced={row.invoiced}
+                    invoiceNumber={row.invoiceNumber}
+                    emptyLabel="Nhập hóa đơn"
+                    legacyIssuedLabel={labelFor("invoice", "issued")}
+                    testIdPrefix="film-sale-invoice"
+                    disabled={togglingSaleId === row.id}
+                    onSave={(invoiced, invoiceNumber) => onToggleSaleInvoice(row.id, invoiced, invoiceNumber)}
+                  />
+                )}
+              </td>
             </tr>
           );
         })}
