@@ -38,6 +38,8 @@ function parseWarehouse(value: unknown): StockWarehouse {
 
 const SCRAP_SALE_STATES = ["posted", "cancel"] as const;
 
+const D1_MAX_PARAMS = 100;
+
 function parseScrapState(value: unknown): (typeof SCRAP_SALE_STATES)[number] {
   if (!isOneOf(SCRAP_SALE_STATES, value)) {
     throw new InventoryError("scrap_sale_not_found", `${String(value)} is not a scrap sale state`);
@@ -64,11 +66,16 @@ type ScrapSaleView = {
 async function readAdjustmentCodes(env: Env, ids: readonly string[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return new Map();
-  const marks = unique.map(() => "?").join(",");
-  const result = await env.DB.prepare(`select id, code from stock_adjustment where id in (${marks})`)
-    .bind(...unique)
-    .all<{ id: string; code: string }>();
-  return new Map((result.results ?? []).map((row) => [row.id, row.code]));
+  const out = new Map<string, string>();
+  for (let start = 0; start < unique.length; start += D1_MAX_PARAMS) {
+    const chunk = unique.slice(start, start + D1_MAX_PARAMS);
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(`select id, code from stock_adjustment where id in (${marks})`)
+      .bind(...chunk)
+      .all<{ id: string; code: string }>();
+    for (const row of result.results ?? []) out.set(row.id, row.code);
+  }
+  return out;
 }
 
 export type ScrapReads = {

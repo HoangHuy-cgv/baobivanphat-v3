@@ -256,7 +256,7 @@ export function purchaseBoard(env: Env, request: Request, reads?: PurchaseScreen
 }
 
 export function purchaseScreen(env: Env, request: Request): Promise<Response> {
-  return withSession(env, request, { screen: true }, async () => {
+  return withSession(env, request, { screen: true, action: "see_supplier_prices_and_payables" }, async () => {
     const reads = await loadPurchaseScreenReads(env);
     return json(
       {

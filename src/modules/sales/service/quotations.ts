@@ -57,6 +57,8 @@ function quotationFail(error: QuotationError | InputError): Response {
   return json({ error: error.code }, 400);
 }
 
+const D1_MAX_PARAMS = 100;
+
 
 export async function listQuotations(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
@@ -90,20 +92,23 @@ export async function listQuotations(env: Env, request: Request): Promise<Respon
     if (row.convertedOrderId !== null) convertedOrderIds.push(row.convertedOrderId);
   }
   if (visible.length > 0) {
-    const allLines = await db
-      .select()
-      .from(quotationLine)
-      .where(
-        inArray(
-          quotationLine.quotationId,
-          visible.map((row) => row.id),
-        ),
-      )
-      .all();
-    for (const line of allLines) {
-      const group = linesByQuotation.get(line.quotationId);
-      if (group) group.push(line);
-      else linesByQuotation.set(line.quotationId, [line]);
+    for (let start = 0; start < visible.length; start += D1_MAX_PARAMS) {
+      const chunk = visible.slice(start, start + D1_MAX_PARAMS);
+      const allLines = await db
+        .select()
+        .from(quotationLine)
+        .where(
+          inArray(
+            quotationLine.quotationId,
+            chunk.map((row) => row.id),
+          ),
+        )
+        .all();
+      for (const line of allLines) {
+        const group = linesByQuotation.get(line.quotationId);
+        if (group) group.push(line);
+        else linesByQuotation.set(line.quotationId, [line]);
+      }
     }
   }
   const lookups: QuotationViewLookups = {

@@ -266,4 +266,70 @@ describe("scrap sale paired stock and voucher", () => {
     expect(denied.status).toBe(401);
     signIn("accountant");
   });
+
+  it("lists 120 scrap sales while every statement binds at most 100 parameters", async () => {
+    const COUNT = 120;
+    const adjustmentValues: string[] = [];
+    const voucherValues: string[] = [];
+    const saleValues: string[] = [];
+    for (let index = 0; index < COUNT; index += 1) {
+      adjustmentValues.push(
+        `('adj-cap-${index}', 'KK-CAP-${index}', '${SCRAP}', null, 'van_phat', 'kg', 1000000, 0, -1000000, null, 'employee-director', ${index + 1})`,
+      );
+      voucherValues.push(
+        `('v-cap-${index}', 'PT-CAP-${index}', 'receive', 'scrap_sale', null, null, 'cash', 'van_phat', ${1000 + index}, 'posted', null, 'employee-director', 'employee-director', ${index + 1}, null, ${index + 1}, ${index + 1})`,
+      );
+      saleValues.push(
+        `('s-cap-${index}', 'adj-cap-${index}', 'v-cap-${index}', '${SCRAP}', 'van_phat', 1000000, ${1000 + index}, 'posted', null, 'employee-director', ${index + 1}, ${index + 1})`,
+      );
+    }
+    db.exec(
+      `insert into stock_adjustment (id, code, material_id, product_id, warehouse, unit, book_quantity_micros, actual_quantity_micros, delta_micros, note, created_by, created_at) values ` +
+        adjustmentValues.join(","),
+    );
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, employee_id, account, unit, amount, state, note, created_by, posted_by, posted_at, settlement_month, created_at, updated_at) values ` +
+        voucherValues.join(","),
+    );
+    db.exec(
+      `insert into scrap_sale (id, stock_adjustment_id, cash_voucher_id, material_id, warehouse, quantity_micros, amount, state, note, created_by, created_at, updated_at) values ` +
+        saleValues.join(","),
+    );
+
+    const counts: number[] = [];
+    const rawPrepare = env.DB.prepare.bind(env.DB);
+    const tracked = {
+      ...env,
+      DB: {
+        ...env.DB,
+        prepare: (sql: string) => {
+          const statement = rawPrepare(sql) as unknown as {
+            bind: (...args: unknown[]) => unknown;
+            [key: string]: unknown;
+          };
+          const rawBind = statement.bind.bind(statement) as (...args: unknown[]) => unknown;
+          return {
+            ...statement,
+            bind: (...args: unknown[]) => {
+              counts.push(args.length);
+              return rawBind(...args);
+            },
+          };
+        },
+      },
+    } as unknown as Env;
+    const listed = await answered(
+      await listScrapSales(tracked, new Request("http://local/api/inventory/scrap-sales")),
+    );
+    expect(listed.status).toBe(200);
+    const sales = (listed as unknown as { sales: Array<{ id: string; stockCode: string; voucherCode: string }> }).sales;
+    expect(sales).toHaveLength(COUNT);
+    for (const sale of sales) {
+      const suffix = sale.id.replace("s-cap-", "");
+      expect(sale.stockCode).toBe(`KK-CAP-${suffix}`);
+      expect(sale.voucherCode).toBe(`PT-CAP-${suffix}`);
+    }
+    expect(counts.length).toBeGreaterThan(0);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(100);
+  });
 });

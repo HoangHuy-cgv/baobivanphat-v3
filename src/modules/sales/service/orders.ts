@@ -50,6 +50,16 @@ import {
 
 const DRAFT_ACTION = "create_or_edit_draft" as const;
 
+const D1_MAX_PARAMS = 100;
+
+function chunkOf(values: string[], size: number): string[][] {
+  const chunks: string[][] = [];
+  for (let start = 0; start < values.length; start += size) {
+    chunks.push(values.slice(start, start + size));
+  }
+  return chunks;
+}
+
 export function dbFor(env: Env) {
   return drizzle(env.DB, {
     schema: { quotation, quotationLine, salesOrder, salesOrderLine },
@@ -338,12 +348,14 @@ export async function readOrderCodes(
   const out = new Map<string, string>();
   const unique = [...new Set(orderIds.filter((id) => id !== ""))];
   if (unique.length === 0) return out;
-  const rows = await dbFor(env)
-    .select({ id: salesOrder.id, code: salesOrder.code })
-    .from(salesOrder)
-    .where(inArray(salesOrder.id, unique))
-    .all();
-  for (const row of rows) out.set(row.id, row.code);
+  for (const chunk of chunkOf(unique, D1_MAX_PARAMS)) {
+    const rows = await dbFor(env)
+      .select({ id: salesOrder.id, code: salesOrder.code })
+      .from(salesOrder)
+      .where(inArray(salesOrder.id, chunk))
+      .all();
+    for (const row of rows) out.set(row.id, row.code);
+  }
   return out;
 }
 
