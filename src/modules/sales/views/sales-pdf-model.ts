@@ -572,20 +572,22 @@ export const orderSheetPdfSpec = (
         columns: PAYMENT_REQUEST_COLUMNS,
         rows: lineTableRows(settled.lines),
         tfootRows: [
-          { label: "Giá trị hàng thực tế", value: fmtVND(settled.subtotal) },
+          { label: "Giá trị hàng thực tế:", value: fmtVND(settled.subtotal) },
           { label: `Thuế GTGT (${VAT_RATE_PERCENT}%):`, value: fmtVND(settled.vat) },
-          { label: "Tổng cộng thanh toán", value: fmtVND(settled.grand), highlightGrand: true },
+          { label: "Tổng cộng sau thuế:", value: fmtVND(settled.grand) },
+          { label: "Đã thanh toán / đặt cọc:", value: fmtVND(order.orderPaid) },
+          {
+            label: "SỐ TIỀN CẦN THANH TOÁN:",
+            value: fmtVND(order.orderReceivable),
+            highlightGrand: true,
+          },
         ],
       },
-      wordsLine: { text: `${capitalizeWords(settled.grand)} đồng.` },
-      debtSummary: [
-        { label: "Đã thu:", value: `${fmtVND(order.orderPaid)} đ` },
-        {
-          label: "Còn phải thu:",
-          value: `${fmtVND(order.orderReceivable)} đ`,
-          boldValue: true,
-        },
-      ],
+      wordsLine: {
+        label: "Bằng chữ:",
+        text: `${capitalizeWords(order.orderReceivable)} đồng.`,
+        boxed: true,
+      },
       bankBox: {
         heading: "Thông tin chuyển khoản:",
         lines: [

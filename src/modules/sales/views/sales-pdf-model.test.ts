@@ -551,22 +551,41 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
       expect(settled.grand).toBe(ORDER.settlementTotal);
       const spec = orderSheetPdfSpec(doc, ORDER);
       expect(spec.appendix).toBeUndefined();
-      expect(spec.table.tfootRows?.at(-1)?.value).toBe(fmtVND(ORDER.settlementTotal));
       const rowAmounts = spec.table.rows.map((row) =>
         parseVnd(String(row[row.length - 1] ?? "0")),
       );
       const subtotal = parseVnd(spec.table.tfootRows?.[0]?.value ?? "0");
       expect(rowAmounts.reduce((sum, amount) => sum + amount, 0)).toBe(subtotal);
-      expect(spec.wordsLine?.text).toContain(capitalizeWords(ORDER.settlementTotal));
     }
+    const settlementSpec = orderSheetPdfSpec("settlement", ORDER);
+    expect(settlementSpec.table.tfootRows?.at(-1)?.value).toBe(fmtVND(ORDER.settlementTotal));
+    expect(settlementSpec.wordsLine?.text).toContain(capitalizeWords(ORDER.settlementTotal));
 
-    const paymentTypst = buildTypstDocument(orderSheetPdfSpec("payment_request", ORDER), null);
+    const paymentSpec = orderSheetPdfSpec("payment_request", ORDER);
+    expect(paymentSpec.table.tfootRows?.map((row) => row.label)).toEqual([
+      "Giá trị hàng thực tế:",
+      "Thuế GTGT (8%):",
+      "Tổng cộng sau thuế:",
+      "Đã thanh toán / đặt cọc:",
+      "SỐ TIỀN CẦN THANH TOÁN:",
+    ]);
+    expect(paymentSpec.table.tfootRows?.at(-1)?.value).toBe(fmtVND(ORDER.orderReceivable));
+    expect(paymentSpec.table.tfootRows?.at(-1)?.highlightGrand).toBe(true);
+    expect(paymentSpec.wordsLine).toMatchObject({ label: "Bằng chữ:", boxed: true });
+    expect(paymentSpec.wordsLine?.text).toContain(capitalizeWords(ORDER.orderReceivable));
+    expect(paymentSpec.debtSummary).toBeUndefined();
+
+    const paymentTypst = buildTypstDocument(paymentSpec, null);
     expect(paymentTypst).toContain("THÔNG BÁO THANH TOÁN");
     expect(paymentTypst).toContain("Trục in ống đồng 3 màu");
     expect(paymentTypst).toContain("37.098.000");
     expect(paymentTypst).toContain("20.000.000");
     expect(paymentTypst).toContain("17.098.000");
+    expect(paymentTypst).toContain("SỐ TIỀN CẦN THANH TOÁN:");
+    expect(paymentTypst).toContain("Mười bảy triệu không trăm chín mươi tám nghìn đồng.");
     expect(paymentTypst).toContain("Thông tin chuyển khoản:");
+    expect(paymentTypst).not.toContain("Đã thu:");
+    expect(paymentTypst).not.toContain("Còn phải thu:");
 
     const settlementTypst = buildTypstDocument(orderSheetPdfSpec("settlement", ORDER), null);
     expect(settlementTypst).toContain("BIÊN BẢN ĐỐI SOÁT CÔNG NỢ");

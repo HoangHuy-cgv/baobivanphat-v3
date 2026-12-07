@@ -1,5 +1,6 @@
 import { labelFor } from "../../../labels/index.ts";
 import {
+  capitalizeWords,
   formatDocumentDate,
   HUONG_A_A4_TYPOGRAPHY,
   HUONG_A_A5_TYPOGRAPHY,
@@ -57,8 +58,8 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
     justifySections: true,
     title: "ĐƠN MUA HÀNG",
     subtitleSpans: [
-      { text: "Nhà cung cấp: " },
-      { text: order.supplier.name, bold: true },
+      { text: "Số đơn mua: " },
+      { text: order.code, bold: true },
       { text: "   |   Ngày đặt: " },
       { text: date, bold: true },
     ],
@@ -68,34 +69,71 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
       {
         kind: "kv",
         rows: [
-          { label: "Nhà cung cấp:", value: order.supplier.name, boldValue: true },
-          { label: "Số đơn mua:", value: order.code },
-          { label: "Tiền Hàng Chưa VAT:", value: formatMoney(order.subtotal), boldValue: true },
-          { label: "Thuế GTGT (8%):", value: formatMoney(order.vat), boldValue: true },
-          { label: "Tổng Cộng Thanh Toán:", value: formatMoney(order.amount), boldValue: true },
-          ...(order.note ? [{ label: "Ghi chú:", value: order.note }] : []),
+          {
+            label: "Nhà cung cấp:",
+            value: `${order.supplier.name} (${order.supplier.code})`,
+            boldValue: true,
+          },
+          {
+            label: "Địa chỉ giao hàng:",
+            value: "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM",
+          },
+          ...(order.note !== null && order.note.trim() !== ""
+            ? [{ label: "Ghi chú:", value: order.note }]
+            : []),
         ],
       },
     ],
     table: {
       columns: [
-        { header: "Tên hàng", widthPct: 49, align: "left" },
-        { header: "Số lượng", widthPct: 17, align: "right" },
-        { header: "Đơn vị", widthPct: 14, align: "left" },
-        { header: "Thành tiền", widthPct: 20, align: "right" },
+        { header: "STT", widthPct: 5, align: "center" },
+        { header: "Tên hàng / Vật tư", widthPct: 41, align: "left" },
+        { header: "ĐVT", widthPct: 10, align: "center" },
+        { header: "Số lượng", widthPct: 13, align: "right" },
+        { header: "Đơn giá (VNĐ)", widthPct: 15, align: "right" },
+        { header: "Thành tiền (VNĐ)", widthPct: 16, align: "right" },
       ],
-      rows: order.lines.map((line) => [
+      headerFill: "#f0f4f8",
+      rows: order.lines.map((line, index) => [
+        String(index + 1),
         line.fullName ?? line.name,
-        formatNumber(line.quantity),
         labelFor("unit", line.unit),
+        formatNumber(line.quantity),
+        formatMoney(line.unitPrice),
         formatMoney(line.lineAmount),
       ]),
+      tfootRows: [
+        { label: "Tiền hàng chưa VAT:", value: formatMoney(order.subtotal) },
+        { label: "Thuế GTGT (8%):", value: formatMoney(order.vat) },
+        {
+          label: "TỔNG GIÁ TRỊ ĐƠN MUA:",
+          value: formatMoney(order.amount),
+          highlightGrand: true,
+        },
+      ],
     },
+    wordsLine: {
+      label: "Bằng chữ:",
+      text: `${capitalizeWords(order.amount)} đồng.`,
+      boxed: true,
+    },
+    sections: [
+      {
+        heading: "Điều khoản giao nhận:",
+        items: [
+          {
+            text: "Giao đúng quy cách, số lượng tại xưởng Vạn Phát (336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM).",
+          },
+          { text: "Kèm phiếu giao hàng khi giao nhận và hóa đơn GTGT hợp lệ (nếu có)." },
+        ],
+      },
+    ],
     signatures: {
       layout: "columns",
+      gapMm: 28,
       items: [
-        { role: "ĐẠI DIỆN BÊN MUA", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
-        { role: "ĐẠI DIỆN NHÀ CUNG CẤP", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
+        { role: "ĐẠI DIỆN BÊN MUA", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
+        { role: "ĐẠI DIỆN NHÀ CUNG CẤP", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
       ],
     },
     appendix: singleAppendix,

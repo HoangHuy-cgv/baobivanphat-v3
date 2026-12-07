@@ -170,17 +170,41 @@ describe("purchaseOrderPdfSpec", () => {
     expect(spec.justifySections).toBe(true);
     expect(spec.showWatermark).toBe(true);
     expect(spec.showLetterhead).toBe(true);
+    expect(spec.table.columns.map((column) => column.header)).toEqual([
+      "STT",
+      "Tên hàng / Vật tư",
+      "ĐVT",
+      "Số lượng",
+      "Đơn giá (VNĐ)",
+      "Thành tiền (VNĐ)",
+    ]);
+    expect(spec.table.tfootRows?.map((row) => row.label)).toEqual([
+      "Tiền hàng chưa VAT:",
+      "Thuế GTGT (8%):",
+      "TỔNG GIÁ TRỊ ĐƠN MUA:",
+    ]);
+    expect(spec.table.tfootRows?.at(-1)?.value).toBe("54.000.000 đ");
+    expect(spec.table.tfootRows?.at(-1)?.highlightGrand).toBe(true);
+    expect(spec.wordsLine).toMatchObject({ label: "Bằng chữ:", boxed: true });
+    expect(spec.sections).toHaveLength(1);
+    expect(spec.sections?.[0]?.items).toHaveLength(2);
+    expect(spec.signatures?.gapMm).toBe(28);
     expect(spec.signatures?.items).toHaveLength(2);
     expect(spec.appendix).toBeUndefined();
 
     const typst = buildTypstDocument(spec, null);
     expect(typst).toContain("ĐƠN MUA HÀNG");
+    expect(typst).toContain("Số đơn mua:");
+    expect(typst).toContain("Cơ sở in Thanh Tùng (ANHTUNG)");
+    expect(typst).toContain("Địa chỉ giao hàng:");
+    expect(typst).toContain("336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM");
     expect(typst).toContain("Thuế GTGT (8%):");
+    expect(typst).toContain("TỔNG GIÁ TRỊ ĐƠN MUA:");
+    expect(typst).toContain("Năm mươi bốn triệu đồng.");
+    expect(typst).toContain("Điều khoản giao nhận:");
+    expect(typst).toContain("50.000");
     expect(typst).not.toContain("VAT (8%):");
-    expect(typst).toContain("Cơ sở in Thanh Tùng");
-    expect(typst).toContain("50.000.000");
-    expect(typst).toContain("54.000.000 đ");
-    expect(typst).toContain("Màng PET in 888 phấn thơm K620 12mic");
+    expect(typst).not.toContain("Tổng Cộng Thanh Toán:");
 
     const compiled = await compilePdfSheet(spec, loadTestOverrides());
     expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");

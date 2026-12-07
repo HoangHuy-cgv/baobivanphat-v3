@@ -20,8 +20,8 @@ specs live in `src/modules/purchase/views/purchase-pdf-model.ts`.
 | 1 | Báo giá | A4 portrait | Xin giá view drawer (`Xuất / In PDF`, priced/converted only) | Quotation rows (`lineGoodsFromMicros(quantityMicros, unit_price)`) + `toolAmount`, fixed 8% VAT; single artwork appendix when the request carries a design file |
 | 2 | Đơn đặt hàng | A4 portrait | Đơn hàng view drawer (default `Xuất / In PDF`) | Server `orderTotal`; rows = booked lines (`lineGoodsFromMicros`) + tool rows, VAT derived; one appendix page per pictured line |
 | 3 | Hợp đồng mua bán | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Same booked totals as Đơn đặt hàng; one appendix page per pictured line |
-| 4 | Thông báo thanh toán | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Server `settlementTotal`; rows = domain `lineAmount` (settled) + tool rows, VAT derived; `orderPaid` / `orderReceivable`; no product appendix |
-| 5 | Đơn mua hàng | A4 portrait | Mua hàng — PO view drawer (`Xuất / In PDF`) | Stored `subtotal` / `vat` / `amount`; film-supply orders (`Mua theo đơn`) append one appendix page per pictured line, stock-supply orders (`Mua vật tư kho`) append none |
+| 4 | Thông báo thanh toán | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Server `settlementTotal`; rows = domain `lineAmount` (settled) + tool rows, VAT derived; the table tfoot carries the full deduction chain down to `SỐ TIỀN CẦN THANH TOÁN` (`orderReceivable`) with boxed `Bằng chữ`; no product appendix |
+| 5 | Đơn mua hàng | A4 portrait | Mua hàng — PO view drawer (`Xuất / In PDF`) | Stored `subtotal` / `vat` / `amount` in the table tfoot (`TỔNG GIÁ TRỊ ĐƠN MUA`) with boxed `Bằng chữ`; 6-column lines (STT, name, ĐVT, qty, unit price, line total); delivery to the Vạn Phát factory; film-supply orders (`Mua theo đơn`) append one appendix page per pictured line, stock-supply orders (`Mua vật tư kho`) append none |
 | 6 | Phiếu giao hàng gia công | A5 landscape | Mua hàng — Gia công in lụa view drawer (`Xuất / In PDF`) | `IN` code, supplier, order code, product + `materialSpec`, `túi` / `kg`, `sent` quantity only; zero money ([supply.md §3.1](supply.md#31-lifecycle-mixed-dispatch--product-catalog-silk-pricing)); artwork appendix when sales-line artwork exists |
 | 7 | Phiếu xuất kho | A5 landscape | Giao hàng — `PX` note drawer (`Xuất / In PDF`) | `PX` actual delivered lines and quantities; no money |
 | 8 | Phiếu nhập kho | A5 landscape | Mua hàng — PO drawer, one `In phiếu nhập` button per posted `PN` receipt | `PN` actual received lines and quantities; no money |
@@ -60,7 +60,9 @@ the paper wording itself comes from v1 owner-approved copy.
   bulk groups (`tui_ngcs`, `single_film_pouch`) the 50/50 schedule.
 - Debt blocks (`Đã thu` / `Còn phải thu`) read the receivable model in
   [money.md §1.5](money.md) and [flow.md §2.4](flow.md); a partner-level debt
-  statement across many orders does not exist yet (see §4).
+  statement across many orders does not exist yet (see §4). The Thông báo
+  thanh toán carries the same deduction inside its table tfoot
+  (`Đã thanh toán / đặt cọc` → `SỐ TIỀN CẦN THANH TOÁN`, no standalone block).
 - Silk-print dispatch slip follows [supply.md §3.1](supply.md#31-lifecycle-mixed-dispatch--product-catalog-silk-pricing):
   one `IN` job prints on A5 landscape with order code, customer name, product
   name + `materialSpec`, unit (`túi` / `kg`), `sent` quantity, and deliverer /
