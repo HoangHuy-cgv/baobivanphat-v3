@@ -28,12 +28,11 @@ import {
   type StockGroup,
   type StockStatus,
 } from "../model/inventory.ts";
-import { DeliveryPanel } from "./DeliveryPanel.tsx";
 import { ScrapSaleExport, ScrapSalePanel } from "./ScrapSalePanel.tsx";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
-import type { DeliveryBoard, ScrapSaleView, StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
+import type { ScrapSaleView, StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
 
-export type InventoryView = "stock" | "delivery" | "scrap";
+export type InventoryView = "stock" | "scrap";
 
 export type InventoryScope = "van_phat" | "blowing_machine";
 
@@ -44,16 +43,13 @@ export type InventoryLoaderData =
       canAdjust: boolean;
       canSellScrap: boolean;
       balance: StockBalanceView;
-      board: DeliveryBoard | null;
       card: StockCardView | null;
       cardError: string | null;
       scrapSales: ScrapSaleView[];
     };
 
 function readView(params: URLSearchParams): InventoryView {
-  const value = params.get("view");
-  if (value === "delivery" || value === "scrap") return value;
-  return "stock";
+  return params.get("view") === "scrap" ? "scrap" : "stock";
 }
 
 function readPeriod(params: URLSearchParams): InventoryPeriod {
@@ -74,9 +70,9 @@ function readStockTab(params: URLSearchParams): StockGroup {
   return member(VAN_PHAT_STOCK_TABS, value) ? value : "printed_film";
 }
 
-function resolveView(params: URLSearchParams, scope: InventoryScope, canSellScrap: boolean): InventoryView {
+function resolveView(params: URLSearchParams, canSellScrap: boolean): InventoryView {
   const raw = readView(params);
-  if ((raw === "scrap" && !canSellScrap) || (scope === "blowing_machine" && raw === "delivery")) return "stock";
+  if (raw === "scrap" && !canSellScrap) return "stock";
   return raw;
 }
 
@@ -92,7 +88,7 @@ async function loadInventory(request: Request, scope: InventoryScope): Promise<I
 
   const canSellScrap = me.actions.includes("record_scrap_sale");
   const url = new URL(request.url);
-  const view = resolveView(url.searchParams, scope, canSellScrap);
+  const view = resolveView(url.searchParams, canSellScrap);
   const query = new URLSearchParams({
     period: readPeriod(url.searchParams),
     group: resolveGroup(url.searchParams, scope, view),
@@ -103,11 +99,6 @@ async function loadInventory(request: Request, scope: InventoryScope): Promise<I
   const response = await apiFetch(`/api/inventory/stock-balance?${query.toString()}`);
   if (!response.ok) return { allowed: false };
   const balance = await readJson<StockBalanceView>(response);
-  let board: DeliveryBoard | null = null;
-  if (scope === "van_phat" && view === "delivery") {
-    const boardResponse = await apiFetch("/api/inventory/deliveries");
-    if (boardResponse.ok) board = await readJson<DeliveryBoard>(boardResponse);
-  }
   let card: StockCardView | null = null;
   let cardError: string | null = null;
   const cardId = (url.searchParams.get("card") ?? "").trim();
@@ -132,7 +123,6 @@ async function loadInventory(request: Request, scope: InventoryScope): Promise<I
     canAdjust: me.actions.includes("record_stock_adjustment"),
     canSellScrap,
     balance,
-    board,
     card,
     cardError,
     scrapSales,
@@ -187,12 +177,10 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const period = readPeriod(params);
   const rawView = readView(params);
   const canSell = data.allowed ? data.canSellScrap : false;
-  const view: InventoryView =
-    (rawView === "scrap" && !canSell) || (isBlowing && rawView === "delivery") ? "stock" : rawView;
+  const view: InventoryView = rawView === "scrap" && !canSell ? "stock" : rawView;
   const group = resolveGroup(params, scope, view);
   const search = params.get("search") ?? "";
   const balance = data.allowed ? data.balance : null;
-  const board = data.allowed ? data.board : null;
   const rows = balance?.rows ?? [];
   const scopedScrapSales = data.allowed ? data.scrapSales.filter((entry) => entry.warehouse === scope) : [];
   const showsTable = view === "stock";
@@ -291,16 +279,6 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
                 {groupLabel(id)}
               </button>
             ))}
-            <button
-              type="button"
-              role="tab"
-              className="tabs__tab"
-              aria-selected={view === "delivery"}
-              data-testid="inventory-view-delivery"
-              onClick={() => setView({ view: "delivery" })}
-            >
-              {labelFor("screen", "delivery")}
-            </button>
             {data.canSellScrap ? (
               <button
                 type="button"
@@ -362,14 +340,6 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
           {stockErrorLabel(cardError)}
         </p>
       )}
-      {view === "delivery" && !isBlowing ? (
-        <DeliveryPanel
-          board={board ?? { candidates: [], notes: [] }}
-          onChanged={async () => {
-            revalidator.revalidate();
-          }}
-        />
-      ) : null}
       {showsTable ? (
         <StockBalanceTable
           rows={rows}

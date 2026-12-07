@@ -12,6 +12,14 @@ export const routes: RouteObject[] = [
       })),
   },
   {
+    path: "delivery",
+    lazy: () =>
+      import("./views/DeliveryPage.tsx").then((module) => ({
+        Component: module.default,
+        loader: module.deliveryLoader,
+      })),
+  },
+  {
     path: "blowing-inventory",
     lazy: () =>
       import("./views/InventoryPage.tsx").then((module) => ({

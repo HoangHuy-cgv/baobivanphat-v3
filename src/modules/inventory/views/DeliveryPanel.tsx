@@ -89,6 +89,26 @@ function lineProducts(lines: readonly DeliveryCandidateLine[]): string {
   return [...new Set(lines.map((line) => line.productName))].join(" · ");
 }
 
+function LockIcon() {
+  return (
+    <svg
+      className="inventory-pill__icon"
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
+}
+
 async function uploadPhoto(file: File): Promise<string> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -192,6 +212,7 @@ export function DeliveryPanel({
       {note === null ? null : (
         <NoteDrawer
           note={note}
+          blocked={board.candidates.find((entry) => entry.orderCode === note.orderCode)?.blocked ?? null}
           onClose={() => setNoteId(null)}
           onChanged={onChanged}
         />
@@ -264,31 +285,33 @@ function DeliveryCandidatesTable({
         total={candidates.length}
         colgroup={
           <colgroup>
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "15%" }} />
+            <col style={{ width: "13%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "24%" }} />
+            <col style={{ width: "13%" }} />
             <col style={{ width: "11%" }} />
-            <col style={{ width: "15%" }} />
-            <col style={{ width: "9%" }} />
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "8%" }} />
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "10%" }} />
+            <col style={{ width: "19%" }} />
           </colgroup>
         }
         headers={[
           <th scope="col" key="order">{labelFor("field", "order_code")}</th>,
           <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
-          <th scope="col" key="payment">{labelFor("field", "payment_mode")}</th>,
           <th scope="col" key="product">{labelFor("entity", "product")}</th>,
-          <th scope="col" key="ordered" className="num">{labelFor("field", "quantity")}</th>,
-          <th scope="col" key="produced" className="num">{labelFor("field", "produced_quantity")}</th>,
-          <th scope="col" key="delivered" className="num">{labelFor("field", "delivered_quantity")}</th>,
+          <th scope="col" key="progress" className="num">{`${labelFor("field", "delivered_quantity")} / SL`}</th>,
           <th scope="col" key="deliverable" className="num">{labelFor("field", "deliverable_quantity")}</th>,
           <th scope="col" key="blocked" className="center">{labelFor("field", "status")}</th>,
         ]}
       >
         {visible.map((entry) => {
           const products = lineProducts(entry.lines);
+          const orderedText = quantitiesText(entry.lines.map((line) => line.ordered));
+          const producedText = quantitiesText(entry.lines.map((line) => line.produced));
+          const deliveredText = quantitiesText(entry.lines.map((line) => line.delivered));
+          const deliverableText = quantitiesText(entry.lines.map((line) => line.deliverable));
+          const statusLabel =
+            entry.blocked === null
+              ? labelFor("delivery_block", "ready")
+              : labelFor("delivery_block", entry.blocked);
           return (
             <tr
               key={entry.orderId}
@@ -297,21 +320,30 @@ function DeliveryCandidatesTable({
               data-blocked={entry.blocked ?? "ready"}
               onClick={() => onSelect(entry.orderId)}
             >
-              <td>{entry.orderCode}</td>
+              <td className="delivery-order-cell">
+                <span>{entry.orderCode}</span>
+                {entry.paymentMode !== "prepaid" ? (
+                  <span className="delivery-order-mode">
+                    {labelFor("payment_mode", entry.paymentMode)}
+                  </span>
+                ) : null}
+              </td>
               <td className="cell-primary" title={entry.customerName}>{entry.customerName}</td>
-              <td>{labelFor("payment_mode", entry.paymentMode)}</td>
               <td title={products}>{products}</td>
-              <td className="num">{quantitiesText(entry.lines.map((line) => line.ordered))}</td>
-              <td className="num">{quantitiesText(entry.lines.map((line) => line.produced))}</td>
-              <td className="num">{quantitiesText(entry.lines.map((line) => line.delivered))}</td>
-              <td className="num">{quantitiesText(entry.lines.map((line) => line.deliverable))}</td>
+              <td
+                className="num"
+                title={`Đặt: ${orderedText} · Đã SX: ${producedText} · Đã giao: ${deliveredText}`}
+              >
+                {`${deliveredText} / ${orderedText}`}
+              </td>
+              <td className="num">{deliverableText}</td>
               <td className="center">
                 <span
                   className={`inventory-pill inventory-pill--${entry.blocked === null ? "success" : "danger"}`}
+                  title={statusLabel}
                 >
-                  {entry.blocked === null
-                    ? labelFor("delivery_block", "ready")
-                    : labelFor("delivery_block", entry.blocked)}
+                  {entry.blocked === null ? null : <LockIcon />}
+                  <span className="inventory-pill__text">{statusLabel}</span>
                 </span>
               </td>
             </tr>
@@ -456,6 +488,11 @@ function CandidateDrawer({
     await onSaved();
   };
 
+  const statusLabel =
+    candidate.blocked === null
+      ? labelFor("delivery_block", "ready")
+      : labelFor("delivery_block", candidate.blocked);
+
   return (
     <Drawer
       isOpen
@@ -463,10 +500,10 @@ function CandidateDrawer({
       status={
         <span
           className={`inventory-pill inventory-pill--${candidate.blocked === null ? "success" : "danger"}`}
+          title={statusLabel}
         >
-          {candidate.blocked === null
-            ? labelFor("delivery_block", "ready")
-            : labelFor("delivery_block", candidate.blocked)}
+          {candidate.blocked === null ? null : <LockIcon />}
+          <span className="inventory-pill__text">{statusLabel}</span>
         </span>
       }
       onClose={onClose}
@@ -486,6 +523,22 @@ function CandidateDrawer({
             <div className="property-item">
               <dt>{labelFor("field", "payment_mode")}</dt>
               <dd>{labelFor("payment_mode", candidate.paymentMode)}</dd>
+            </div>
+            <div className="property-item">
+              <dt>{labelFor("field", "quantity")}</dt>
+              <dd className="num">{quantitiesText(candidate.lines.map((line) => line.ordered))}</dd>
+            </div>
+            <div className="property-item">
+              <dt>{labelFor("field", "produced_quantity")}</dt>
+              <dd className="num">{quantitiesText(candidate.lines.map((line) => line.produced))}</dd>
+            </div>
+            <div className="property-item">
+              <dt>{labelFor("field", "delivered_quantity")}</dt>
+              <dd className="num">{quantitiesText(candidate.lines.map((line) => line.delivered))}</dd>
+            </div>
+            <div className="property-item">
+              <dt>{labelFor("field", "deliverable_quantity")}</dt>
+              <dd className="num">{quantitiesText(candidate.lines.map((line) => line.deliverable))}</dd>
             </div>
           </dl>
           {candidate.lines.map((line) => (
@@ -543,10 +596,12 @@ function CandidateDrawer({
 
 function NoteDrawer({
   note,
+  blocked,
   onClose,
   onChanged,
 }: {
   note: DeliveryNoteView;
+  blocked: DeliveryCandidate["blocked"];
   onClose: () => void;
   onChanged: () => Promise<void>;
 }) {
@@ -649,6 +704,12 @@ function NoteDrawer({
               data-testid="delivery-photo"
             />
           )}
+          {note.state === "delivery_draft" && blocked !== null ? (
+            <p className="inventory-delivery__lock-notice" data-testid="delivery-note-lock-notice">
+              <LockIcon />
+              <span>{labelFor("delivery_block", blocked)}</span>
+            </p>
+          ) : null}
         </div>
         {note.state === "delivery_draft" ? (
           <div className="drawer-footer">

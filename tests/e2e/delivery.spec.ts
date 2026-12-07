@@ -187,18 +187,14 @@ test("D1-PX delivery note draft, photo, confirm, and refusal", { tag: ["@D1"] },
     quantity: "200 kg",
   });
   const accountant = await newPage(browser, ACCOUNTANT_PHONE);
-  await accountant.goto("/inventory?view=delivery");
-  await expect(accountant.getByTestId("inventory-page")).toBeVisible();
-  await expect(accountant.getByTestId("inventory-view-delivery")).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await accountant.goto("/delivery");
+  await expect(accountant.getByTestId("delivery-page")).toBeVisible();
 
   const candidate = accountant.getByTestId(`delivery-candidate-${credit.id}`);
   await expect(candidate).toBeVisible();
   await expect(candidate).toContainText(productName);
   await expect(candidate).toContainText("600");
-  await expect(candidate).toContainText("Đủ điều kiện giao");
+  await expect(candidate).toContainText("Sẵn sàng giao");
   await candidate.click();
 
   await expect(accountant.getByTestId("delivery-draft-drawer")).toBeVisible();
@@ -249,7 +245,7 @@ test("D1-PX delivery note draft, photo, confirm, and refusal", { tag: ["@D1"] },
   await expect(accountant.getByTestId("delivery-note-drawer")).toContainText("Đã giao");
 
   await accountant.reload();
-  await expect(accountant.getByTestId("inventory-page")).toBeVisible();
+  await expect(accountant.getByTestId("delivery-page")).toBeVisible();
   await accountant.getByTestId("delivery-tab-notes").click();
   const reopened = accountant.getByTestId(`delivery-note-${created.id}`);
   await expect(reopened).toContainText("Đã giao");
@@ -280,7 +276,7 @@ test("D1-PX delivery note draft, photo, confirm, and refusal", { tag: ["@D1"] },
 
   const unpaidCandidate = accountant.getByTestId(`delivery-candidate-${unpaid.id}`);
   await expect(unpaidCandidate).toBeVisible();
-  await expect(unpaidCandidate).toContainText("Phải thu đủ trước khi giao hàng");
+  await expect(unpaidCandidate).toContainText("Chặn giao · Chưa thu đủ");
   await unpaidCandidate.click();
 
   await expect(accountant.getByTestId("delivery-draft-drawer")).toBeVisible();

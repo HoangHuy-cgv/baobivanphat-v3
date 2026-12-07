@@ -6,6 +6,7 @@ export const SCREEN_PATH: Partial<Record<ScreenCode, string>> = {
   sales: "/sales",
   purchase: "/purchase",
   inventory: "/inventory",
+  delivery: "/delivery",
   production: "/production",
   money: "/money",
   blowing: "/blowing",

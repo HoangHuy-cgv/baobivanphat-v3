@@ -21,6 +21,7 @@ const screens: Array<{ file: string; title: string }> = [
   { file: "src/modules/money/views/MoneyPage.tsx", title: 'labelFor("screen", "money")' },
   { file: "src/modules/money/views/BlowingPage.tsx", title: 'labelFor("screen", "blowing")' },
   { file: "src/modules/inventory/views/InventoryPage.tsx", title: 'labelFor("screen", "inventory")' },
+  { file: "src/modules/inventory/views/DeliveryPage.tsx", title: 'labelFor("screen", "delivery")' },
   { file: "src/modules/access/views/HomePage.tsx", title: "Trang chủ" },
 ];
 

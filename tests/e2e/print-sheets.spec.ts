@@ -615,7 +615,7 @@ test("P1 print sheets: single-button Typst preview drives all 8 sheets and isola
     ).toBe(200);
 
     const accountant = await newPage(browser, ACCOUNTANT_PHONE);
-    await accountant.goto("/inventory?view=delivery");
+    await accountant.goto("/delivery");
     const candidate = accountant.getByTestId(`delivery-candidate-${pxOrder.id}`);
     await expect(candidate).toBeVisible();
     await candidate.click();

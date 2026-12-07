@@ -160,10 +160,10 @@ export const LABELS = {
     yellow: "Vàng",
   },
   delivery_block: {
-    accessories_pending: "Bước phụ kiện chưa hoàn tất",
-    delivery_unpaid: "Phải thu đủ trước khi giao hàng",
-    ready: "Đủ điều kiện giao",
-    silk_job_pending: "Hàng in lụa chưa về hết",
+    accessories_pending: "Chặn giao · Chờ phụ kiện",
+    delivery_unpaid: "Chặn giao · Chưa thu đủ",
+    ready: "Sẵn sàng giao",
+    silk_job_pending: "Chặn giao · Chờ in lụa",
   },
   delivery_state: {
     cancel: "Đã hủy",

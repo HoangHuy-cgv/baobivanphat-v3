@@ -1358,7 +1358,7 @@ pouches). Free-text notes stay allowed; the drawer never invents a chip outside 
 
 ## 31. Delivery note labels
 
-The `/inventory` delivery view (`?view=delivery`), its candidate board, and its note drawer.
+The `/delivery` screen, its candidate board, and its note drawer.
 State labels stay in §2.3 and the refusal labels in §25.
 
 | Code | Label | Meaning |
@@ -1376,7 +1376,7 @@ State labels stay in §2.3 and the refusal labels in §25.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `delivery_block/ready` | Đủ điều kiện giao | The candidate passes the payment, silk, and accessory checks. |
-| `delivery_block/delivery_unpaid` | Phải thu đủ trước khi giao hàng | A `prepaid` or `postpaid` order still owes money. |
-| `delivery_block/silk_job_pending` | Hàng in lụa chưa về hết | A silk print job line of the order is unreturned. |
-| `delivery_block/accessories_pending` | Bước phụ kiện chưa hoàn tất | An accessory step on the line is not done. |
+| `delivery_block/ready` | Sẵn sàng giao | The candidate passes the payment, silk, and accessory checks. |
+| `delivery_block/delivery_unpaid` | Chặn giao · Chưa thu đủ | A `prepaid` or `postpaid` order still owes money. |
+| `delivery_block/silk_job_pending` | Chặn giao · Chờ in lụa | A silk print job line of the order is unreturned. |
+| `delivery_block/accessories_pending` | Chặn giao · Chờ phụ kiện | An accessory step on the line is not done. |

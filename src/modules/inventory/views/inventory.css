@@ -1,3 +1,26 @@
+.inventory-pill.inventory-pill--success,
+.inventory-pill.inventory-pill--warning,
+.inventory-pill.inventory-pill--danger,
+.inventory-pill.inventory-pill--unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.inventory-pill__icon {
+  flex-shrink: 0;
+}
+
+.inventory-pill__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .inventory-pill--success {
   color: var(--success);
 }
@@ -139,4 +162,29 @@
   vertical-align: middle;
   object-fit: cover;
   border-radius: var(--radius-sm);
+}
+
+.delivery-order-cell {
+  white-space: nowrap;
+}
+
+.delivery-order-mode {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.inventory-delivery__lock-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  background: rgba(248, 113, 113, 0.08);
+  color: var(--danger);
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
 }
