@@ -16,6 +16,8 @@ export type TypstRuntimeOverrides = {
   logoSvgBytes?: Uint8Array | undefined;
   appendixBytes?: Uint8Array | undefined;
   appendixExt?: string | undefined;
+  extraAppendixBytes?: Array<Uint8Array | undefined> | undefined;
+  extraAppendixExts?: Array<string | undefined> | undefined;
 };
 
 /** Compiled Typst PDF bytes and per-page SVG strings. */
@@ -254,10 +256,10 @@ async function transcodeWebpToPng(bytes: Uint8Array): Promise<Uint8Array | null>
   }
 }
 
-function probePdfPageCount(compiler: TypstCompiler): number {
+function probePdfPageCount(compiler: TypstCompiler, virtualPath: string): number {
   let pageCount = 0;
   for (let page = 1; page <= 10; page += 1) {
-    compiler.add_source("/probe.typ", `#image("/appendix.pdf", page: ${String(page)})`);
+    compiler.add_source("/probe.typ", `#image("${virtualPath}", page: ${String(page)})`);
     const probeWorld = compiler.snapshot("/", "/probe.typ", []);
     try {
       const artifact = probeWorld.get_artifact(0, 2) as TypstArtifactResult;
@@ -276,18 +278,28 @@ function probePdfPageCount(compiler: TypstCompiler): number {
   return pageCount;
 }
 
-async function prepareAppendix(
+function slotVirtualPath(ext: "png" | "jpg" | "webp" | "pdf", slot: number): string {
+  const suffix = slot === 0 ? "" : `-${String(slot + 1)}`;
+  return `/appendix${suffix}.${ext}`;
+}
+
+async function prepareAppendixAtSlot(
   compiler: TypstCompiler,
-  appendixUrl?: string,
-  overrides?: TypstRuntimeOverrides,
+  slot: number,
+  source: {
+    bytes?: Uint8Array | undefined;
+    url?: string | undefined;
+    contentType?: string | undefined;
+    explicitExt?: string | undefined;
+  },
 ): Promise<TypstAppendixAsset | null> {
-  let bytes: Uint8Array | undefined = overrides?.appendixBytes;
-  let contentType: string | undefined;
+  let bytes: Uint8Array | undefined = source.bytes;
+  let contentType: string | undefined = source.contentType;
 
   if (bytes === undefined) {
-    if (!appendixUrl) return null;
+    if (!source.url) return null;
     try {
-      const response = await apiFetch(appendixUrl);
+      const response = await apiFetch(source.url);
       if (!response.ok) return null;
       contentType = response.headers.get("content-type") ?? undefined;
       if (contentType?.toLowerCase().includes("text/html")) return null;
@@ -299,29 +311,42 @@ async function prepareAppendix(
   }
 
   if (bytes.byteLength === 0) return null;
-  const ext = inferAppendixExtension(bytes, appendixUrl, contentType, overrides?.appendixExt);
+  const ext = inferAppendixExtension(bytes, source.url, contentType, source.explicitExt);
   if (ext === null) return null;
 
+  const virtualPath = slotVirtualPath(ext, slot);
   if (ext === "pdf") {
-    compiler.map_shadow("/appendix.pdf", bytes);
-    const pageCount = probePdfPageCount(compiler);
+    compiler.map_shadow(virtualPath, bytes);
+    const pageCount = probePdfPageCount(compiler, virtualPath);
     if (pageCount === 0) return null;
-    return { virtualPath: "/appendix.pdf", pageCount };
+    return { virtualPath, pageCount };
   }
 
   if (ext === "webp") {
     const pngBytes = await transcodeWebpToPng(bytes);
     if (pngBytes !== null) {
-      compiler.map_shadow("/appendix.png", pngBytes);
-      return { virtualPath: "/appendix.png", pageCount: 1 };
+      const pngPath = slotVirtualPath("png", slot);
+      compiler.map_shadow(pngPath, pngBytes);
+      return { virtualPath: pngPath, pageCount: 1 };
     }
-    compiler.map_shadow("/appendix.webp", bytes);
-    return { virtualPath: "/appendix.webp", pageCount: 1 };
+    compiler.map_shadow(virtualPath, bytes);
+    return { virtualPath, pageCount: 1 };
   }
 
-  const virtualPath = ext === "png" ? "/appendix.png" : "/appendix.jpg";
   compiler.map_shadow(virtualPath, bytes);
   return { virtualPath, pageCount: 1 };
+}
+
+async function prepareAppendix(
+  compiler: TypstCompiler,
+  appendixUrl?: string,
+  overrides?: TypstRuntimeOverrides,
+): Promise<TypstAppendixAsset | null> {
+  return prepareAppendixAtSlot(compiler, 0, {
+    bytes: overrides?.appendixBytes,
+    url: appendixUrl,
+    explicitExt: overrides?.appendixExt,
+  });
 }
 
 function formatDiagnostics(prefix: string, diagnostics?: unknown[]): string {
@@ -477,8 +502,12 @@ function enqueueCompile<T>(task: () => Promise<T>): Promise<T> {
 /** Compile a Typst document via the singleton WASM runtime, returning PDF bytes and per-page SVGs. */
 export function compileTypstDocument(
   options: {
-    buildSource: (appendix: TypstAppendixAsset | null) => string;
+    buildSource: (
+      appendix: TypstAppendixAsset | null,
+      extraByUrl?: Map<string, TypstAppendixAsset> | undefined,
+    ) => string;
     appendixUrl?: string | undefined;
+    extraAppendixUrls?: string[] | undefined;
   },
   overrides?: TypstRuntimeOverrides,
 ): Promise<CompiledTypstDocument> {
@@ -492,7 +521,17 @@ export function compileTypstDocument(
     compiler.map_shadow("/watermark.svg", buildWatermarkSvgBytes(logoBytes));
 
     const appendix = await prepareAppendix(compiler, options.appendixUrl, overrides);
-    const mainSource = options.buildSource(appendix);
+    const extraByUrl = new Map<string, TypstAppendixAsset>();
+    for (const [index, url] of (options.extraAppendixUrls ?? []).entries()) {
+      if (extraByUrl.has(url)) continue;
+      const asset = await prepareAppendixAtSlot(compiler, index + 1, {
+        bytes: overrides?.extraAppendixBytes?.[index],
+        url,
+        explicitExt: overrides?.extraAppendixExts?.[index],
+      });
+      if (asset !== null) extraByUrl.set(url, asset);
+    }
+    const mainSource = options.buildSource(appendix, extraByUrl);
     compiler.add_source("/main.typ", mainSource);
 
     const world = compiler.snapshot("/", "/main.typ", []);

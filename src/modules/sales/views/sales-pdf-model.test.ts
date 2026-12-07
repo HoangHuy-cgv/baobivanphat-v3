@@ -286,6 +286,49 @@ describe("quotationPdfSpec and domain reconciliation", () => {
 });
 
 describe("orderSheetPdfSpec and domain reconciliation", () => {
+  it("emits one product appendix page per order line image, replacing the header design appendix", () => {
+    const withLineImages = orderSheetPdfSpec("order", {
+      ...ORDER,
+      designFileKey: "design-file-order",
+      lines: [
+        { ...ORDER.lines[0]!, designFileKey: "design/mau.png" },
+        {
+          ...ORDER.lines[0]!,
+          id: "l-2",
+          productName: "Túi đứng có vòi kiểm thử",
+          designFileKey: "design/offset.png",
+        },
+      ],
+    });
+    expect(withLineImages.productAppendices).toHaveLength(2);
+    expect(withLineImages.productAppendices?.[0]?.imageUrl).toBe("/design/mau.png");
+    expect(withLineImages.productAppendices?.[0]?.name).toContain("Túi màng ghép kiểm thử");
+    expect(withLineImages.productAppendices?.[1]?.imageUrl).toBe("/design/offset.png");
+    expect(withLineImages.appendix).toBeUndefined();
+
+    const typst = buildTypstDocument(
+      withLineImages,
+      null,
+      new Map([
+        ["/design/mau.png", { virtualPath: "/appendix-2.png", pageCount: 1 }],
+        ["/design/offset.png", { virtualPath: "/appendix-3.png", pageCount: 1 }],
+      ]),
+    );
+    expect(typst.match(/#pagebreak\(\)/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(typst).toContain("PHỤ LỤC: HÌNH ẢNH SẢN PHẨM");
+    expect(typst).toContain("Túi đứng có vòi kiểm thử");
+    expect(typst).toContain("Sản phẩm 1\\/2");
+    expect(typst).toContain("Sản phẩm 2\\/2");
+  });
+
+  it("keeps the single header design appendix when order lines have no images", () => {
+    const spec = orderSheetPdfSpec("order", { ...ORDER, designFileKey: "design-file-o1" });
+    expect(spec.productAppendices).toBeUndefined();
+    expect(spec.appendix?.imageUrl).toBe("/api/sales/designs/design-file-o1");
+    const typst = buildTypstDocument(spec, null);
+    expect(typst).not.toContain("PHỤ LỤC: HÌNH ẢNH SẢN PHẨM");
+  });
+
   it("anchors booked sheets (order, contract, production) to orderTotal with rows summing to subtotal", () => {
     for (const doc of ["order", "contract", "production"] as const) {
       const booked = bookedTotals(ORDER);
@@ -421,6 +464,39 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
 });
 
 describe("Typst compilation for all 7 sales sheets", () => {
+  it("compiles the polished order sheet with two product image appendix pages", async () => {
+    const overrides = loadTestOverrides();
+    const pngA = new Uint8Array(
+      readFileSync(path.join(rootDir, "public/design/mau.png")),
+    );
+    const pngB = new Uint8Array(
+      readFileSync(path.join(rootDir, "public/design/offset.png")),
+    );
+    const spec = orderSheetPdfSpec("order", {
+      ...ORDER,
+      lines: [
+        { ...ORDER.lines[0]!, designFileKey: "design/mau.png" },
+        {
+          ...ORDER.lines[0]!,
+          id: "l-2",
+          productName: "Túi đứng có vòi kiểm thử",
+          designFileKey: "design/offset.png",
+        },
+      ],
+    });
+    expect(spec.productAppendices).toHaveLength(2);
+    const compiled = await compilePdfSheet(spec, {
+      ...overrides,
+      extraAppendixBytes: [pngA, pngB],
+      extraAppendixExts: ["png", "png"],
+    });
+    expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    const doc = await PDFDocument.load(compiled.pdfBytes);
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(3);
+    expect(compiled.svgPages.length).toBe(doc.getPageCount());
+    expect(compiled.svgPages[0]).toContain("ĐƠN ĐẶT HÀNG");
+  }, 30_000);
+
   it("compiles quotation and all 6 sales order sheets into valid PDFs with expected MediaBoxes", async () => {
     const overrides = loadTestOverrides();
     const cases: Array<{ label: string; spec: PdfSheetSpec; expectedPortrait: boolean }> = [

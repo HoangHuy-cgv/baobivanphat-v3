@@ -298,6 +298,19 @@ function designAppendix(
   };
 }
 
+function orderProductAppendices(
+  order: OrderView,
+): NonNullable<PdfSheetSpec["productAppendices"]> {
+  return order.lines
+    .filter((line) => line.designFileKey !== null && line.designFileKey.trim() !== "")
+    .map((line) => ({
+      name: line.productName,
+      code: line.productCode ?? undefined,
+      detail: `${fmtVND(line.quantity)} ${unitFor(line.productGroup)} • Đơn giá ${fmtVND(line.unitPrice ?? 0)}`,
+      imageUrl: designFileUrl((line.designFileKey as string).trim()),
+    }));
+}
+
 function orderTermsItems(order: OrderView): PdfSectionItem[] {
   const readyMade = isReadyMadeGroup(order.productGroup);
   return [
@@ -723,6 +736,7 @@ export const orderSheetPdfSpec = (
   }
 
   const booked = bookedTotals(order);
+  const lineAppendices = orderProductAppendices(order);
   return {
     filename: pdfFilenameFor("order", order.code),
     pageSetup: "a4-portrait",
@@ -784,11 +798,15 @@ export const orderSheetPdfSpec = (
         { role: "ĐẠI DIỆN VẠN PHÁT", hint: "(Ký duyệt & đóng dấu xác nhận nhận đơn)" },
       ],
     },
-    appendix: designAppendix(
-      "Đính kèm theo đơn đặt hàng số:",
-      order.code,
-      order.createdAt,
-      order.designFileKey,
-    ),
+    appendix:
+      lineAppendices.length > 0
+        ? undefined
+        : designAppendix(
+            "Đính kèm theo đơn đặt hàng số:",
+            order.code,
+            order.createdAt,
+            order.designFileKey,
+          ),
+    productAppendices: lineAppendices.length > 0 ? lineAppendices : undefined,
   };
 };
