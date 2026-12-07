@@ -5,6 +5,7 @@ import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import {
+  buildTypstDocument,
   compilePdfSheet,
   pdfFilenameFor,
   type PdfSheetSpec,
@@ -212,6 +213,24 @@ describe("compilePdfSheet", () => {
 
   it("emits the receipt filename slug for PN sheets", () => {
     expect(pdfFilenameFor("receipt", "PN-2612-001")).toBe("PN-2612-001-phieu-nhap-kho.pdf");
+  });
+
+  it("renders plain tfoot rows without bold while other sheets keep bold totals", () => {
+    const spec: PdfSheetSpec = {
+      ...BASE_SPEC,
+      table: {
+        ...BASE_SPEC.table,
+        tfootRows: [
+          { label: "Giá trị hàng thực tế:", value: "33.000.000", plain: true },
+          { label: "SỐ TIỀN CẦN THANH TOÁN:", value: "17.098.000", highlightGrand: true },
+        ],
+      },
+    };
+    const typst = buildTypstDocument(spec, null);
+    expect(typst).toContain("Giá trị hàng thực tế:");
+    expect(typst).not.toContain("#strong[Giá trị hàng thực tế:]");
+    expect(typst).toContain("SỐ TIỀN CẦN THANH TOÁN:");
+    expect(typst).toContain('rgb("#c00")');
   });
 
   it("embeds multi-page PDF appendices by probing pages 1..N", async () => {

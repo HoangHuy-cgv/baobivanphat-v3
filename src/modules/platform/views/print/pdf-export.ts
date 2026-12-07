@@ -95,6 +95,43 @@ export type PdfSectionItem = {
   secondLineText?: string | undefined;
 };
 
+/**
+ * Shared Hướng A A4 reading geometry for external sheets: 11pt body, 10pt
+ * table, 16pt title, 8.5pt footer and signature hints, 25mm left binding
+ * margin, compact chrome, and 7pt clause gaps over 4.5pt leading.
+ */
+export const HUONG_A_A4_TYPOGRAPHY: PdfTypographyOverrides = {
+  baseSize: "11pt",
+  titleSize: "16pt",
+  metaSize: "11pt",
+  leading: "4.5pt",
+  spacing: "7pt",
+  tableSize: "10pt",
+  tableCellInset: "(x: 6pt, y: 4pt)",
+  footerSize: "8.5pt",
+  hintSize: "8.5pt",
+  listSpacing: "7pt",
+  pageMargin: "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+};
+
+/**
+ * Shared Hướng A reading geometry for A5 landscape dispatch and warehouse
+ * slips: 9.5pt body, 9pt table, 13.5pt title, 8pt footer and signature hints.
+ * Page margins stay at the A5 landscape geometry; compact chrome keeps each
+ * slip on exactly one page.
+ */
+export const HUONG_A_A5_TYPOGRAPHY: PdfTypographyOverrides = {
+  baseSize: "9.5pt",
+  titleSize: "13.5pt",
+  metaSize: "9.5pt",
+  leading: "4.5pt",
+  spacing: "6pt",
+  tableSize: "9pt",
+  footerSize: "8pt",
+  hintSize: "8pt",
+  listSpacing: "6pt",
+};
+
 /** Section block rendered below the main table. */
 export type PdfSectionBlock = {
   heading: string;
@@ -132,6 +169,7 @@ export type PdfSheetSpec = {
           label: string;
           value: string;
           highlightGrand?: boolean | undefined;
+          plain?: boolean | undefined;
         }>
       | undefined;
   };
@@ -452,10 +490,15 @@ function renderMainTable(
   const bodyCells = tableSpec.rows.flatMap((row) => row.map((cell) => renderCell(cell)));
 
   const tfootCells = (tableSpec.tfootRows ?? []).flatMap((foot) => {
-    const labelCell = `table.cell(colspan: ${String(Math.max(1, colCount - 1))}, align: right)[#strong[${escapeTypst(foot.label)}]]`;
+    const labelCell =
+      foot.plain === true
+        ? `table.cell(colspan: ${String(Math.max(1, colCount - 1))}, align: right)[${escapeTypst(foot.label)}]`
+        : `table.cell(colspan: ${String(Math.max(1, colCount - 1))}, align: right)[#strong[${escapeTypst(foot.label)}]]`;
     const valueCell = foot.highlightGrand
       ? `table.cell(align: right)[#text(fill: rgb("#c00"), weight: "bold")[${escapeTypst(foot.value)}]]`
-      : `table.cell(align: right)[#strong[${escapeTypst(foot.value)}]]`;
+      : foot.plain === true
+        ? `table.cell(align: right)[${escapeTypst(foot.value)}]`
+        : `table.cell(align: right)[#strong[${escapeTypst(foot.value)}]]`;
     return [labelCell, valueCell];
   });
 

@@ -1,6 +1,9 @@
 import { labelFor } from "../../../labels/index.ts";
 import {
+  capitalizeWords,
   formatDocumentDate,
+  HUONG_A_A4_TYPOGRAPHY,
+  HUONG_A_A5_TYPOGRAPHY,
   pdfFilenameFor,
   type PdfSheetSpec,
 } from "../../platform/public.ts";
@@ -16,6 +19,10 @@ export const shouldIncludePurchaseImagePage = (order: PurchaseOrderView): boolea
 
 function silkUnitOf(line: PrintJobLineView): string {
   return labelFor("product_group_unit", line.unit === "kg" ? "single_film_pouch" : "tui_ngcs");
+}
+
+function vnd(amount: number): string {
+  return formatMoney(amount).replace(/ đ$/, "");
 }
 
 /** Build the Typst sheet spec for Sheet 8 (Đơn mua hàng). */
@@ -50,10 +57,13 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
   return {
     filename: pdfFilenameFor("purchase", order.code),
     pageSetup: "a4-portrait",
+    typography: HUONG_A_A4_TYPOGRAPHY,
+    compactChrome: true,
+    justifySections: true,
     title: "ĐƠN MUA HÀNG",
     subtitleSpans: [
-      { text: "Nhà cung cấp: " },
-      { text: order.supplier.name, bold: true },
+      { text: "Số đơn mua: " },
+      { text: order.code, bold: true },
       { text: "   |   Ngày đặt: " },
       { text: date, bold: true },
     ],
@@ -63,34 +73,69 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
       {
         kind: "kv",
         rows: [
-          { label: "Nhà cung cấp:", value: order.supplier.name, boldValue: true },
-          { label: "Số đơn mua:", value: order.code },
-          { label: "Tiền hàng (chưa VAT):", value: formatMoney(order.subtotal), boldValue: true },
-          { label: "VAT (8%):", value: formatMoney(order.vat), boldValue: true },
-          { label: "Tổng cộng:", value: formatMoney(order.amount), boldValue: true },
-          ...(order.note ? [{ label: "Ghi chú:", value: order.note }] : []),
+          {
+            label: "Nhà cung cấp:",
+            value: `${order.supplier.name} (${order.supplier.code})`,
+            boldValue: true,
+          },
+          {
+            label: "Địa chỉ giao hàng:",
+            value: "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM",
+          },
+          ...(order.note !== null && order.note.trim() !== ""
+            ? [{ label: "Ghi chú:", value: order.note }]
+            : []),
         ],
       },
     ],
     table: {
       columns: [
-        { header: "Tên hàng", widthPct: 49, align: "left" },
-        { header: "Số lượng", widthPct: 17, align: "right" },
-        { header: "Đơn vị", widthPct: 14, align: "left" },
-        { header: "Thành tiền", widthPct: 20, align: "right" },
+        { header: "STT", widthPct: 5, align: "center" },
+        { header: "Tên hàng / Vật tư", widthPct: 43, align: "left" },
+        { header: "Số lượng", widthPct: 15, align: "right" },
+        { header: "Đơn giá (VNĐ)", widthPct: 17, align: "right" },
+        { header: "Thành tiền (VNĐ)", widthPct: 20, align: "right" },
       ],
-      rows: order.lines.map((line) => [
+      headerFill: "#f0f4f8",
+      rows: order.lines.map((line, index) => [
+        String(index + 1),
         line.fullName ?? line.name,
-        formatNumber(line.quantity),
-        labelFor("unit", line.unit),
-        formatMoney(line.lineAmount),
+        `${formatNumber(line.quantity)} ${labelFor("unit", line.unit)}`,
+        vnd(line.unitPrice),
+        vnd(line.lineAmount),
       ]),
+      tfootRows: [
+        { label: "Tiền hàng chưa VAT:", value: vnd(order.subtotal), plain: true },
+        { label: "Thuế GTGT (8%):", value: vnd(order.vat), plain: true },
+        {
+          label: "TỔNG GIÁ TRỊ ĐƠN MUA:",
+          value: vnd(order.amount),
+          highlightGrand: true,
+        },
+      ],
     },
+    wordsLine: {
+      label: "Bằng chữ:",
+      text: `${capitalizeWords(order.amount)} đồng.`,
+      boxed: true,
+    },
+    sections: [
+      {
+        heading: "Điều khoản giao nhận:",
+        items: [
+          {
+            text: "Giao đúng quy cách, số lượng theo đơn mua.",
+          },
+          { text: "Kèm phiếu giao hàng khi giao nhận và hóa đơn GTGT hợp lệ (nếu có)." },
+        ],
+      },
+    ],
     signatures: {
       layout: "columns",
+      gapMm: 28,
       items: [
-        { role: "ĐẠI DIỆN BÊN MUA", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
-        { role: "ĐẠI DIỆN NHÀ CUNG CẤP", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
+        { role: "ĐẠI DIỆN BÊN MUA", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
+        { role: "ĐẠI DIỆN NHÀ CUNG CẤP", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
       ],
     },
     appendix: singleAppendix,
@@ -114,11 +159,14 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
   return {
     filename: pdfFilenameFor("silk_job", job.code),
     pageSetup: "a5-landscape",
+    typography: HUONG_A_A5_TYPOGRAPHY,
+    compactChrome: true,
+    justifySections: true,
     title: "PHIẾU GIAO HÀNG GIA CÔNG",
     subtitleSpans: [
-      { text: `${labelFor("entity", "print_job")}: ` },
+      { text: "Mã phiếu: " },
       { text: job.code, bold: true },
-      { text: `   |   ${labelFor("field", "date")}: ` },
+      { text: "   |   Ngày giao: " },
       { text: date, bold: true },
     ],
     showWatermark: true,
@@ -158,8 +206,8 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
       layout: "columns",
       gapMm: 14,
       items: [
-        { role: "Người giao hàng" },
-        { role: labelFor("entity", "supplier") },
+        { role: "NGƯỜI GIAO HÀNG", hint: "(Ký, ghi rõ họ tên)" },
+        { role: "NHÀ CUNG CẤP", hint: "(Ký, ghi rõ họ tên)" },
       ],
     },
     productAppendices: lineAppendices.length > 0 ? lineAppendices : undefined,
@@ -176,6 +224,9 @@ export const purchaseReceiptPdfSpec = (
   return {
     filename: pdfFilenameFor("receipt", receipt.code),
     pageSetup: "a5-landscape",
+    typography: HUONG_A_A5_TYPOGRAPHY,
+    compactChrome: true,
+    justifySections: true,
     title: "PHIẾU NHẬP KHO",
     subtitleSpans: [
       { text: "Số phiếu: " },

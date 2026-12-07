@@ -145,7 +145,7 @@ const ORDER: OrderView = {
       quantity: 2000,
       quantityMicros: 2_000_000_000,
       unitPrice: 13_500,
-      lineAmount: 27_000_000,
+      lineAmount: 28_350_000,
       deliveryDate: null,
       designFileKey: null,
       bomVersion: 1,
@@ -457,6 +457,69 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     expect(contractTypst).toContain("Tài khoản nhận thanh toán");
   });
 
+  it("rolls Hướng A typography and unslop labels out to quotation, order, and payment_request", () => {
+    const specs = [
+      quotationPdfSpec(QUOTE),
+      orderSheetPdfSpec("order", ORDER),
+      orderSheetPdfSpec("payment_request", ORDER),
+    ];
+    for (const spec of specs) {
+      expect(spec.pageSetup).toBe("a4-portrait");
+      expect(spec.typography).toMatchObject({
+        baseSize: "11pt",
+        titleSize: "16pt",
+        metaSize: "11pt",
+        leading: "4.5pt",
+        spacing: "7pt",
+        tableSize: "10pt",
+        tableCellInset: "(x: 6pt, y: 4pt)",
+        footerSize: "8.5pt",
+        hintSize: "8.5pt",
+        listSpacing: "7pt",
+        pageMargin: "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+      });
+      expect(spec.compactChrome).toBe(true);
+      expect(spec.justifySections).toBe(true);
+      expect(spec.signatures?.gapMm).toBe(28);
+      const typst = buildTypstDocument(spec, null);
+      expect(typst).toContain("Thuế GTGT (8%):");
+      expect(typst).not.toContain("Tài khoản thụ hưởng");
+      expect(typst).not.toContain("Tên người thụ hưởng");
+      expect(typst).not.toContain("Thuế VAT");
+      expect(typst).not.toContain("(VAT 8%)");
+    }
+
+    const orderSpec = orderSheetPdfSpec("order", ORDER);
+    expect(orderSpec.signatures?.items.map((item) => item.role)).toEqual([
+      "ĐẠI DIỆN VẠN PHÁT",
+      "ĐẠI DIỆN KHÁCH HÀNG",
+    ]);
+    const orderTypst = buildTypstDocument(orderSpec, null);
+    expect(orderTypst).toContain("Tài khoản nhận thanh toán");
+    expect(orderTypst).toContain("Chủ tài khoản:");
+    expect(orderTypst).toContain("±20%");
+    expect(orderTypst).toContain("trừ Thứ 7, Chủ nhật, ngày lễ");
+    expect(orderTypst).toContain("theo Thông báo thanh toán");
+    expect(orderTypst).not.toContain("túi có vòi");
+    expect(orderTypst).not.toContain("STK:");
+
+    const paymentSpec = orderSheetPdfSpec("payment_request", ORDER);
+    expect(paymentSpec.signatures?.items.map((item) => item.role)).toEqual([
+      "KẾ TOÁN THANH TOÁN",
+      "ĐẠI DIỆN KHÁCH HÀNG",
+    ]);
+    const paymentTypst = buildTypstDocument(paymentSpec, null);
+    expect(paymentTypst).toContain("Tài khoản nhận thanh toán");
+    expect(paymentTypst).toContain("Chủ tài khoản:");
+    expect(paymentTypst).not.toContain("STK:");
+
+    const quoteTypst = buildTypstDocument(quotationPdfSpec(QUOTE), null);
+    expect(quoteTypst).toContain("Tài khoản nhận thanh toán");
+    expect(quoteTypst).toContain("±20%");
+    expect(quoteTypst).toContain("trừ Thứ 7, Chủ nhật, ngày lễ");
+    expect(quoteTypst).toContain("theo Thông báo thanh toán");
+  });
+
   it("appends one page per pictured line on the contract, header artwork otherwise", () => {
     const withLines = orderSheetPdfSpec("contract", {
       ...ORDER,
@@ -488,22 +551,69 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
       expect(settled.grand).toBe(ORDER.settlementTotal);
       const spec = orderSheetPdfSpec(doc, ORDER);
       expect(spec.appendix).toBeUndefined();
-      expect(spec.table.tfootRows?.at(-1)?.value).toBe(fmtVND(ORDER.settlementTotal));
       const rowAmounts = spec.table.rows.map((row) =>
         parseVnd(String(row[row.length - 1] ?? "0")),
       );
       const subtotal = parseVnd(spec.table.tfootRows?.[0]?.value ?? "0");
       expect(rowAmounts.reduce((sum, amount) => sum + amount, 0)).toBe(subtotal);
-      expect(spec.wordsLine?.text).toContain(capitalizeWords(ORDER.settlementTotal));
     }
+    const settlementSpec = orderSheetPdfSpec("settlement", ORDER);
+    expect(settlementSpec.table.tfootRows?.at(-1)?.value).toBe(fmtVND(ORDER.settlementTotal));
+    expect(settlementSpec.wordsLine?.text).toContain(capitalizeWords(ORDER.settlementTotal));
 
-    const paymentTypst = buildTypstDocument(orderSheetPdfSpec("payment_request", ORDER), null);
+    const paymentSpec = orderSheetPdfSpec("payment_request", ORDER);
+    expect(paymentSpec.table.columns.map((column) => column.header)).toEqual([
+      "STT",
+      "Nội Dung & Quy Cách Sản Xuất",
+      "Số lượng",
+      "Đơn giá (VNĐ)",
+      "Thành tiền (VNĐ)",
+    ]);
+    expect(paymentSpec.table.rows[0]?.slice(0, 3)).toEqual([
+      "1",
+      { title: "Túi màng ghép kiểm thử" },
+      "2.100 túi",
+    ]);
+    expect(paymentSpec.table.rows[1]?.slice(2, 3)).toEqual(["3 trục"]);
+    expect(paymentSpec.table.rows[0]?.slice(2)).toEqual(["2.100 túi", "13.500", "28.350.000"]);
+    expect(paymentSpec.table.tfootRows?.[0]).toMatchObject({
+      label: "Giá trị hàng thực tế:",
+      value: "34.350.000",
+    });
+    expect(paymentSpec.table.tfootRows?.[1]).toMatchObject({
+      label: "Thuế GTGT (8%):",
+      value: "2.748.000",
+    });
+    expect(paymentSpec.table.tfootRows?.map((row) => row.label)).toEqual([
+      "Giá trị hàng thực tế:",
+      "Thuế GTGT (8%):",
+      "Tổng cộng sau thuế:",
+      "Đã thanh toán / đặt cọc:",
+      "SỐ TIỀN CẦN THANH TOÁN:",
+    ]);
+    expect(paymentSpec.table.tfootRows?.slice(0, 4).every((row) => row.plain === true)).toBe(true);
+    expect(paymentSpec.table.tfootRows?.at(-1)).toMatchObject({
+      value: fmtVND(ORDER.orderReceivable),
+      highlightGrand: true,
+    });
+    expect(paymentSpec.wordsLine).toMatchObject({ label: "Bằng chữ:", boxed: true });
+    expect(paymentSpec.wordsLine?.text).toContain(capitalizeWords(ORDER.orderReceivable));
+    expect(paymentSpec.debtSummary).toBeUndefined();
+
+    const paymentTypst = buildTypstDocument(paymentSpec, null);
     expect(paymentTypst).toContain("THÔNG BÁO THANH TOÁN");
     expect(paymentTypst).toContain("Trục in ống đồng 3 màu");
+    expect(paymentTypst).toContain("2.100 túi");
+    expect(paymentTypst).toContain("3 trục");
+    expect(paymentTypst).toContain("Đơn giá (VNĐ)");
     expect(paymentTypst).toContain("37.098.000");
     expect(paymentTypst).toContain("20.000.000");
     expect(paymentTypst).toContain("17.098.000");
+    expect(paymentTypst).toContain("SỐ TIỀN CẦN THANH TOÁN:");
+    expect(paymentTypst).toContain("Mười bảy triệu không trăm chín mươi tám nghìn đồng.");
     expect(paymentTypst).toContain("Thông tin chuyển khoản:");
+    expect(paymentTypst).not.toContain("Đã thu:");
+    expect(paymentTypst).not.toContain("Còn phải thu:");
 
     const settlementTypst = buildTypstDocument(orderSheetPdfSpec("settlement", ORDER), null);
     expect(settlementTypst).toContain("BIÊN BẢN ĐỐI SOÁT CÔNG NỢ");
@@ -526,16 +636,26 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     const spec = deliveryNotePdfSpec(NOTE);
     expect(spec.filename).toBe("PX-2612-001-phieu-xuat-kho.pdf");
     expect(spec.pageSetup).toBe("a5-landscape");
+    expect(spec.typography).toMatchObject({
+      baseSize: "9.5pt",
+      titleSize: "13.5pt",
+      tableSize: "9pt",
+      footerSize: "8pt",
+      hintSize: "8pt",
+    });
+    expect(spec.compactChrome).toBe(true);
     expect(spec.showWatermark).toBe(true);
     expect(spec.showLetterhead).toBe(false);
+    expect(spec.table.columns).toHaveLength(4);
     expect(spec.table.tfootRows).toBeUndefined();
     expect(spec.wordsLine).toBeUndefined();
     expect(spec.appendix).toBeUndefined();
     expect(spec.signatures?.items).toHaveLength(4);
     expect(spec.table.rows).toHaveLength(1);
-    expect(spec.table.rows[0]).toContain("Đủ chuẩn");
+    expect(spec.table.rows[0]).not.toContain("Đủ chuẩn");
     const typst = buildTypstDocument(spec, null);
     expect(typst).toContain("PHIẾU XUẤT KHO");
+    expect(typst).not.toContain("Đủ chuẩn");
     expect(typst).toContain(escapeTypst("PX-2612-001"));
     expect(typst).toContain("THỦ KHO XUẤT");
     expect(typst).toContain("KHÁCH HÀNG NHẬN");
@@ -544,6 +664,16 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
 });
 
 describe("Typst compilation for all 7 sales sheets", () => {
+  it("compiles the PX delivery slip on exactly one A5 landscape page", async () => {
+    const compiled = await compilePdfSheet(deliveryNotePdfSpec(NOTE), loadTestOverrides());
+    expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    const doc = await PDFDocument.load(compiled.pdfBytes);
+    expect(doc.getPageCount()).toBe(1);
+    const page = doc.getPage(0);
+    expect(Math.round(page.getWidth())).toBe(595);
+    expect(Math.round(page.getHeight())).toBe(420);
+  }, 30_000);
+
   it("compiles the polished order sheet with two product image appendix pages", async () => {
     const overrides = loadTestOverrides();
     const pngA = new Uint8Array(

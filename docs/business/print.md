@@ -20,8 +20,8 @@ specs live in `src/modules/purchase/views/purchase-pdf-model.ts`.
 | 1 | Báo giá | A4 portrait | Xin giá view drawer (`Xuất / In PDF`, priced/converted only) | Quotation rows (`lineGoodsFromMicros(quantityMicros, unit_price)`) + `toolAmount`, fixed 8% VAT; single artwork appendix when the request carries a design file |
 | 2 | Đơn đặt hàng | A4 portrait | Đơn hàng view drawer (default `Xuất / In PDF`) | Server `orderTotal`; rows = booked lines (`lineGoodsFromMicros`) + tool rows, VAT derived; one appendix page per pictured line |
 | 3 | Hợp đồng mua bán | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Same booked totals as Đơn đặt hàng; one appendix page per pictured line |
-| 4 | Thông báo thanh toán | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Server `settlementTotal`; rows = domain `lineAmount` (settled) + tool rows, VAT derived; `orderPaid` / `orderReceivable`; no product appendix |
-| 5 | Đơn mua hàng | A4 portrait | Mua hàng — PO view drawer (`Xuất / In PDF`) | Stored `subtotal` / `vat` / `amount`; film-supply orders (`Mua theo đơn`) append one appendix page per pictured line, stock-supply orders (`Mua vật tư kho`) append none |
+| 4 | Thông báo thanh toán | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Server `settlementTotal`; 5-column rows (unit merged into `Số lượng`, e.g. `2.100 túi`) with domain `lineAmount` (settled) + tool rows, VAT derived; the table tfoot carries the full deduction chain with plain intermediate rows down to bold red `SỐ TIỀN CẦN THANH TOÁN` (`orderReceivable`) with boxed `Bằng chữ`; no standalone debt block, no product appendix |
+| 5 | Đơn mua hàng | A4 portrait | Mua hàng — PO view drawer (`Xuất / In PDF`) | Stored `subtotal` / `vat` / `amount` in the table tfoot (`TỔNG GIÁ TRỊ ĐƠN MUA`, plain intermediate rows) with boxed `Bằng chữ`; 5-column lines (unit merged into `Số lượng`, headers carry `(VNĐ)` so cells carry no `đ`); delivery to the Vạn Phát factory (top block only); film-supply orders (`Mua theo đơn`) append one appendix page per pictured line, stock-supply orders (`Mua vật tư kho`) append none |
 | 6 | Phiếu giao hàng gia công | A5 landscape | Mua hàng — Gia công in lụa view drawer (`Xuất / In PDF`) | `IN` code, supplier, order code, product + `materialSpec`, `túi` / `kg`, `sent` quantity only; zero money ([supply.md §3.1](supply.md#31-lifecycle-mixed-dispatch--product-catalog-silk-pricing)); artwork appendix when sales-line artwork exists |
 | 7 | Phiếu xuất kho | A5 landscape | Giao hàng — `PX` note drawer (`Xuất / In PDF`) | `PX` actual delivered lines and quantities; no money |
 | 8 | Phiếu nhập kho | A5 landscape | Mua hàng — PO drawer, one `In phiếu nhập` button per posted `PN` receipt | `PN` actual received lines and quantities; no money |
@@ -60,7 +60,9 @@ the paper wording itself comes from v1 owner-approved copy.
   bulk groups (`tui_ngcs`, `single_film_pouch`) the 50/50 schedule.
 - Debt blocks (`Đã thu` / `Còn phải thu`) read the receivable model in
   [money.md §1.5](money.md) and [flow.md §2.4](flow.md); a partner-level debt
-  statement across many orders does not exist yet (see §4).
+  statement across many orders does not exist yet (see §4). The Thông báo
+  thanh toán carries the same deduction inside its table tfoot
+  (`Đã thanh toán / đặt cọc` → `SỐ TIỀN CẦN THANH TOÁN`, no standalone block).
 - Silk-print dispatch slip follows [supply.md §3.1](supply.md#31-lifecycle-mixed-dispatch--product-catalog-silk-pricing):
   one `IN` job prints on A5 landscape with order code, customer name, product
   name + `materialSpec`, unit (`túi` / `kg`), `sent` quantity, and deliverer /
@@ -84,13 +86,29 @@ The port omits what v3 cannot supply and never invents it.
 - Hợp đồng mua bán renders the parties stacked full-width (BÊN A (BÊN BÁN)
   above BÊN B (BÊN MUA), 4 balanced rows each); the bank account appears only
   once, in the payment terms, not in Bên A. Table VAT row reads
-  `Thuế GTGT (8%):`; signatures read `ĐẠI DIỆN BÊN A` / `ĐẠI DIỆN BÊN B`. The contract (and only the contract) uses the Hướng A
-  reading size: `Be Vietnam Pro` 11pt body / 10pt table / 16pt bold title /
-  8.5pt footer and signature hints, margins top 12mm / bottom 12mm / left
-  25mm (binding) / right 15mm, 4.5pt leading with 7pt gaps, justified clause
-  text, compact
-  letterhead/footer chrome, and signatures BÊN A left / BÊN B right with
-  28mm stamp space so the standard contract fits on one A4 page.
+  `Thuế GTGT (8%):`; signatures read `ĐẠI DIỆN BÊN A` / `ĐẠI DIỆN BÊN B`.
+- The five A4 external sheets (Báo giá, Đơn đặt hàng, Hợp đồng mua bán,
+  Thông báo thanh toán, Đơn mua hàng) share the Hướng A reading size
+  (`HUONG_A_A4_TYPOGRAPHY`): `Be Vietnam Pro` 11pt body / 10pt table / 16pt
+  bold title / 8.5pt footer and signature hints, margins top 12mm / bottom
+  12mm / left 25mm (binding) / right 15mm, 4.5pt leading with 7pt gaps,
+  justified clause text, compact letterhead/footer chrome, and 28mm stamp
+  space. Tolerance reads `±20%` (cho phép thiếu hoặc vượt) with settlement by
+  actual completed quantity via Thông báo thanh toán; working days read
+  `trừ Thứ 7, Chủ nhật, ngày lễ`. The bank block reads
+  `Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM`
+  with `Chủ tài khoản: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT`; the
+  `Tài khoản thụ hưởng` / `Tên người thụ hưởng` and `STK` / `Chủ TK`
+  variants are gone.
+- The three A5 landscape slips (Phiếu giao hàng gia công, Phiếu xuất kho,
+  Phiếu nhập kho) share `HUONG_A_A5_TYPOGRAPHY`: 9.5pt body / 9pt table /
+  13.5pt title / 8pt footer and signature hints with compact chrome, so each
+  slip stays on exactly one A5 landscape page. Signature headings are
+  uppercase (`NGƯỜI GIAO HÀNG` / `NHÀ CUNG CẤP` on the silk-job slip) with
+  `(Ký, ghi rõ họ tên)` hints; the silk-job subtitle reads `Mã phiếu:` /
+  `Ngày giao:` to match the sheet title. Phiếu xuất kho drops the hardcoded
+  `Đủ chuẩn` filler column (note lines carry no per-line note) and prints
+  four columns: STT / name / ĐVT / actual delivered quantity.
 - Warehouse line on Phiếu xuất kho (`Kho Bình Chánh — 336 …`) is v1 copy.
 - Phiếu xuất kho prints the customer name joined from its sales order and the
   `PX` actual delivered lines; Phiếu nhập kho prints the supplier name from its
