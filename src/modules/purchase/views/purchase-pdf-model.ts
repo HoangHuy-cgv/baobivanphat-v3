@@ -21,6 +21,10 @@ function silkUnitOf(line: PrintJobLineView): string {
   return labelFor("product_group_unit", line.unit === "kg" ? "single_film_pouch" : "tui_ngcs");
 }
 
+function vnd(amount: number): string {
+  return formatMoney(amount).replace(/ đ$/, "");
+}
+
 /** Build the Typst sheet spec for Sheet 8 (Đơn mua hàng). */
 export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => {
   const date = formatDocumentDate(order.createdAt);
@@ -87,27 +91,25 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
     table: {
       columns: [
         { header: "STT", widthPct: 5, align: "center" },
-        { header: "Tên hàng / Vật tư", widthPct: 41, align: "left" },
-        { header: "ĐVT", widthPct: 10, align: "center" },
-        { header: "Số lượng", widthPct: 13, align: "right" },
-        { header: "Đơn giá (VNĐ)", widthPct: 15, align: "right" },
-        { header: "Thành tiền (VNĐ)", widthPct: 16, align: "right" },
+        { header: "Tên hàng / Vật tư", widthPct: 43, align: "left" },
+        { header: "Số lượng", widthPct: 15, align: "right" },
+        { header: "Đơn giá (VNĐ)", widthPct: 17, align: "right" },
+        { header: "Thành tiền (VNĐ)", widthPct: 20, align: "right" },
       ],
       headerFill: "#f0f4f8",
       rows: order.lines.map((line, index) => [
         String(index + 1),
         line.fullName ?? line.name,
-        labelFor("unit", line.unit),
-        formatNumber(line.quantity),
-        formatMoney(line.unitPrice),
-        formatMoney(line.lineAmount),
+        `${formatNumber(line.quantity)} ${labelFor("unit", line.unit)}`,
+        vnd(line.unitPrice),
+        vnd(line.lineAmount),
       ]),
       tfootRows: [
-        { label: "Tiền hàng chưa VAT:", value: formatMoney(order.subtotal) },
-        { label: "Thuế GTGT (8%):", value: formatMoney(order.vat) },
+        { label: "Tiền hàng chưa VAT:", value: vnd(order.subtotal), plain: true },
+        { label: "Thuế GTGT (8%):", value: vnd(order.vat), plain: true },
         {
           label: "TỔNG GIÁ TRỊ ĐƠN MUA:",
-          value: formatMoney(order.amount),
+          value: vnd(order.amount),
           highlightGrand: true,
         },
       ],
@@ -122,7 +124,7 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
         heading: "Điều khoản giao nhận:",
         items: [
           {
-            text: "Giao đúng quy cách, số lượng tại xưởng Vạn Phát (336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM).",
+            text: "Giao đúng quy cách, số lượng theo đơn mua.",
           },
           { text: "Kèm phiếu giao hàng khi giao nhận và hóa đơn GTGT hợp lệ (nếu có)." },
         ],

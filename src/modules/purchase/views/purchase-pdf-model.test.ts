@@ -173,18 +173,27 @@ describe("purchaseOrderPdfSpec", () => {
     expect(spec.table.columns.map((column) => column.header)).toEqual([
       "STT",
       "Tên hàng / Vật tư",
-      "ĐVT",
       "Số lượng",
       "Đơn giá (VNĐ)",
       "Thành tiền (VNĐ)",
+    ]);
+    expect(spec.table.rows[0]).toEqual([
+      "1",
+      "Màng PET in 888 phấn thơm K620 12mic",
+      "1.000 kg",
+      "50.000",
+      "50.000.000",
     ]);
     expect(spec.table.tfootRows?.map((row) => row.label)).toEqual([
       "Tiền hàng chưa VAT:",
       "Thuế GTGT (8%):",
       "TỔNG GIÁ TRỊ ĐƠN MUA:",
     ]);
-    expect(spec.table.tfootRows?.at(-1)?.value).toBe("54.000.000 đ");
-    expect(spec.table.tfootRows?.at(-1)?.highlightGrand).toBe(true);
+    expect(spec.table.tfootRows?.at(0)).toMatchObject({ value: "50.000.000", plain: true });
+    expect(spec.table.tfootRows?.at(-1)).toMatchObject({
+      value: "54.000.000",
+      highlightGrand: true,
+    });
     expect(spec.wordsLine).toMatchObject({ label: "Bằng chữ:", boxed: true });
     expect(spec.sections).toHaveLength(1);
     expect(spec.sections?.[0]?.items).toHaveLength(2);
@@ -202,7 +211,10 @@ describe("purchaseOrderPdfSpec", () => {
     expect(typst).toContain("TỔNG GIÁ TRỊ ĐƠN MUA:");
     expect(typst).toContain("Năm mươi bốn triệu đồng.");
     expect(typst).toContain("Điều khoản giao nhận:");
-    expect(typst).toContain("50.000");
+    expect(typst).toContain("Giao đúng quy cách, số lượng theo đơn mua.");
+    expect(typst).toContain("1.000 kg");
+    expect(typst).not.toContain("ĐVT");
+    expect(typst).not.toContain("336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM).");
     expect(typst).not.toContain("VAT (8%):");
     expect(typst).not.toContain("Tổng Cộng Thanh Toán:");
 

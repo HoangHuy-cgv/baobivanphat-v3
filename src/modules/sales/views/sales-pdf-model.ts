@@ -233,12 +233,21 @@ const CONTRACT_COLUMNS: PdfSheetSpec["table"]["columns"] = [
 
 const PAYMENT_REQUEST_COLUMNS: PdfSheetSpec["table"]["columns"] = [
   { header: "STT", widthPct: 5, align: "center" },
-  { header: "Nội Dung & Quy Cách Sản Xuất", widthPct: 42, align: "left" },
-  { header: "ĐVT", widthPct: 8, align: "center" },
-  { header: "Số lượng", widthPct: 14, align: "right" },
-  { header: "Giá\nChưa VAT", widthPct: 14, align: "right" },
-  { header: "Thành Tiền\nChưa VAT", widthPct: 17, align: "right" },
+  { header: "Nội Dung & Quy Cách Sản Xuất", widthPct: 45, align: "left" },
+  { header: "Số lượng", widthPct: 16, align: "right" },
+  { header: "Đơn giá (VNĐ)", widthPct: 16, align: "right" },
+  { header: "Thành tiền (VNĐ)", widthPct: 18, align: "right" },
 ];
+
+function paymentRequestRows(lines: GoodsLine[]): PdfCellContent[][] {
+  return lines.map((line, index) => [
+    String(index + 1),
+    line.specs.length > 0 ? { title: line.name, lines: line.specs } : { title: line.name },
+    `${fmtVND(line.qty)} ${line.unit}`,
+    fmtVND(line.price),
+    fmtVND(line.amount ?? Math.round(line.qty * line.price)),
+  ]);
+}
 
 const WORKSHOP_STEPS = ["Ghép", "Chia cuộn", "Cắt", "Phụ kiện"] as const;
 
@@ -570,12 +579,12 @@ export const orderSheetPdfSpec = (
       ],
       table: {
         columns: PAYMENT_REQUEST_COLUMNS,
-        rows: lineTableRows(settled.lines),
+        rows: paymentRequestRows(settled.lines),
         tfootRows: [
-          { label: "Giá trị hàng thực tế:", value: fmtVND(settled.subtotal) },
-          { label: `Thuế GTGT (${VAT_RATE_PERCENT}%):`, value: fmtVND(settled.vat) },
-          { label: "Tổng cộng sau thuế:", value: fmtVND(settled.grand) },
-          { label: "Đã thanh toán / đặt cọc:", value: fmtVND(order.orderPaid) },
+          { label: "Giá trị hàng thực tế:", value: fmtVND(settled.subtotal), plain: true },
+          { label: `Thuế GTGT (${VAT_RATE_PERCENT}%):`, value: fmtVND(settled.vat), plain: true },
+          { label: "Tổng cộng sau thuế:", value: fmtVND(settled.grand), plain: true },
+          { label: "Đã thanh toán / đặt cọc:", value: fmtVND(order.orderPaid), plain: true },
           {
             label: "SỐ TIỀN CẦN THANH TOÁN:",
             value: fmtVND(order.orderReceivable),

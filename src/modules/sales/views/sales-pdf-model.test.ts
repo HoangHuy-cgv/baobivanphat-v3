@@ -562,6 +562,19 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     expect(settlementSpec.wordsLine?.text).toContain(capitalizeWords(ORDER.settlementTotal));
 
     const paymentSpec = orderSheetPdfSpec("payment_request", ORDER);
+    expect(paymentSpec.table.columns.map((column) => column.header)).toEqual([
+      "STT",
+      "Nội Dung & Quy Cách Sản Xuất",
+      "Số lượng",
+      "Đơn giá (VNĐ)",
+      "Thành tiền (VNĐ)",
+    ]);
+    expect(paymentSpec.table.rows[0]?.slice(0, 3)).toEqual([
+      "1",
+      { title: "Túi màng ghép kiểm thử" },
+      "2.100 túi",
+    ]);
+    expect(paymentSpec.table.rows[1]?.slice(2, 3)).toEqual(["3 trục"]);
     expect(paymentSpec.table.tfootRows?.map((row) => row.label)).toEqual([
       "Giá trị hàng thực tế:",
       "Thuế GTGT (8%):",
@@ -569,8 +582,11 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
       "Đã thanh toán / đặt cọc:",
       "SỐ TIỀN CẦN THANH TOÁN:",
     ]);
-    expect(paymentSpec.table.tfootRows?.at(-1)?.value).toBe(fmtVND(ORDER.orderReceivable));
-    expect(paymentSpec.table.tfootRows?.at(-1)?.highlightGrand).toBe(true);
+    expect(paymentSpec.table.tfootRows?.slice(0, 4).every((row) => row.plain === true)).toBe(true);
+    expect(paymentSpec.table.tfootRows?.at(-1)).toMatchObject({
+      value: fmtVND(ORDER.orderReceivable),
+      highlightGrand: true,
+    });
     expect(paymentSpec.wordsLine).toMatchObject({ label: "Bằng chữ:", boxed: true });
     expect(paymentSpec.wordsLine?.text).toContain(capitalizeWords(ORDER.orderReceivable));
     expect(paymentSpec.debtSummary).toBeUndefined();
@@ -578,6 +594,9 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     const paymentTypst = buildTypstDocument(paymentSpec, null);
     expect(paymentTypst).toContain("THÔNG BÁO THANH TOÁN");
     expect(paymentTypst).toContain("Trục in ống đồng 3 màu");
+    expect(paymentTypst).toContain("2.100 túi");
+    expect(paymentTypst).toContain("3 trục");
+    expect(paymentTypst).toContain("Đơn giá (VNĐ)");
     expect(paymentTypst).toContain("37.098.000");
     expect(paymentTypst).toContain("20.000.000");
     expect(paymentTypst).toContain("17.098.000");

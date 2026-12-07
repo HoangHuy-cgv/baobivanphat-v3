@@ -169,6 +169,7 @@ export type PdfSheetSpec = {
           label: string;
           value: string;
           highlightGrand?: boolean | undefined;
+          plain?: boolean | undefined;
         }>
       | undefined;
   };
@@ -489,10 +490,15 @@ function renderMainTable(
   const bodyCells = tableSpec.rows.flatMap((row) => row.map((cell) => renderCell(cell)));
 
   const tfootCells = (tableSpec.tfootRows ?? []).flatMap((foot) => {
-    const labelCell = `table.cell(colspan: ${String(Math.max(1, colCount - 1))}, align: right)[#strong[${escapeTypst(foot.label)}]]`;
+    const labelCell =
+      foot.plain === true
+        ? `table.cell(colspan: ${String(Math.max(1, colCount - 1))}, align: right)[${escapeTypst(foot.label)}]`
+        : `table.cell(colspan: ${String(Math.max(1, colCount - 1))}, align: right)[#strong[${escapeTypst(foot.label)}]]`;
     const valueCell = foot.highlightGrand
       ? `table.cell(align: right)[#text(fill: rgb("#c00"), weight: "bold")[${escapeTypst(foot.value)}]]`
-      : `table.cell(align: right)[#strong[${escapeTypst(foot.value)}]]`;
+      : foot.plain === true
+        ? `table.cell(align: right)[${escapeTypst(foot.value)}]`
+        : `table.cell(align: right)[#strong[${escapeTypst(foot.value)}]]`;
     return [labelCell, valueCell];
   });
 
