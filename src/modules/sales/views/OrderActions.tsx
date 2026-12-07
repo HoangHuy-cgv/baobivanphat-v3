@@ -11,12 +11,16 @@ export function OrderActions({
   pending,
   confirmPending,
   onEdit,
+  onPrintContract,
+  onPrintPaymentRequest,
 }: {
   order: OrderView;
   actions: readonly string[];
   pending: boolean;
   confirmPending: boolean;
   onEdit: () => void;
+  onPrintContract?: (() => void) | undefined;
+  onPrintPaymentRequest?: (() => void) | undefined;
 }) {
   const [cancelling, setCancelling] = useState(false);
   const [cancellingDraft, setCancellingDraft] = useState(false);
@@ -24,16 +28,18 @@ export function OrderActions({
   if (order.id !== draftActionOrder) {
     setDraftActionOrder(order.id);
     setCancellingDraft(false);
+    setCancelling(false);
   }
   const [reason, setReason] = useState("");
   const can = viewActions(order, actions);
-  const hasLeft = can.cancelDraft || can.cancelConfirmed;
-  const hasRight = can.edit || can.confirm;
+  const inCancelConfirm = (can.cancelDraft && cancellingDraft) || (can.cancelConfirmed && cancelling);
+  const hasLeft = can.cancelDraft || can.cancelConfirmed || Boolean(onPrintContract);
+  const hasRight = can.edit || can.confirm || Boolean(onPrintPaymentRequest);
   if (!hasLeft && !hasRight) return null;
 
   return (
     <div className="drawer-footer drawer-footer--between">
-      <div>
+      <div className="drawer-footer__left">
         {can.cancelDraft && !cancellingDraft ? (
           <button
             type="button"
@@ -119,10 +125,33 @@ export function OrderActions({
             </button>
           </Form>
         ) : null}
+
+        {onPrintContract && !inCancelConfirm ? (
+          <button
+            type="button"
+            data-testid="sales-print-contract"
+            className="button button--secondary"
+            onClick={onPrintContract}
+            disabled={pending}
+          >
+            Xuất hợp đồng
+          </button>
+        ) : null}
       </div>
 
       {hasRight ? (
         <div className="drawer-footer__actions">
+          {onPrintPaymentRequest ? (
+            <button
+              type="button"
+              data-testid="sales-print-payment-request"
+              className="button button--secondary"
+              onClick={onPrintPaymentRequest}
+              disabled={pending}
+            >
+              Thông báo công nợ
+            </button>
+          ) : null}
           {can.edit ? (
             <button
               type="button"

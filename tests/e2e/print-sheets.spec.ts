@@ -89,8 +89,9 @@ async function openAndVerifyPreview(
   expectedFilePattern: RegExp,
   artifactName?: string,
   expectedPageClass?: string,
+  triggerTestId = "drawer-print-preview",
 ): Promise<void> {
-  await page.getByTestId("drawer-print-preview").click();
+  await page.getByTestId(triggerTestId).click();
   await verifyOpenPreview(page, expectedTitle, expectedFilePattern, artifactName, expectedPageClass);
 }
 
@@ -235,42 +236,54 @@ test("P1 print sheets: single-button Typst preview drives all 8 sheets and isola
   });
   expect(routed.status).toBe(200);
 
-  await test.step("Mau in picker lists all six sales sheets", async () => {
+  await test.step("Order drawer shows direct print icon plus footer contract and payment request buttons", async () => {
     await director.goto(`/sales?open=${orderId}`);
-    const picker = director.getByTestId("sales-print-target");
-    await expect(picker).toBeVisible();
-    const labels = await picker.locator("option").allTextContents();
-    expect(labels).toEqual([
-      "Đơn đặt hàng",
-      "Hợp đồng mua bán",
-      "Thông báo thanh toán",
-    ]);
+    await expect(director.getByTestId("drawer-print-preview")).toBeVisible();
+    await expect(director.getByTestId("sales-print-contract")).toHaveText("Xuất hợp đồng");
+    await expect(director.getByTestId("sales-print-payment-request")).toHaveText("Thông báo công nợ");
     await expect(director.getByTestId("sales-view-lines")).toContainText("Mang Ghep In");
     await snapArtifact(director, "print-drawer-mau-in-picker");
   });
 
   const sheets = [
-    { doc: "order", title: "ĐƠN ĐẶT HÀNG", slug: "don-dat-hang", file: "print-don-dat-hang", pageClass: "pdf-preview-page--a4-portrait" },
-    { doc: "contract", title: "HỢP ĐỒNG MUA BÁN", slug: "hop-dong-mua-ban", file: "print-hop-dong", pageClass: "pdf-preview-page--a4-portrait" },
-    { doc: "payment_request", title: "THÔNG BÁO THANH TOÁN", slug: "thong-bao-thanh-toan", file: "print-thong-bao-thanh-toan", pageClass: "pdf-preview-page--a4-portrait" },
+    {
+      triggerTestId: "drawer-print-preview",
+      title: "ĐƠN ĐẶT HÀNG",
+      slug: "don-dat-hang",
+      file: "print-don-dat-hang",
+      pageClass: "pdf-preview-page--a4-portrait",
+    },
+    {
+      triggerTestId: "sales-print-contract",
+      title: "HỢP ĐỒNG MUA BÁN",
+      slug: "hop-dong-mua-ban",
+      file: "print-hop-dong",
+      pageClass: "pdf-preview-page--a4-portrait",
+    },
+    {
+      triggerTestId: "sales-print-payment-request",
+      title: "THÔNG BÁO THANH TOÁN",
+      slug: "thong-bao-thanh-toan",
+      file: "print-thong-bao-thanh-toan",
+      pageClass: "pdf-preview-page--a4-portrait",
+    },
   ] as const;
 
-  await test.step("each picker choice opens Typst SVG preview and Escape keeps drawer open", async () => {
-    for (const { doc, title, slug, file, pageClass } of sheets) {
-      await director.getByTestId("sales-print-target").selectOption(doc);
+  await test.step("each order print action opens Typst SVG preview and Escape keeps drawer open", async () => {
+    for (const { triggerTestId, title, slug, file, pageClass } of sheets) {
       await openAndVerifyPreview(
         director,
         title,
         new RegExp(`^${orderCode}-${slug}\\.pdf · \\d+ trang$`),
         file,
         pageClass,
+        triggerTestId,
       );
       await closePreviewWithEscape(director);
     }
   });
 
   await test.step("print action inside preview modal mounts isolated SVG iframe without navigation", async () => {
-    await director.getByTestId("sales-print-target").selectOption("order");
     await openAndVerifyPreview(
       director,
       "ĐƠN ĐẶT HÀNG",

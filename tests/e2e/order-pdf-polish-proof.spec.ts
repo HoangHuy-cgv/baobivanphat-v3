@@ -146,8 +146,7 @@ test("proof: polished order PDF layout with per-product image appendix", { tag: 
   expect(routed.status).toBe(200);
 
   await director.goto(`/sales?open=${orderId}`);
-  await expect(director.getByTestId("sales-print-target")).toBeVisible();
-  await director.getByTestId("sales-print-target").selectOption("order");
+  await expect(director.getByTestId("drawer-print-preview")).toBeVisible();
   await director.getByTestId("drawer-print-preview").click();
   const modal = director.getByTestId("pdf-preview-modal");
   await expect(modal).toBeVisible();

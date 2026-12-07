@@ -23,12 +23,7 @@ import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
 import { designFileUrl, isDesignPdf, useDesignUpload } from "./MediaThumb.tsx";
 import { OrderWorkspacePanel, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
-import {
-  ORDER_DRAWER_PRINT_DOCS,
-  orderSheetPdfSpec,
-  SALES_PRINT_DOC_LABEL,
-  type OrderPrintDoc,
-} from "./sales-pdf-model.ts";
+import { orderSheetPdfSpec } from "./sales-pdf-model.ts";
 import { openSalesView, type SalesViewLoader } from "./sales-view-loader.ts";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
 import {
@@ -277,7 +272,6 @@ export function SalesFrame({
       : null,
   );
   const [receiptToggle, setReceiptToggle] = useState<{ orderId: string; open: boolean } | null>(null);
-  const [printDoc, setPrintDoc] = useState<OrderPrintDoc>("order");
   const pdfPreview = usePdfPreview();
   const [prevAction, setPrevAction] = useState<SalesActionData | undefined>(actionData);
   const viewSeq = useRef(0);
@@ -584,9 +578,9 @@ export function SalesFrame({
         }
         subtitle={activeOrder ? <OrderHeaderMeta order={activeOrder} /> : undefined}
         onPrint={
-          activeOrder && placedActive
+          activeOrder && placedActive && activeOrder.state !== "cancel"
             ? () => {
-                void pdfPreview.open(orderSheetPdfSpec(printDoc, activeOrder));
+                void pdfPreview.open(orderSheetPdfSpec("order", activeOrder));
               }
             : undefined
         }
@@ -599,21 +593,6 @@ export function SalesFrame({
         {activeOrder ? (
           <div className="drawer-view">
             <div className="drawer-view__body order-drawer">
-              <div className="sales-print-picker">
-                <label htmlFor="sales-print-target">Mẫu in:</label>
-                <select
-                  id="sales-print-target"
-                  data-testid="sales-print-target"
-                  value={printDoc}
-                  onChange={(event) => setPrintDoc(event.target.value as OrderPrintDoc)}
-                >
-                  {ORDER_DRAWER_PRINT_DOCS.map((doc) => (
-                    <option key={doc} value={doc}>
-                      {SALES_PRINT_DOC_LABEL[doc]}
-                    </option>
-                  ))}
-                </select>
-              </div>
               {activeAlert ? <AlertBox alert={activeAlert} /> : null}
 
               <table className="order-lines" data-testid="sales-view-lines">
@@ -830,6 +809,20 @@ export function SalesFrame({
                 setEditDraft(draftFromOrder(activeOrder));
                 setDrawer({ kind: "edit", orderId: activeOrder.id });
               }}
+              onPrintContract={
+                activeOrder.state !== "cancel"
+                  ? () => {
+                      void pdfPreview.open(orderSheetPdfSpec("contract", activeOrder));
+                    }
+                  : undefined
+              }
+              onPrintPaymentRequest={
+                activeOrder.state === "sale" && activeOrder.orderReceivable > 0
+                  ? () => {
+                      void pdfPreview.open(orderSheetPdfSpec("payment_request", activeOrder));
+                    }
+                  : undefined
+              }
             />
           </div>
         ) : null}
