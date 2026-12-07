@@ -23,7 +23,7 @@ import {
   type InventoryPeriod,
   type StockGroup,
 } from "../model/inventory.ts";
-import { identityOf, loadItemCatalog } from "./items.ts";
+import { identityOf, loadItemCatalog, type ItemCatalog } from "./items.ts";
 import { json, withSession } from "./session.ts";
 import { readMinStocks } from "./thresholds.ts";
 
@@ -60,26 +60,44 @@ function costOf(costs: readonly StockAverageCost[]): Map<IncomingKey, number | n
   return prices;
 }
 
-export async function stockBalance(env: Env, request: Request): Promise<Response> {
-  return withSession(env, request, { screen: true }, async () => {
-    const url = new URL(request.url);
-    const periodParam = url.searchParams.get("period");
-    const period: InventoryPeriod = member(INVENTORY_PERIODS, periodParam) ? periodParam : "month";
-    const groupParam = url.searchParams.get("group");
-    const group: StockGroup | null = member(STOCK_GROUPS, groupParam) ? groupParam : null;
-    const search = (url.searchParams.get("search") ?? "").trim().toLocaleLowerCase("vi");
+export type BalanceReads = {
+  totals: StockPeriodTotal[];
+  costs: StockAverageCost[];
+  orders: PurchaseOrderRecord[];
+  catalog: ItemCatalog;
+  thresholds: Map<string, number>;
+  period: InventoryPeriod;
+  from: Date | null;
+  to: Date;
+};
 
-    const window = periodWindow(period, new Date());
-    const fromSeconds = window.from === null ? 0 : Math.floor(window.from.getTime() / 1000);
-    const toSeconds = Math.floor(window.to.getTime() / 1000) + 1;
+export async function loadBalanceReads(
+  env: Env,
+  period: InventoryPeriod,
+  now: Date = new Date(),
+  catalog?: ItemCatalog,
+): Promise<BalanceReads> {
+  const window = periodWindow(period, now);
+  const fromSeconds = window.from === null ? 0 : Math.floor(window.from.getTime() / 1000);
+  const toSeconds = Math.floor(window.to.getTime() / 1000) + 1;
+  const [totals, costs, orders, loadedCatalog, thresholds] = await Promise.all([
+    readStockPeriodTotals(env, fromSeconds, toSeconds),
+    readStockAverageCosts(env),
+    listPurchaseOrderRecords(env),
+    catalog ?? loadItemCatalog(env),
+    readMinStocks(env),
+  ]);
+  return { totals, costs, orders, catalog: loadedCatalog, thresholds, period, from: window.from, to: window.to };
+}
 
-    const [totals, costs, orders, catalog, thresholds] = await Promise.all([
-      readStockPeriodTotals(env, fromSeconds, toSeconds),
-      readStockAverageCosts(env),
-      listPurchaseOrderRecords(env),
-      loadItemCatalog(env),
-      readMinStocks(env),
-    ]);
+export type BalanceQuery = {
+  group: StockGroup | null;
+  search: string;
+};
+
+export function balanceDataOf(reads: BalanceReads, query: BalanceQuery) {
+    const { totals, costs, orders, catalog, thresholds } = reads;
+    const { group, search } = query;
     const incoming = incomingOf(orders);
     const prices = costOf(costs);
 
@@ -153,14 +171,23 @@ export async function stockBalance(env: Env, request: Request): Promise<Response
       );
     const ordered = sortStockRows(filtered).map(({ code: _code, materialId: _material, productId: _product, ...row }) => row);
 
-    return json(
-      {
-        period,
-        from: window.from === null ? null : window.from.toISOString(),
-        to: window.to.toISOString(),
+    return {
+        period: reads.period,
+        from: reads.from === null ? null : reads.from.toISOString(),
+        to: reads.to.toISOString(),
         rows: ordered,
-      },
-      200,
-    );
+      };
+}
+
+export async function stockBalance(env: Env, request: Request, reads?: BalanceReads): Promise<Response> {
+  return withSession(env, request, { screen: true }, async () => {
+    const url = new URL(request.url);
+    const periodParam = url.searchParams.get("period");
+    const period: InventoryPeriod = member(INVENTORY_PERIODS, periodParam) ? periodParam : "month";
+    const groupParam = url.searchParams.get("group");
+    const group: StockGroup | null = member(STOCK_GROUPS, groupParam) ? groupParam : null;
+    const search = (url.searchParams.get("search") ?? "").trim().toLocaleLowerCase("vi");
+    const loaded = reads ?? (await loadBalanceReads(env, period));
+    return json(balanceDataOf(loaded, { group, search }), 200);
   });
 }

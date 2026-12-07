@@ -9,7 +9,7 @@ import {
   type StockWarehouse,
 } from "../../supply/public.ts";
 import { InventoryError } from "../model/inventory.ts";
-import { identityOf, loadItemCatalog, resolveItem } from "./items.ts";
+import { identityOf, loadItemCatalog, resolveItem, type ItemCatalog } from "./items.ts";
 import { json, withSession } from "./session.ts";
 
 function parseWarehouse(value: string | null): StockWarehouse {
@@ -57,24 +57,20 @@ async function referenceCodes(env: Env, rows: readonly StockLedgerRecord[]): Pro
   return codes;
 }
 
-export async function stockCard(env: Env, request: Request, itemId: string): Promise<Response> {
-  return withSession(env, request, { screen: true }, async () => {
-    const url = new URL(request.url);
-    const warehouse = parseWarehouse(url.searchParams.get("warehouse"));
-    const from = parseInstant(url.searchParams.get("from"));
-    const to = parseInstant(url.searchParams.get("to"));
+export type CardQuery = {
+  warehouse: StockWarehouse;
+  from: Date | null;
+  to: Date | null;
+};
 
-    const catalog = await loadItemCatalog(env);
-    const item = resolveItem(catalog, itemId, { allowPair: true });
-    const history = await readStockLedgerRows(env, {
-      materialId: item.materialId,
-      productId: item.productId,
-      warehouse,
-      from: null,
-      to: null,
-    });
-    const codes = await referenceCodes(env, history);
-
+export function cardDataOf(
+  catalog: ItemCatalog,
+  item: { materialId: string | null; productId: string | null },
+  history: readonly StockLedgerRecord[],
+  codes: ReadonlyMap<string, string>,
+  query: CardQuery,
+) {
+    const { warehouse, from, to } = query;
     let running = 0;
     const balances = history.map((row) => {
       running += row.quantityMicros;
@@ -97,8 +93,7 @@ export async function stockCard(env: Env, request: Request, itemId: string): Pro
     const product = item.productId === null ? undefined : catalog.products.get(item.productId);
     const active = (material?.active ?? true) && (product?.active ?? true);
 
-    return json(
-      {
+    return {
         item: {
           id: identity.id,
           name: identity.name === "" ? identity.id : identity.name,
@@ -110,8 +105,57 @@ export async function stockCard(env: Env, request: Request, itemId: string): Pro
         from: from === null ? null : from.toISOString(),
         to: to === null ? null : to.toISOString(),
         rows,
-      },
-      200,
-    );
+      };
+}
+
+export type CardResult = { card: ReturnType<typeof cardDataOf>; cardError: null } | { card: null; cardError: string };
+
+export async function loadCardData(
+  env: Env,
+  catalog: ItemCatalog,
+  itemId: string,
+  warehouseParam: string | null,
+  scope: StockWarehouse,
+  fromParam: string | null = null,
+  toParam: string | null = null,
+): Promise<CardResult> {
+  try {
+    const warehouse = parseWarehouse(warehouseParam ?? scope);
+    const from = parseInstant(fromParam);
+    const to = parseInstant(toParam);
+    const item = resolveItem(catalog, itemId, { allowPair: true });
+    const history = await readStockLedgerRows(env, {
+      materialId: item.materialId,
+      productId: item.productId,
+      warehouse,
+      from: null,
+      to: null,
+    });
+    const codes = await referenceCodes(env, history);
+    return { card: cardDataOf(catalog, item, history, codes, { warehouse, from, to }), cardError: null };
+  } catch (error) {
+    if (error instanceof InventoryError) return { card: null, cardError: error.code };
+    throw error;
+  }
+}
+
+export async function stockCard(env: Env, request: Request, itemId: string, catalog?: ItemCatalog): Promise<Response> {
+  return withSession(env, request, { screen: true }, async () => {
+    const url = new URL(request.url);
+    const warehouse = parseWarehouse(url.searchParams.get("warehouse"));
+    const from = parseInstant(url.searchParams.get("from"));
+    const to = parseInstant(url.searchParams.get("to"));
+
+    const loaded = catalog ?? (await loadItemCatalog(env));
+    const item = resolveItem(loaded, itemId, { allowPair: true });
+    const history = await readStockLedgerRows(env, {
+      materialId: item.materialId,
+      productId: item.productId,
+      warehouse,
+      from: null,
+      to: null,
+    });
+    const codes = await referenceCodes(env, history);
+    return json(cardDataOf(loaded, item, history, codes, { warehouse, from, to }), 200);
   });
 }
