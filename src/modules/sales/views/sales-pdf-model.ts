@@ -7,12 +7,12 @@ import {
   customPayments,
   fmtVND,
   formatDocumentDate,
+  HUONG_A_A4_TYPOGRAPHY,
   NOTES_CUSTOM,
   NOTES_READY_MADE,
   pdfFilenameFor,
   readyMadePayments,
   VAT_RATE_PERCENT,
-  vatLabel,
   type PaymentLine,
   type PdfCellContent,
   type PdfSectionItem,
@@ -258,9 +258,9 @@ function goodsTfootRows(
   grand: number,
 ): NonNullable<PdfSheetSpec["table"]["tfootRows"]> {
   return [
-    { label: "Tổng Chưa VAT", value: fmtVND(subtotal) },
-    { label: vatLabel(VAT_RATE_PERCENT), value: fmtVND(vat) },
-    { label: "Tổng Cộng Thanh Toán", value: fmtVND(grand), highlightGrand: true },
+    { label: "Tổng Tiền Hàng Chưa VAT:", value: fmtVND(subtotal) },
+    { label: `Thuế GTGT (${VAT_RATE_PERCENT}%):`, value: fmtVND(vat) },
+    { label: "Tổng Cộng Thanh Toán:", value: fmtVND(grand), highlightGrand: true },
   ];
 }
 
@@ -273,7 +273,7 @@ function contractTfootRows(
 ): NonNullable<PdfSheetSpec["table"]["tfootRows"]> {
   return [
     { label: "Tổng Tiền Hàng Chưa VAT:", value: fmtVND(subtotal) },
-    { label: vatLabel ?? `Thuế GTGT (VAT ${VAT_RATE_PERCENT}%):`, value: fmtVND(vat) },
+    { label: vatLabel ?? `Thuế GTGT (${VAT_RATE_PERCENT}%):`, value: fmtVND(vat) },
     { label: grandLabel, value: fmtVND(grand) },
   ];
 }
@@ -311,40 +311,44 @@ function orderProductAppendices(
     }));
 }
 
+function bankSectionItem(): PdfSectionItem {
+  return {
+    boldPrefix: "Tài khoản nhận thanh toán:",
+    text: `${BANK.account} – ${BANK.bank} ${BANK.branch}`,
+    secondLinePrefix: "Chủ tài khoản:",
+    secondLineText: `${COMPANY.name}.`,
+  };
+}
+
 function orderTermsItems(order: OrderView): PdfSectionItem[] {
   const readyMade = isReadyMadeGroup(order.productGroup);
   return [
     {
       boldPrefix: "Đợt 1 (Đặt cọc):",
       text: readyMade
-        ? "50% tiền hàng ngay khi duyệt mẫu để tiến hành sản xuất (in lụa)."
-        : "50% tiền hàng + 100% tiền trục in ngay khi xác nhận đơn đặt hàng và duyệt file thiết kế.",
+        ? "50% tiền hàng ngay khi duyệt mẫu để tiến hành sản xuất."
+        : "50% tiền hàng + 100% tiền trục in ngay khi duyệt file thiết kế.",
     },
     {
       boldPrefix: "Đợt 2 (Tất toán):",
-      text: "50% tiền hàng còn lại trước khi đóng vòi (đối với túi có vòi) hoặc trước khi giao hàng xuất kho.",
+      text: "Phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
     },
-    {
-      boldPrefix: "Tài khoản thụ hưởng:",
-      text: `${BANK.account} – ${BANK.bank} ${BANK.branch}`,
-      secondLinePrefix: "Tên người thụ hưởng:",
-      secondLineText: `${COMPANY.name}.`,
-    },
+    bankSectionItem(),
     {
       boldPrefix: "Dung sai sản xuất:",
       text: readyMade
-        ? "Đơn hàng không áp dụng dung sai; số lượng thực xuất = số lượng đặt hàng."
-        : "Giao vượt tối đa +20% theo quy chuẩn ngành bao bì màng ghép phức hợp; tính tiền theo số lượng thực xuất (thực giao – thực thu).",
+        ? "Giao đúng số lượng đặt, không áp dụng dung sai."
+        : "Dung sai tối đa ±20% (cho phép thiếu hoặc vượt), quyết toán theo số lượng thực xuất.",
     },
     {
       boldPrefix: "Thời gian giao hàng:",
       text: readyMade
-        ? "06 – 08 ngày làm việc kể từ ngày duyệt mẫu (trừ T7, Chủ nhật, ngày lễ)."
-        : "17 – 22 ngày làm việc kể từ ngày hoàn tất trục in và ký duyệt mẫu (trừ Chủ nhật, ngày lễ).",
+        ? "06 – 08 ngày làm việc kể từ ngày duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ)."
+        : "17 – 22 ngày làm việc sau khi xong trục và duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
     },
     {
       boldPrefix: "Bản quyền thương hiệu:",
-      text: "Khách hàng cam kết chịu trách nhiệm 100% về tính hợp pháp của nhãn hiệu và nội dung in ấn.",
+      text: "Khách hàng chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và nội dung in ấn.",
     },
   ];
 }
@@ -370,6 +374,9 @@ export const quotationPdfSpec = (quote: QuotationView): PdfSheetSpec => {
   return {
     filename: pdfFilenameFor("quotation", quote.code),
     pageSetup: "a4-portrait",
+    typography: HUONG_A_A4_TYPOGRAPHY,
+    compactChrome: true,
+    justifySections: true,
     title: "BẢNG BÁO GIÁ",
     subtitleSpans: [
       { text: "Mã báo giá: " },
@@ -410,17 +417,13 @@ export const quotationPdfSpec = (quote: QuotationView): PdfSheetSpec => {
             boldPrefix: `${payment.label}:`,
             text: payment.detail,
           })),
-          {
-            boldPrefix: "Tài khoản thụ hưởng:",
-            text: `${BANK.account} – ${BANK.bank} ${BANK.branch}`,
-            secondLinePrefix: "Tên người thụ hưởng:",
-            secondLineText: `${BANK.owner}.`,
-          },
+          bankSectionItem(),
         ],
       },
     ],
     signatures: {
       layout: "single-right",
+      gapMm: 28,
       items: [{ role: "CÔNG TY BAO BÌ VẠN PHÁT", sub: "Giám Đốc" }],
     },
     appendix: designAppendix(
@@ -542,6 +545,9 @@ export const orderSheetPdfSpec = (
     return {
       filename: pdfFilenameFor("payment_request", order.code),
       pageSetup: "a4-portrait",
+      typography: HUONG_A_A4_TYPOGRAPHY,
+      compactChrome: true,
+      justifySections: true,
       title: "THÔNG BÁO THANH TOÁN",
       subtitleSpans: [
         { text: "Mã đơn hàng: " },
@@ -565,7 +571,7 @@ export const orderSheetPdfSpec = (
         rows: lineTableRows(settled.lines),
         tfootRows: [
           { label: "Giá trị hàng thực tế", value: fmtVND(settled.subtotal) },
-          { label: `Thuế VAT ${VAT_RATE_PERCENT}%`, value: fmtVND(settled.vat) },
+          { label: `Thuế GTGT (${VAT_RATE_PERCENT}%):`, value: fmtVND(settled.vat) },
           { label: "Tổng cộng thanh toán", value: fmtVND(settled.grand), highlightGrand: true },
         ],
       },
@@ -581,15 +587,16 @@ export const orderSheetPdfSpec = (
       bankBox: {
         heading: "Thông tin chuyển khoản:",
         lines: [
-          { label: "STK:", value: `${BANK.account} – ${BANK.bank} (${BANK.branch})` },
-          { label: "Chủ TK:", value: `${BANK.owner}.` },
+          { label: "Tài khoản nhận thanh toán:", value: `${BANK.account} – ${BANK.bank} (${BANK.branch})` },
+          { label: "Chủ tài khoản:", value: `${BANK.owner}.` },
         ],
       },
       signatures: {
         layout: "columns",
+        gapMm: 28,
         items: [
-          { role: "ĐẠI DIỆN KHÁCH HÀNG", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
-          { role: "KẾ TOÁN THANH TOÁN", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
+          { role: "KẾ TOÁN THANH TOÁN", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
+          { role: "ĐẠI DIỆN KHÁCH HÀNG", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
         ],
       },
     };
@@ -657,19 +664,7 @@ export const orderSheetPdfSpec = (
     return {
       filename: pdfFilenameFor("contract", order.code),
       pageSetup: "a4-portrait",
-      typography: {
-        baseSize: "11pt",
-        titleSize: "16pt",
-        metaSize: "11pt",
-        leading: "4.5pt",
-        spacing: "7pt",
-        tableSize: "10pt",
-        tableCellInset: "(x: 6pt, y: 4pt)",
-        footerSize: "8.5pt",
-        hintSize: "8.5pt",
-        listSpacing: "7pt",
-        pageMargin: "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
-      },
+      typography: HUONG_A_A4_TYPOGRAPHY,
       compactChrome: true,
       justifySections: true,
       title: "HỢP ĐỒNG MUA BÁN",
@@ -712,7 +707,6 @@ export const orderSheetPdfSpec = (
           booked.vat,
           booked.grand,
           "TỔNG GIÁ TRỊ HỢP ĐỒNG:",
-          "Thuế GTGT (8%):",
         ),
       },
       wordsLine: {
@@ -759,6 +753,9 @@ export const orderSheetPdfSpec = (
   return {
     filename: pdfFilenameFor("order", order.code),
     pageSetup: "a4-portrait",
+    typography: HUONG_A_A4_TYPOGRAPHY,
+    compactChrome: true,
+    justifySections: true,
     title: "ĐƠN ĐẶT HÀNG",
     subtitleSpans: [
       { text: "Số: " },
@@ -796,6 +793,7 @@ export const orderSheetPdfSpec = (
         booked.vat,
         booked.grand,
         "TỔNG CỘNG THANH TOÁN:",
+        `Thuế GTGT (${VAT_RATE_PERCENT}%):`,
       ),
     },
     wordsLine: {
@@ -812,9 +810,10 @@ export const orderSheetPdfSpec = (
     ],
     signatures: {
       layout: "columns",
+      gapMm: 28,
       items: [
-        { role: "ĐẠI DIỆN KHÁCH HÀNG", hint: "(Ký duyệt & đóng dấu xác nhận đặt hàng)" },
-        { role: "ĐẠI DIỆN VẠN PHÁT", hint: "(Ký duyệt & đóng dấu xác nhận nhận đơn)" },
+        { role: "ĐẠI DIỆN VẠN PHÁT", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
+        { role: "ĐẠI DIỆN KHÁCH HÀNG", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
       ],
     },
     appendix:

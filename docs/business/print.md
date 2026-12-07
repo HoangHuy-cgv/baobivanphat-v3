@@ -84,13 +84,20 @@ The port omits what v3 cannot supply and never invents it.
 - Hợp đồng mua bán renders the parties stacked full-width (BÊN A (BÊN BÁN)
   above BÊN B (BÊN MUA), 4 balanced rows each); the bank account appears only
   once, in the payment terms, not in Bên A. Table VAT row reads
-  `Thuế GTGT (8%):`; signatures read `ĐẠI DIỆN BÊN A` / `ĐẠI DIỆN BÊN B`. The contract (and only the contract) uses the Hướng A
-  reading size: `Be Vietnam Pro` 11pt body / 10pt table / 16pt bold title /
-  8.5pt footer and signature hints, margins top 12mm / bottom 12mm / left
-  25mm (binding) / right 15mm, 4.5pt leading with 7pt gaps, justified clause
-  text, compact
-  letterhead/footer chrome, and signatures BÊN A left / BÊN B right with
-  28mm stamp space so the standard contract fits on one A4 page.
+  `Thuế GTGT (8%):`; signatures read `ĐẠI DIỆN BÊN A` / `ĐẠI DIỆN BÊN B`.
+- The five A4 external sheets (Báo giá, Đơn đặt hàng, Hợp đồng mua bán,
+  Thông báo thanh toán, Đơn mua hàng) share the Hướng A reading size
+  (`HUONG_A_A4_TYPOGRAPHY`): `Be Vietnam Pro` 11pt body / 10pt table / 16pt
+  bold title / 8.5pt footer and signature hints, margins top 12mm / bottom
+  12mm / left 25mm (binding) / right 15mm, 4.5pt leading with 7pt gaps,
+  justified clause text, compact letterhead/footer chrome, and 28mm stamp
+  space. Tolerance reads `±20%` (cho phép thiếu hoặc vượt) with settlement by
+  actual completed quantity via Thông báo thanh toán; working days read
+  `trừ Thứ 7, Chủ nhật, ngày lễ`. The bank block reads
+  `Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM`
+  with `Chủ tài khoản: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT`; the
+  `Tài khoản thụ hưởng` / `Tên người thụ hưởng` and `STK` / `Chủ TK`
+  variants are gone.
 - Warehouse line on Phiếu xuất kho (`Kho Bình Chánh — 336 …`) is v1 copy.
 - Phiếu xuất kho prints the customer name joined from its sales order and the
   `PX` actual delivered lines; Phiếu nhập kho prints the supplier name from its

@@ -26,23 +26,23 @@ export const fmtVND = (n: number): string => Math.round(n).toLocaleString("vi-VN
 export const vatLabel = (ratePercent: number): string => `VAT ${ratePercent}%`;
 
 export const NOTES_CUSTOM = [
-  "Sản xuất từ đầu: khắc trục in ống đồng theo số màu của file thiết kế (dùng bao nhiêu màu tính bấy nhiêu cây trục), ghép màng, chia cuộn, cắt túi.",
-  "Số lượng trục in bằng số màu của file thiết kế (dùng bao nhiêu màu tính bấy nhiêu cây trục); khắc trục 05 – 07 ngày làm việc kể từ ngày duyệt file.",
-  "Độ chuẩn màu in đạt từ 8/10 trở lên so với file duyệt hoặc mẫu thực tế.",
-  "Dung sai sản xuất giao vượt tối đa +20% theo quy chuẩn ngành bao bì màng ghép phức hợp; tính tiền theo số lượng thực xuất (thực giao – thực thu).",
-  "Giao hàng 17 – 22 ngày làm việc (17–22 ngày) kể từ ngày hoàn tất trục in và duyệt mẫu (trừ Chủ nhật, ngày lễ).",
-  "Quý khách chịu trách nhiệm pháp lý về bản quyền và tính hợp pháp sản phẩm.",
-  "Nhận hàng trong 05 ngày kể từ thông báo; lưu kho miễn phí 30 ngày, quá hạn Bên bán tự xử lý, không hoàn cọc.",
+  "Sản xuất từ đầu: khắc trục in ống đồng theo số màu của file duyệt, ghép màng, chia cuộn, cắt túi.",
+  "Khắc trục 05 – 07 ngày làm việc kể từ ngày duyệt file.",
+  "Màu in đạt tối thiểu 8/10 so với mẫu duyệt.",
+  "Dung sai sản xuất tối đa ±20% (cho phép thiếu hoặc vượt), quyết toán theo số lượng thực xuất.",
+  "Giao hàng 17 – 22 ngày làm việc sau khi xong trục và duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
+  "Quý khách chịu hoàn toàn trách nhiệm pháp lý về bản quyền thiết kế in ấn.",
+  "Nhận hàng trong 05 ngày kể từ thông báo; lưu kho miễn phí 30 ngày, quá hạn Bên bán toàn quyền xử lý, không hoàn cọc.",
 ] as const;
 
 export const NOTES_READY_MADE = [
-  "Hàng có sẵn: phôi nền in trục sẵn, thương hiệu in lụa theo mẫu duyệt.",
-  "Độ chuẩn màu in đạt từ 8/10 trở lên so với file duyệt mẫu (phôi nền in trục, thương hiệu in lụa).",
-  "Đơn hàng không áp dụng dung sai; số lượng thực xuất = số lượng đặt hàng.",
-  "Giao hàng 06 – 08 ngày làm việc (6–8 ngày làm việc) kể từ ngày duyệt mẫu (trừ T7, Chủ nhật, ngày lễ).",
-  "Mọi thay đổi sau khi duyệt file, Quý khách chịu 100% chi phí phát sinh.",
-  "Quý khách chịu trách nhiệm pháp lý về tính hợp pháp của sản phẩm.",
-  "Hỗ trợ lưu kho 09 ngày; quá hạn Vạn Phát toàn quyền xử lý, không hoàn cọc.",
+  "Hàng có sẵn (phôi nền in trục, in lụa thương hiệu theo mẫu duyệt).",
+  "Màu in đạt tối thiểu 8/10 so với mẫu duyệt.",
+  "Giao đúng số lượng đặt, không áp dụng dung sai.",
+  "Giao hàng 06 – 08 ngày làm việc kể từ ngày duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
+  "Mọi thay đổi sau khi duyệt mẫu, Quý khách chịu 100% chi phí phát sinh.",
+  "Quý khách chịu hoàn toàn trách nhiệm pháp lý về bản quyền thiết kế in ấn.",
+  "Lưu kho miễn phí 09 ngày; quá hạn Vạn Phát toàn quyền xử lý, không hoàn cọc.",
 ] as const;
 
 export const CONTRACT_TERMS: readonly string[] = [
@@ -73,7 +73,7 @@ export const readyMadePayments = (subtotal: number, ratePercent: number): Paymen
     },
     {
       label: "Đợt 2 (Tất toán)",
-      detail: `Thanh toán 50% còn lại (${fmtVND(half)} VNĐ) trước khi đóng vòi hoặc xuất kho giao hàng.`,
+      detail: `Thanh toán phần còn lại (${fmtVND(half)} VNĐ) theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.`,
     },
   ];
 };
@@ -95,7 +95,7 @@ export const customPayments = (
     },
     {
       label: "Đợt 2 (Tất toán)",
-      detail: `Thanh toán 50% còn lại (${fmtVND(halfBag)} VNĐ) trước khi xuất kho (hoặc đóng vòi với túi có vòi).`,
+      detail: `Thanh toán phần còn lại (${fmtVND(halfBag)} VNĐ) theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.`,
     },
   ];
 };

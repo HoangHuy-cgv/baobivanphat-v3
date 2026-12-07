@@ -161,6 +161,13 @@ describe("purchaseOrderPdfSpec", () => {
     const spec = purchaseOrderPdfSpec(ORDER);
     expect(spec.filename).toBe("PO-2612-001-don-mua-hang.pdf");
     expect(spec.pageSetup).toBe("a4-portrait");
+    expect(spec.typography).toMatchObject({
+      baseSize: "11pt",
+      tableSize: "10pt",
+      pageMargin: "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+    });
+    expect(spec.compactChrome).toBe(true);
+    expect(spec.justifySections).toBe(true);
     expect(spec.showWatermark).toBe(true);
     expect(spec.showLetterhead).toBe(true);
     expect(spec.signatures?.items).toHaveLength(2);
@@ -168,6 +175,8 @@ describe("purchaseOrderPdfSpec", () => {
 
     const typst = buildTypstDocument(spec, null);
     expect(typst).toContain("ĐƠN MUA HÀNG");
+    expect(typst).toContain("Thuế GTGT (8%):");
+    expect(typst).not.toContain("VAT (8%):");
     expect(typst).toContain("Cơ sở in Thanh Tùng");
     expect(typst).toContain("50.000.000");
     expect(typst).toContain("54.000.000 đ");

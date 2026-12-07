@@ -457,6 +457,69 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     expect(contractTypst).toContain("Tài khoản nhận thanh toán");
   });
 
+  it("rolls Hướng A typography and unslop labels out to quotation, order, and payment_request", () => {
+    const specs = [
+      quotationPdfSpec(QUOTE),
+      orderSheetPdfSpec("order", ORDER),
+      orderSheetPdfSpec("payment_request", ORDER),
+    ];
+    for (const spec of specs) {
+      expect(spec.pageSetup).toBe("a4-portrait");
+      expect(spec.typography).toMatchObject({
+        baseSize: "11pt",
+        titleSize: "16pt",
+        metaSize: "11pt",
+        leading: "4.5pt",
+        spacing: "7pt",
+        tableSize: "10pt",
+        tableCellInset: "(x: 6pt, y: 4pt)",
+        footerSize: "8.5pt",
+        hintSize: "8.5pt",
+        listSpacing: "7pt",
+        pageMargin: "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+      });
+      expect(spec.compactChrome).toBe(true);
+      expect(spec.justifySections).toBe(true);
+      expect(spec.signatures?.gapMm).toBe(28);
+      const typst = buildTypstDocument(spec, null);
+      expect(typst).toContain("Thuế GTGT (8%):");
+      expect(typst).not.toContain("Tài khoản thụ hưởng");
+      expect(typst).not.toContain("Tên người thụ hưởng");
+      expect(typst).not.toContain("Thuế VAT");
+      expect(typst).not.toContain("(VAT 8%)");
+    }
+
+    const orderSpec = orderSheetPdfSpec("order", ORDER);
+    expect(orderSpec.signatures?.items.map((item) => item.role)).toEqual([
+      "ĐẠI DIỆN VẠN PHÁT",
+      "ĐẠI DIỆN KHÁCH HÀNG",
+    ]);
+    const orderTypst = buildTypstDocument(orderSpec, null);
+    expect(orderTypst).toContain("Tài khoản nhận thanh toán");
+    expect(orderTypst).toContain("Chủ tài khoản:");
+    expect(orderTypst).toContain("±20%");
+    expect(orderTypst).toContain("trừ Thứ 7, Chủ nhật, ngày lễ");
+    expect(orderTypst).toContain("theo Thông báo thanh toán");
+    expect(orderTypst).not.toContain("túi có vòi");
+    expect(orderTypst).not.toContain("STK:");
+
+    const paymentSpec = orderSheetPdfSpec("payment_request", ORDER);
+    expect(paymentSpec.signatures?.items.map((item) => item.role)).toEqual([
+      "KẾ TOÁN THANH TOÁN",
+      "ĐẠI DIỆN KHÁCH HÀNG",
+    ]);
+    const paymentTypst = buildTypstDocument(paymentSpec, null);
+    expect(paymentTypst).toContain("Tài khoản nhận thanh toán");
+    expect(paymentTypst).toContain("Chủ tài khoản:");
+    expect(paymentTypst).not.toContain("STK:");
+
+    const quoteTypst = buildTypstDocument(quotationPdfSpec(QUOTE), null);
+    expect(quoteTypst).toContain("Tài khoản nhận thanh toán");
+    expect(quoteTypst).toContain("±20%");
+    expect(quoteTypst).toContain("trừ Thứ 7, Chủ nhật, ngày lễ");
+    expect(quoteTypst).toContain("theo Thông báo thanh toán");
+  });
+
   it("appends one page per pictured line on the contract, header artwork otherwise", () => {
     const withLines = orderSheetPdfSpec("contract", {
       ...ORDER,

@@ -95,6 +95,25 @@ export type PdfSectionItem = {
   secondLineText?: string | undefined;
 };
 
+/**
+ * Shared Hướng A A4 reading geometry for external sheets: 11pt body, 10pt
+ * table, 16pt title, 8.5pt footer and signature hints, 25mm left binding
+ * margin, compact chrome, and 7pt clause gaps over 4.5pt leading.
+ */
+export const HUONG_A_A4_TYPOGRAPHY: PdfTypographyOverrides = {
+  baseSize: "11pt",
+  titleSize: "16pt",
+  metaSize: "11pt",
+  leading: "4.5pt",
+  spacing: "7pt",
+  tableSize: "10pt",
+  tableCellInset: "(x: 6pt, y: 4pt)",
+  footerSize: "8.5pt",
+  hintSize: "8.5pt",
+  listSpacing: "7pt",
+  pageMargin: "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+};
+
 /** Section block rendered below the main table. */
 export type PdfSectionBlock = {
   heading: string;

@@ -1,6 +1,7 @@
 import { labelFor } from "../../../labels/index.ts";
 import {
   formatDocumentDate,
+  HUONG_A_A4_TYPOGRAPHY,
   pdfFilenameFor,
   type PdfSheetSpec,
 } from "../../platform/public.ts";
@@ -50,6 +51,9 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
   return {
     filename: pdfFilenameFor("purchase", order.code),
     pageSetup: "a4-portrait",
+    typography: HUONG_A_A4_TYPOGRAPHY,
+    compactChrome: true,
+    justifySections: true,
     title: "ĐƠN MUA HÀNG",
     subtitleSpans: [
       { text: "Nhà cung cấp: " },
@@ -65,9 +69,9 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
         rows: [
           { label: "Nhà cung cấp:", value: order.supplier.name, boldValue: true },
           { label: "Số đơn mua:", value: order.code },
-          { label: "Tiền hàng (chưa VAT):", value: formatMoney(order.subtotal), boldValue: true },
-          { label: "VAT (8%):", value: formatMoney(order.vat), boldValue: true },
-          { label: "Tổng cộng:", value: formatMoney(order.amount), boldValue: true },
+          { label: "Tiền Hàng Chưa VAT:", value: formatMoney(order.subtotal), boldValue: true },
+          { label: "Thuế GTGT (8%):", value: formatMoney(order.vat), boldValue: true },
+          { label: "Tổng Cộng Thanh Toán:", value: formatMoney(order.amount), boldValue: true },
           ...(order.note ? [{ label: "Ghi chú:", value: order.note }] : []),
         ],
       },
