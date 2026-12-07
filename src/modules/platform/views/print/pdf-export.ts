@@ -114,6 +114,24 @@ export const HUONG_A_A4_TYPOGRAPHY: PdfTypographyOverrides = {
   pageMargin: "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
 };
 
+/**
+ * Shared Hướng A reading geometry for A5 landscape dispatch and warehouse
+ * slips: 9.5pt body, 9pt table, 13.5pt title, 8pt footer and signature hints.
+ * Page margins stay at the A5 landscape geometry; compact chrome keeps each
+ * slip on exactly one page.
+ */
+export const HUONG_A_A5_TYPOGRAPHY: PdfTypographyOverrides = {
+  baseSize: "9.5pt",
+  titleSize: "13.5pt",
+  metaSize: "9.5pt",
+  leading: "4.5pt",
+  spacing: "6pt",
+  tableSize: "9pt",
+  footerSize: "8pt",
+  hintSize: "8pt",
+  listSpacing: "6pt",
+};
+
 /** Section block rendered below the main table. */
 export type PdfSectionBlock = {
   heading: string;

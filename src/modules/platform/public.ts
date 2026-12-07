@@ -39,6 +39,7 @@ export {
   compilePdfSheet,
   downloadPdfBytes,
   HUONG_A_A4_TYPOGRAPHY,
+  HUONG_A_A5_TYPOGRAPHY,
   pdfFilenameFor,
   printSvgPages,
   type CompiledTypstDocument,

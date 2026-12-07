@@ -8,6 +8,7 @@ import {
   fmtVND,
   formatDocumentDate,
   HUONG_A_A4_TYPOGRAPHY,
+  HUONG_A_A5_TYPOGRAPHY,
   NOTES_CUSTOM,
   NOTES_READY_MADE,
   pdfFilenameFor,
@@ -442,6 +443,9 @@ export const deliveryNotePdfSpec = (note: DeliveryNoteView): PdfSheetSpec => {
   return {
     filename: pdfFilenameFor("delivery", note.code),
     pageSetup: "a5-landscape",
+    typography: HUONG_A_A5_TYPOGRAPHY,
+    compactChrome: true,
+    justifySections: true,
     title: "PHIẾU XUẤT KHO",
     subtitleSpans: [
       { text: "Số phiếu: " },
@@ -469,10 +473,9 @@ export const deliveryNotePdfSpec = (note: DeliveryNoteView): PdfSheetSpec => {
     table: {
       columns: [
         { header: "STT", widthPct: 6, align: "center" },
-        { header: "Tên hàng hóa & Quy cách bao bì", widthPct: 48, align: "left" },
-        { header: "ĐVT", widthPct: 10, align: "center" },
-        { header: "Số lượng thực xuất", widthPct: 18, align: "right" },
-        { header: "Ghi chú", widthPct: 18, align: "center" },
+        { header: "Tên hàng hóa & Quy cách bao bì", widthPct: 58, align: "left" },
+        { header: "ĐVT", widthPct: 12, align: "center" },
+        { header: "Số lượng thực xuất", widthPct: 24, align: "right" },
       ],
       headerFill: "#f0f4f8",
       rows: note.lines.map((line, index) => [
@@ -480,7 +483,6 @@ export const deliveryNotePdfSpec = (note: DeliveryNoteView): PdfSheetSpec => {
         { title: line.productName },
         labelFor("unit", line.unit),
         line.quantity,
-        "Đủ chuẩn",
       ]),
     },
     signatures: {

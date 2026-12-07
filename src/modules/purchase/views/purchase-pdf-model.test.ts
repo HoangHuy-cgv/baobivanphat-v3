@@ -197,15 +197,27 @@ describe("printJobPdfSpec", () => {
     const spec = printJobPdfSpec(PRINT_JOB);
     expect(spec.filename).toBe("IN-2612-001-phieu-giao-hang-gia-cong.pdf");
     expect(spec.pageSetup).toBe("a5-landscape");
+    expect(spec.typography).toMatchObject({
+      baseSize: "9.5pt",
+      titleSize: "13.5pt",
+      tableSize: "9pt",
+      footerSize: "8pt",
+      hintSize: "8pt",
+    });
+    expect(spec.compactChrome).toBe(true);
     expect(spec.showWatermark).toBe(true);
     expect(spec.showLetterhead).toBe(false);
     expect(spec.compactCompanyHeader).toBe("BAO BÌ VẠN PHÁT");
     expect(spec.table.columns).toHaveLength(5);
-    expect(spec.signatures?.items).toHaveLength(2);
+    expect(spec.signatures?.items).toEqual([
+      { role: "NGƯỜI GIAO HÀNG", hint: "(Ký, ghi rõ họ tên)" },
+      { role: "NHÀ CUNG CẤP", hint: "(Ký, ghi rõ họ tên)" },
+    ]);
 
     const typst = buildTypstDocument(spec, null);
     expect(typst).toContain("BAO BÌ VẠN PHÁT");
     expect(typst).toContain("PHIẾU GIAO HÀNG GIA CÔNG");
+    expect(typst).toContain("Mã phiếu:");
     expect(typst).toContain(escapeTypst("IN-2612-001"));
     expect(typst).toContain("Xưởng In Lụa Minh Tâm");
     expect(typst).toContain("Túi NGCS In Lụa 25x35");
@@ -299,6 +311,14 @@ describe("purchaseReceiptPdfSpec", () => {
     const spec = purchaseReceiptPdfSpec(ORDER, RECEIPT);
     expect(spec.filename).toBe("PN-2612-001-phieu-nhap-kho.pdf");
     expect(spec.pageSetup).toBe("a5-landscape");
+    expect(spec.typography).toMatchObject({
+      baseSize: "9.5pt",
+      titleSize: "13.5pt",
+      tableSize: "9pt",
+      footerSize: "8pt",
+      hintSize: "8pt",
+    });
+    expect(spec.compactChrome).toBe(true);
     expect(spec.title).toBe("PHIẾU NHẬP KHO");
     expect(spec.showWatermark).toBe(true);
     expect(spec.showLetterhead).toBe(false);

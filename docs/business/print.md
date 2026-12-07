@@ -98,6 +98,15 @@ The port omits what v3 cannot supply and never invents it.
   with `Chủ tài khoản: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT`; the
   `Tài khoản thụ hưởng` / `Tên người thụ hưởng` and `STK` / `Chủ TK`
   variants are gone.
+- The three A5 landscape slips (Phiếu giao hàng gia công, Phiếu xuất kho,
+  Phiếu nhập kho) share `HUONG_A_A5_TYPOGRAPHY`: 9.5pt body / 9pt table /
+  13.5pt title / 8pt footer and signature hints with compact chrome, so each
+  slip stays on exactly one A5 landscape page. Signature headings are
+  uppercase (`NGƯỜI GIAO HÀNG` / `NHÀ CUNG CẤP` on the silk-job slip) with
+  `(Ký, ghi rõ họ tên)` hints; the silk-job subtitle reads `Mã phiếu:` /
+  `Ngày giao:` to match the sheet title. Phiếu xuất kho drops the hardcoded
+  `Đủ chuẩn` filler column (note lines carry no per-line note) and prints
+  four columns: STT / name / ĐVT / actual delivered quantity.
 - Warehouse line on Phiếu xuất kho (`Kho Bình Chánh — 336 …`) is v1 copy.
 - Phiếu xuất kho prints the customer name joined from its sales order and the
   `PX` actual delivered lines; Phiếu nhập kho prints the supplier name from its

@@ -2,6 +2,7 @@ import { labelFor } from "../../../labels/index.ts";
 import {
   formatDocumentDate,
   HUONG_A_A4_TYPOGRAPHY,
+  HUONG_A_A5_TYPOGRAPHY,
   pdfFilenameFor,
   type PdfSheetSpec,
 } from "../../platform/public.ts";
@@ -118,11 +119,14 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
   return {
     filename: pdfFilenameFor("silk_job", job.code),
     pageSetup: "a5-landscape",
+    typography: HUONG_A_A5_TYPOGRAPHY,
+    compactChrome: true,
+    justifySections: true,
     title: "PHIẾU GIAO HÀNG GIA CÔNG",
     subtitleSpans: [
-      { text: `${labelFor("entity", "print_job")}: ` },
+      { text: "Mã phiếu: " },
       { text: job.code, bold: true },
-      { text: `   |   ${labelFor("field", "date")}: ` },
+      { text: "   |   Ngày giao: " },
       { text: date, bold: true },
     ],
     showWatermark: true,
@@ -162,8 +166,8 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
       layout: "columns",
       gapMm: 14,
       items: [
-        { role: "Người giao hàng" },
-        { role: labelFor("entity", "supplier") },
+        { role: "NGƯỜI GIAO HÀNG", hint: "(Ký, ghi rõ họ tên)" },
+        { role: "NHÀ CUNG CẤP", hint: "(Ký, ghi rõ họ tên)" },
       ],
     },
     productAppendices: lineAppendices.length > 0 ? lineAppendices : undefined,
@@ -180,6 +184,9 @@ export const purchaseReceiptPdfSpec = (
   return {
     filename: pdfFilenameFor("receipt", receipt.code),
     pageSetup: "a5-landscape",
+    typography: HUONG_A_A5_TYPOGRAPHY,
+    compactChrome: true,
+    justifySections: true,
     title: "PHIẾU NHẬP KHO",
     subtitleSpans: [
       { text: "Số phiếu: " },

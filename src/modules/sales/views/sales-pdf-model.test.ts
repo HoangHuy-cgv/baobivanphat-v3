@@ -589,16 +589,26 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     const spec = deliveryNotePdfSpec(NOTE);
     expect(spec.filename).toBe("PX-2612-001-phieu-xuat-kho.pdf");
     expect(spec.pageSetup).toBe("a5-landscape");
+    expect(spec.typography).toMatchObject({
+      baseSize: "9.5pt",
+      titleSize: "13.5pt",
+      tableSize: "9pt",
+      footerSize: "8pt",
+      hintSize: "8pt",
+    });
+    expect(spec.compactChrome).toBe(true);
     expect(spec.showWatermark).toBe(true);
     expect(spec.showLetterhead).toBe(false);
+    expect(spec.table.columns).toHaveLength(4);
     expect(spec.table.tfootRows).toBeUndefined();
     expect(spec.wordsLine).toBeUndefined();
     expect(spec.appendix).toBeUndefined();
     expect(spec.signatures?.items).toHaveLength(4);
     expect(spec.table.rows).toHaveLength(1);
-    expect(spec.table.rows[0]).toContain("Đủ chuẩn");
+    expect(spec.table.rows[0]).not.toContain("Đủ chuẩn");
     const typst = buildTypstDocument(spec, null);
     expect(typst).toContain("PHIẾU XUẤT KHO");
+    expect(typst).not.toContain("Đủ chuẩn");
     expect(typst).toContain(escapeTypst("PX-2612-001"));
     expect(typst).toContain("THỦ KHO XUẤT");
     expect(typst).toContain("KHÁCH HÀNG NHẬN");
@@ -607,6 +617,16 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
 });
 
 describe("Typst compilation for all 7 sales sheets", () => {
+  it("compiles the PX delivery slip on exactly one A5 landscape page", async () => {
+    const compiled = await compilePdfSheet(deliveryNotePdfSpec(NOTE), loadTestOverrides());
+    expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    const doc = await PDFDocument.load(compiled.pdfBytes);
+    expect(doc.getPageCount()).toBe(1);
+    const page = doc.getPage(0);
+    expect(Math.round(page.getWidth())).toBe(595);
+    expect(Math.round(page.getHeight())).toBe(420);
+  }, 30_000);
+
   it("compiles the polished order sheet with two product image appendix pages", async () => {
     const overrides = loadTestOverrides();
     const pngA = new Uint8Array(
