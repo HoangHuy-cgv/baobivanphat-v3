@@ -44,9 +44,16 @@ export const MODULE_E2E_SPECS = {
   supply: ["tests/e2e/delivery.spec.ts", "tests/e2e/film-trades.spec.ts"],
 };
 
+export const PRINT_E2E_SPECS = [
+  "tests/e2e/order-pdf-polish-proof.spec.ts",
+  "tests/e2e/pdf-download.spec.ts",
+  "tests/e2e/print-sheets.spec.ts",
+];
+
 export const FULL_MATRIX = { shardIndex: [1, 2, 3], shardTotal: [3] };
 export const TARGETED_MATRIX = { shardIndex: [1], shardTotal: [1] };
 
+const PRINT_VIEW_PATTERN = /^src\/modules\/platform\/views\/print\/.+$/;
 const VIEW_PATTERN = /^src\/modules\/([^/]+)\/views\/.+$/;
 const E2E_SPEC_PATTERN = /^tests\/e2e\/[^/]+\.spec\.ts$/;
 const DOC_PATTERN = /^(?:docs\/|.*\.md$)/;
@@ -63,6 +70,15 @@ export function classifyBrowserScope(changedFiles) {
 
   for (const file of files) {
     if (DOC_PATTERN.test(file)) {
+      continue;
+    }
+    if (PRINT_VIEW_PATTERN.test(file)) {
+      modules.add("platform:print");
+      if (modules.size > 1) {
+        return { mode: "full", matrix: FULL_MATRIX, specs: [] };
+      }
+      for (const spec of PRINT_E2E_SPECS) specs.add(spec);
+      hasRuntimeTarget = true;
       continue;
     }
     const viewMatch = VIEW_PATTERN.exec(file);

@@ -41,6 +41,26 @@ describe("ci-scope", () => {
     expect(result.specs).toEqual([]);
   });
 
+  it("targets platform print view changes to print specs on one shard", () => {
+    const result = classifyBrowserScope([
+      "src/modules/platform/views/print/OrderPrint.tsx",
+      "src/modules/platform/views/print/typst-template.ts",
+    ]);
+    expect(result.mode).toBe("targeted");
+    expect(result.matrix).toEqual(TARGETED_MATRIX);
+    expect(result.specs).toEqual([
+      "tests/e2e/order-pdf-polish-proof.spec.ts",
+      "tests/e2e/pdf-download.spec.ts",
+      "tests/e2e/print-sheets.spec.ts",
+    ]);
+    expect(
+      classifyBrowserScope([
+        "src/modules/platform/views/print/OrderPrint.tsx",
+        "src/modules/sales/views/SalesFrame.tsx",
+      ]).mode,
+    ).toBe("full");
+  });
+
   it("falls back to full 3-shard matrix for shared platform views or non-view code", () => {
     expect(classifyBrowserScope(["src/modules/platform/views/Shell.tsx"]).mode).toBe("full");
     expect(classifyBrowserScope(["src/modules/sales/domain/pricing.ts"]).mode).toBe("full");
