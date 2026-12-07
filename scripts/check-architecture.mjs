@@ -380,6 +380,7 @@ if (statSync(e2eDir, { throwIfNoEntry: false })) {
 // #d1-chunked-in: every D1 IN list goes through the platform helper.
 const d1HelperRel = "src/modules/platform/service/d1-chunks.ts";
 const d1HelperFile = path.join(root, d1HelperRel);
+let d1InListSeen = false;
 for (const mod of moduleDirs) {
   for (const file of walkFiles(path.join(modulesDir, mod), (entry) => /\.(ts|tsx)$/.test(entry) && !entry.endsWith(".test.ts") && !entry.endsWith(".test.tsx"))) {
     const rel = path.relative(root, file).replaceAll("\\", "/");
@@ -392,6 +393,7 @@ for (const mod of moduleDirs) {
       );
     }
     const usesInList = /\binArray\s*\(/.test(clean) || /in\s*\(\$\{marks\}\)/.test(clean);
+    if (usesInList) d1InListSeen = true;
     const usesHelper = /\bchunkIds\s*\(/.test(clean) || /\bselectInChunks\s*\(/.test(clean) || /\bqueryInChunks\s*\(/.test(clean) || /\bD1_MAX_IN_PARAMS\b/.test(clean);
     if (usesInList && !usesHelper) {
       failures.push(
@@ -401,11 +403,8 @@ for (const mod of moduleDirs) {
   }
 }
 
-if (!statSync(d1HelperFile, { throwIfNoEntry: false })) {
-  const platformDir = path.join(modulesDir, "platform");
-  if (statSync(platformDir, { throwIfNoEntry: false })) {
-    failures.push(`${d1HelperRel}: missing. The shared D1 chunk helper owns the bound-parameter cap.`);
-  }
+if (d1InListSeen && !statSync(d1HelperFile, { throwIfNoEntry: false })) {
+  failures.push(`${d1HelperRel}: missing. The shared D1 chunk helper owns the bound-parameter cap.`);
 }
 
 if (failures.length > 0) {

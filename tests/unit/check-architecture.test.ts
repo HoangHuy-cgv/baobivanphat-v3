@@ -82,4 +82,16 @@ describe("check-architecture", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("local D1 chunk");
   });
+
+  it("refuses a tree that builds IN lists with the helper deleted", () => {
+    const result = run({
+      "src/modules/platform/public.ts": "export const x = 1;\n",
+      "src/modules/sales/service/orders.ts":
+        'import { inArray } from "drizzle-orm";\nimport { chunkIds } from "../../platform/public";\n' +
+        "export async function f(db, ids) {\n  const out = [];\n  for (const chunk of chunkIds(ids)) {\n" +
+        "    out.push(await db.where(inArray('id', chunk)));\n  }\n  return out;\n}\n",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("d1-chunks.ts: missing");
+  });
 });
