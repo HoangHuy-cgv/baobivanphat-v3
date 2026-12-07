@@ -35,35 +35,32 @@ export { formatDocumentDate, formatSmartDate } from "./views/date.ts";
 export { formatGroupedInput, formatTableMoney, parseGroupedInput } from "./views/format.ts";
 export { SmartDate } from "./views/SmartDate.tsx";
 export {
-  ContractTermsList,
-  DesignAppendix,
-  GoodsTable,
-  Letterhead,
-  NotesBlock,
-  PaymentBlock,
-  Signatures,
-  SingleSignature,
-  Watermark,
-  type GoodsLine,
-  type PrintTotals,
-} from "./views/print/print-shell.tsx";
-export {
-  buildIsolatedPrintHtml,
-  pageCssForKind,
-  printHtmlInIsolatedIframe,
-  type IsolatedPrintKind,
-} from "./views/print/print-service.ts";
-export {
-  bankBulletLines,
-  companyLetterheadLines,
-  exportPdfModel,
+  buildTypstDocument,
+  compilePdfSheet,
+  downloadPdfBytes,
   pdfFilenameFor,
-  renderPdfModel,
+  printSvgPages,
+  type CompiledTypstDocument,
   type PdfAlign,
-  type PdfDocModel,
-  type PdfOrientation,
+  type PdfCellContent,
+  type PdfInfoBlock,
+  type PdfPageSetup,
+  type PdfRichSpan,
+  type PdfSectionBlock,
+  type PdfSectionItem,
   type PdfSheetFilenameKind,
+  type PdfSheetSpec,
+  type PdfSignatureItem,
+  type TypstRuntimeOverrides,
 } from "./views/print/pdf-export.ts";
+export {
+  PdfPreviewModal,
+  usePdfPreview,
+  type PdfPreviewState,
+  type UsePdfPreview,
+} from "./views/print/PdfPreviewModal.tsx";
+export { escapeTypst } from "./views/print/typst-escape.ts";
+export type { TypstAppendixAsset } from "./views/print/typst-runtime.ts";
 export {
   BANK,
   capitalizeWords,

@@ -1,8 +1,14 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer, formatGroupedInput, parseGroupedInput } from "../../platform/public.ts";
+import {
+  Drawer,
+  formatGroupedInput,
+  parseGroupedInput,
+  PdfPreviewModal,
+  usePdfPreview,
+} from "../../platform/public.ts";
 import { formatMoney, formatNumber, printJobTone } from "./format.ts";
-import { SilkJobSlip } from "./PrintSilkJobSlip.tsx";
+import { printJobPdfSpec } from "./purchase-pdf-model.ts";
 import type { PrintJobView } from "./types.ts";
 
 export function SilkJobViewDrawer({
@@ -29,8 +35,18 @@ export function SilkJobViewDrawer({
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const pdfPreview = usePdfPreview();
 
-  if (!isOpen || !job) return null;
+  if (!isOpen || !job) {
+    return (
+      <PdfPreviewModal
+        state={pdfPreview.state}
+        onClose={pdfPreview.close}
+        onDownload={pdfPreview.download}
+        onPrint={pdfPreview.print}
+      />
+    );
+  }
 
   const handleStartReturn = () => {
     const ret: Record<string, string> = {};
@@ -100,22 +116,24 @@ export function SilkJobViewDrawer({
   };
 
   return (
-    <Drawer
-      isOpen={isOpen}
-      title={job.supplier.name}
-      status={
-        <span
-          className={`status-pill status-pill--${printJobTone(job.state)}`}
-          data-testid="silk-job-view-status"
-        >
-          {labelFor("print_job_state", job.state)}
-        </span>
-      }
-      onPrint={() => window.print()}
-      onClose={onClose}
-    >
-      <SilkJobSlip job={job} />
-      <div className="purchase-drawer-body">
+    <Fragment>
+      <Drawer
+        isOpen={isOpen}
+        title={job.supplier.name}
+        status={
+          <span
+            className={`status-pill status-pill--${printJobTone(job.state)}`}
+            data-testid="silk-job-view-status"
+          >
+            {labelFor("print_job_state", job.state)}
+          </span>
+        }
+        onPrint={() => {
+          void pdfPreview.open(printJobPdfSpec(job));
+        }}
+        onClose={onClose}
+      >
+        <div className="purchase-drawer-body">
         <table className="purchase-drawer-lines-table">
           <thead>
             <tr>
@@ -280,7 +298,14 @@ export function SilkJobViewDrawer({
           </div>
         </div>
       ) : null}
-    </Drawer>
+      </Drawer>
+      <PdfPreviewModal
+        state={pdfPreview.state}
+        onClose={pdfPreview.close}
+        onDownload={pdfPreview.download}
+        onPrint={pdfPreview.print}
+      />
+    </Fragment>
   );
 }
 

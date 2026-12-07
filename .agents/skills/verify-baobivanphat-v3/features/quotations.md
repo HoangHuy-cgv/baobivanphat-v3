@@ -8,7 +8,7 @@ The pricing queue for items with no catalog price: sales or accounting requests,
 - `quote-concurrent-edit` when two people save the same pricing request, the newer save stays and the older screen shows a Vietnamese reload notice instead of overwriting it.
 - `quote-price` price each line with quantity as workshop or director, or reject it ([flow.md §1](../../../docs/business/flow.md)).
 - `quote-convert` convert an accepted quote to a product plus a draft sales order ([flow.md §1.2](../../../docs/business/flow.md)).
-- `quote-print` print the Báo giá sheet from a priced or converted request through the isolated iframe with server-owned lines, tool and 8% VAT, or download the same sheet as a one-click vector `.pdf` file (`<code>-bao-gia.pdf`) through the Tải PDF button ([print.md](../../../docs/business/print.md)). Proved by `src/modules/sales/views/order-print.test.tsx`, `src/modules/sales/views/sales-pdf-model.test.ts` and `tests/e2e/pdf-download.spec.ts`.
+- `quote-print` click `Xuất / In PDF` (`Ctrl+P`) on a priced or converted request to open the Typst preview modal for the Báo giá sheet with server-owned lines, tool and 8% VAT, `Tải PDF` (`<code>-bao-gia.pdf`), and `In` via isolated iframe ([print.md](../../../docs/business/print.md)). Proved by `src/modules/sales/views/sales-pdf-model.test.ts`, `tests/e2e/print-sheets.spec.ts`, and `tests/e2e/pdf-download.spec.ts`.
 
 ## How to get to it (user POV)
 

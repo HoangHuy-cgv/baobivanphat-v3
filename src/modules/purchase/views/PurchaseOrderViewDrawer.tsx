@@ -1,12 +1,18 @@
 import { Fragment, useRef, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer, formatGroupedInput, parseGroupedInput, SmartDate } from "../../platform/public.ts";
+import {
+  Drawer,
+  formatGroupedInput,
+  parseGroupedInput,
+  PdfPreviewModal,
+  SmartDate,
+  usePdfPreview,
+} from "../../platform/public.ts";
 import {
   PurchaseDesignThumb,
   PurchaseLedgerRows,
 } from "./drawer-shared.tsx";
-import { PURCHASE_PRINT_SHEET_ID, PurchaseOrderPrintSheet, printPurchaseOrderSheet } from "./purchase-print.tsx";
-import { downloadPurchaseOrderPdf } from "./purchase-pdf-model.ts";
+import { purchaseOrderPdfSpec } from "./purchase-pdf-model.ts";
 import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
 
@@ -40,8 +46,18 @@ export function PurchaseOrderViewDrawer({
   const [pending, setPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const invoiceInputRef = useRef<HTMLInputElement>(null);
+  const pdfPreview = usePdfPreview();
 
-  if (!isOpen || !order) return null;
+  if (!isOpen || !order) {
+    return (
+      <PdfPreviewModal
+        state={pdfPreview.state}
+        onClose={pdfPreview.close}
+        onDownload={pdfPreview.download}
+        onPrint={pdfPreview.print}
+      />
+    );
+  }
 
   const isOrderOrigin = order.origin === "order";
 
@@ -131,52 +147,54 @@ export function PurchaseOrderViewDrawer({
   const docCount = isOrderOrigin ? 2 : 1;
 
   return (
-    <Drawer
-      isOpen={isOpen}
-      title={order.supplier.name}
-      status={
-        <span
-          className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}
-          data-testid="po-view-status"
-        >
-          {labelFor("purchase_order_state", order.state)}
-        </span>
-      }
-      subtitle={
-        <div className="order-drawer-meta" data-testid="po-view-meta">
-          {isOrderOrigin ? (
-            <Fragment>
-              {order.customer ? <span>{order.customer.name}</span> : null}
-              {order.orderType ? (
-                <Fragment>
-                  <span className="order-drawer-meta__sep" aria-hidden="true">·</span>
-                  <span className={`order-type-text order-type-text--${order.orderType}`}>
-                    {labelFor("order_type", order.orderType)}
-                  </span>
-                </Fragment>
-              ) : null}
-              {order.route ? (
-                <Fragment>
-                  <span className="order-drawer-meta__sep" aria-hidden="true">·</span>
-                  <span>{labelFor("route", order.route)}</span>
-                </Fragment>
-              ) : null}
-              {order.createdByName ? (
-                <Fragment>
-                  <span className="order-drawer-meta__sep" aria-hidden="true">·</span>
-                  <span>{order.createdByName}</span>
-                </Fragment>
-              ) : null}
-            </Fragment>
-          ) : (
-            <Fragment>{order.createdByName ? <span>{order.createdByName}</span> : null}</Fragment>
-          )}
-        </div>
-      }
-      onPrint={() => printPurchaseOrderSheet()}
-      onDownloadPdf={() => void downloadPurchaseOrderPdf(order)}
-      onClose={onClose}
-    >
+    <Fragment>
+      <Drawer
+        isOpen={isOpen}
+        title={order.supplier.name}
+        status={
+          <span
+            className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}
+            data-testid="po-view-status"
+          >
+            {labelFor("purchase_order_state", order.state)}
+          </span>
+        }
+        subtitle={
+          <div className="order-drawer-meta" data-testid="po-view-meta">
+            {isOrderOrigin ? (
+              <Fragment>
+                {order.customer ? <span>{order.customer.name}</span> : null}
+                {order.orderType ? (
+                  <Fragment>
+                    <span className="order-drawer-meta__sep" aria-hidden="true">·</span>
+                    <span className={`order-type-text order-type-text--${order.orderType}`}>
+                      {labelFor("order_type", order.orderType)}
+                    </span>
+                  </Fragment>
+                ) : null}
+                {order.route ? (
+                  <Fragment>
+                    <span className="order-drawer-meta__sep" aria-hidden="true">·</span>
+                    <span>{labelFor("route", order.route)}</span>
+                  </Fragment>
+                ) : null}
+                {order.createdByName ? (
+                  <Fragment>
+                    <span className="order-drawer-meta__sep" aria-hidden="true">·</span>
+                    <span>{order.createdByName}</span>
+                  </Fragment>
+                ) : null}
+              </Fragment>
+            ) : (
+              <Fragment>{order.createdByName ? <span>{order.createdByName}</span> : null}</Fragment>
+            )}
+          </div>
+        }
+        onPrint={() => {
+          void pdfPreview.open(purchaseOrderPdfSpec(order));
+        }}
+        onClose={onClose}
+      >
       <div className="purchase-drawer-body">
         <table className="purchase-drawer-lines-table">
           <thead>
@@ -483,11 +501,13 @@ export function PurchaseOrderViewDrawer({
           </div>
         </div>
       ) : null}
-      <div style={{ display: "none" }}>
-        <div id={PURCHASE_PRINT_SHEET_ID}>
-          <PurchaseOrderPrintSheet order={order} />
-        </div>
-      </div>
-    </Drawer>
+      </Drawer>
+      <PdfPreviewModal
+        state={pdfPreview.state}
+        onClose={pdfPreview.close}
+        onDownload={pdfPreview.download}
+        onPrint={pdfPreview.print}
+      />
+    </Fragment>
   );
 }

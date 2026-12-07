@@ -22,7 +22,8 @@ type ApiReply = {
   employees?: { id: string; phone: string }[];
   partner?: { id: string };
   quotation?: { id: string; code: string; lines: { id: string }[] };
-  order?: { id: string; code: string };
+  order?: { id: string; code: string; lines?: { id: string }[] };
+  printJob?: { id: string; code: string };
   [key: string]: unknown;
 };
 
@@ -65,26 +66,41 @@ function artifactDir(): string {
   return dir;
 }
 
-async function downloadPdf(
+async function downloadPdfViaPreview(
   page: Page,
   dir: string,
+  expectedTitle: string,
   expectedName: RegExp,
+  capturePreviewPath?: string,
 ): Promise<{ file: string; bytes: number }> {
+  await page.getByTestId("drawer-print-preview").click();
+  const modal = page.getByTestId("pdf-preview-modal");
+  await expect(modal).toBeVisible();
+  await expect(modal.getByTestId("pdf-preview-page").first()).toBeVisible({ timeout: 60_000 });
+  await expect(modal.locator(".pdf-preview-toolbar__title")).toContainText(expectedTitle);
+  if (capturePreviewPath) {
+    await modal.screenshot({ path: capturePreviewPath });
+  }
+
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: 60_000 }),
-    page.getByTestId("drawer-pdf-download").click(),
+    modal.getByTestId("pdf-preview-download").click(),
   ]);
   const suggested = download.suggestedFilename();
   expect(suggested).toMatch(expectedName);
   const file = path.join(dir, suggested);
   await download.saveAs(file);
   const raw = readFileSync(file);
-  expect(raw.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+  expect(raw.subarray(0, 8).toString("latin1")).toBe("%PDF-1.7");
   expect(raw.length).toBeGreaterThan(2048);
+
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+  await expect(page.locator(".drawer-panel")).toBeVisible();
   return { file, bytes: raw.length };
 }
 
-test("P1 pdf download: one-click vector PDF for all eight sheets", { tag: ["@P1"] }, async ({
+test("P1 pdf download: Typst preview downloads vector PDF for all nine sheets", { tag: ["@P1"] }, async ({
   browser,
   request,
 }) => {
@@ -137,6 +153,20 @@ test("P1 pdf download: one-click vector PDF for all eight sheets", { tag: ["@P1"
     expect(supplierRes.status).toBe(201);
   }
 
+  let createdSilkSupplierId: string | null = null;
+  try {
+    const silkSupplierRes = await api(director, "POST", "/api/catalog/partners", {
+      name: `In Thanh Tung ${stamp}`,
+      roles: ["supplier"],
+      supplierKind: "silk",
+      supplierPaymentMode: "credit",
+    });
+    if (silkSupplierRes.status === 201) {
+      createdSilkSupplierId = must(silkSupplierRes.partner, "partner").id;
+    } else {
+      expect(silkSupplierRes.status).toBe(409);
+    }
+
   const mat = await api(director, "POST", "/api/catalog/materials", {
     name: `Mang ghep pdf ${stamp}`,
     group: "film",
@@ -187,30 +217,36 @@ test("P1 pdf download: one-click vector PDF for all eight sheets", { tag: ["@P1"
     await api(director, "POST", `/api/sales/orders/${orderId}/route`, { route: "in_house" }),
   ).toMatchObject({ status: 200 });
 
-  await test.step("six sales sheets download as real PDFs", async () => {
+  await test.step("six sales sheets download as real PDFs through preview modal", async () => {
     await director.goto(`/sales?open=${orderId}`);
     await expect(director.getByTestId("sales-print-target")).toBeVisible();
-    await expect(director.getByTestId("drawer-pdf-download")).toBeVisible();
+    await expect(director.getByTestId("drawer-print-preview")).toBeVisible();
     await director
       .locator(".drawer-panel")
-      .screenshot({ path: path.join(dir, "pdf-drawer-tai-pdf.png") });
+      .screenshot({ path: path.join(dir, "pdf-drawer-xuat-in.png") });
     const pickerCases = [
-      { doc: "order", pattern: /-don-dat-hang\.pdf$/ },
-      { doc: "contract", pattern: /-hop-dong-mua-ban\.pdf$/ },
-      { doc: "production", pattern: /-lenh-san-xuat\.pdf$/ },
-      { doc: "payment_request", pattern: /-thong-bao-thanh-toan\.pdf$/ },
-      { doc: "delivery", pattern: /-phieu-xuat-kho\.pdf$/ },
-      { doc: "settlement", pattern: /-bien-ban-doi-soat-cong-no\.pdf$/ },
+      { doc: "order", title: "ĐƠN ĐẶT HÀNG", pattern: /-don-dat-hang\.pdf$/, capture: path.join(dir, "pdf-preview-modal-order.png") },
+      { doc: "contract", title: "HỢP ĐỒNG MUA BÁN", pattern: /-hop-dong-mua-ban\.pdf$/ },
+      { doc: "production", title: "LỆNH SẢN XUẤT", pattern: /-lenh-san-xuat\.pdf$/ },
+      { doc: "payment_request", title: "THÔNG BÁO THANH TOÁN", pattern: /-thong-bao-thanh-toan\.pdf$/ },
+      { doc: "delivery", title: "PHIẾU XUẤT KHO", pattern: /-phieu-xuat-kho\.pdf$/ },
+      { doc: "settlement", title: "BIÊN BẢN ĐỐI SOÁT CÔNG NỢ", pattern: /-bien-ban-doi-soat-cong-no\.pdf$/ },
     ] as const;
-    for (const { doc, pattern } of pickerCases) {
-      await director.getByTestId("sales-print-target").selectOption(doc);
-      const full = new RegExp(`^${orderCode}${pattern.source}`);
-      const saved = await downloadPdf(director, dir, full);
-      manifest.push(`${doc}: ${path.basename(saved.file)} (${saved.bytes} bytes)`);
+    for (const item of pickerCases) {
+      await director.getByTestId("sales-print-target").selectOption(item.doc);
+      const full = new RegExp(`^${orderCode}${item.pattern.source}`);
+      const saved = await downloadPdfViaPreview(
+        director,
+        dir,
+        item.title,
+        full,
+        "capture" in item ? item.capture : undefined,
+      );
+      manifest.push(`${item.doc}: ${path.basename(saved.file)} (${saved.bytes} bytes)`);
     }
   });
 
-  await test.step("priced quotation downloads the Bao gia PDF", async () => {
+  await test.step("priced quotation downloads the Bao gia PDF through preview modal", async () => {
     const sales = await newPage(browser, SALES_PHONE);
     const quote = await api(sales, "POST", "/api/sales/quotations", {
       customerId,
@@ -251,10 +287,10 @@ test("P1 pdf download: one-click vector PDF for all eight sheets", { tag: ["@P1"
 
     await sales.goto("/quotations?tab=priced");
     await sales.getByTestId(`quote-row-${quoteCode}`).click();
-    await expect(sales.locator("#v3-print-sheet-quotation")).toContainText("BẢNG BÁO GIÁ");
-    const saved = await downloadPdf(
+    const saved = await downloadPdfViaPreview(
       sales,
       dir,
+      "BẢNG BÁO GIÁ",
       new RegExp(`^${quoteCode}-bao-gia\\.pdf$`),
     );
     manifest.push(`quotation: ${path.basename(saved.file)} (${saved.bytes} bytes)`);
@@ -262,7 +298,7 @@ test("P1 pdf download: one-click vector PDF for all eight sheets", { tag: ["@P1"
     await workshop.context().close();
   });
 
-  await test.step("purchase order downloads the Don mua hang PDF", async () => {
+  await test.step("purchase order downloads the Don mua hang PDF through preview modal", async () => {
     await director.goto("/purchase");
     await expect(director.getByTestId("order-purchase-table")).toBeVisible();
     await expect(director.getByTestId(`need-row-${orderId}`)).toBeVisible();
@@ -284,9 +320,82 @@ test("P1 pdf download: one-click vector PDF for all eight sheets", { tag: ["@P1"
     await expect(poRow).toBeVisible();
     await poRow.click();
     await expect(director.locator(".drawer-panel")).toBeVisible();
-    await expect(director.locator("#v3-print-sheet-purchase-order")).toContainText("ĐƠN MUA HÀNG");
-    const saved = await downloadPdf(director, dir, /^PO-.+-don-mua-hang\.pdf$/);
+    const saved = await downloadPdfViaPreview(
+      director,
+      dir,
+      "ĐƠN MUA HÀNG",
+      /^PO-.+-don-mua-hang\.pdf$/,
+    );
     manifest.push(`purchase: ${path.basename(saved.file)} (${saved.bytes} bytes)`);
+  });
+
+  await test.step("silk job downloads the A5 portrait Phieu giao hang gia cong PDF", async () => {
+    const pouchRes = await api(director, "POST", "/api/catalog/products", {
+      name: `Tui Lua Pdf ${stamp}`,
+      materialSpec: `PE Sữa 75mic ${stamp}`,
+      productGroup: "tui_ngcs",
+      printType: "silk_screen",
+      pouchStyle: "stand_up_pouch",
+      sealType: "back_center",
+      closure: "spout",
+      features: [],
+      handleType: "none",
+      lengthMm: "240",
+      widthMm: "160",
+      thicknessMic: "60",
+      bottomGussetMm: "40",
+      sizeClass: "medium",
+      colour: "yellow",
+      silkPrintPrice: 900,
+      sellingPrice: "9400",
+    });
+    expect(pouchRes.status).toBe(201);
+    const pouchId = (pouchRes as { product?: { id: string } }).product?.id;
+    expect(pouchId).toBeTruthy();
+    const pouchBom = await api(director, "POST", `/api/catalog/products/${pouchId}/bom`, {
+      lines: [{ materialId: matId, quantity: "1", unit: "kg" }],
+    });
+    expect(pouchBom.status).toBe(200);
+    const stockRes = await api(director, "POST", "/api/inventory/adjust", {
+      itemId: pouchId,
+      warehouse: "van_phat",
+      actualQuantity: 60,
+      note: `Seed ${stamp}`,
+    });
+    expect(stockRes.status).toBe(201);
+
+    const silkOrderRes = await api(director, "POST", "/api/sales/orders", {
+      customerId,
+      brand: `Lua Pdf ${stamp}`,
+      orderType: "new_print",
+      designFileKey: `design/silk-pdf-${stamp}.png`,
+      lines: [{ productId: pouchId, quantity: 60, unitPrice: 9400 }],
+    });
+    expect(silkOrderRes.status).toBe(201);
+    const silkOrderId = must(silkOrderRes.order, "order").id;
+    expect((await api(director, "POST", `/api/sales/orders/${silkOrderId}/confirm`)).status).toBe(200);
+    const silkOrderDetail = await api(director, "GET", `/api/sales/orders/${silkOrderId}`);
+    expect(silkOrderDetail.status).toBe(200);
+    const silkOrderLineId = must(must(silkOrderDetail.order, "order").lines?.[0], "line").id;
+
+    const jobRes = await api(director, "POST", "/api/purchase/print-jobs", {
+      lines: [{ salesOrderLineId: silkOrderLineId, quantity: 60 }],
+    });
+    expect(jobRes.status).toBe(201);
+    const printJob = must(jobRes.printJob, "printJob");
+
+    await director.goto("/purchase");
+    await director.getByTestId("purchase-tab-silk").click();
+    await director.locator(`tr[data-testid="silk-job-row-${printJob.id}"]`).click();
+    await expect(director.getByTestId("silk-job-view-status")).toBeVisible();
+
+    const saved = await downloadPdfViaPreview(
+      director,
+      dir,
+      "PHIẾU GIAO HÀNG GIA CÔNG",
+      /^IN-.+-phieu-giao-hang-gia-cong\.pdf$/,
+    );
+    manifest.push(`silk_job: ${path.basename(saved.file)} (${saved.bytes} bytes)`);
   });
 
   await test.step("no page or console errors during any download", async () => {
@@ -300,5 +409,10 @@ test("P1 pdf download: one-click vector PDF for all eight sheets", { tag: ["@P1"
     })
     .join("\n");
   writeFileSync(path.join(dir, "pdf-download-manifest.txt"), `${summary}\n`);
-  await director.context().close();
+  } finally {
+    if (createdSilkSupplierId) {
+      await api(director, "POST", `/api/catalog/partners/${createdSilkSupplierId}/deactivate`);
+    }
+    await director.context().close();
+  }
 });

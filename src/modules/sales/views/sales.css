@@ -487,6 +487,39 @@
   color: var(--text);
 }
 
+.sales-print-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sales-print-picker label {
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sales-print-picker select {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-size: var(--text-compact);
+  outline: none;
+  transition: border-color var(--duration-fast) var(--easing),
+              box-shadow var(--duration-fast) var(--easing);
+}
+
+.sales-print-picker select:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
 .drawer-view__body.order-drawer {
   gap: 16px;
 }

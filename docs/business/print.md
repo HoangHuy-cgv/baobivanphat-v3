@@ -4,25 +4,27 @@ Owns the printable paper documents wired into `baobivanphat-v3` drawers: which
 templates exist, what data each one renders, and where every printed number
 and sentence comes from.
 
-## 1. Template inventory (ported from v1 `baobivanphat`)
+## 1. Template inventory (9 sheets, single-source Typst engine)
 
-All seven sheets below are ported verbatim in wording and layout from the v1
-print system and bound to v3 views. The print shell (letterhead, watermark,
-goods table, signatures, isolated-iframe `@page` rules) lives in
-`src/modules/platform/views/print/`; sales sheets in
-`src/modules/sales/views/order-print.tsx`; the purchase sheet in
-`src/modules/purchase/views/purchase-print.tsx`.
+All nine sheets below are rendered from one shared Typst WASM (`0.7.0`)
+specification so the in-app preview, browser print dialog, and downloaded
+`.pdf` share identical layout and numbers. The engine and preview modal live
+in `src/modules/platform/views/print/` (`pdf-export.ts`, `typst-runtime.ts`,
+`PdfPreviewModal.tsx`, `print-model.ts`); sales and quotation specs live in
+`src/modules/sales/views/sales-pdf-model.ts`; purchase and silk-job specs live
+in `src/modules/purchase/views/purchase-pdf-model.ts`.
 
-| Sheet | v3 home | Money source |
-| :--- | :--- | :--- |
-| Báo giá | Xin giá view drawer (priced/converted only) | Quotation rows (`lineGoodsFromMicros(quantityMicros, unit_price)`) + `toolAmount`, fixed 8% VAT |
-| Đơn đặt hàng | Đơn hàng view drawer (`Mẫu in` picker) | Server `orderTotal`; rows = booked lines (`lineGoodsFromMicros`) + tool rows, VAT derived |
-| Hợp đồng mua bán | Đơn hàng view drawer (`Mẫu in` picker) | Same booked totals as Đơn đặt hàng |
-| Lệnh sản xuất | Đơn hàng view drawer (`Mẫu in` picker) | Booked goods table incl. tool rows; workshop checkbox steps |
-| Thông báo thanh toán | Đơn hàng view drawer (`Mẫu in` picker) | Server `settlementTotal`; rows = domain `lineAmount` (settled) + tool rows, VAT derived; `orderPaid` / `orderReceivable` |
-| Phiếu xuất kho (A5 landscape) | Đơn hàng view drawer (`Mẫu in` picker) | `ledger.settled` quantities; no money |
-| Biên bản đối soát công nợ (per order) | Đơn hàng view drawer (`Mẫu in` picker) | Server `settlementTotal`; rows = domain `lineAmount` (settled) + tool rows, VAT derived; `orderPaid` / `orderReceivable` |
-| Đơn mua hàng | Purchase view drawer (print icon) | Stored `subtotal` / `vat` / `amount` |
+| # | Sheet | Paper | v3 home | Money source |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Báo giá | A4 portrait | Xin giá view drawer (`Xuất / In PDF`, priced/converted only) | Quotation rows (`lineGoodsFromMicros(quantityMicros, unit_price)`) + `toolAmount`, fixed 8% VAT |
+| 2 | Đơn đặt hàng | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Server `orderTotal`; rows = booked lines (`lineGoodsFromMicros`) + tool rows, VAT derived |
+| 3 | Hợp đồng mua bán | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Same booked totals as Đơn đặt hàng |
+| 4 | Lệnh sản xuất | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Booked goods table incl. tool rows; workshop checkbox steps |
+| 5 | Thông báo thanh toán | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Server `settlementTotal`; rows = domain `lineAmount` (settled) + tool rows, VAT derived; `orderPaid` / `orderReceivable` |
+| 6 | Phiếu xuất kho | A5 landscape | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | `ledger.settled` quantities; no money |
+| 7 | Biên bản đối soát công nợ (per order) | A4 portrait | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`) | Server `settlementTotal`; rows = domain `lineAmount` (settled) + tool rows, VAT derived; `orderPaid` / `orderReceivable` |
+| 8 | Đơn mua hàng | A4 portrait | Mua hàng — PO view drawer (`Xuất / In PDF`) | Stored `subtotal` / `vat` / `amount` |
+| 9 | Phiếu giao hàng gia công | A5 portrait | Mua hàng — Gia công in lụa view drawer (`Xuất / In PDF`) | `IN` code, supplier, order code, product + `materialSpec`, `túi` / `kg`, `sent` quantity only; zero money ([supply.md §3.1](supply.md#31-lifecycle-mixed-dispatch--product-catalog-silk-pricing)) |
 
 No sheet recomputes money from displayed floats: booked and settled sheets
 take the grand from the server-owned view field (`orderTotal` /
@@ -31,7 +33,11 @@ the exact sum of the printed rows (per-line micros amounts and tool rows).
 Quotation sheets compute from the same micros arithmetic as the domain
 (`lineGoodsFromMicros`); the cylinder fee prints as its own
 "Trục in ống đồng N màu" row (v1 parity) so rows always sum to the subtotal.
-Covered by `src/modules/sales/views/order-print.test.tsx` and
+Sheet 9 (`Phiếu giao hàng gia công`) is strictly a dispatch slip on A5 portrait
+and never prints unit prices, line amounts, or payables.
+Covered by `src/modules/sales/views/sales-pdf-model.test.ts`,
+`src/modules/purchase/views/purchase-pdf-model.test.ts`,
+`src/modules/platform/views/print/pdf-export.test.ts`, and
 `tests/e2e/print-sheets.spec.ts`.
 
 ## 2. Business-rule reconciliation
@@ -48,6 +54,10 @@ the paper wording itself comes from v1 owner-approved copy.
 - Debt blocks (`Đã thu` / `Còn phải thu`) read the receivable model in
   [money.md §1.5](money.md) and [flow.md §2.4](flow.md); a partner-level debt
   statement across many orders does not exist yet (see §4).
+- Silk-print dispatch slip follows [supply.md §3.1](supply.md#31-lifecycle-mixed-dispatch--product-catalog-silk-pricing):
+  one `IN` job prints on A5 portrait with order code, customer name, product
+  name + `materialSpec`, unit (`túi` / `kg`), `sent` quantity, and deliverer /
+  supplier signature columns, omitting all prices and payable amounts.
 
 ## 3. Fields v1 prints that v3 does not carry (Sếp to verify)
 
@@ -79,27 +89,37 @@ The port omits what v3 cannot supply and never invents it.
 - Design appendix rides on `design-file-*` keys and legacy `design/` paths
   only; other image keys print no appendix page.
 
-## 5. One-click PDF download (no print dialog)
+## 5. Unified preview, print & PDF export (Typst WASM 0.7.0)
 
-Every sheet in §1 also downloads as a one-click vector `.pdf` file from the
-same drawer through the Tải PDF button (the Print action stays for the
-browser print dialog; the silk-shop slip keeps its direct `window.print`).
-The file name is the document code plus an ASCII slug:
-`BG-<…>-bao-gia.pdf`, `DH-<…>-don-dat-hang.pdf`,
-`DH-<…>-hop-dong-mua-ban.pdf`, `DH-<…>-lenh-san-xuat.pdf`,
-`DH-<…>-thong-bao-thanh-toan.pdf`, `DH-<…>-phieu-xuat-kho.pdf`,
-`DH-<…>-bien-ban-doi-soat-cong-no.pdf`, `PO-<…>-don-mua-hang.pdf`.
+Every printable drawer exposes a single `Xuất / In PDF` button
+(`data-testid="drawer-print-preview"`, shortcut `Ctrl+P` / `Cmd+P`), which opens
+the full-screen in-app `PdfPreviewModal` (`data-testid="pdf-preview-modal"`):
 
-The PDF is generated entirely in the browser: `pdf-lib` draws vector text
-and tables with the embedded Be Vietnam Pro TTF (the same family as the app
-`woff2`, full Vietnamese diacritics), the logo rasterizes from the SVG mark,
-and the design appendix embeds when its PNG/JPG resolves. The engine and the
-fonts lazy-load on the first click only, so the entry bundle is unchanged;
-there is no Worker CPU cost and no paid service, and the file works offline
-and shares over Zalo like any PDF. Content mirrors the paper sheets: same
-wording, same letterhead, same server-anchored micros totals (rows sum to the
-subtotal, VAT derived, amount in words). Covered by
+- **In-app vector preview:** Typst compiles the `PdfSheetSpec` once in the
+  browser into both vector PDF bytes and standalone per-page `<svg>` frames
+  (`data-testid="pdf-preview-page"`). Pressing `Escape` closes the preview modal
+  and leaves the underlying drawer open.
+- **Tải PDF (`data-testid="pdf-preview-download"`):** Saves the compiled vector
+  `.pdf` (`%PDF-1.7`) with coded ASCII filenames:
+  `BG-<…>-bao-gia.pdf`, `DH-<…>-don-dat-hang.pdf`,
+  `DH-<…>-hop-dong-mua-ban.pdf`, `DH-<…>-lenh-san-xuat.pdf`,
+  `DH-<…>-thong-bao-thanh-toan.pdf`, `DH-<…>-phieu-xuat-kho.pdf`,
+  `DH-<…>-bien-ban-doi-soat-cong-no.pdf`, `PO-<…>-don-mua-hang.pdf`,
+  `IN-<…>-phieu-giao-hang-gia-cong.pdf`.
+- **In (`data-testid="pdf-preview-print"`, shortcut `Ctrl+P`):** Prints the
+  compiled SVG pages through an isolated same-origin hidden iframe with explicit
+  `@page { size: A4 portrait | A5 landscape | A5 portrait; margin: 0; }` rules.
+- **Typography, vector art & appendices:** Embeds regular, true italic, and bold
+  `Be Vietnam Pro` TTF fonts (`public/fonts/be-vietnam-pro-{400,400-italic,700}.ttf`),
+  renders the letterhead logo and watermark directly from vector SVG
+  (`public/brand/logo-vanphat-mark.svg`), and appends design artwork pages for
+  `PNG`, `JPG`, `WebP` (transcoded in-browser to PNG), and multi-page `PDF`
+  files (up to 10 pages).
+
+All WASM binaries, fonts, and JS wrappers lazy-load on the first preview open,
+keeping the initial SPA entry chunk small, `0 ms` Worker CPU, and `$0` runtime
+cost. Covered by `src/modules/platform/views/print/pdf-export.test.ts`,
 `src/modules/sales/views/sales-pdf-model.test.ts`,
 `src/modules/purchase/views/purchase-pdf-model.test.ts`,
-`src/modules/platform/views/print/pdf-export.test.ts` and
-`tests/e2e/pdf-download.spec.ts`.
+`tests/e2e/print-sheets.spec.ts`, `tests/e2e/pdf-download.spec.ts`, and
+`tests/e2e/purchase.spec.ts`.

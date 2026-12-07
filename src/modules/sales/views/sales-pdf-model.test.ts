@@ -1,10 +1,63 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
-import { capitalizeWords, fmtVND, pdfFilenameFor } from "../../platform/public.ts";
+import {
+  buildTypstDocument,
+  capitalizeWords,
+  compilePdfSheet,
+  escapeTypst,
+  fmtVND,
+  pdfFilenameFor,
+  type PdfSheetSpec,
+  type TypstRuntimeOverrides,
+} from "../../platform/public.ts";
+import { lineGoodsFromMicros, settlementTotal } from "../model/order.ts";
 import type { OrderView } from "../model/order.ts";
 import type { QuotationView } from "../model/quotation.ts";
-import { quotationPrintModel } from "./order-print.tsx";
-import { orderSheetPdfModel, quotationPdfModel } from "./sales-pdf-model.ts";
+import {
+  bookedTotals,
+  orderSheetPdfSpec,
+  quotationPdfSpec,
+  quotationPrintModel,
+  quotationSpecLines,
+  settledTotals,
+} from "./sales-pdf-model.ts";
+
+const rootDir = path.resolve(import.meta.dirname, "../../../..");
+
+function loadTestOverrides(): TypstRuntimeOverrides {
+  return {
+    compilerWasmBytes: new Uint8Array(
+      readFileSync(
+        path.join(
+          rootDir,
+          "node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm",
+        ),
+      ),
+    ),
+    rendererWasmBytes: new Uint8Array(
+      readFileSync(
+        path.join(
+          rootDir,
+          "node_modules/@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm",
+        ),
+      ),
+    ),
+    fonts: [
+      new Uint8Array(readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-400.ttf"))),
+      new Uint8Array(
+        readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-400-italic.ttf")),
+      ),
+      new Uint8Array(readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-700.ttf"))),
+    ],
+    logoSvgBytes: new Uint8Array(
+      readFileSync(path.join(rootDir, "public/brand/logo-vanphat-mark.svg")),
+    ),
+  };
+}
 
 const QUOTE: QuotationView = {
   id: "q-1",
@@ -52,7 +105,14 @@ const ORDER: OrderView = {
   code: "DH-2612-001",
   quotationId: "q-1",
   quotationCode: "BG-2612-001",
-  customer: { id: "c-1", code: "KH01", name: "Khách Hàng Kiểm Thử", taxCode: "0312345678", contactPhone: "0901234567", shippingAddress: "123 Xa Lộ Hà Nội, TP.HCM" },
+  customer: {
+    id: "c-1",
+    code: "KH01",
+    name: "Khách Hàng Kiểm Thử",
+    taxCode: "0312345678",
+    contactPhone: "0901234567",
+    shippingAddress: "123 Xa Lộ Hà Nội, TP.HCM",
+  },
   salesperson: null,
   brand: null,
   paymentMode: "prepaid",
@@ -68,7 +128,7 @@ const ORDER: OrderView = {
   hasLiveChildren: false,
   invoiced: false,
   invoiceNumber: null,
-  note: null,
+  note: "Giao đúng tiến độ",
   hasPendingPlateFee: false,
   tool: { cylinderQuantity: 3, cylinderUnitPrice: 2_000_000, plateFee: 0 },
   lines: [
@@ -87,7 +147,14 @@ const ORDER: OrderView = {
       deliveryDate: null,
       designFileKey: null,
       bomVersion: 1,
-      ledger: { ordered: 2000, received: 0, produced: 2100, delivered: 0, settled: 2100, remaining: 2100 },
+      ledger: {
+        ordered: 2000,
+        received: 0,
+        produced: 2100,
+        delivered: 0,
+        settled: 2100,
+        remaining: 2100,
+      },
       lineFull: false,
     },
   ],
@@ -113,7 +180,7 @@ const ORDER: OrderView = {
 const parseVnd = (text: string): number => Number(text.replace(/[^\d]/g, ""));
 
 describe("pdfFilenameFor", () => {
-  it("emits clean ASCII document-coded filenames for all eight sheets", () => {
+  it("emits clean ASCII document-coded filenames for all nine sheets", () => {
     expect(pdfFilenameFor("quotation", "BG-2612-001")).toBe("BG-2612-001-bao-gia.pdf");
     expect(pdfFilenameFor("order", "DH-2612-001")).toBe("DH-2612-001-don-dat-hang.pdf");
     expect(pdfFilenameFor("contract", "DH-2612-001")).toBe("DH-2612-001-hop-dong-mua-ban.pdf");
@@ -122,8 +189,13 @@ describe("pdfFilenameFor", () => {
       "DH-2612-001-thong-bao-thanh-toan.pdf",
     );
     expect(pdfFilenameFor("delivery", "DH-2612-001")).toBe("DH-2612-001-phieu-xuat-kho.pdf");
-    expect(pdfFilenameFor("settlement", "DH-2612-001")).toBe("DH-2612-001-bien-ban-doi-soat-cong-no.pdf");
+    expect(pdfFilenameFor("settlement", "DH-2612-001")).toBe(
+      "DH-2612-001-bien-ban-doi-soat-cong-no.pdf",
+    );
     expect(pdfFilenameFor("purchase", "PO-2612-001")).toBe("PO-2612-001-don-mua-hang.pdf");
+    expect(pdfFilenameFor("silk_job", "IN-2612-001")).toBe(
+      "IN-2612-001-phieu-giao-hang-gia-cong.pdf",
+    );
     for (const name of [
       pdfFilenameFor("quotation", "BG-2612-001"),
       pdfFilenameFor("order", "DH-2612-001"),
@@ -134,50 +206,251 @@ describe("pdfFilenameFor", () => {
   });
 });
 
-describe("quotationPdfModel", () => {
-  it("keeps the server-anchored micros grand and rows that sum exactly to the subtotal", () => {
+describe("quotationPdfSpec and domain reconciliation", () => {
+  it("keeps the server-anchored micros grand, cylinder row, and amount in words", () => {
     const built = quotationPrintModel(QUOTE);
-    const model = quotationPdfModel(QUOTE);
-    expect(model.filename).toBe("BG-2612-001-bao-gia.pdf");
-    expect(model.totals[2]?.value).toBe(fmtVND(built.grand));
-    expect(model.words).toContain(capitalizeWords(built.grand));
-    const rowAmounts = model.rows.map((row) => parseVnd(row[5] ?? "0"));
-    const subtotal = parseVnd(model.totals[0]?.value ?? "0");
+    expect(built.readyMade).toBe(false);
+    expect(built.payments[0]?.detail).toContain("100% tiền trục");
+    expect(built.lines.some((l) => l.name === "Trục in ống đồng 3 màu")).toBe(true);
+    const rowSum = built.lines.reduce((sum, l) => sum + (l.amount ?? 0), 0);
+    expect(rowSum).toBe(33_000_000);
+    expect(built.goods + built.tool).toBe(rowSum);
+
+    const spec = quotationPdfSpec(QUOTE);
+    expect(spec.filename).toBe("BG-2612-001-bao-gia.pdf");
+    expect(spec.pageSetup).toBe("a4-portrait");
+    expect(spec.showWatermark).toBe(true);
+    expect(spec.showLetterhead).toBe(true);
+    expect(spec.table.tfootRows?.[2]?.value).toBe(fmtVND(built.grand));
+    expect(spec.table.tfootRows?.[2]?.highlightGrand).toBe(true);
+    expect(spec.wordsLine?.text).toContain(capitalizeWords(built.grand));
+    expect(spec.italicNote).toBe("Dùng bao nhiêu màu, tính bấy nhiêu cây trục.");
+    expect(spec.signatures?.layout).toBe("single-right");
+    expect(spec.signatures?.items).toEqual([
+      { role: "CÔNG TY BAO BÌ VẠN PHÁT", sub: "Giám Đốc" },
+    ]);
+
+    const rowAmounts = spec.table.rows.map((row) => parseVnd(String(row[5] ?? "0")));
+    const subtotal = parseVnd(spec.table.tfootRows?.[0]?.value ?? "0");
     expect(rowAmounts.reduce((sum, amount) => sum + amount, 0)).toBe(subtotal);
-    expect(model.rows.some((row) => row[1]?.includes("Trục in ống đồng 3 màu"))).toBe(true);
+
+    const typst = buildTypstDocument(spec, null);
+    expect(typst).toContain("BẢNG BÁO GIÁ");
+    expect(typst).toContain(escapeTypst("BG-2612-001"));
+    expect(typst).toContain("35.640.000");
+    expect(typst).toContain("Ba mươi lăm triệu sáu trăm bốn mươi nghìn đồng.");
+    expect(typst).toContain("khắc trục in ống đồng");
+    expect(typst).toContain("Trục in ống đồng 3 màu");
+  });
+
+  it("prints quotation item specs from the line spec via quotationSpecLines", () => {
+    const specQuote: QuotationView = {
+      ...QUOTE,
+      lines: [
+        {
+          ...QUOTE.lines[0]!,
+          spec: {
+            lengthMm: "220",
+            widthMm: "150",
+            thicknessMic: "80",
+            bottomGussetMm: "40",
+            sideGussetMm: "",
+            materialSpec: "PET / MPET / PE Sữa",
+            pouchStyle: "stand_up_pouch",
+            sealType: "none",
+            closure: "open",
+            spoutMm: "",
+            features: [],
+            handleType: "none",
+            cutPitchMm: "",
+            webWidthMm: "",
+            finishedWidthMm: "",
+          },
+        },
+      ],
+    };
+    const specs = quotationSpecLines(specQuote.lines[0]!.spec, specQuote.productGroup);
+    expect(specs.length).toBeGreaterThan(0);
+    const model = quotationPrintModel(specQuote);
+    expect(model.lines[0]?.specs.length).toBeGreaterThan(0);
+    const typst = buildTypstDocument(quotationPdfSpec(specQuote), null);
+    expect(typst).toContain("220 × 150");
+    expect(typst).toContain(escapeTypst("Chất liệu: PET / MPET / PE Sữa"));
+  });
+
+  it("attaches design appendix only when designFileKey is present", () => {
+    expect(quotationPdfSpec(QUOTE).appendix).toBeUndefined();
+    const withDesign = quotationPdfSpec({ ...QUOTE, designFileKey: "design-file-q1" });
+    expect(withDesign.appendix?.imageUrl).toBe("/api/sales/designs/design-file-q1");
   });
 });
 
-describe("orderSheetPdfModel", () => {
-  it("anchors booked sheets to orderTotal with rows summing to the subtotal", () => {
+describe("orderSheetPdfSpec and domain reconciliation", () => {
+  it("anchors booked sheets (order, contract, production) to orderTotal with rows summing to subtotal", () => {
     for (const doc of ["order", "contract", "production"] as const) {
-      const model = orderSheetPdfModel(doc, ORDER);
-      expect(model.totals.at(-1)?.value).toBe(fmtVND(ORDER.orderTotal));
-      const rowAmounts = model.rows.map((row) => parseVnd(row[row.length - 1] ?? "0"));
-      const subtotal = parseVnd(model.totals[0]?.value ?? "0");
+      const booked = bookedTotals(ORDER);
+      expect(booked.grand).toBe(ORDER.orderTotal);
+      const spec = orderSheetPdfSpec(doc, ORDER);
+      expect(spec.table.tfootRows?.at(-1)?.value).toBe(fmtVND(ORDER.orderTotal));
+      const rowAmounts = spec.table.rows.map((row) =>
+        parseVnd(String(row[row.length - 1] ?? "0")),
+      );
+      const subtotal = parseVnd(spec.table.tfootRows?.[0]?.value ?? "0");
       expect(rowAmounts.reduce((sum, amount) => sum + amount, 0)).toBe(subtotal);
-      expect(model.words).toContain(capitalizeWords(ORDER.orderTotal));
+      expect(spec.wordsLine?.text).toContain(capitalizeWords(ORDER.orderTotal));
     }
   });
 
-  it("anchors settled sheets to settlementTotal and prints the debt block", () => {
+  it("keeps decimal kg quantities on the domain micros amount (no 1-đồng drift)", () => {
+    const microOrder: OrderView = {
+      ...ORDER,
+      lines: [
+        {
+          ...ORDER.lines[0]!,
+          quantity: 100.067,
+          quantityMicros: 100_067_000,
+          unitPrice: 18_500,
+          lineAmount: 1_851_240,
+          ledger: { ...ORDER.lines[0]!.ledger, settled: 100.067 },
+        },
+      ],
+      goods: 1_851_240,
+      orderTotal: 8_479_339,
+      settlementTotal: 8_479_339,
+      amountToCollect: 8_479_339,
+      orderReceivable: 8_479_339,
+    };
+    expect(lineGoodsFromMicros(100_067_000, 18_500)).toBe(1_851_240);
+    const typst = buildTypstDocument(orderSheetPdfSpec("order", microOrder), null);
+    expect(typst).toContain("1.851.240");
+    expect(typst).toContain("8.479.339");
+  });
+
+  it("prints customer tax code, phone, shipping address, and HĐ- prefix on order and contract", () => {
+    const orderTypst = buildTypstDocument(orderSheetPdfSpec("order", ORDER), null);
+    expect(orderTypst).toContain("ĐƠN ĐẶT HÀNG");
+    expect(orderTypst).toContain("0312345678");
+    expect(orderTypst).toContain("0901234567");
+    expect(orderTypst).toContain("123 Xa Lộ Hà Nội");
+    expect(orderTypst).toContain("33.000.000");
+    expect(orderTypst).toContain("2.640.000");
+    expect(orderTypst).toContain("35.640.000");
+
+    const contractSpec = orderSheetPdfSpec("contract", {
+      ...ORDER,
+      designFileKey: "design-file-o1",
+    });
+    expect(contractSpec.filename).toBe("DH-2612-001-hop-dong-mua-ban.pdf");
+    expect(contractSpec.appendix?.captionSpans.map((s) => s.text).join("")).toContain(
+      "HĐ-DH-2612-001",
+    );
+    const contractTypst = buildTypstDocument(contractSpec, null);
+    expect(contractTypst).toContain("HỢP ĐỒNG MUA BÁN");
+    expect(contractTypst).toContain(escapeTypst("HĐ-DH-2612-001"));
+    expect(contractTypst).toContain("BÊN B: BÊN MUA");
+    expect(contractTypst).toContain("Bản quyền & Hiệu lực");
+    expect(contractTypst).toContain("0312345678");
+    expect(contractTypst).toContain("0901234567");
+    expect(contractTypst).toContain("123 Xa Lộ Hà Nội");
+    expect(contractTypst).toContain("TỔNG GIÁ TRỊ HỢP ĐỒNG:");
+  });
+
+  it("anchors settled sheets (payment_request, settlement) to settlementTotal with debt summary", () => {
+    const expected = settlementTotal(
+      ORDER.lines.map((l) => ({ quantity: l.ledger.settled, unitPrice: l.unitPrice ?? 0 })),
+      ORDER.toolAmount + ORDER.toolChargeAmount,
+    );
+    expect(expected).toBe(ORDER.settlementTotal);
+
     for (const doc of ["payment_request", "settlement"] as const) {
-      const model = orderSheetPdfModel(doc, ORDER);
-      expect(model.totals.at(-1)?.value).toBe(fmtVND(ORDER.settlementTotal));
-      const rowAmounts = model.rows.map((row) => parseVnd(row[row.length - 1] ?? "0"));
-      const subtotal = parseVnd(model.totals[0]?.value ?? "0");
+      const settled = settledTotals(ORDER);
+      expect(settled.grand).toBe(ORDER.settlementTotal);
+      const spec = orderSheetPdfSpec(doc, ORDER);
+      expect(spec.appendix).toBeUndefined();
+      expect(spec.table.tfootRows?.at(-1)?.value).toBe(fmtVND(ORDER.settlementTotal));
+      const rowAmounts = spec.table.rows.map((row) =>
+        parseVnd(String(row[row.length - 1] ?? "0")),
+      );
+      const subtotal = parseVnd(spec.table.tfootRows?.[0]?.value ?? "0");
       expect(rowAmounts.reduce((sum, amount) => sum + amount, 0)).toBe(subtotal);
-      expect(model.words).toContain(capitalizeWords(ORDER.settlementTotal));
+      expect(spec.wordsLine?.text).toContain(capitalizeWords(ORDER.settlementTotal));
     }
-    const payment = orderSheetPdfModel("payment_request", ORDER);
-    expect(payment.sections.flatMap((section) => section.bullets).join(" ")).toContain("Còn phải thu");
+
+    const paymentTypst = buildTypstDocument(orderSheetPdfSpec("payment_request", ORDER), null);
+    expect(paymentTypst).toContain("THÔNG BÁO THANH TOÁN");
+    expect(paymentTypst).toContain("Trục in ống đồng 3 màu");
+    expect(paymentTypst).toContain("37.098.000");
+    expect(paymentTypst).toContain("20.000.000");
+    expect(paymentTypst).toContain("17.098.000");
+    expect(paymentTypst).toContain("Thông tin chuyển khoản:");
+
+    const settlementTypst = buildTypstDocument(orderSheetPdfSpec("settlement", ORDER), null);
+    expect(settlementTypst).toContain("BIÊN BẢN ĐỐI SOÁT CÔNG NỢ");
+    expect(settlementTypst).toContain("Còn phải thu:");
+    expect(settlementTypst).toContain("(đã gồm VAT)");
   });
 
-  it("renders the delivery slip on A5 landscape with quantities and no money", () => {
-    const model = orderSheetPdfModel("delivery", ORDER);
-    expect(model.orientation).toBe("A5-landscape");
-    expect(model.totals).toEqual([]);
-    expect(model.words).toBe("");
-    expect(model.rows[0]).toContain("Đủ chuẩn");
+  it("renders production sheet with workshop steps and conditional note, no appendix", () => {
+    const spec = orderSheetPdfSpec("production", { ...ORDER, designFileKey: "design-file-o1" });
+    expect(spec.appendix).toBeUndefined();
+    expect(spec.workshopSteps?.steps).toEqual(["Ghép", "Chia cuộn", "Cắt", "Phụ kiện"]);
+    const typst = buildTypstDocument(spec, null);
+    expect(typst).toContain("LỆNH SẢN XUẤT");
+    expect(typst).toContain("Chia cuộn");
+    expect(typst).toContain("Ghi chú sản xuất:");
+    expect(typst).toContain("Giao đúng tiến độ");
   });
+
+  it("renders delivery slip on A5 landscape with watermark only, no letterhead, no money, 4 signers", () => {
+    const spec = orderSheetPdfSpec("delivery", { ...ORDER, designFileKey: "design-file-o1" });
+    expect(spec.pageSetup).toBe("a5-landscape");
+    expect(spec.showWatermark).toBe(true);
+    expect(spec.showLetterhead).toBe(false);
+    expect(spec.table.tfootRows).toBeUndefined();
+    expect(spec.wordsLine).toBeUndefined();
+    expect(spec.appendix).toBeUndefined();
+    expect(spec.signatures?.items).toHaveLength(4);
+    expect(spec.table.rows).toHaveLength(1);
+    expect(spec.table.rows[0]).toContain("Đủ chuẩn");
+    const typst = buildTypstDocument(spec, null);
+    expect(typst).toContain("PHIẾU XUẤT KHO");
+    expect(typst).toContain("THỦ KHO XUẤT");
+    expect(typst).toContain("KHÁCH HÀNG GHI NHẬN".replace("GHI ", ""));
+    expect(typst).not.toContain("Trục in ống đồng");
+  });
+});
+
+describe("Typst compilation for all 7 sales sheets", () => {
+  it("compiles quotation and all 6 sales order sheets into valid PDFs with expected MediaBoxes", async () => {
+    const overrides = loadTestOverrides();
+    const cases: Array<{ label: string; spec: PdfSheetSpec; expectedPortrait: boolean }> = [
+      { label: "quotation", spec: quotationPdfSpec(QUOTE), expectedPortrait: true },
+      { label: "order", spec: orderSheetPdfSpec("order", ORDER), expectedPortrait: true },
+      { label: "contract", spec: orderSheetPdfSpec("contract", ORDER), expectedPortrait: true },
+      { label: "production", spec: orderSheetPdfSpec("production", ORDER), expectedPortrait: true },
+      {
+        label: "payment_request",
+        spec: orderSheetPdfSpec("payment_request", ORDER),
+        expectedPortrait: true,
+      },
+      { label: "delivery", spec: orderSheetPdfSpec("delivery", ORDER), expectedPortrait: false },
+      { label: "settlement", spec: orderSheetPdfSpec("settlement", ORDER), expectedPortrait: true },
+    ];
+
+    for (const entry of cases) {
+      const compiled = await compilePdfSheet(entry.spec, overrides);
+      expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+      const doc = await PDFDocument.load(compiled.pdfBytes);
+      expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
+      expect(compiled.svgPages.length).toBe(doc.getPageCount());
+      const page = doc.getPage(0);
+      if (entry.expectedPortrait) {
+        expect(Math.round(page.getWidth())).toBe(595);
+        expect(Math.round(page.getHeight())).toBe(842);
+      } else {
+        expect(Math.round(page.getWidth())).toBe(595);
+        expect(Math.round(page.getHeight())).toBe(420);
+      }
+    }
+  }, 30_000);
 });

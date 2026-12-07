@@ -9,9 +9,11 @@ import {
   formatGroupedInput,
   Pagination,
   parseGroupedInput,
+  PdfPreviewModal,
   SearchField,
   readJson,
   SmartDate,
+  usePdfPreview,
   useTablePage,
   type ChangeRecord,
 } from "../../platform/public.ts";
@@ -46,8 +48,7 @@ import {
   type QuotationTab,
 } from "./quotation-frame.ts";
 import { buildConvertPayload, buildPricePayload } from "./quotation-payloads.ts";
-import { printSalesSheet, QuotationPrintSheet, sheetElementId } from "./order-print.tsx";
-import { downloadQuotationPdf } from "./sales-pdf-model.ts";
+import { quotationPdfSpec } from "./sales-pdf-model.ts";
 import type { SalesActionData } from "./sales-action.ts";
 import type { OptionCustomer, OptionProduct, OrderHistoryBody } from "./types.ts";
 
@@ -75,6 +76,7 @@ export function QuotationFrame({
   const convertFormId = useId();
   const navigation = useNavigation();
   const pending = navigation.state !== "idle";
+  const pdfPreview = usePdfPreview();
 
   const [params, setParams] = useSearchParams();
   const [postTab, setPostTab] = useState<{ at: string; tab: QuotationTab } | null>(null);
@@ -389,14 +391,9 @@ export function QuotationFrame({
           activeQuote &&
           !convertOpen &&
           (activeQuote.effectiveState === "priced" || activeQuote.effectiveState === "converted")
-            ? () => printSalesSheet("quotation")
-            : undefined
-        }
-        onDownloadPdf={
-          activeQuote &&
-          !convertOpen &&
-          (activeQuote.effectiveState === "priced" || activeQuote.effectiveState === "converted")
-            ? () => void downloadQuotationPdf(activeQuote)
+            ? () => {
+                void pdfPreview.open(quotationPdfSpec(activeQuote));
+              }
             : undefined
         }
         onClose={() => {
@@ -725,17 +722,13 @@ export function QuotationFrame({
             })()}
           </div>
         ) : null}
-        {activeQuote &&
-        !convertOpen &&
-        (activeQuote.effectiveState === "priced" ||
-          activeQuote.effectiveState === "converted") ? (
-          <div style={{ display: "none" }}>
-            <div id={sheetElementId("quotation")}>
-              <QuotationPrintSheet quote={activeQuote} />
-            </div>
-          </div>
-        ) : null}
       </Drawer>
+      <PdfPreviewModal
+        state={pdfPreview.state}
+        onClose={pdfPreview.close}
+        onDownload={pdfPreview.download}
+        onPrint={pdfPreview.print}
+      />
     </div>
   );
 }
