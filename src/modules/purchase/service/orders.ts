@@ -7,6 +7,7 @@ import {
   readPartner,
   readProducts,
   type CatalogMaterial,
+  type CatalogPartner,
 } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { staleEditResponse } from "../../platform/public.ts";
@@ -364,32 +365,41 @@ export function suggestForSalesOrder(env: Env, request: Request, salesOrderId: s
   });
 }
 
-export function purchaseOptions(env: Env, request: Request): Promise<Response> {
+export function optionsDataOf(reads: {
+  partners: readonly CatalogPartner[];
+  materials: readonly CatalogMaterial[];
+}) {
+  return {
+    suppliers: reads.partners
+      .filter((partner) => partner.isSupplier && partner.active)
+      .map((partner) => ({
+        id: partner.id,
+        code: partner.code,
+        name: partner.name,
+        supplierKind: partner.supplierKind,
+        paymentMode: partner.supplierPaymentMode,
+      })),
+    materials: reads.materials
+      .filter((material) => material.active)
+      .map((material) => ({
+        id: material.id,
+        code: material.code,
+        name: material.name,
+        fullName: material.fullName,
+        group: material.group,
+        unit: material.unit,
+      })),
+  };
+}
+
+export function purchaseOptions(
+  env: Env,
+  request: Request,
+  reads?: { partners: readonly CatalogPartner[]; materials: readonly CatalogMaterial[] },
+): Promise<Response> {
   return withSession(env, request, { screen: true }, async () => {
+    if (reads !== undefined) return json(optionsDataOf(reads), 200);
     const [partners, materials] = await Promise.all([listPartners(env), listMaterials(env)]);
-    return json(
-      {
-        suppliers: partners
-          .filter((partner) => partner.isSupplier && partner.active)
-          .map((partner) => ({
-            id: partner.id,
-            code: partner.code,
-            name: partner.name,
-            supplierKind: partner.supplierKind,
-            paymentMode: partner.supplierPaymentMode,
-          })),
-        materials: materials
-          .filter((material) => material.active)
-          .map((material) => ({
-            id: material.id,
-            code: material.code,
-            name: material.name,
-            fullName: material.fullName,
-            group: material.group,
-            unit: material.unit,
-          })),
-      },
-      200,
-    );
+    return json(optionsDataOf({ partners, materials }), 200);
   });
 }

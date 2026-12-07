@@ -1,7 +1,7 @@
 import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
-import { purchaseBoard } from "./service/board.ts";
+import { purchaseBoard, purchaseScreen } from "./service/board.ts";
 import {
   cancelPurchaseOrder,
   closePurchaseOrder,
@@ -28,6 +28,7 @@ export const gates: ApiGateEntry[] = [{ path: "/api/purchase/*", handler: passwo
 export const routes: ApiRoute[] = [
   { method: "GET", path: "/api/purchase/board", access: "employee", handler: (c) => purchaseBoard(c.env, c.req.raw) },
   { method: "GET", path: "/api/purchase/options", access: "employee", handler: (c) => purchaseOptions(c.env, c.req.raw) },
+  { method: "GET", path: "/api/purchase/screen", access: "employee", handler: (c) => purchaseScreen(c.env, c.req.raw) },
   {
     method: "GET",
     path: "/api/purchase/from-order/:id",

@@ -1,4 +1,4 @@
-import { listSupplierAllocations, postedSupplierPaid } from "../../cash/public.ts";
+import { listSupplierAllocations, postedSupplierPaid, type SupplierAllocation } from "../../cash/public.ts";
 import { listEmployeeNames } from "../../access/public.ts";
 import { listPartners, readProducts, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
@@ -25,6 +25,42 @@ type ViewContext = {
   materialSpecs: Map<string, string | null>;
 };
 
+export type { ViewContext };
+
+export type ViewContextPreload = {
+  partners: CatalogPartner[];
+  allocations: SupplierAllocation[];
+  orderCodes: Map<string, string>;
+  orderCustomerIds: Map<string, string>;
+  products: Map<string, { spec: { materialSpec: string | null } }>;
+  orderHeaders: Map<string, OrderPurchaseHeader>;
+  employeeNames: { id: string; name: string }[];
+  lineDesignKeys: Map<string, string>;
+};
+
+export function buildViewContext(preloaded: ViewContextPreload): ViewContext {
+  const partnersMap = new Map(preloaded.partners.map((partner) => [partner.id, partner]));
+  const orderCustomers = new Map(
+    [...preloaded.orderCustomerIds.entries()].map(([orderId, customerId]) => {
+      const partner = partnersMap.get(customerId);
+      return [orderId, { id: customerId, name: partner?.name ?? "" }];
+    }),
+  );
+  const materialSpecs = new Map(
+    [...preloaded.products.entries()].map(([id, product]) => [id, product.spec.materialSpec ?? null]),
+  );
+  return {
+    partners: partnersMap,
+    paid: postedSupplierPaid(preloaded.allocations),
+    orderCodes: preloaded.orderCodes,
+    orderCustomers,
+    orderHeaders: preloaded.orderHeaders,
+    creatorNames: new Map(preloaded.employeeNames.map((entry) => [entry.id, entry.name])),
+    lineDesignKeys: preloaded.lineDesignKeys,
+    materialSpecs,
+  };
+}
+
 export async function loadViewContext(
   env: Env,
   salesOrderIds: readonly string[],
@@ -41,24 +77,16 @@ export async function loadViewContext(
     listEmployeeNames(env),
     readOrderLineDesignKeys(env, [...new Set(salesOrderLineIds)]),
   ]);
-  const partnersMap = new Map(partners.map((partner) => [partner.id, partner]));
-  const orderCustomers = new Map(
-    [...customerIds.entries()].map(([orderId, customerId]) => {
-      const partner = partnersMap.get(customerId);
-      return [orderId, { id: customerId, name: partner?.name ?? "" }];
-    }),
-  );
-  const materialSpecs = new Map([...products.entries()].map(([id, product]) => [id, product.spec.materialSpec ?? null]));
-  return {
-    partners: partnersMap,
-    paid: postedSupplierPaid(allocations),
+  return buildViewContext({
+    partners,
+    allocations,
     orderCodes,
-    orderCustomers,
+    orderCustomerIds: customerIds,
+    products,
     orderHeaders,
-    creatorNames: new Map(employeeNames.map((entry) => [entry.id, entry.name])),
+    employeeNames,
     lineDesignKeys,
-    materialSpecs,
-  };
+  });
 }
 
 function partyOf(context: ViewContext, id: string) {
