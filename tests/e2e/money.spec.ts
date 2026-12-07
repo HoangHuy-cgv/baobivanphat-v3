@@ -134,7 +134,7 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
 
   const invoiceChip = childRow.getByTestId(`order-invoice-${order.id}`);
   await expect(invoiceChip).toBeVisible();
-  await expect(invoiceChip).toContainText("Chưa xuất");
+  await expect(invoiceChip).toContainText("Nhập hóa đơn");
   await invoiceChip.click();
   await childRow.getByTestId(`order-invoice-number-${order.id}`).fill("0001284");
   await childRow.getByTestId(`order-invoice-save-${order.id}`).click();
@@ -184,7 +184,7 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   await expect(payableChild).toBeVisible();
   const payableChip = payableChild.getByTestId(`payable-invoice-${purchaseOrder.id}`);
   await expect(payableChip).toBeVisible();
-  await expect(payableChip).toContainText("Chưa có");
+  await expect(payableChip).toContainText("Nhập hóa đơn");
   await payableChip.click();
   await payableChild.getByTestId(`payable-invoice-number-${purchaseOrder.id}`).fill("0005678");
   await payableChild.getByTestId(`payable-invoice-save-${purchaseOrder.id}`).click();

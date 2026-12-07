@@ -5,12 +5,13 @@ import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 import { supplierKindLabel } from "../labels.ts";
 
 function partnerInvoiceSummary(docs: readonly PayableDocument[]): { label: string; tone: "success" | "muted" | "none" } {
-  if (docs.length === 0) return { label: "—", tone: "none" };
-  const invoicedCount = docs.filter((doc) => doc.invoiced).length;
-  if (invoicedCount === docs.length) {
+  const invoiceable = docs.filter((doc) => doc.referenceType !== "print_job");
+  if (invoiceable.length === 0) return { label: "—", tone: "none" };
+  const invoicedCount = invoiceable.filter((doc) => doc.invoiced).length;
+  if (invoicedCount === invoiceable.length) {
     return { label: labelFor("invoice", "all_received"), tone: "success" };
   }
-  const missing = docs.length - invoicedCount;
+  const missing = invoiceable.length - invoicedCount;
   return { label: `${labelFor("invoice", "not_received")} (${missing})`, tone: "muted" };
 }
 
@@ -175,16 +176,20 @@ export function PayableTable({
                 )}
               </td>
               <td className="center invoice-td">
-                <InvoiceNumberCell
-                  id={doc.id}
-                  invoiced={doc.invoiced}
-                  invoiceNumber={doc.invoiceNumber}
-                  emptyLabel={labelFor("invoice", "not_received")}
-                  legacyIssuedLabel={labelFor("invoice", "received")}
-                  testIdPrefix="payable-invoice"
-                  disabled={togglingDocId === doc.id}
-                  onSave={(invoiced, invoiceNumber) => onToggleInvoice(doc.id, doc.referenceType, invoiced, invoiceNumber)}
-                />
+                {doc.referenceType === "print_job" ? (
+                  <span className="cell-faint">—</span>
+                ) : (
+                  <InvoiceNumberCell
+                    id={doc.id}
+                    invoiced={doc.invoiced}
+                    invoiceNumber={doc.invoiceNumber}
+                    emptyLabel="Nhập hóa đơn"
+                    legacyIssuedLabel={labelFor("invoice", "received")}
+                    testIdPrefix="payable-invoice"
+                    disabled={togglingDocId === doc.id}
+                    onSave={(invoiced, invoiceNumber) => onToggleInvoice(doc.id, doc.referenceType, invoiced, invoiceNumber)}
+                  />
+                )}
               </td>
             </tr>
             );

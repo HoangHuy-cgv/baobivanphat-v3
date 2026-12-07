@@ -95,15 +95,9 @@ export function InvoiceNumberCell({
       }}
     >
       {hasNumber ? (
-        <>
-          <span className="invoice-chip__check" aria-hidden="true">✓</span>
-          <span className="invoice-chip__text">{invoiceNumber}</span>
-        </>
+        <span className="invoice-chip__text">{invoiceNumber}</span>
       ) : invoiced ? (
-        <>
-          <span className="invoice-chip__check" aria-hidden="true">✓</span>
-          <span className="invoice-chip__text">{legacyIssuedLabel}</span>
-        </>
+        <span className="invoice-chip__text">{legacyIssuedLabel}</span>
       ) : (
         <span className="invoice-chip__text">{emptyLabel}</span>
       )}

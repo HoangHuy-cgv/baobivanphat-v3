@@ -343,14 +343,49 @@
   box-shadow: 0 0 0 2px var(--ring);
 }
 
-.purchase-checkbox-label {
+.po-invoice-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: var(--text-base);
-  color: var(--text);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
+  color: var(--primary-text);
   cursor: pointer;
-  user-select: none;
+}
+
+.po-invoice-trigger:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.po-invoice-trigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs, 2px);
+}
+
+.po-invoice-trigger.is-issued {
+  color: var(--success);
+}
+
+.po-invoice-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.po-invoice-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.po-invoice-edit .purchase-table-input {
+  width: 120px;
+  height: 28px;
 }
 
 .purchase-chips {
@@ -358,12 +393,6 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-.purchase-supplier-static {
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--text);
 }
 
 .purchase-supplier-chips .quote-chip {
