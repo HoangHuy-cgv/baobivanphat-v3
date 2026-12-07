@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 
 import {
   ProductError,
@@ -9,6 +9,7 @@ import {
   parseProductInput,
   readCustomer,
 } from "../../catalog/public.ts";
+import { listSalespeople } from "../../access/public.ts";
 import { InputError, isInputError, allocateCode, listChanges, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
@@ -19,7 +20,9 @@ import {
 import {
   QuotationError,
   expiresAtFromPriced,
+  isQuotationExpired,
   parseNonNegIntTool,
+  parseQuotationState,
   parseQuoteMoqMicros,
   parseQuotePrintType,
   parseQuoteProductGroup,
@@ -28,8 +31,13 @@ import {
   type QuotationView,
 } from "../model/quotation.ts";
 import { parseQuotePayload } from "./quotation-payload.ts";
-import { buildQuotationView, loadQuotationBundle, parseJsonSpec } from "./quotation-bundle.ts";
-import { dbFor, persistOrderRecord } from "./orders.ts";
+import {
+  buildQuotationView,
+  loadQuotationBundle,
+  parseJsonSpec,
+  type QuotationViewLookups,
+} from "./quotation-bundle.ts";
+import { dbFor, persistOrderRecord, readOrderCodes } from "./orders.ts";
 import { ownOrder } from "./session.ts";
 import {
   allowedOnQuotations,
@@ -57,16 +65,56 @@ export async function listQuotations(env: Env, request: Request): Promise<Respon
 
   const db = dbFor(env);
   const rows = await db.select().from(quotation).orderBy(asc(quotation.createdAt)).all();
-  const customers = await listCustomers(env);
+  const [customers, people] = await Promise.all([listCustomers(env), listSalespeople(env)]);
   const byCustomer = new Map(customers.map((entry) => [entry.id, entry]));
 
-  const out: QuotationView[] = [];
+  const visible: typeof rows = [];
   for (const row of rows.reverse()) {
     const customer = byCustomer.get(row.customerId);
     if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) continue;
-    const bundle = await loadQuotationBundle(env, row.id);
-    if (!bundle) continue;
-    out.push(await buildQuotationView(env, bundle.row, bundle.lines));
+    visible.push(row);
+  }
+  const now = new Date();
+  for (const row of visible) {
+    if (row.state !== "expired" && isQuotationExpired(parseQuotationState(row.state), row.expiresAt, now)) {
+      await db
+        .update(quotation)
+        .set({ state: "expired", updatedAt: now })
+        .where(eq(quotation.id, row.id));
+      row.state = "expired";
+    }
+  }
+  const linesByQuotation = new Map<string, (typeof quotationLine.$inferSelect)[]>();
+  const convertedOrderIds: string[] = [];
+  for (const row of visible) {
+    if (row.convertedOrderId !== null) convertedOrderIds.push(row.convertedOrderId);
+  }
+  if (visible.length > 0) {
+    const allLines = await db
+      .select()
+      .from(quotationLine)
+      .where(
+        inArray(
+          quotationLine.quotationId,
+          visible.map((row) => row.id),
+        ),
+      )
+      .all();
+    for (const line of allLines) {
+      const group = linesByQuotation.get(line.quotationId);
+      if (group) group.push(line);
+      else linesByQuotation.set(line.quotationId, [line]);
+    }
+  }
+  const lookups: QuotationViewLookups = {
+    customersById: byCustomer,
+    salespersonNameById: new Map(people.map((entry) => [entry.id, entry.name])),
+    convertedOrderCodeById: await readOrderCodes(env, convertedOrderIds),
+  };
+
+  const out: QuotationView[] = [];
+  for (const row of visible) {
+    out.push(await buildQuotationView(env, row, linesByQuotation.get(row.id) ?? [], lookups));
   }
   return json({ quotations: out }, 200);
 }

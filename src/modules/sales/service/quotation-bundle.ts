@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { listSalespeople } from "../../access/public.ts";
-import { listCustomers } from "../../catalog/public.ts";
+import { listCustomers, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import { microsToQuantity, toolTotal } from "../model/order.ts";
@@ -58,19 +58,35 @@ export async function loadQuotationBundle(env: Env, quotationId: string) {
   return { row: fresh, lines };
 }
 
+export type QuotationViewLookups = {
+  customersById: Map<string, CatalogPartner>;
+  salespersonNameById: Map<string, string>;
+  convertedOrderCodeById: Map<string, string>;
+};
+
 export async function buildQuotationView(
   env: Env,
   row: typeof quotation.$inferSelect,
   lines: (typeof quotationLine.$inferSelect)[],
+  lookups?: QuotationViewLookups,
 ): Promise<QuotationView> {
-  const customers = await listCustomers(env);
-  const customer = customers.find((entry) => entry.id === row.customerId);
-  const people = await listSalespeople(env);
-  const salesperson = people.find((entry) => entry.id === customer?.salespersonId)?.name ?? null;
+  const customer =
+    lookups !== undefined
+      ? lookups.customersById.get(row.customerId)
+      : (await listCustomers(env)).find((entry) => entry.id === row.customerId);
+  const salesperson =
+    lookups !== undefined
+      ? (customer?.salespersonId != null
+          ? (lookups.salespersonNameById.get(customer.salespersonId) ?? null)
+          : null)
+      : ((await listSalespeople(env)).find((entry) => entry.id === customer?.salespersonId)?.name ??
+        null);
   let convertedOrderCode: string | null = null;
   if (row.convertedOrderId) {
-    const order = await readOrderSnapshot(env, row.convertedOrderId);
-    convertedOrderCode = order?.code ?? null;
+    convertedOrderCode =
+      lookups !== undefined
+        ? (lookups.convertedOrderCodeById.get(row.convertedOrderId) ?? null)
+        : ((await readOrderSnapshot(env, row.convertedOrderId))?.code ?? null);
   }
   const state = parseQuotationState(row.state);
   const effectiveState = isQuotationExpired(state, row.expiresAt) ? "expired" : state;
