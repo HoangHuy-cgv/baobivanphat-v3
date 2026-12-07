@@ -148,7 +148,7 @@ export function SilkJobViewDrawer({
           <tbody>
             {job.lines.map((line) => (
               <tr key={line.id}>
-                <td>{line.name}</td>
+                <td>{line.brand ? `${line.name} · ${line.brand}` : line.name}</td>
                 <td className="num">{formatNumber(line.sent)}</td>
                 <td className="num">{formatNumber(line.returned)}</td>
                 <td className="num">{formatNumber(line.damaged)}</td>
@@ -192,7 +192,7 @@ export function SilkJobViewDrawer({
               <tbody>
                 {job.lines.map((line) => (
                   <tr key={line.id}>
-                    <td>{line.name}</td>
+                    <td>{line.brand ? `${line.name} · ${line.brand}` : line.name}</td>
                     <td className="num purchase-cell--input-sm">
                       <input
                         type="text"

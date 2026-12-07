@@ -346,6 +346,7 @@ export default function PurchasePage() {
         salesOrderLineId: l.salesOrderLineId,
         productId: l.productId,
         productName: l.productName,
+        brand: l.salesOrder.brand,
         unit: l.unit,
         quantity: String(l.quantity),
         unitPrice: l.unitPrice !== null ? String(l.unitPrice) : null,

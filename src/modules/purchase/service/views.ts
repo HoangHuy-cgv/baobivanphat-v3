@@ -176,6 +176,7 @@ export function printJobView(record: PrintJobRecord, context: ViewContext) {
       productId: line.productId,
       designFileKey: context.lineDesignKeys.get(line.salesOrderLineId) ?? null,
       name: line.name,
+      brand: context.orderHeaders.get(line.salesOrderId)?.brand ?? null,
       materialSpec: context.materialSpecs.get(line.productId) ?? null,
       unit: line.unit,
       sent: toQuantity(line.sentMicros),

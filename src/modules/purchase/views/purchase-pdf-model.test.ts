@@ -122,6 +122,7 @@ const PRINT_JOB: PrintJobView = {
       productId: "p-1",
       designFileKey: null,
       name: "Túi NGCS In Lụa 25x35",
+      brand: null,
       materialSpec: "PE trắng sữa 80 mic",
       unit: "piece",
       sent: 500,

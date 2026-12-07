@@ -18,6 +18,7 @@ export function SilkDispatchDrawer({
     salesOrderLineId: string;
     productId: string;
     productName: string;
+    brand: string | null;
     unit: PrintUnit;
     quantity: string;
     unitPrice: string | null;
@@ -34,9 +35,10 @@ export function SilkDispatchDrawer({
     }>;
   }) => Promise<void>;
 }) {
-  const silkSupplier = suppliers.find((s) => s.supplierKind === "silk" && isThanhTung(s.name));
-  const silkSuppliers = silkSupplier === undefined ? [] : [silkSupplier];
-  const [supplierId, setSupplierId] = useState(silkSuppliers[0]?.id ?? "");
+  const silkSupplier =
+    suppliers.find((s) => s.supplierKind === "silk" && isThanhTung(s.name)) ??
+    suppliers.find((s) => s.supplierKind === "silk");
+  const supplierId = silkSupplier?.id ?? "";
   const [note, setNote] = useState("");
   const [prices, setPrices] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
@@ -50,8 +52,7 @@ export function SilkDispatchDrawer({
 
   if (!isOpen) return null;
 
-  const activeSupplier = silkSuppliers.find((s) => s.id === supplierId) ?? silkSuppliers[0];
-  const title = activeSupplier?.name ?? labelFor("action", "create_print_job");
+  const title = silkSupplier?.name ?? labelFor("action", "create_print_job");
 
   const handleSubmit = async () => {
     try {
@@ -89,26 +90,6 @@ export function SilkDispatchDrawer({
       onClose={onClose}
     >
       <div className="purchase-drawer-body">
-        {silkSuppliers.length === 1 ? (
-          <div className="purchase-supplier-static" data-testid="silk-supplier-name">
-            {silkSuppliers[0]?.name ?? ""}
-          </div>
-        ) : (
-          <select
-            className="purchase-select"
-            value={supplierId}
-            onChange={(e) => setSupplierId(e.target.value)}
-            aria-label={labelFor("entity", "supplier")}
-            data-testid="silk-supplier-select"
-          >
-            {silkSuppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        )}
-
         <table className="purchase-drawer-lines-table">
           <thead>
             <tr>
@@ -120,7 +101,7 @@ export function SilkDispatchDrawer({
           <tbody>
             {selectedLines.map((line) => (
               <tr key={line.salesOrderLineId}>
-                <td>{line.productName}</td>
+                <td>{line.brand ? `${line.productName} · ${line.brand}` : line.productName}</td>
                 <td className="num">
                   {formatNumber(Number(line.quantity))} {labelFor("unit", line.unit)}
                 </td>

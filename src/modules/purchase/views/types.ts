@@ -32,6 +32,7 @@ export type DrawerState =
         salesOrderLineId: string;
         productId: string;
         productName: string;
+        brand: string | null;
         unit: PrintUnit;
         quantity: string;
         unitPrice: string | null;
@@ -148,6 +149,7 @@ export type PrintJobLineView = {
   productId: string;
   designFileKey: string | null;
   name: string;
+  brand: string | null;
   materialSpec: string | null;
   unit: "piece" | "kg";
   sent: number;

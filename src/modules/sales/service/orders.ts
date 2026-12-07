@@ -349,6 +349,7 @@ export async function readOrderCodes(
 
 export type OrderPurchaseHeader = {
   id: string;
+  brand: string | null;
   orderType: OrderType | null;
   route: Route | null;
   designFileKey: string | null;
@@ -364,7 +365,12 @@ export async function readOrderPurchaseHeaders(
   const db = dbFor(env);
   const [orders, lines] = await Promise.all([
     db
-      .select({ id: salesOrder.id, orderType: salesOrder.orderType, designFileKey: salesOrder.designFileKey })
+      .select({
+        id: salesOrder.id,
+        brand: salesOrder.brand,
+        orderType: salesOrder.orderType,
+        designFileKey: salesOrder.designFileKey,
+      })
       .from(salesOrder)
       .where(inArray(salesOrder.id, unique))
       .all(),
@@ -393,6 +399,7 @@ export async function readOrderPurchaseHeaders(
         : null;
     out.set(order.id, {
       id: order.id,
+      brand: order.brand,
       orderType: order.orderType as OrderType | null,
       route,
       designFileKey: order.designFileKey,

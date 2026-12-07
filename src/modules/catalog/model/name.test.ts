@@ -17,6 +17,8 @@ describe("name fields", () => {
   it("recognizes the sole silk shop whatever the case, accents or suffix", () => {
     expect(isThanhTung("Cơ sở in Thanh Tùng")).toBe(true);
     expect(isThanhTung("In Thanh Tung 1723456789")).toBe(true);
+    expect(isThanhTung("ANH TÙNG")).toBe(true);
+    expect(isThanhTung("Anh Tung")).toBe(true);
     expect(isThanhTung("Xuong In Lua")).toBe(false);
     expect(isThanhTung("Thanh")).toBe(false);
   });
