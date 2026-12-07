@@ -55,6 +55,7 @@ import {
 import {
   CHILD_LABEL,
   ORDER_TYPE_LABEL,
+  PAYMENT_LABEL,
   ROUTE_LABEL,
 } from "./labels.ts";
 import type { SalesActionData } from "./sales-action.ts";
@@ -71,6 +72,9 @@ function OrderHeaderMeta({ order }: { order: OrderView }) {
   }
   if (order.route) {
     parts.push(<span key="route">{ROUTE_LABEL[order.route]}</span>);
+  }
+  if (order.paymentMode !== "prepaid") {
+    parts.push(<span key="payment-mode">{PAYMENT_LABEL[order.paymentMode]}</span>);
   }
   if (order.salesperson) {
     parts.push(<span key="salesperson">{order.salesperson}</span>);

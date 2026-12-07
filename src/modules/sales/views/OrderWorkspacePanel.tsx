@@ -5,7 +5,7 @@ import { ROUTES, type OrderView, type Route } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { SmartDate, formatSmartDate } from "../../platform/public.ts";
 import { formatAmount } from "./frame.ts";
-import { ACCOUNT_LABEL, PAYMENT_LABEL, ROUTE_LABEL } from "./labels.ts";
+import { ACCOUNT_LABEL, ROUTE_LABEL } from "./labels.ts";
 import type { OrderVoucherRow, OrderWorkspaceBody } from "./types.ts";
 
 export type DrawerSubView =
@@ -443,7 +443,7 @@ export function OrderWorkspacePanel({
                     ? `Đã xuất · ${order.invoiceNumber}`
                     : order.invoiced
                       ? labelFor("money", "invoiced")
-                      : "Chưa xuất (bấm để nhập số)"}
+                      : "Nhập hóa đơn"}
                 </button>
               ) : (
                 <strong>
@@ -560,9 +560,6 @@ export function OrderWorkspacePanel({
             })}
           </ul>
         )}
-        <p className="sales-hint">
-          Thanh toán: {PAYMENT_LABEL[order.paymentMode]}
-        </p>
       </details>
     </>
   );
