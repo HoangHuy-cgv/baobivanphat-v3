@@ -42,21 +42,15 @@ function rightsOf(role: Role): ProductionRights {
 export async function productionLoader(): Promise<ProductionLoaderData> {
   const me = await readScreenMe("production");
   if (me === null) return { allowed: false };
-  const [boardRes, optionsRes] = await Promise.all([
-    apiFetch("/api/production/board"),
-    apiFetch("/api/production/options"),
-  ]);
-  if (!boardRes.ok || !optionsRes.ok) return { allowed: false };
-  const [boardBody, optionsBody] = await Promise.all([
-    readJson<{ board: ProductionBoardData }>(boardRes),
-    readJson<{ options: ProductionOptionsData }>(optionsRes),
-  ]);
+  const screenRes = await apiFetch("/api/production/screen");
+  if (!screenRes.ok) return { allowed: false };
+  const screenBody = await readJson<{ board: ProductionBoardData; options: ProductionOptionsData }>(screenRes);
   return {
     allowed: true,
     role: me.employee.role,
     rights: rightsOf(me.employee.role),
-    board: boardBody.board,
-    options: optionsBody.options,
+    board: screenBody.board,
+    options: screenBody.options,
   };
 }
 
