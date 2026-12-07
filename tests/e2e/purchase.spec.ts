@@ -1,5 +1,10 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { PDFDocument } from "pdf-lib";
+
+import { buildTypstDocument, escapeTypst } from "../../src/modules/platform/public.ts";
+import { printJobPdfSpec, type PrintJobView } from "../../src/modules/purchase/public.ts";
 import { establishSession, expect, expectViewportFit, resetFixture, test } from "./fixture.ts";
 import type { Page } from "./fixture.ts";
 
@@ -882,7 +887,7 @@ test("a silk job prices a stocked pouch by size class and its return writes off 
 test("a silk job prints one A5 dispatch slip without money on it", { tag: ["@R2"] }, async ({
   page,
   request,
-}) => {
+}, testInfo) => {
   test.setTimeout(240_000);
   await resetFixture(request);
   const stamp = Date.now();
@@ -1044,43 +1049,61 @@ test("a silk job prints one A5 dispatch slip without money on it", { tag: ["@R2"
   await page.getByTestId("purchase-tab-silk").click();
   await page.locator(`tr[data-testid="silk-job-row-${job.id}"]`).click();
   await expect(page.getByTestId("silk-job-view-status")).toBeVisible();
-
-  const slip = page.getByTestId("silk-slip");
-  await expect(slip).toBeHidden();
   await expect(page.locator(".purchase-drawer-lines-table")).not.toContainText(pouchSpec);
 
-  await page.emulateMedia({ media: "print" });
-  await expect(slip).toBeVisible();
-  await expect(page.locator("#root")).toBeHidden();
-  await expect(slip).toContainText(pouchSpec);
+  await page.getByTestId("drawer-print-preview").click();
+  const modal = page.getByTestId("pdf-preview-modal");
+  await expect(modal).toBeVisible();
+  const previewPage = modal.getByTestId("pdf-preview-page").first();
+  await expect(previewPage).toBeVisible({ timeout: 60_000 });
+  await expect(previewPage).toHaveClass(/pdf-preview-page--a5-portrait/);
+  await expect(modal.locator(".pdf-preview-toolbar__title")).toContainText("PHIẾU GIAO HÀNG GIA CÔNG");
+  await expect(modal.locator(".pdf-preview-toolbar__meta")).toContainText(job.code);
+  const svgBox = await previewPage.locator("svg").first().boundingBox();
+  expect(svgBox).not.toBeNull();
+  expect(svgBox!.width).toBeGreaterThan(0);
+  expect(svgBox!.height).toBeGreaterThan(0);
 
-  await expect(slip).toContainText(job.code);
+  const [download] = await Promise.all([
+    page.waitForEvent("download", { timeout: 60_000 }),
+    modal.getByTestId("pdf-preview-download").click(),
+  ]);
+  const suggested = download.suggestedFilename();
+  expect(suggested).toMatch(/^IN-.+-phieu-giao-hang-gia-cong\.pdf$/);
+  expect(suggested).toBe(`${job.code}-phieu-giao-hang-gia-cong.pdf`);
+  const pdfFile = testInfo.outputPath(suggested);
+  await download.saveAs(pdfFile);
+  const pdfBytes = readFileSync(pdfFile);
+  expect(pdfBytes.subarray(0, 8).toString("latin1")).toBe("%PDF-1.7");
+  expect(pdfBytes.length).toBeGreaterThan(2048);
+
+  const pdfDoc = await PDFDocument.load(pdfBytes);
+  expect(pdfDoc.getPageCount()).toBe(1);
+  const firstPage = pdfDoc.getPage(0);
+  expect([Math.round(firstPage.getWidth()), Math.round(firstPage.getHeight())]).toEqual([420, 595]);
+
+  const jobDetailRes = await page.request.get(`/api/purchase/print-jobs/${job.id}`);
+  expect(jobDetailRes.status()).toBe(200);
+  const jobView = ((await jobDetailRes.json()) as { printJob: PrintJobView }).printJob;
+  const spec = printJobPdfSpec(jobView);
+  const typstSource = buildTypstDocument(spec, null);
+
+  expect(typstSource).toContain(escapeTypst(job.code));
+  expect(typstSource).toContain(escapeTypst(pouchSpec));
   const number = new Intl.NumberFormat("vi-VN");
   const money = (value: number) => `${number.format(value)} đ`;
   for (const line of job.lines) {
-    const row = page.getByTestId(`silk-slip-row-${line.id}`);
-    await expect(row).toBeVisible();
     if (line.salesOrderCode === null) throw new Error("a dispatch line must name its sales order");
     if (line.unitPrice === null) throw new Error("a dispatch line must carry its silk price");
-    await expect(row).toContainText(line.salesOrderCode);
-    await expect(row).toContainText(line.unit === "kg" ? "kg" : "túi");
-    await expect(row).toContainText(number.format(line.sent));
-    await expect(row).not.toContainText(money(line.unitPrice));
+    expect(typstSource).toContain(escapeTypst(line.salesOrderCode));
+    expect(typstSource).toContain(line.unit === "kg" ? "kg" : "túi");
+    expect(typstSource).toContain(escapeTypst(number.format(line.sent)));
+    expect(typstSource).not.toContain(money(line.unitPrice));
   }
-  await expect(slip).not.toContainText("Còn phải trả");
-  await expect(slip).not.toContainText(" đ");
+  expect(typstSource).not.toContain("Còn phải trả");
+  expect(typstSource).not.toContain(" đ");
 
-  const box = await slip.boundingBox();
-  if (box === null) throw new Error("the A5 slip must be laid out for print");
-  expect(Math.abs(box.width - 559.4)).toBeLessThanOrEqual(2);
-  expect(Math.abs(box.height - 793.7)).toBeLessThanOrEqual(2);
-
-  const sheet = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
-  const media = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(sheet);
-  expect(media?.slice(1).map((value) => Math.round(Number(value)))).toEqual([420, 595]);
-  expect(sheet.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
-
-  await page.emulateMedia({ media: "screen" });
-  await expect(slip).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
   await expect(page.getByTestId("silk-job-view-status")).toBeVisible();
 });

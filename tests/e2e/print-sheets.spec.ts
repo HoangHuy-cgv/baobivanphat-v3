@@ -21,7 +21,8 @@ type ApiReply = {
   employees?: { id: string; phone: string }[];
   partner?: { id: string };
   quotation?: { id: string; code: string; lines: { id: string }[] };
-  order?: { id: string; code: string };
+  order?: { id: string; code: string; lines?: { id: string }[] };
+  printJob?: { id: string; code: string };
   [key: string]: unknown;
 };
 
@@ -32,6 +33,9 @@ function must<T>(value: T | undefined, label = "value"): T {
 
 async function newPage(browser: Browser, phone: string): Promise<Page> {
   const context = await browser.newContext();
+  await context.addInitScript(() => {
+    window.print = () => {};
+  });
   const page = await context.newPage();
   await establishSession(page, phone);
   return page;
@@ -74,34 +78,47 @@ async function salesIdOf(page: Page, phone: string): Promise<string> {
   return row!.id;
 }
 
-async function snapSheet(page: Page, sheetId: string, name: string): Promise<void> {
-  const dir = process.env.ARTIFACT_DIR;
-  await page.evaluate((id) => {
-    const el = document.getElementById(id);
-    if (!el) throw new Error(`missing sheet ${id}`);
-    const host = el.parentElement as HTMLElement | null;
-    if (host) {
-      host.dataset.prevDisplay = host.style.display;
-      host.style.display = "block";
-      host.style.position = "static";
-    }
-    el.scrollIntoView({ block: "start" });
-  }, sheetId);
-  if (dir) {
-    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-    await page.locator(`#${sheetId}`).screenshot({ path: path.join(dir, `${name}.png`) });
+async function openAndVerifyPreview(
+  page: Page,
+  expectedTitle: string,
+  expectedFilePattern: RegExp,
+  artifactName?: string,
+  expectedPageClass?: string,
+): Promise<void> {
+  await page.getByTestId("drawer-print-preview").click();
+  const modal = page.getByTestId("pdf-preview-modal");
+  await expect(modal).toBeVisible();
+  const firstPage = modal.getByTestId("pdf-preview-page").first();
+  await expect(firstPage).toBeVisible({ timeout: 60_000 });
+  if (expectedPageClass) {
+    await expect(firstPage).toHaveClass(new RegExp(expectedPageClass));
   }
-  await page.evaluate((id) => {
-    const el = document.getElementById(id);
-    const host = el?.parentElement as HTMLElement | null;
-    if (host) {
-      host.style.display = host.dataset.prevDisplay ?? "";
-      delete host.dataset.prevDisplay;
+  await expect(modal.locator(".pdf-preview-toolbar__title")).toContainText(expectedTitle);
+  await expect(modal.locator(".pdf-preview-toolbar__meta")).toHaveText(expectedFilePattern);
+
+  const pageCount = await modal.getByTestId("pdf-preview-page").count();
+  expect(pageCount).toBeGreaterThanOrEqual(1);
+  const svgBox = await firstPage.locator("svg").first().boundingBox();
+  expect(svgBox).not.toBeNull();
+  expect(svgBox!.width).toBeGreaterThan(0);
+  expect(svgBox!.height).toBeGreaterThan(0);
+
+  if (artifactName) {
+    const dir = process.env.ARTIFACT_DIR;
+    if (dir) {
+      if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+      await firstPage.screenshot({ path: path.join(dir, `${artifactName}.png`) });
     }
-  }, sheetId);
+  }
 }
 
-test("P1 print sheets: Mau in picker drives all sheets, print action fires, 8 sheets captured", { tag: ["@P1"] }, async ({
+async function closePreviewWithEscape(page: Page): Promise<void> {
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("pdf-preview-modal")).toBeHidden();
+  await expect(page.locator(".drawer-panel")).toBeVisible();
+}
+
+test("P1 print sheets: single-button Typst preview drives all 9 sheets and isolated print iframe", { tag: ["@P1"] }, async ({
   browser,
   request,
 }) => {
@@ -139,6 +156,20 @@ test("P1 print sheets: Mau in picker drives all sheets, print action fires, 8 sh
     expect(supplierRes.status).toBe(201);
   }
 
+  let createdSilkSupplierId: string | null = null;
+  try {
+    const silkSupplierRes = await api(director, "POST", "/api/catalog/partners", {
+      name: `In Thanh Tung ${stamp}`,
+      roles: ["supplier"],
+      supplierKind: "silk",
+      supplierPaymentMode: "credit",
+    });
+    if (silkSupplierRes.status === 201) {
+      createdSilkSupplierId = must(silkSupplierRes.partner, "partner").id;
+    } else {
+      expect(silkSupplierRes.status).toBe(409);
+    }
+
   const mat = await api(director, "POST", "/api/catalog/materials", {
     name: `Mang ghep in ${stamp}`,
     group: "film",
@@ -174,13 +205,14 @@ test("P1 print sheets: Mau in picker drives all sheets, print action fires, 8 sh
   const created = await api(director, "POST", "/api/sales/orders", {
     customerId,
     orderType: "new_print",
-    designFileKey: "design/roto-in.png",
+    designFileKey: "design/mau.png",
     cylinderQuantity: 2,
     cylinderUnitPrice: 2_000_000,
     lines: [{ productId: prodId, quantity: 1000, unitPrice: 5000 }],
   });
   expect(created.status).toBe(201);
   const orderId = must(created.order, "order").id;
+  const orderCode = must(created.order, "order").code;
   const confirmed = await api(director, "POST", `/api/sales/orders/${orderId}/confirm`);
   expect(confirmed.status).toBe(200);
   const routed = await api(director, "POST", `/api/sales/orders/${orderId}/route`, {
@@ -206,40 +238,67 @@ test("P1 print sheets: Mau in picker drives all sheets, print action fires, 8 sh
   });
 
   const sheets = [
-    { doc: "order", sheet: "v3-print-sheet-order", title: "ĐƠN ĐẶT HÀNG", file: "print-don-dat-hang" },
-    { doc: "contract", sheet: "v3-print-sheet-contract", title: "HỢP ĐỒNG MUA BÁN", file: "print-hop-dong" },
-    { doc: "production", sheet: "v3-print-sheet-production", title: "LỆNH SẢN XUẤT", file: "print-lenh-san-xuat" },
-    { doc: "payment_request", sheet: "v3-print-sheet-payment_request", title: "THÔNG BÁO THANH TOÁN", file: "print-thong-bao-thanh-toan" },
-    { doc: "delivery", sheet: "v3-print-sheet-delivery", title: "PHIẾU XUẤT KHO", file: "print-phieu-xuat-kho" },
-    { doc: "settlement", sheet: "v3-print-sheet-settlement", title: "BIÊN BẢN ĐỐI SOÁT CÔNG NỢ", file: "print-bien-ban-doi-soat" },
+    { doc: "order", title: "ĐƠN ĐẶT HÀNG", slug: "don-dat-hang", file: "print-don-dat-hang", pageClass: "pdf-preview-page--a4-portrait" },
+    { doc: "contract", title: "HỢP ĐỒNG MUA BÁN", slug: "hop-dong-mua-ban", file: "print-hop-dong", pageClass: "pdf-preview-page--a4-portrait" },
+    { doc: "production", title: "LỆNH SẢN XUẤT", slug: "lenh-san-xuat", file: "print-lenh-san-xuat", pageClass: "pdf-preview-page--a4-portrait" },
+    { doc: "payment_request", title: "THÔNG BÁO THANH TOÁN", slug: "thong-bao-thanh-toan", file: "print-thong-bao-thanh-toan", pageClass: "pdf-preview-page--a4-portrait" },
+    { doc: "delivery", title: "PHIẾU XUẤT KHO", slug: "phieu-xuat-kho", file: "print-phieu-xuat-kho", pageClass: "pdf-preview-page--a5-landscape" },
+    { doc: "settlement", title: "BIÊN BẢN ĐỐI SOÁT CÔNG NỢ", slug: "bien-ban-doi-soat-cong-no", file: "print-bien-ban-doi-soat", pageClass: "pdf-preview-page--a4-portrait" },
   ] as const;
 
-  await test.step("each picker choice renders its sheet with reconciled totals", async () => {
-    for (const { doc, sheet, title } of sheets) {
+  await test.step("each picker choice opens Typst SVG preview and Escape keeps drawer open", async () => {
+    for (const { doc, title, slug, file, pageClass } of sheets) {
       await director.getByTestId("sales-print-target").selectOption(doc);
-      await expect(director.locator(`#${sheet}`)).toContainText(title);
+      await openAndVerifyPreview(
+        director,
+        title,
+        new RegExp(`^${orderCode}-${slug}\\.pdf · \\d+ trang$`),
+        file,
+        pageClass,
+      );
+      await closePreviewWithEscape(director);
     }
-    await expect(director.locator("#v3-print-sheet-order")).toContainText("0312345678");
-    await expect(director.locator("#v3-print-sheet-order")).toContainText("0901234567");
-    await expect(director.locator("#v3-print-sheet-order")).toContainText("Trục in ống đồng 2 màu");
-    await expect(director.locator("#v3-print-sheet-contract")).toContainText("0312345678");
   });
 
-  await test.step("print action appends the isolated iframe (no navigation)", async () => {
+  await test.step("print action inside preview modal mounts isolated SVG iframe without navigation", async () => {
     await director.getByTestId("sales-print-target").selectOption("order");
+    await openAndVerifyPreview(
+      director,
+      "ĐƠN ĐẶT HÀNG",
+      new RegExp(`^${orderCode}-don-dat-hang\\.pdf · \\d+ trang$`),
+    );
+
     const urlBefore = director.url();
     await director.evaluate(() => {
-      const counter = window as unknown as { __printIframes?: number };
-      counter.__printIframes = 0;
+      const tracker = window as unknown as {
+        __printIframes?: number;
+        __printIframeSvgCount?: number;
+      };
+      tracker.__printIframes = 0;
+      tracker.__printIframeSvgCount = 0;
       const orig = Node.prototype.appendChild;
       Node.prototype.appendChild = function <T extends Node>(this: Node, node: T): T {
+        const result = orig.call(this, node) as T;
         if ((node as unknown as Element).tagName === "IFRAME") {
-          counter.__printIframes = (counter.__printIframes ?? 0) + 1;
+          const iframe = node as unknown as HTMLIFrameElement;
+          tracker.__printIframes = (tracker.__printIframes ?? 0) + 1;
+          const stubIframePrint = () => {
+            if (iframe.contentWindow) {
+              iframe.contentWindow.print = () => {};
+            }
+          };
+          stubIframePrint();
+          iframe.addEventListener("load", () => {
+            stubIframePrint();
+            tracker.__printIframeSvgCount =
+              iframe.contentDocument?.querySelectorAll(".typst-print-page > svg").length ?? 0;
+          });
         }
-        return orig.call(this, node) as T;
+        return result;
       };
     });
-    await director.getByRole("button", { name: "In", exact: true }).click();
+
+    await director.getByTestId("pdf-preview-print").click();
     await expect
       .poll(
         () =>
@@ -249,16 +308,27 @@ test("P1 print sheets: Mau in picker drives all sheets, print action fires, 8 sh
         { timeout: 10_000 },
       )
       .toBeGreaterThan(0);
+    await expect
+      .poll(
+        () =>
+          director.evaluate(() => {
+            const iframe = document.body.querySelector('iframe[aria-hidden="true"]') as HTMLIFrameElement | null;
+            return iframe?.contentDocument?.querySelectorAll(".typst-print-page > svg").length ?? 0;
+          }),
+        { timeout: 10_000 },
+      )
+      .toBeGreaterThan(0);
+
     expect(director.url()).toBe(urlBefore);
+    await director.evaluate(() => {
+      const iframe = document.body.querySelector('iframe[aria-hidden="true"]') as HTMLIFrameElement | null;
+      iframe?.contentWindow?.dispatchEvent(new Event("afterprint"));
+    });
+    await director.getByTestId("pdf-preview-modal").focus();
+    await closePreviewWithEscape(director);
   });
 
-  await test.step("capture all six sales sheets", async () => {
-    for (const { sheet, file } of sheets) {
-      await snapSheet(director, sheet, file);
-    }
-  });
-
-  await test.step("quotation sheet prints specs with the shaft row and captured proof", async () => {
+  await test.step("quotation sheet previews through Typst modal", async () => {
     const sales = await newPage(browser, SALES_PHONE);
     const quote = await api(sales, "POST", "/api/sales/quotations", {
       customerId,
@@ -299,15 +369,19 @@ test("P1 print sheets: Mau in picker drives all sheets, print action fires, 8 sh
     await sales.goto("/quotations?tab=priced");
     const code = must(quote.quotation, "quotation").code;
     await sales.getByTestId(`quote-row-${code}`).click();
-    await expect(sales.locator("#v3-print-sheet-quotation")).toContainText("BẢNG BÁO GIÁ");
-    await expect(sales.locator("#v3-print-sheet-quotation")).toContainText("Trục in ống đồng 3 màu");
-    await expect(sales.locator("#v3-print-sheet-quotation")).toContainText("220 × 150");
-    await snapSheet(sales, "v3-print-sheet-quotation", "print-bao-gia");
+    await openAndVerifyPreview(
+      sales,
+      "BẢNG BÁO GIÁ",
+      new RegExp(`^${code}-bao-gia\\.pdf · \\d+ trang$`),
+      "print-bao-gia",
+      "pdf-preview-page--a4-portrait",
+    );
+    await closePreviewWithEscape(sales);
     await sales.context().close();
     await workshop.context().close();
   });
 
-  await test.step("purchase sheet captured", async () => {
+  await test.step("purchase order sheet previews through Typst modal", async () => {
     await director.goto("/purchase");
     await expect(director.getByTestId("order-purchase-table")).toBeVisible();
     const needRow = director.getByTestId(`need-row-${orderId}`);
@@ -330,9 +404,91 @@ test("P1 print sheets: Mau in picker drives all sheets, print action fires, 8 sh
     await expect(poRow).toBeVisible();
     await poRow.click();
     await expect(director.locator(".drawer-panel")).toBeVisible();
-    await expect(director.locator("#v3-print-sheet-purchase-order")).toContainText("ĐƠN MUA HÀNG");
-    await snapSheet(director, "v3-print-sheet-purchase-order", "print-don-mua-hang");
+    await openAndVerifyPreview(
+      director,
+      "ĐƠN MUA HÀNG",
+      /^PO-.+-don-mua-hang\.pdf · \d+ trang$/,
+      "print-don-mua-hang",
+      "pdf-preview-page--a4-portrait",
+    );
+    await closePreviewWithEscape(director);
   });
 
-  await director.context().close();
+  await test.step("silk job A5 portrait dispatch slip previews through Typst modal", async () => {
+    const pouchRes = await api(director, "POST", "/api/catalog/products", {
+      name: `Tui Lua In ${stamp}`,
+      materialSpec: `PE Sữa 70mic ${stamp}`,
+      productGroup: "tui_ngcs",
+      printType: "silk_screen",
+      pouchStyle: "stand_up_pouch",
+      sealType: "back_center",
+      closure: "spout",
+      features: [],
+      handleType: "none",
+      lengthMm: "240",
+      widthMm: "160",
+      thicknessMic: "60",
+      bottomGussetMm: "40",
+      sizeClass: "medium",
+      colour: "yellow",
+      silkPrintPrice: 900,
+      sellingPrice: "9400",
+    });
+    expect(pouchRes.status).toBe(201);
+    const pouchId = (pouchRes as { product?: { id: string } }).product?.id;
+    expect(pouchId).toBeTruthy();
+
+    const pouchBom = await api(director, "POST", `/api/catalog/products/${pouchId}/bom`, {
+      lines: [{ materialId: matId, quantity: "1", unit: "kg" }],
+    });
+    expect(pouchBom.status).toBe(200);
+
+    const stockRes = await api(director, "POST", "/api/inventory/adjust", {
+      itemId: pouchId,
+      warehouse: "van_phat",
+      actualQuantity: 60,
+      note: `Seed ${stamp}`,
+    });
+    expect(stockRes.status).toBe(201);
+
+    const silkOrderRes = await api(director, "POST", "/api/sales/orders", {
+      customerId,
+      brand: `Lua ${stamp}`,
+      orderType: "new_print",
+      designFileKey: `design/silk-${stamp}.png`,
+      lines: [{ productId: pouchId, quantity: 60, unitPrice: 9400 }],
+    });
+    expect(silkOrderRes.status).toBe(201);
+    const silkOrderId = must(silkOrderRes.order, "order").id;
+    expect((await api(director, "POST", `/api/sales/orders/${silkOrderId}/confirm`)).status).toBe(200);
+    const silkOrderDetail = await api(director, "GET", `/api/sales/orders/${silkOrderId}`);
+    expect(silkOrderDetail.status).toBe(200);
+    const silkOrderLineId = must(must(silkOrderDetail.order, "order").lines?.[0], "line").id;
+
+    const jobRes = await api(director, "POST", "/api/purchase/print-jobs", {
+      lines: [{ salesOrderLineId: silkOrderLineId, quantity: 60 }],
+    });
+    expect(jobRes.status).toBe(201);
+    const printJob = must(jobRes.printJob, "printJob");
+
+    await director.goto("/purchase");
+    await director.getByTestId("purchase-tab-silk").click();
+    await director.locator(`tr[data-testid="silk-job-row-${printJob.id}"]`).click();
+    await expect(director.getByTestId("silk-job-view-status")).toBeVisible();
+
+    await openAndVerifyPreview(
+      director,
+      "PHIẾU GIAO HÀNG GIA CÔNG",
+      new RegExp(`^${printJob.code}-phieu-giao-hang-gia-cong\\.pdf · \\d+ trang$`),
+      "print-phieu-giao-hang-gia-cong",
+      "pdf-preview-page--a5-portrait",
+    );
+    await closePreviewWithEscape(director);
+  });
+  } finally {
+    if (createdSilkSupplierId) {
+      await api(director, "POST", `/api/catalog/partners/${createdSilkSupplierId}/deactivate`);
+    }
+    await director.context().close();
+  }
 });

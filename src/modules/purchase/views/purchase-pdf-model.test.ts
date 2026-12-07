@@ -1,7 +1,54 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
-import { purchaseOrderPdfModel } from "./purchase-pdf-model.ts";
-import type { PurchaseOrderView } from "./types.ts";
+import {
+  buildTypstDocument,
+  compilePdfSheet,
+  escapeTypst,
+  type TypstRuntimeOverrides,
+} from "../../platform/public.ts";
+import {
+  printJobPdfSpec,
+  purchaseOrderPdfSpec,
+  shouldIncludePurchaseImagePage,
+} from "./purchase-pdf-model.ts";
+import type { PrintJobView, PurchaseOrderView } from "./types.ts";
+
+const rootDir = path.resolve(import.meta.dirname, "../../../..");
+
+function loadTestOverrides(): TypstRuntimeOverrides {
+  return {
+    compilerWasmBytes: new Uint8Array(
+      readFileSync(
+        path.join(
+          rootDir,
+          "node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm",
+        ),
+      ),
+    ),
+    rendererWasmBytes: new Uint8Array(
+      readFileSync(
+        path.join(
+          rootDir,
+          "node_modules/@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm",
+        ),
+      ),
+    ),
+    fonts: [
+      new Uint8Array(readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-400.ttf"))),
+      new Uint8Array(
+        readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-400-italic.ttf")),
+      ),
+      new Uint8Array(readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-700.ttf"))),
+    ],
+    logoSvgBytes: new Uint8Array(
+      readFileSync(path.join(rootDir, "public/brand/logo-vanphat-mark.svg")),
+    ),
+  };
+}
 
 const ORDER: PurchaseOrderView = {
   id: "po-1",
@@ -50,16 +97,116 @@ const ORDER: PurchaseOrderView = {
   actions: { edit: false, receive: false, close: false, cancel: false, return: false },
 };
 
-describe("purchaseOrderPdfModel", () => {
-  it("reuses the stored subtotal, VAT and total with the supplier block", () => {
-    const model = purchaseOrderPdfModel(ORDER);
-    expect(model.filename).toBe("PO-2612-001-don-mua-hang.pdf");
-    expect(model.orientation).toBe("A4-portrait");
-    expect(model.infoRows.map((row) => `${row.label} ${row.value}`).join("\n")).toContain(
-      "54.000.000 đ",
-    );
-    expect(model.rows[0]?.[0]).toContain("Màng PET in 888");
-    expect(model.signRoles).toHaveLength(2);
-    expect(model.appendix).toBeUndefined();
+const PRINT_JOB: PrintJobView = {
+  id: "pj-1",
+  code: "IN-2612-001",
+  state: "sent",
+  supplier: { id: "sup-silk", code: "INLUA", name: "Xưởng In Lụa Minh Tâm" },
+  invoiced: false,
+  invoiceNumber: null,
+  note: null,
+  createdAt: "2026-12-06T00:00:00.000Z",
+  sentAt: "2026-12-07T00:00:00.000Z",
+  amount: 1_500_000,
+  paid: 500_000,
+  payable: 1_000_000,
+  lines: [
+    {
+      id: "pjl-1",
+      salesOrderId: "o-1",
+      salesOrderCode: "DH-2612-001",
+      customer: { id: "c-1", name: "Khách Hàng Kiểm Thử" },
+      salesOrderLineId: "l-1",
+      productId: "p-1",
+      name: "Túi NGCS In Lụa 25x35",
+      materialSpec: "PE trắng sữa 80 mic",
+      unit: "piece",
+      sent: 500,
+      returned: 0,
+      damaged: 0,
+      outstanding: 500,
+      unitPrice: 3_000,
+      lineAmount: 1_500_000,
+    },
+  ],
+  actions: { send: false, return: true, cancel: false },
+};
+
+describe("shouldIncludePurchaseImagePage", () => {
+  it("reserves the image appendix for artwork-specific lines with a design key", () => {
+    expect(shouldIncludePurchaseImagePage(ORDER)).toBe(false);
+    expect(
+      shouldIncludePurchaseImagePage({ ...ORDER, designFileKey: "design-file-abc" }),
+    ).toBe(true);
+    const stock: PurchaseOrderView = {
+      ...ORDER,
+      designFileKey: "design-file-abc",
+      lines: [{ ...ORDER.lines[0]!, kind: "accessory" }],
+    };
+    expect(shouldIncludePurchaseImagePage(stock)).toBe(false);
   });
+});
+
+describe("purchaseOrderPdfSpec", () => {
+  it("reuses stored subtotal, VAT, and total with the supplier block and compiles on A4 portrait", async () => {
+    const spec = purchaseOrderPdfSpec(ORDER);
+    expect(spec.filename).toBe("PO-2612-001-don-mua-hang.pdf");
+    expect(spec.pageSetup).toBe("a4-portrait");
+    expect(spec.showWatermark).toBe(true);
+    expect(spec.showLetterhead).toBe(true);
+    expect(spec.signatures?.items).toHaveLength(2);
+    expect(spec.appendix).toBeUndefined();
+
+    const typst = buildTypstDocument(spec, null);
+    expect(typst).toContain("ĐƠN MUA HÀNG");
+    expect(typst).toContain("Cơ sở in Thanh Tùng");
+    expect(typst).toContain("50.000.000");
+    expect(typst).toContain("54.000.000 đ");
+    expect(typst).toContain("Màng PET in 888 phấn thơm K620 12mic");
+
+    const compiled = await compilePdfSheet(spec, loadTestOverrides());
+    expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    const doc = await PDFDocument.load(compiled.pdfBytes);
+    expect(doc.getPageCount()).toBe(1);
+    const page = doc.getPage(0);
+    expect(Math.round(page.getWidth())).toBe(595);
+    expect(Math.round(page.getHeight())).toBe(842);
+  }, 20_000);
+});
+
+describe("printJobPdfSpec", () => {
+  it("builds Sheet 9 on A5 portrait with materialSpec, compact header, and zero money strings", async () => {
+    const spec = printJobPdfSpec(PRINT_JOB);
+    expect(spec.filename).toBe("IN-2612-001-phieu-giao-hang-gia-cong.pdf");
+    expect(spec.pageSetup).toBe("a5-portrait");
+    expect(spec.showWatermark).toBe(false);
+    expect(spec.showLetterhead).toBe(false);
+    expect(spec.compactCompanyHeader).toBe("BAO BÌ VẠN PHÁT");
+    expect(spec.table.columns).toHaveLength(5);
+    expect(spec.signatures?.items).toHaveLength(2);
+
+    const typst = buildTypstDocument(spec, null);
+    expect(typst).toContain("BAO BÌ VẠN PHÁT");
+    expect(typst).toContain("PHIẾU GIAO HÀNG GIA CÔNG");
+    expect(typst).toContain(escapeTypst("IN-2612-001"));
+    expect(typst).toContain("Xưởng In Lụa Minh Tâm");
+    expect(typst).toContain("Túi NGCS In Lụa 25x35");
+    expect(typst).toContain("PE trắng sữa 80 mic");
+    expect(typst).toContain("túi");
+    expect(typst).toContain("500");
+
+    expect(typst).not.toContain(" đ");
+    expect(typst).not.toContain("Còn phải trả");
+    expect(typst).not.toContain("1.500.000");
+    expect(typst).not.toContain("3.000");
+    expect(typst).not.toContain("1.000.000");
+
+    const compiled = await compilePdfSheet(spec, loadTestOverrides());
+    expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    const doc = await PDFDocument.load(compiled.pdfBytes);
+    expect(doc.getPageCount()).toBe(1);
+    const page = doc.getPage(0);
+    expect(Math.round(page.getWidth())).toBe(420);
+    expect(Math.round(page.getHeight())).toBe(595);
+  }, 20_000);
 });

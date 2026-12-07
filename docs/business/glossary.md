@@ -1245,6 +1245,9 @@ The employee's legal name reuses `field/full_name` in §20, so one concept keeps
 | `action/cancel_voucher` | Hủy phiếu | The button that cancels a posted document with a reason, on the money drawer and on the `Xin giá` drawer. It is not `action/cancel` and not a state. |
 | `action/close` | Đóng | The button that closes a drawer, a zoom frame, or an inline panel without changing anything. |
 | `action/export_csv` | Xuất CSV | The button on a list table that downloads every currently filtered row as a UTF-8 BOM `.csv` file that opens cleanly in Excel. Whoever can view the screen can export it. |
+| `action/print_preview` | Xuất / In PDF | The button on a printable document detail that opens the in-app Typst PDF preview sheet. |
+| `action/download_pdf` | Tải PDF | The button in the PDF preview sheet that downloads the vector `.pdf` file. |
+| `action/print` | In | The button in the PDF preview sheet that prints the document via the browser print dialog. |
 | `refusal/inactive_employee` | Tài khoản đã ngưng hoạt động | Shown at sign-in for an employee who has left. |
 | `refusal/unknown_error` | Đã xảy ra lỗi. Vui lòng thử lại. | A failed request that carried no `error/*` code, and a refusal code that has no `error/*` row. |
 | `refusal/stock_count_saved` | Đã ghi kiểm kê | The status strip after one direct count correction is stored. |

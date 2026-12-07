@@ -1,54 +1,141 @@
 import { labelFor } from "../../../labels/index.ts";
 import {
-  exportPdfModel,
   formatDocumentDate,
   pdfFilenameFor,
-  type PdfDocModel,
+  type PdfSheetSpec,
 } from "../../platform/public.ts";
 import { designFileUrl } from "../../sales/public.ts";
 import { formatMoney, formatNumber } from "./format.ts";
-import { shouldIncludePurchaseImagePage } from "./purchase-print.tsx";
-import type { PurchaseOrderView } from "./types.ts";
+import type { PrintJobLineView, PrintJobView, PurchaseOrderView } from "./types.ts";
 
-export const purchaseOrderPdfModel = (order: PurchaseOrderView): PdfDocModel => ({
-  filename: pdfFilenameFor("purchase", order.code),
-  orientation: "A4-portrait",
-  title: "\u0110\u01a0N MUA H\u00c0NG",
-  meta: `S\u1ed1 \u0111\u01a1n mua: ${order.code}   |   Ng\u00e0y \u0111\u1eb7t: ${formatDocumentDate(order.createdAt)}`,
-  infoRows: [
-    { label: "Nh\u00e0 cung c\u1ea5p:", value: order.supplier.name },
-    { label: "S\u1ed1 \u0111\u01a1n mua:", value: order.code },
-    { label: "Ti\u1ec1n h\u00e0ng (ch\u01b0a VAT):", value: formatMoney(order.subtotal) },
-    { label: "VAT (8%):", value: formatMoney(order.vat) },
-    { label: "T\u1ed5ng c\u1ed9ng:", value: formatMoney(order.amount) },
-    ...(order.note ? [{ label: "Ghi ch\u00fa:", value: order.note }] : []),
-  ],
-  head: ["T\u00ean h\u00e0ng", "S\u1ed1 l\u01b0\u1ee3ng", "\u0110\u01a1n v\u1ecb", "Th\u00e0nh ti\u1ec1n"],
-  widths: [0.49, 0.17, 0.14, 0.2],
-  aligns: ["left", "right", "left", "right"],
-  rows: order.lines.map((line) => [
-    line.fullName ?? line.name,
-    formatNumber(line.quantity),
-    labelFor("unit", line.unit),
-    formatMoney(line.lineAmount),
-  ]),
-  totals: [],
-  words: "",
-  sections: [],
-  signRoles: [
-    "\u0110\u1ea0I DI\u1ec6N B\u00caN MUA",
-    "\u0110\u1ea0I DI\u1ec6N NH\u00c0 CUNG C\u1ea4P",
-  ],
-  signHint: "(K\u00fd, ghi r\u00f5 h\u1ecd t\u00ean)",
-  appendix:
-    shouldIncludePurchaseImagePage(order) && order.designFileKey
-      ? {
-          title: "PH\u1ee4 L\u1ee4C: H\u00ccNH \u1ea2NH THI\u1ebeT K\u1ebe DUY\u1ec6T M\u1eaaU",
-          caption: `(\u0110\u00ednh k\u00e8m theo \u0111\u01a1n mua h\u00e0ng s\u1ed1: ${order.code} \u2014 Ng\u00e0y: ${formatDocumentDate(order.createdAt)})`,
-          imageUrl: designFileUrl(order.designFileKey),
-        }
-      : undefined,
-});
+/** Determine whether a purchase order PDF should append a design artwork appendix page. */
+export const shouldIncludePurchaseImagePage = (order: PurchaseOrderView): boolean =>
+  order.lines.some((l) => l.kind === "printed_film" || l.kind === "pouch") &&
+  order.designFileKey !== null;
 
-export const downloadPurchaseOrderPdf = (order: PurchaseOrderView): Promise<void> =>
-  exportPdfModel(purchaseOrderPdfModel(order));
+function silkUnitOf(line: PrintJobLineView): string {
+  return labelFor("product_group_unit", line.unit === "kg" ? "single_film_pouch" : "tui_ngcs");
+}
+
+/** Build the Typst sheet spec for Sheet 8 (Đơn mua hàng). */
+export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => {
+  const date = formatDocumentDate(order.createdAt);
+  return {
+    filename: pdfFilenameFor("purchase", order.code),
+    pageSetup: "a4-portrait",
+    title: "ĐƠN MUA HÀNG",
+    subtitleSpans: [
+      { text: "Nhà cung cấp: " },
+      { text: order.supplier.name, bold: true },
+      { text: "   |   Ngày đặt: " },
+      { text: date, bold: true },
+    ],
+    showWatermark: true,
+    showLetterhead: true,
+    infoBlocks: [
+      {
+        kind: "kv",
+        rows: [
+          { label: "Nhà cung cấp:", value: order.supplier.name, boldValue: true },
+          { label: "Số đơn mua:", value: order.code },
+          { label: "Tiền hàng (chưa VAT):", value: formatMoney(order.subtotal), boldValue: true },
+          { label: "VAT (8%):", value: formatMoney(order.vat), boldValue: true },
+          { label: "Tổng cộng:", value: formatMoney(order.amount), boldValue: true },
+          ...(order.note ? [{ label: "Ghi chú:", value: order.note }] : []),
+        ],
+      },
+    ],
+    table: {
+      columns: [
+        { header: "Tên hàng", widthPct: 49, align: "left" },
+        { header: "Số lượng", widthPct: 17, align: "right" },
+        { header: "Đơn vị", widthPct: 14, align: "left" },
+        { header: "Thành tiền", widthPct: 20, align: "right" },
+      ],
+      rows: order.lines.map((line) => [
+        line.fullName ?? line.name,
+        formatNumber(line.quantity),
+        labelFor("unit", line.unit),
+        formatMoney(line.lineAmount),
+      ]),
+    },
+    signatures: {
+      layout: "columns",
+      items: [
+        { role: "ĐẠI DIỆN BÊN MUA", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
+        { role: "ĐẠI DIỆN NHÀ CUNG CẤP", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
+      ],
+    },
+    appendix:
+      shouldIncludePurchaseImagePage(order) && order.designFileKey
+        ? {
+            title: "PHỤ LỤC: HÌNH ẢNH THIẾT KẾ DUYỆT MẪU",
+            captionSpans: [
+              { text: "(Đính kèm theo đơn mua hàng số: " },
+              { text: order.code, bold: true },
+              { text: " — Ngày: " },
+              { text: date, bold: true },
+              { text: ")" },
+            ],
+            imageUrl: designFileUrl(order.designFileKey),
+          }
+        : undefined,
+  };
+};
+
+/** Build the Typst sheet spec for Sheet 9 (Phiếu giao hàng gia công — A5 portrait, zero money). */
+export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
+  const date = formatDocumentDate(job.sentAt ?? job.createdAt);
+  return {
+    filename: pdfFilenameFor("silk_job", job.code),
+    pageSetup: "a5-portrait",
+    title: "PHIẾU GIAO HÀNG GIA CÔNG",
+    subtitleSpans: [
+      { text: `${labelFor("entity", "print_job")}: ` },
+      { text: job.code, bold: true },
+      { text: `   |   ${labelFor("field", "date")}: ` },
+      { text: date, bold: true },
+    ],
+    showWatermark: false,
+    showLetterhead: false,
+    compactCompanyHeader: "BAO BÌ VẠN PHÁT",
+    infoBlocks: [
+      {
+        kind: "kv",
+        rows: [
+          {
+            label: `${labelFor("entity", "supplier")}:`,
+            value: job.supplier.name,
+            boldValue: true,
+          },
+        ],
+      },
+    ],
+    table: {
+      columns: [
+        { header: labelFor("entity", "sales_order"), widthPct: 18, align: "left" },
+        { header: labelFor("entity", "customer"), widthPct: 24, align: "left" },
+        { header: labelFor("entity", "product"), widthPct: 32, align: "left" },
+        { header: labelFor("field", "unit"), widthPct: 10, align: "center" },
+        { header: labelFor("field", "quantity"), widthPct: 16, align: "right" },
+      ],
+      rows: job.lines.map((line) => [
+        line.salesOrderCode ?? "",
+        line.customer?.name ?? "",
+        line.materialSpec === null
+          ? line.name
+          : { title: line.name, lines: [line.materialSpec] },
+        silkUnitOf(line),
+        formatNumber(line.sent),
+      ]),
+    },
+    signatures: {
+      layout: "columns",
+      gapMm: 14,
+      items: [
+        { role: "Người giao hàng" },
+        { role: labelFor("entity", "supplier") },
+      ],
+    },
+  };
+};

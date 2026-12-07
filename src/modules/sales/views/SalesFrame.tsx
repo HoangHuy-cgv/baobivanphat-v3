@@ -9,8 +9,10 @@ import {
   ExportCsvButton,
   formatTableMoney,
   Pagination,
+  PdfPreviewModal,
   SearchField,
   SmartDate,
+  usePdfPreview,
   useTablePage,
   type ChangeRecord,
   type CsvColumn,
@@ -22,16 +24,11 @@ import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
 import { designFileUrl, isDesignPdf, useDesignUpload } from "./MediaThumb.tsx";
 import { OrderWorkspacePanel, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
 import {
-  ContractPrintSheet,
   ORDER_DRAWER_PRINT_DOCS,
-  OrderPrintSheet,
+  orderSheetPdfSpec,
   SALES_PRINT_DOC_LABEL,
-  StationPrintSheet,
-  printSalesSheet,
-  sheetElementId,
-  type SalesPrintDoc,
-} from "./order-print.tsx";
-import { downloadOrderSheetPdf } from "./sales-pdf-model.ts";
+  type OrderPrintDoc,
+} from "./sales-pdf-model.ts";
 import { openSalesView, type SalesViewLoader } from "./sales-view-loader.ts";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
 import {
@@ -280,7 +277,8 @@ export function SalesFrame({
       : null,
   );
   const [receiptToggle, setReceiptToggle] = useState<{ orderId: string; open: boolean } | null>(null);
-  const [printDoc, setPrintDoc] = useState<SalesPrintDoc>("order");
+  const [printDoc, setPrintDoc] = useState<OrderPrintDoc>("order");
+  const pdfPreview = usePdfPreview();
   const [prevAction, setPrevAction] = useState<SalesActionData | undefined>(actionData);
   const viewSeq = useRef(0);
 
@@ -585,10 +583,11 @@ export function SalesFrame({
           ) : undefined
         }
         subtitle={activeOrder ? <OrderHeaderMeta order={activeOrder} /> : undefined}
-        onPrint={activeOrder && placedActive ? () => printSalesSheet(printDoc) : undefined}
-        onDownloadPdf={
+        onPrint={
           activeOrder && placedActive
-            ? () => void downloadOrderSheetPdf(printDoc, activeOrder)
+            ? () => {
+                void pdfPreview.open(orderSheetPdfSpec(printDoc, activeOrder));
+              }
             : undefined
         }
         onClose={() => {
@@ -606,7 +605,7 @@ export function SalesFrame({
                   id="sales-print-target"
                   data-testid="sales-print-target"
                   value={printDoc}
-                  onChange={(event) => setPrintDoc(event.target.value as SalesPrintDoc)}
+                  onChange={(event) => setPrintDoc(event.target.value as OrderPrintDoc)}
                 >
                   {ORDER_DRAWER_PRINT_DOCS.map((doc) => (
                     <option key={doc} value={doc}>
@@ -820,26 +819,6 @@ export function SalesFrame({
                 </summary>
                 <ChangeLog history={activeHistory} />
               </details>
-              <div style={{ display: "none" }}>
-                <div id={sheetElementId("order")}>
-                  <OrderPrintSheet order={activeOrder} />
-                </div>
-                <div id={sheetElementId("contract")}>
-                  <ContractPrintSheet order={activeOrder} />
-                </div>
-                <div id={sheetElementId("production")}>
-                  <StationPrintSheet doc="production" order={activeOrder} />
-                </div>
-                <div id={sheetElementId("payment_request")}>
-                  <StationPrintSheet doc="payment_request" order={activeOrder} />
-                </div>
-                <div id={sheetElementId("delivery")}>
-                  <StationPrintSheet doc="delivery" order={activeOrder} />
-                </div>
-                <div id={sheetElementId("settlement")}>
-                  <StationPrintSheet doc="settlement" order={activeOrder} />
-                </div>
-              </div>
             </div>
 
             <OrderActions
@@ -886,6 +865,12 @@ export function SalesFrame({
           </div>
         </div>
       ) : null}
+      <PdfPreviewModal
+        state={pdfPreview.state}
+        onClose={pdfPreview.close}
+        onDownload={pdfPreview.download}
+        onPrint={pdfPreview.print}
+      />
     </div>
   );
 }
