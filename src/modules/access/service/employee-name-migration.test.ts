@@ -88,17 +88,6 @@ function readActor(db: DatabaseSync, id: string): { name: string } {
     .get() as { name: string };
 }
 
-function report(
-  label: string,
-  db: DatabaseSync,
-  employee: LegacyEmployee,
-): void {
-  const row = readEmployee(db, employee.id);
-  console.log(
-    `${label} name=${JSON.stringify(row.name)} full_name=${JSON.stringify(row.full_name)} user.name=${JSON.stringify(readActor(db, employee.id).name)}`,
-  );
-}
-
 const HUNG: LegacyEmployee = {
   id: "e1",
   code: "NV-00001",
@@ -130,7 +119,6 @@ describe("employee name migration", () => {
 
     applyMigrations(db, filesFrom(NAME_MIGRATION));
 
-    report(`short_name=${JSON.stringify(HUNG.shortName)}`, db, HUNG);
     expect(readEmployee(db, HUNG.id)).toEqual({
       name: "Hùng",
       full_name: "Trần Văn Hùng",
@@ -151,7 +139,6 @@ describe("employee name migration", () => {
 
     applyMigrations(db, filesFrom(NAME_MIGRATION));
 
-    report(`short_name=${JSON.stringify(LAN.shortName)}`, db, LAN);
     expect(readEmployee(db, LAN.id)).toEqual({
       name: "Nguyễn Thị Lan",
       full_name: "Nguyễn Thị Lan",
@@ -164,11 +151,9 @@ describe("employee name migration", () => {
     insertLegacy(db, HONG);
     applyMigrations(db, [NAME_MIGRATION]);
     leaveOldMigrationOutput(db, HONG);
-    report("before repair", db, HONG);
 
     applyMigrations(db, filesAfter(NAME_MIGRATION));
 
-    report("after repair", db, HONG);
     expect(readEmployee(db, HONG.id)).toEqual({
       name: "Đỗ Thị Hồng",
       full_name: "Đỗ Thị Hồng",
