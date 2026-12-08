@@ -25,7 +25,12 @@ export function summarizeBlowing(
   let fund = 0;
   const byMonth = new Map<string, BlowingMonth>();
   const entryFor = (month: string): BlowingMonth => {
-    const entry = byMonth.get(month) ?? { month, revenue: 0, expense: 0, result: 0 };
+    const entry = byMonth.get(month) ?? {
+      month,
+      revenue: 0,
+      expense: 0,
+      result: 0,
+    };
     byMonth.set(month, entry);
     return entry;
   };
@@ -38,12 +43,16 @@ export function summarizeBlowing(
     fund += voucher.kind === "receive" ? voucher.amount : -voucher.amount;
     const month = voucher.settlementMonth ?? voucher.month;
     const entry = entryFor(month);
-    if (voucher.settlementMonth === null && voucher.kind === "pay") entry.expense += voucher.amount;
+    if (voucher.settlementMonth === null && voucher.kind === "pay")
+      entry.expense += voucher.amount;
   }
-  for (const entry of byMonth.values()) entry.result = entry.revenue - entry.expense;
+  for (const entry of byMonth.values())
+    entry.result = entry.revenue - entry.expense;
 
   return {
     fund,
-    months: [...byMonth.values()].sort((left, right) => right.month.localeCompare(left.month)),
+    months: [...byMonth.values()].sort((left, right) =>
+      right.month.localeCompare(left.month),
+    ),
   };
 }

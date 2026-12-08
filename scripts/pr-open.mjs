@@ -154,14 +154,19 @@ function main() {
     process.exit(2);
   }
   if (opts.ui === null) {
-    const diffOut = run("git", ["diff", "--name-only", `origin/${opts.base}...HEAD`], { cwd });
+    const diffOut = run(
+      "git",
+      ["diff", "--name-only", `origin/${opts.base}...HEAD`],
+      { cwd },
+    );
     opts.ui = detectUiChange(diffOut.split(/\r?\n/));
   }
 
   const body = buildPrBody(opts);
   const failures = checkEvidence(body, { ui: opts.ui, root: cwd });
   if (failures.length > 0) {
-    for (const failure of failures) console.error(`pr-open validation failed: ${failure}`);
+    for (const failure of failures)
+      console.error(`pr-open validation failed: ${failure}`);
     process.exit(1);
   }
 
@@ -173,14 +178,27 @@ function main() {
 
   const branch = run("git", ["branch", "--show-current"], { cwd });
   if (!branch || branch === opts.base) {
-    console.error(`Refusing to open PR from base branch (${branch || "detached"})`);
+    console.error(
+      `Refusing to open PR from base branch (${branch || "detached"})`,
+    );
     process.exit(1);
   }
   const repoSlug = repoSlugFromOrigin(cwd);
 
   const existingRaw = run(
     "gh",
-    ["pr", "list", "--repo", repoSlug, "--head", branch, "--state", "open", "--json", "number,url"],
+    [
+      "pr",
+      "list",
+      "--repo",
+      repoSlug,
+      "--head",
+      branch,
+      "--state",
+      "open",
+      "--json",
+      "number,url",
+    ],
     { cwd },
   );
   const existing = JSON.parse(existingRaw || "[]");
@@ -193,7 +211,14 @@ function main() {
     prUrl = existing[0].url;
     run(
       "gh",
-      ["api", `repos/${repoSlug}/pulls/${prNumber}`, "-X", "PATCH", "--input", "-"],
+      [
+        "api",
+        `repos/${repoSlug}/pulls/${prNumber}`,
+        "-X",
+        "PATCH",
+        "--input",
+        "-",
+      ],
       { cwd, input: JSON.stringify({ title: opts.title, body }) },
     );
     console.log(`PR_ACTION=updated`);
@@ -224,17 +249,32 @@ function main() {
     try {
       run(
         "gh",
-        ["pr", "merge", prNumber, "--repo", repoSlug, "--auto", "--squash", "--delete-branch"],
+        [
+          "pr",
+          "merge",
+          prNumber,
+          "--repo",
+          repoSlug,
+          "--auto",
+          "--squash",
+          "--delete-branch",
+        ],
         { cwd },
       );
       console.log("AUTO_MERGE=enabled");
     } catch (err) {
-      const msg = (err.stderr || err.message || "").toString().trim().split(/\r?\n/)[0];
+      const msg = (err.stderr || err.message || "")
+        .toString()
+        .trim()
+        .split(/\r?\n/)[0];
       console.log(`AUTO_MERGE=unavailable (${msg})`);
     }
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   main();
 }

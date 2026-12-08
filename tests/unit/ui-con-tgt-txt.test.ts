@@ -3,7 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
 
 function source(rel: string): string {
   return readFileSync(path.join(repoRoot, rel), "utf8").replace(/\r\n/g, "\n");
@@ -12,7 +15,9 @@ function source(rel: string): string {
 function luminance(hex: string): number {
   const channel = (part: string): number => {
     const value = parseInt(part, 16) / 255;
-    return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    return value <= 0.03928
+      ? value / 12.92
+      : Math.pow((value + 0.055) / 1.055, 2.4);
   };
   return (
     0.2126 * channel(hex.slice(1, 3)) +
@@ -74,7 +79,9 @@ describe("UI CON-01: faint text meets WCAG AA on dark surfaces", () => {
   it("uses a faint token at least 4.5:1 against canvas, card and section", () => {
     const faint = varValue(css(), "--text-faint");
     for (const bg of ["#110f0d", "#161412", "#1a1714"]) {
-      expect(contrast(faint, bg), `${faint} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(faint, bg), `${faint} on ${bg}`).toBeGreaterThanOrEqual(
+        4.5,
+      );
     }
   });
 

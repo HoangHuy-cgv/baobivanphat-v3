@@ -4,7 +4,10 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it } from "vitest";
 
-const migrationsDirectory = path.resolve(import.meta.dirname, "../../../../drizzle");
+const migrationsDirectory = path.resolve(
+  import.meta.dirname,
+  "../../../../drizzle",
+);
 const FIRST = "0032_print_tool_four_locations.sql";
 
 function migrationFiles(): string[] {
@@ -49,16 +52,18 @@ function migratedWithLiveRows(): DatabaseSync {
 describe("catalog-commercial migrations on a database with live rows", () => {
   it("deletes at_customer tools and keeps the rest", () => {
     const db = migratedWithLiveRows();
-    expect(db.prepare("select id, location from print_tool order by id").all()).toEqual([
-      { id: "t2", location: "vanphat" },
-    ]);
+    expect(
+      db.prepare("select id, location from print_tool order by id").all(),
+    ).toEqual([{ id: "t2", location: "vanphat" }]);
   });
 
   it("moves silk suppliers to credit and keeps postpaid customers and orders", () => {
     const db = migratedWithLiveRows();
     expect(
       db
-        .prepare("select id, customer_payment_mode as c, supplier_payment_mode as s from partner order by id")
+        .prepare(
+          "select id, customer_payment_mode as c, supplier_payment_mode as s from partner order by id",
+        )
         .all(),
     ).toEqual([
       { id: "c1", c: "prepaid", s: null },
@@ -66,14 +71,16 @@ describe("catalog-commercial migrations on a database with live rows", () => {
       { id: "s1", c: null, s: "credit" },
       { id: "s2", c: null, s: "postpaid" },
     ]);
-    expect(db.prepare("select payment_mode from sales_order").all()).toEqual([{ payment_mode: "postpaid" }]);
+    expect(db.prepare("select payment_mode from sales_order").all()).toEqual([
+      { payment_mode: "postpaid" },
+    ]);
   });
 
   it("keeps child rows of rebuilt parents and leaves no foreign key violation", () => {
     const db = migratedWithLiveRows();
-    expect(db.prepare("select id, order_id from sales_order_line").all()).toEqual([
-      { id: "l1", order_id: "o1" },
-    ]);
+    expect(
+      db.prepare("select id, order_id from sales_order_line").all(),
+    ).toEqual([{ id: "l1", order_id: "o1" }]);
     expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
   });
 

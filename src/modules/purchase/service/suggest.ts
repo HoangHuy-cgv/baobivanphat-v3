@@ -1,6 +1,10 @@
 import type { CatalogMaterial, CatalogProduct } from "../../catalog/public.ts";
 import type { OrderLineView } from "../../sales/public.ts";
-import { MICROS, type PurchaseLineKind, type StockUnit } from "../../supply/public.ts";
+import {
+  MICROS,
+  type PurchaseLineKind,
+  type StockUnit,
+} from "../../supply/public.ts";
 
 const PRINTED_FILM_WASTE_PERCENT = 2;
 
@@ -10,9 +14,13 @@ type LineNeed =
   | { kind: "none" }
   | { kind: "missing_route" };
 
-export function needOf(line: Pick<OrderLineView, "productGroup" | "route">): LineNeed {
-  if (line.productGroup === "laminated_roll") return { kind: "printed_film", unit: "meter" };
-  if (line.productGroup === "single_film_pouch") return { kind: "pouch", unit: "kg" };
+export function needOf(
+  line: Pick<OrderLineView, "productGroup" | "route">,
+): LineNeed {
+  if (line.productGroup === "laminated_roll")
+    return { kind: "printed_film", unit: "meter" };
+  if (line.productGroup === "single_film_pouch")
+    return { kind: "pouch", unit: "kg" };
   if (line.productGroup !== "laminated_pouch") return { kind: "none" };
   if (line.route === null) return { kind: "missing_route" };
   if (line.route === "in_house") return { kind: "printed_film", unit: "meter" };
@@ -36,12 +44,17 @@ export function filmMaterials(
 ): CatalogMaterial[] {
   return bom.flatMap((entry) => {
     const material = materials.get(entry.materialId);
-    return material !== undefined && material.group === "film" ? [material] : [];
+    return material !== undefined && material.group === "film"
+      ? [material]
+      : [];
   });
 }
 
 function printedFilmMicros(orderedMicros: number, bomMicros: number): number {
-  return Math.ceil((orderedMicros * bomMicros * (100 + PRINTED_FILM_WASTE_PERCENT)) / (100 * MICROS));
+  return Math.ceil(
+    (orderedMicros * bomMicros * (100 + PRINTED_FILM_WASTE_PERCENT)) /
+      (100 * MICROS),
+  );
 }
 
 function printedFilmNames(
@@ -49,12 +62,18 @@ function printedFilmNames(
   product: Pick<CatalogProduct, "name">,
 ): { name: string; fullName: string } {
   const base = material.name.trim().split(/\s+/)[0] ?? material.name;
-  return { name: `${base} ${product.name}`, fullName: `${material.fullName ?? material.name} · ${product.name}` };
+  return {
+    name: `${base} ${product.name}`,
+    fullName: `${material.fullName ?? material.name} · ${product.name}`,
+  };
 }
 
 export function suggestLines(
   lines: readonly OrderLineView[],
-  bomByProduct: ReadonlyMap<string, readonly { materialId: string; quantityMicros: number }[]>,
+  bomByProduct: ReadonlyMap<
+    string,
+    readonly { materialId: string; quantityMicros: number }[]
+  >,
   materials: ReadonlyMap<string, CatalogMaterial>,
 ): { blockedBy: "missing_route" | null; lines: SuggestedLine[] } {
   const suggested: SuggestedLine[] = [];
@@ -81,7 +100,10 @@ export function suggestLines(
     }
     const bom = bomByProduct.get(line.productId) ?? [];
     const film = filmMaterials(bom, materials)[0];
-    const entry = film === undefined ? undefined : bom.find((item) => item.materialId === film.id);
+    const entry =
+      film === undefined
+        ? undefined
+        : bom.find((item) => item.materialId === film.id);
     if (film === undefined || entry === undefined) continue;
     const names = printedFilmNames(film, { name: line.productName });
     suggested.push({
@@ -92,7 +114,8 @@ export function suggestLines(
       name: names.name,
       fullName: names.fullName,
       unit: need.unit,
-      quantity: printedFilmMicros(line.quantityMicros, entry.quantityMicros) / MICROS,
+      quantity:
+        printedFilmMicros(line.quantityMicros, entry.quantityMicros) / MICROS,
     });
   }
   return { blockedBy, lines: blockedBy === null ? suggested : [] };

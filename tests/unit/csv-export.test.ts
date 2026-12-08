@@ -4,7 +4,10 @@ import { escapeCsvCell, toCsv } from "../../src/modules/platform/public.ts";
 
 describe("csv export", () => {
   it("starts the file with a UTF-8 BOM so Excel keeps Vietnamese diacritics", () => {
-    const output = toCsv([{ header: "Khách hàng", value: () => "Vạn Phát" }], [null]);
+    const output = toCsv(
+      [{ header: "Khách hàng", value: () => "Vạn Phát" }],
+      [null],
+    );
     expect(output.charCodeAt(0)).toBe(0xfeff);
     expect(output).toContain("Vạn Phát");
   });

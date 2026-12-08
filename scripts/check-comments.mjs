@@ -1,17 +1,39 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
+const root = path.resolve(
+  process.argv[2] ?? path.join(import.meta.dirname, ".."),
+);
 const TARGETS = ["src", "app", "api", "tests"];
 const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs"]);
 const STYLE_EXTENSIONS = new Set([".css"]);
-const SKIP = new Set(["node_modules", ".git", ".cloudflare", ".audit", "test-results", ".wrangler"]);
+const SKIP = new Set([
+  "node_modules",
+  ".git",
+  ".cloudflare",
+  ".audit",
+  "test-results",
+  ".wrangler",
+]);
 
 const ALLOWED_REASONS = [
-  { name: "a legal header", test: (comment) => LEGAL.some((pattern) => pattern.test(comment.value.trim())) },
-  { name: "a JSDoc contract on an exported declaration", test: isJsDocOnExport },
-  { name: "prettier-ignore or a lint/type suppression with a reason", test: isJustifiedSuppression },
-  { name: "an issue link explaining the constraint", test: (comment) => ISSUE_LINK.test(comment.value) },
+  {
+    name: "a legal header",
+    test: (comment) =>
+      LEGAL.some((pattern) => pattern.test(comment.value.trim())),
+  },
+  {
+    name: "a JSDoc contract on an exported declaration",
+    test: isJsDocOnExport,
+  },
+  {
+    name: "prettier-ignore or a lint/type suppression with a reason",
+    test: isJustifiedSuppression,
+  },
+  {
+    name: "an issue link explaining the constraint",
+    test: (comment) => ISSUE_LINK.test(comment.value),
+  },
 ];
 
 const LEGAL = [
@@ -20,9 +42,12 @@ const LEGAL = [
   /^@license\b/,
   /^Copyright\s+(?:\(c\)\s*)?\d{4}/i,
 ];
-const ISSUE_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|discussions|pull)\/\d+/;
-const JUSTIFIED_ESLINT = /^eslint-disable(?:-next-line|-line)?\b[\s\S]*?\s--\s+\S[\s\S]{9,}/;
-const JUSTIFIED_TYPESCRIPT = /^@ts-expect-error\b[\s\S]*?(?:--|:)\s+\S[\s\S]{9,}/;
+const ISSUE_LINK =
+  /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|discussions|pull)\/\d+/;
+const JUSTIFIED_ESLINT =
+  /^eslint-disable(?:-next-line|-line)?\b[\s\S]*?\s--\s+\S[\s\S]{9,}/;
+const JUSTIFIED_TYPESCRIPT =
+  /^@ts-expect-error\b[\s\S]*?(?:--|:)\s+\S[\s\S]{9,}/;
 
 function isJustifiedSuppression(comment) {
   const body = comment.value.trim();
@@ -68,7 +93,28 @@ const files = TARGETS.flatMap((target) => walk(target)).filter((file) => {
   return CODE_EXTENSIONS.has(ext) || STYLE_EXTENSIONS.has(ext);
 });
 
-const REGEX_PREFIX = new Set(["", "(", "[", "{", ",", ";", ":", "=", "!", "&", "|", "?", "+", "-", "*", "%", "^", "~", "<", ">"]);
+const REGEX_PREFIX = new Set([
+  "",
+  "(",
+  "[",
+  "{",
+  ",",
+  ";",
+  ":",
+  "=",
+  "!",
+  "&",
+  "|",
+  "?",
+  "+",
+  "-",
+  "*",
+  "%",
+  "^",
+  "~",
+  "<",
+  ">",
+]);
 
 function codeComments(source) {
   const found = [];
@@ -78,7 +124,8 @@ function codeComments(source) {
   let mode = "code";
   let previous = "";
   const take = (count) => {
-    for (let step = 0; step < count; step += 1) if (source[index + step] === "\n") line += 1;
+    for (let step = 0; step < count; step += 1)
+      if (source[index + step] === "\n") line += 1;
     index += count;
   };
   while (index < source.length) {
@@ -87,14 +134,30 @@ function codeComments(source) {
       if (char === "/" && source[index + 1] === "/") {
         let end = index + 2;
         while (end < source.length && source[end] !== "\n") end += 1;
-        found.push({ value: source.slice(index + 2, end), line, start: index, end, style: "line" });
+        found.push({
+          value: source.slice(index + 2, end),
+          line,
+          start: index,
+          end,
+          style: "line",
+        });
         take(end - index);
         continue;
       }
       if (char === "/" && source[index + 1] === "*") {
         let end = index + 2;
-        while (end < source.length && !(source[end] === "*" && source[end + 1] === "/")) end += 1;
-        found.push({ value: source.slice(index + 2, end), line, start: index, end: Math.min(end + 2, source.length), style: "block" });
+        while (
+          end < source.length &&
+          !(source[end] === "*" && source[end + 1] === "/")
+        )
+          end += 1;
+        found.push({
+          value: source.slice(index + 2, end),
+          line,
+          start: index,
+          end: Math.min(end + 2, source.length),
+          style: "block",
+        });
         take(Math.min(end + 2, source.length) - index);
         continue;
       }
@@ -121,7 +184,8 @@ function codeComments(source) {
           else if (token === "]") inClass = false;
           else if (token === "/" && !inClass) {
             cursor += 1;
-            while (cursor < source.length && /[a-z]/i.test(source[cursor])) cursor += 1;
+            while (cursor < source.length && /[a-z]/i.test(source[cursor]))
+              cursor += 1;
             break;
           } else if (token === "\n") break;
           cursor += 1;
@@ -186,9 +250,20 @@ function styleComments(source) {
   while (index < source.length) {
     if (source[index] === "/" && source[index + 1] === "*") {
       let end = index + 2;
-      while (end < source.length && !(source[end] === "*" && source[end + 1] === "/")) end += 1;
-      found.push({ value: source.slice(index + 2, end), line, start: index, end: Math.min(end + 2, source.length), style: "block" });
-      for (let step = index; step < end; step += 1) if (source[step] === "\n") line += 1;
+      while (
+        end < source.length &&
+        !(source[end] === "*" && source[end + 1] === "/")
+      )
+        end += 1;
+      found.push({
+        value: source.slice(index + 2, end),
+        line,
+        start: index,
+        end: Math.min(end + 2, source.length),
+        style: "block",
+      });
+      for (let step = index; step < end; step += 1)
+        if (source[step] === "\n") line += 1;
       index = Math.min(end + 2, source.length);
       continue;
     }
@@ -201,19 +276,28 @@ function styleComments(source) {
 let failures = 0;
 for (const file of files) {
   const source = readFileSync(path.join(root, file), "utf8");
-  const comments = STYLE_EXTENSIONS.has(path.extname(file)) ? styleComments(source) : codeComments(source);
+  const comments = STYLE_EXTENSIONS.has(path.extname(file))
+    ? styleComments(source)
+    : codeComments(source);
   const offending = comments.filter(
-    (comment) => !ALLOWED_REASONS.some((reason) => reason.test(comment, source)),
+    (comment) =>
+      !ALLOWED_REASONS.some((reason) => reason.test(comment, source)),
   );
   failures += offending.length;
   for (const comment of offending) {
-    console.error(`  ${file}:${comment.line}: ${comment.value.trim().split("\n")[0].slice(0, 90)}`);
+    console.error(
+      `  ${file}:${comment.line}: ${comment.value.trim().split("\n")[0].slice(0, 90)}`,
+    );
   }
 }
 
 if (failures > 0) {
-  console.error(`comments: ${failures} comment(s) with no allowed reason. Delete the comment or give it one of these:`);
+  console.error(
+    `comments: ${failures} comment(s) with no allowed reason. Delete the comment or give it one of these:`,
+  );
   for (const reason of ALLOWED_REASONS) console.error(`  - ${reason.name}`);
   process.exit(1);
 }
-console.log(`comments: ${files.length} files, every comment is one of ${ALLOWED_REASONS.length} allowed reasons`);
+console.log(
+  `comments: ${files.length} files, every comment is one of ${ALLOWED_REASONS.length} allowed reasons`,
+);

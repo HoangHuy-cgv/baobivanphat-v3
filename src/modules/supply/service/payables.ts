@@ -23,8 +23,13 @@ function summaryOf(names: readonly string[]): string {
   return names.length > 1 ? `${first} (+${names.length - 1})` : first;
 }
 
-export async function listSupplierDocuments(env: Env): Promise<SupplierDocument[]> {
-  const [orders, jobs] = await Promise.all([listPurchaseOrderRecords(env), listPrintJobRecords(env)]);
+export async function listSupplierDocuments(
+  env: Env,
+): Promise<SupplierDocument[]> {
+  const [orders, jobs] = await Promise.all([
+    listPurchaseOrderRecords(env),
+    listPrintJobRecords(env),
+  ]);
   const documents: SupplierDocument[] = [
     ...orders.map((order) => ({
       id: order.id,
@@ -55,7 +60,9 @@ export async function listSupplierDocuments(env: Env): Promise<SupplierDocument[
       amount: job.amount,
     })),
   ];
-  return documents.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  return documents.sort((left, right) =>
+    right.createdAt.localeCompare(left.createdAt),
+  );
 }
 
 export async function readSupplierDocumentCodes(
@@ -63,15 +70,23 @@ export async function readSupplierDocumentCodes(
   refs: readonly { referenceType: string; referenceId: string }[],
 ): Promise<Map<string, string>> {
   const codes = new Map<string, string>();
-  const tables = { purchase_order: "purchase_order", print_job: "print_job" } as const;
+  const tables = {
+    purchase_order: "purchase_order",
+    print_job: "print_job",
+  } as const;
   for (const [referenceType, table] of Object.entries(tables)) {
-    const ids = refs.filter((ref) => ref.referenceType === referenceType).map((ref) => ref.referenceId);
+    const ids = refs
+      .filter((ref) => ref.referenceType === referenceType)
+      .map((ref) => ref.referenceId);
     if (ids.length === 0) continue;
     const marks = ids.map(() => "?").join(",");
-    const rows = await env.DB.prepare(`select id, code from ${table} where id in (${marks})`)
+    const rows = await env.DB.prepare(
+      `select id, code from ${table} where id in (${marks})`,
+    )
       .bind(...ids)
       .all<{ id: string; code: string }>();
-    for (const row of rows.results ?? []) codes.set(`${referenceType}:${row.id}`, row.code);
+    for (const row of rows.results ?? [])
+      codes.set(`${referenceType}:${row.id}`, row.code);
   }
   return codes;
 }

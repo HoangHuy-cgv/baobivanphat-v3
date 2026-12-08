@@ -45,7 +45,9 @@ export function BlowingDrawer({
           <dl className="money-spec-grid">
             <div className="money-spec-item">
               <dt>{labelFor("field", "date")}</dt>
-              <dd className="num-tabular">{<SmartDate at={focus.row.createdAt} />}</dd>
+              <dd className="num-tabular">
+                {<SmartDate at={focus.row.createdAt} />}
+              </dd>
             </div>
             {focus.grid.map((field) => {
               const isMainAmount = field.label === AMOUNT_LABEL;

@@ -12,8 +12,14 @@ export function buildPricePayload(
 ): string {
   const isCustom = isCustomQuoteGroup(quote.productGroup);
   const first = quote.lines[0];
-  const defaultUnitPrice = first ? parseThousands(priceInputs[first.id]?.unitPrice ?? "") : 0;
-  const defaultMoq = first ? parseThousands(priceInputs[first.id]?.moq ?? String(first.quantity || 1000)) : 1000;
+  const defaultUnitPrice = first
+    ? parseThousands(priceInputs[first.id]?.unitPrice ?? "")
+    : 0;
+  const defaultMoq = first
+    ? parseThousands(
+        priceInputs[first.id]?.moq ?? String(first.quantity || 1000),
+      )
+    : 1000;
 
   const lines = quote.lines.map((line) => {
     const explicitPrice = priceInputs[line.id]?.unitPrice;
@@ -44,7 +50,9 @@ export function buildPricePayload(
           cylinderUnitPrice: parseThousands(cylPriceInput),
         }
       : {}),
-    ...(quote.printType === "offset" ? { plateFee: parseThousands(plateFeeInput) } : {}),
+    ...(quote.printType === "offset"
+      ? { plateFee: parseThousands(plateFeeInput) }
+      : {}),
   });
 }
 
@@ -59,7 +67,9 @@ export function buildConvertPayload(
     quantities[line.id] = Number(parseGroupedInput(raw, true));
   }
   return JSON.stringify({
-    ...(quote.productGroup === "single_film_pouch" ? { brand: convertBrand } : {}),
+    ...(quote.productGroup === "single_film_pouch"
+      ? { brand: convertBrand }
+      : {}),
     quantities,
   });
 }

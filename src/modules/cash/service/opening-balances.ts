@@ -16,7 +16,10 @@ export type OpeningBalanceMap = Record<FinancialAccount, number>;
 export function parseOpeningBalance(value: unknown): number {
   const amount: unknown = typeof value === "string" ? Number(value) : value;
   if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0) {
-    throw new MoneyError("invalid_opening_balance", "opening balance must be a non-negative integer");
+    throw new MoneyError(
+      "invalid_opening_balance",
+      "opening balance must be a non-negative integer",
+    );
   }
   return amount;
 }
@@ -29,7 +32,9 @@ export function emptyOpeningBalances(): OpeningBalanceMap {
   return { sacom: 0, acb: 0, vietcom: 0, cash: 0 };
 }
 
-export async function listOpeningBalances(env: Env): Promise<OpeningBalanceMap> {
+export async function listOpeningBalances(
+  env: Env,
+): Promise<OpeningBalanceMap> {
   const rows = await dbFor(env).select().from(accountOpeningBalance).all();
   const map = emptyOpeningBalances();
   for (const row of rows) {
@@ -52,12 +57,20 @@ export async function setOpeningBalance(
 ): Promise<OpeningBalanceRow> {
   const db = dbFor(env);
   const current =
-    (await db.select().from(accountOpeningBalance).where(eq(accountOpeningBalance.account, account)).get()) ??
-    null;
+    (await db
+      .select()
+      .from(accountOpeningBalance)
+      .where(eq(accountOpeningBalance.account, account))
+      .get()) ?? null;
   const before = current?.openingBalance ?? 0;
   await db
     .insert(accountOpeningBalance)
-    .values({ account, openingBalance: amount, updatedBy: actor.userId, updatedAt: now })
+    .values({
+      account,
+      openingBalance: amount,
+      updatedBy: actor.userId,
+      updatedAt: now,
+    })
     .onConflictDoUpdate({
       target: accountOpeningBalance.account,
       set: { openingBalance: amount, updatedBy: actor.userId, updatedAt: now },
@@ -75,6 +88,10 @@ export async function setOpeningBalance(
     .from(accountOpeningBalance)
     .where(eq(accountOpeningBalance.account, account))
     .get();
-  if (!stored) throw new MoneyError("invalid_account", `${account} has no opening balance row`);
+  if (!stored)
+    throw new MoneyError(
+      "invalid_account",
+      `${account} has no opening balance row`,
+    );
   return stored;
 }

@@ -45,12 +45,16 @@ export async function createTransfer(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_cash_transfer") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_cash_transfer") !== "allow")
+    return forbidden();
 
   try {
     const raw = await readJsonRecord(request);
     if (!raw || typeof raw !== "object") {
-      throw new MoneyError("invalid_counter_account", "a transfer names both accounts");
+      throw new MoneyError(
+        "invalid_counter_account",
+        "a transfer names both accounts",
+      );
     }
     const input = parseTransferInput(raw);
     await assertBlowingMonthOpen(env, input.unit, now);
@@ -80,10 +84,14 @@ export async function listTransferRows(env: Env): Promise<TransferView[]> {
   return rows.map(toView);
 }
 
-export async function listTransfers(env: Env, request: Request): Promise<Response> {
+export async function listTransfers(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_cash_transfer") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_cash_transfer") !== "allow")
+    return forbidden();
   return json({ transfers: await listTransferRows(env) }, 200);
 }
 
@@ -95,19 +103,35 @@ export async function cancelTransfer(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_cash_transfer") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_cash_transfer") !== "allow")
+    return forbidden();
 
   try {
     const current = await readTransferRecord(env, transferId);
-    if (!current) throw new MoneyError("voucher_not_found", `${transferId} is not a transfer`);
+    if (!current)
+      throw new MoneyError(
+        "voucher_not_found",
+        `${transferId} is not a transfer`,
+      );
     if (current.state === "cancel") {
-      throw new MoneyError("invalid_voucher_state", "transfer is already cancelled");
+      throw new MoneyError(
+        "invalid_voucher_state",
+        "transfer is already cancelled",
+      );
     }
-    await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
+    await assertBlowingMonthOpen(
+      env,
+      parseAccountingUnit(current.unit),
+      current.createdAt,
+    );
     const raw = await readJsonRecord(request);
-    const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
+    const reason =
+      raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
     if (reason === null) {
-      throw new MoneyError("missing_reason", "cancelling a posted transfer requires a reason");
+      throw new MoneyError(
+        "missing_reason",
+        "cancelling a posted transfer requires a reason",
+      );
     }
     const updated = await cancelTransferRecord(
       env,

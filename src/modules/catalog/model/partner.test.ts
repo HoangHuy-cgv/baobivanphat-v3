@@ -69,7 +69,11 @@ describe("parsePartnerInput", () => {
 
   it("stores both roles on postpaid", () => {
     expect(
-      parsePartnerInput({ ...both, customerPaymentMode: "postpaid", supplierPaymentMode: "postpaid" }),
+      parsePartnerInput({
+        ...both,
+        customerPaymentMode: "postpaid",
+        supplierPaymentMode: "postpaid",
+      }),
     ).toEqual({
       name: "Công ty An Phát",
       fullName: null,
@@ -84,52 +88,71 @@ describe("parsePartnerInput", () => {
   });
 
   it("stores a trimmed tax code once on the partner", () => {
-    expect(parsePartnerInput({ ...customerOnly, taxCode: "  0312345678  " }).taxCode).toBe(
-      "0312345678",
-    );
+    expect(
+      parsePartnerInput({ ...customerOnly, taxCode: "  0312345678  " }).taxCode,
+    ).toBe("0312345678");
   });
 
   it("accepts an empty tax code", () => {
-    expect(parsePartnerInput({ ...customerOnly, taxCode: "" }).taxCode).toBeNull();
-    expect(parsePartnerInput({ ...customerOnly, taxCode: "   " }).taxCode).toBeNull();
+    expect(
+      parsePartnerInput({ ...customerOnly, taxCode: "" }).taxCode,
+    ).toBeNull();
+    expect(
+      parsePartnerInput({ ...customerOnly, taxCode: "   " }).taxCode,
+    ).toBeNull();
   });
 
   it("refuses a tax code that is not text", () => {
-    expect(refusal(() => parsePartnerInput({ ...customerOnly, taxCode: 123 }))).toBe(
-      "invalid_tax_code",
-    );
+    expect(
+      refusal(() => parsePartnerInput({ ...customerOnly, taxCode: 123 })),
+    ).toBe("invalid_tax_code");
   });
 
   it("stores a trimmed full name in capitals once on the partner", () => {
     expect(
-      parsePartnerInput({ ...customerOnly, fullName: "  Công ty Cổ phần Bao bì An Phát  " })
-        .fullName,
+      parsePartnerInput({
+        ...customerOnly,
+        fullName: "  Công ty Cổ phần Bao bì An Phát  ",
+      }).fullName,
     ).toBe("CÔNG TY CỔ PHẦN BAO BÌ AN PHÁT");
   });
 
   it("accepts an empty full name as null", () => {
-    expect(parsePartnerInput({ ...customerOnly, fullName: "" }).fullName).toBeNull();
-    expect(parsePartnerInput({ ...customerOnly, fullName: "   " }).fullName).toBeNull();
-    expect(parsePartnerInput({ ...customerOnly, fullName: null }).fullName).toBeNull();
+    expect(
+      parsePartnerInput({ ...customerOnly, fullName: "" }).fullName,
+    ).toBeNull();
+    expect(
+      parsePartnerInput({ ...customerOnly, fullName: "   " }).fullName,
+    ).toBeNull();
+    expect(
+      parsePartnerInput({ ...customerOnly, fullName: null }).fullName,
+    ).toBeNull();
   });
 
   it("refuses a full name that is not text", () => {
-    expect(refusal(() => parsePartnerInput({ ...customerOnly, fullName: 123 }))).toBe(
-      "invalid_full_name",
-    );
+    expect(
+      refusal(() => parsePartnerInput({ ...customerOnly, fullName: 123 })),
+    ).toBe("invalid_full_name");
   });
 
   it("refuses a full name longer than 200 characters", () => {
     expect(
-      refusal(() => parsePartnerInput({ ...customerOnly, fullName: "a".repeat(201) })),
+      refusal(() =>
+        parsePartnerInput({ ...customerOnly, fullName: "a".repeat(201) }),
+      ),
     ).toBe("invalid_full_name");
   });
 
   it("derives legal name falling back to short name when full name is missing", () => {
-    expect(partnerLegalName({ name: "An Phát", fullName: null })).toBe("An Phát");
+    expect(partnerLegalName({ name: "An Phát", fullName: null })).toBe(
+      "An Phát",
+    );
     expect(partnerLegalName({ name: "An Phát", fullName: "" })).toBe("An Phát");
     expect(
-      partnerLegalName({ name: "An Phát", fullName: "Công ty Cổ phần Bao bì An Phát" }),
+      partnerLegalName({
+        name: "An Phát",
+        fullName: "Công ty Cổ phần Bao bì An Phát",
+      }),
     ).toBe("Công ty Cổ phần Bao bì An Phát");
   });
 
@@ -155,25 +178,34 @@ describe("parsePartnerInput", () => {
   });
 
   it("trims the name", () => {
-    expect(parsePartnerInput({ ...customerOnly, name: "  An Phát  " }).name).toBe("An Phát");
+    expect(
+      parsePartnerInput({ ...customerOnly, name: "  An Phát  " }).name,
+    ).toBe("An Phát");
   });
 
   it("refuses an empty name", () => {
-    expect(refusal(() => parsePartnerInput({ ...customerOnly, name: "   " }))).toBe("invalid_name");
+    expect(
+      refusal(() => parsePartnerInput({ ...customerOnly, name: "   " })),
+    ).toBe("invalid_name");
   });
 
   it("refuses a partner with no role", () => {
-    expect(refusal(() => parsePartnerInput({ ...customerOnly, roles: [] }))).toBe("no_role");
+    expect(
+      refusal(() => parsePartnerInput({ ...customerOnly, roles: [] })),
+    ).toBe("no_role");
   });
 
   it("refuses a role outside customer and supplier", () => {
-    expect(refusal(() => parsePartnerInput({ ...customerOnly, roles: ["buyer"] }))).toBe(
-      "invalid_roles",
-    );
+    expect(
+      refusal(() => parsePartnerInput({ ...customerOnly, roles: ["buyer"] })),
+    ).toBe("invalid_roles");
   });
 
   it("accepts credit as a customer payment mode", () => {
-    expect(parsePartnerInput({ ...customerOnly, customerPaymentMode: "credit" }).customer).toEqual({
+    expect(
+      parsePartnerInput({ ...customerOnly, customerPaymentMode: "credit" })
+        .customer,
+    ).toEqual({
       paymentMode: "credit",
       salespersonId: null,
     });
@@ -181,26 +213,34 @@ describe("parsePartnerInput", () => {
 
   it("refuses a payment mode outside prepaid, postpaid, and credit", () => {
     expect(
-      refusal(() => parsePartnerInput({ ...customerOnly, customerPaymentMode: "net30" })),
+      refusal(() =>
+        parsePartnerInput({ ...customerOnly, customerPaymentMode: "net30" }),
+      ),
     ).toBe("invalid_payment_mode");
   });
 
   it("refuses an empty salesperson id", () => {
-    expect(refusal(() => parsePartnerInput({ ...both, salespersonId: " " }))).toBe(
-      "invalid_salesperson",
-    );
+    expect(
+      refusal(() => parsePartnerInput({ ...both, salespersonId: " " })),
+    ).toBe("invalid_salesperson");
   });
 
   it("refuses a supplier-only partner with no kind", () => {
     expect(
-      refusal(() => parsePartnerInput({ name: "Minh Long", roles: ["supplier"], supplierKind: "" })),
+      refusal(() =>
+        parsePartnerInput({
+          name: "Minh Long",
+          roles: ["supplier"],
+          supplierKind: "",
+        }),
+      ),
     ).toBe("invalid_supplier_kind");
   });
 
   it("refuses a kind outside material and silk", () => {
-    expect(refusal(() => parsePartnerInput({ ...both, supplierKind: "cylinder" }))).toBe(
-      "invalid_supplier_kind",
-    );
+    expect(
+      refusal(() => parsePartnerInput({ ...both, supplierKind: "cylinder" })),
+    ).toBe("invalid_supplier_kind");
   });
 
   it("refuses a silk supplier on prepaid", () => {
@@ -228,17 +268,25 @@ describe("parsePartnerInput", () => {
 
   it("validates contact phone digit count", () => {
     expect(
-      refusal(() => parsePartnerInput({ ...customerOnly, contactPhone: "123" })),
+      refusal(() =>
+        parsePartnerInput({ ...customerOnly, contactPhone: "123" }),
+      ),
     ).toBe("invalid_contact_phone");
     expect(
-      parsePartnerInput({ ...customerOnly, contactPhone: "0901 234 567" }).contactPhone,
+      parsePartnerInput({ ...customerOnly, contactPhone: "0901 234 567" })
+        .contactPhone,
     ).toBe("0901 234 567");
-    expect(parsePartnerInput({ ...customerOnly, contactPhone: "" }).contactPhone).toBeNull();
     expect(
-      parsePartnerInput({ ...customerOnly, contactPhone: "+84 901 234 567" }).contactPhone,
+      parsePartnerInput({ ...customerOnly, contactPhone: "" }).contactPhone,
+    ).toBeNull();
+    expect(
+      parsePartnerInput({ ...customerOnly, contactPhone: "+84 901 234 567" })
+        .contactPhone,
     ).toBe("+84 901 234 567");
     expect(
-      refusal(() => parsePartnerInput({ ...customerOnly, contactPhone: "0901-abc-567" })),
+      refusal(() =>
+        parsePartnerInput({ ...customerOnly, contactPhone: "0901-abc-567" }),
+      ),
     ).toBe("invalid_contact_phone");
   });
 
@@ -370,7 +418,10 @@ describe("partnerChanges", () => {
   });
 
   it("normalizes suggested brands and tracks brand changes under customer ownership", () => {
-    const parsed = parsePartnerInput({ ...customerOnly, brands: ["  Brand  A ", "brand a", "Brand B"] });
+    const parsed = parsePartnerInput({
+      ...customerOnly,
+      brands: ["  Brand  A ", "brand a", "Brand B"],
+    });
     expect(parsed.brands).toEqual(["Brand A", "Brand B"]);
     expect(fieldOwner("brands")).toBe("customer");
     expect(
@@ -392,26 +443,48 @@ describe("partnerChanges", () => {
     };
     const salesPatch = parsePartnerInput(
       resolvePartnerPatchRaw(
-        { name: "Hai Vai Mới", roles: ["customer"], customerPaymentMode: "postpaid", salespersonId: "e-1", brands: ["Vạn Phát", "Thương Hiệu X"] },
+        {
+          name: "Hai Vai Mới",
+          roles: ["customer"],
+          customerPaymentMode: "postpaid",
+          salespersonId: "e-1",
+          brands: ["Vạn Phát", "Thương Hiệu X"],
+        },
         dual,
         { customer: true, supplier: false },
       ),
     );
-    expect(salesPatch.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
+    expect(salesPatch.supplier).toEqual({
+      kind: "material",
+      paymentMode: "postpaid",
+    });
 
     const accountantPatch = parsePartnerInput(
       resolvePartnerPatchRaw(
-        { name: "Hai Vai Mới", roles: ["supplier"], supplierKind: "silk", supplierPaymentMode: "postpaid" },
+        {
+          name: "Hai Vai Mới",
+          roles: ["supplier"],
+          supplierKind: "silk",
+          supplierPaymentMode: "postpaid",
+        },
         dual,
         { customer: false, supplier: true },
       ),
     );
-    expect(accountantPatch.customer).toEqual({ paymentMode: "postpaid", salespersonId: "e-1" });
+    expect(accountantPatch.customer).toEqual({
+      paymentMode: "postpaid",
+      salespersonId: "e-1",
+    });
     expect(accountantPatch.brands).toEqual(["Vạn Phát"]);
 
     const directorDrop = parsePartnerInput(
       resolvePartnerPatchRaw(
-        { name: "Hai Vai Mới", roles: ["customer"], customerPaymentMode: "postpaid", salespersonId: "e-1" },
+        {
+          name: "Hai Vai Mới",
+          roles: ["customer"],
+          customerPaymentMode: "postpaid",
+          salespersonId: "e-1",
+        },
         dual,
         { customer: true, supplier: true },
       ),
@@ -421,9 +494,16 @@ describe("partnerChanges", () => {
 
   it("writes the full name when changed", () => {
     expect(
-      partnerChanges(before, { ...before, fullName: "Công ty Cổ phần Bao bì An Phát" }),
+      partnerChanges(before, {
+        ...before,
+        fullName: "Công ty Cổ phần Bao bì An Phát",
+      }),
     ).toEqual([
-      { field: "full_name", before: null, after: "Công ty Cổ phần Bao bì An Phát" },
+      {
+        field: "full_name",
+        before: null,
+        after: "Công ty Cổ phần Bao bì An Phát",
+      },
     ]);
   });
 
@@ -452,45 +532,69 @@ describe("authority", () => {
       { field: "customer_payment_mode", before: "prepaid", after: "postpaid" },
       { field: "supplier_kind", before: "material", after: "silk" },
     ];
-    expect(refusedChanges(changes, { customer: true, supplier: false })).toEqual([
-      changes[2],
-    ]);
-    expect(refusedChanges(changes, { customer: false, supplier: true })).toEqual([
-      changes[1],
-    ]);
-    expect(refusedChanges(changes, { customer: true, supplier: true })).toEqual([]);
+    expect(
+      refusedChanges(changes, { customer: true, supplier: false }),
+    ).toEqual([changes[2]]);
+    expect(
+      refusedChanges(changes, { customer: false, supplier: true }),
+    ).toEqual([changes[1]]);
+    expect(refusedChanges(changes, { customer: true, supplier: true })).toEqual(
+      [],
+    );
   });
 
   it("refuses no shared identity field for either role action", () => {
     const changes = [{ field: "tax_code", before: null, after: "0312345678" }];
-    expect(refusedChanges(changes, { customer: true, supplier: false })).toEqual([]);
-    expect(refusedChanges(changes, { customer: false, supplier: true })).toEqual([]);
+    expect(
+      refusedChanges(changes, { customer: true, supplier: false }),
+    ).toEqual([]);
+    expect(
+      refusedChanges(changes, { customer: false, supplier: true }),
+    ).toEqual([]);
   });
 
   it("needs an action for at least one role the partner holds", () => {
-    expect(holdsAnyRoleAction(rolesOf({ customer: before.customer, supplier: null }), {
-      customer: false,
-      supplier: true,
-    })).toBe(false);
-    expect(holdsAnyRoleAction(rolesOf({ customer: before.customer, supplier: null }), {
-      customer: true,
-      supplier: false,
-    })).toBe(true);
     expect(
-      holdsAnyRoleAction(rolesOf({ customer: null, supplier: { kind: "silk" } }), {
-        customer: false,
-        supplier: true,
-      }),
+      holdsAnyRoleAction(
+        rolesOf({ customer: before.customer, supplier: null }),
+        {
+          customer: false,
+          supplier: true,
+        },
+      ),
+    ).toBe(false);
+    expect(
+      holdsAnyRoleAction(
+        rolesOf({ customer: before.customer, supplier: null }),
+        {
+          customer: true,
+          supplier: false,
+        },
+      ),
+    ).toBe(true);
+    expect(
+      holdsAnyRoleAction(
+        rolesOf({ customer: null, supplier: { kind: "silk" } }),
+        {
+          customer: false,
+          supplier: true,
+        },
+      ),
     ).toBe(true);
   });
 
   it("needs an action for every role in a create request", () => {
     const customerAction = { customer: true, supplier: false };
     expect(holdsEveryRoleAction(["customer"], customerAction)).toBe(true);
-    expect(holdsEveryRoleAction(["customer", "supplier"], customerAction)).toBe(false);
+    expect(holdsEveryRoleAction(["customer", "supplier"], customerAction)).toBe(
+      false,
+    );
     expect(holdsEveryRoleAction([], customerAction)).toBe(false);
     expect(
-      holdsEveryRoleAction(["customer", "supplier"], { customer: true, supplier: true }),
+      holdsEveryRoleAction(["customer", "supplier"], {
+        customer: true,
+        supplier: true,
+      }),
     ).toBe(true);
   });
 });

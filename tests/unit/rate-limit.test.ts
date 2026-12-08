@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { configureRateLimits, createApp, resetRateLimits } from "../../api/app.ts";
+import {
+  configureRateLimits,
+  createApp,
+  resetRateLimits,
+} from "../../api/app.ts";
 
 const writeHandler = () => Response.json({ ok: true });
 
@@ -8,11 +12,36 @@ function limitTestApp() {
   return createApp([
     {
       routes: [
-        { method: "POST", path: "/api/auth/sign-in/phone-number", access: "public", handler: writeHandler },
-        { method: "POST", path: "/api/access/unlock", access: "public", handler: writeHandler },
-        { method: "POST", path: "/api/sales/orders", access: "public", handler: writeHandler },
-        { method: "POST", path: "/api/dev/seed", access: "public", handler: writeHandler },
-        { method: "GET", path: "/api/sales/orders", access: "public", handler: writeHandler },
+        {
+          method: "POST",
+          path: "/api/auth/sign-in/phone-number",
+          access: "public",
+          handler: writeHandler,
+        },
+        {
+          method: "POST",
+          path: "/api/access/unlock",
+          access: "public",
+          handler: writeHandler,
+        },
+        {
+          method: "POST",
+          path: "/api/sales/orders",
+          access: "public",
+          handler: writeHandler,
+        },
+        {
+          method: "POST",
+          path: "/api/dev/seed",
+          access: "public",
+          handler: writeHandler,
+        },
+        {
+          method: "GET",
+          path: "/api/sales/orders",
+          access: "public",
+          handler: writeHandler,
+        },
       ],
     },
   ]);
@@ -24,9 +53,23 @@ describe("api rate limiting", () => {
     configureRateLimits({ authMax: 2, windowMs: 60_000 });
     try {
       const app = limitTestApp();
-      expect((await app.request("/api/auth/sign-in/phone-number", { method: "POST" })).status).toBe(200);
-      expect((await app.request("/api/auth/sign-in/phone-number", { method: "POST" })).status).toBe(200);
-      const locked = await app.request("/api/access/unlock", { method: "POST" });
+      expect(
+        (
+          await app.request("/api/auth/sign-in/phone-number", {
+            method: "POST",
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (
+          await app.request("/api/auth/sign-in/phone-number", {
+            method: "POST",
+          })
+        ).status,
+      ).toBe(200);
+      const locked = await app.request("/api/access/unlock", {
+        method: "POST",
+      });
       expect(locked.status).toBe(429);
       expect(locked.headers.get("Retry-After")).toMatch(/^[1-9][0-9]*$/);
       expect(await locked.json()).toEqual({ error: "too_many_requests" });
@@ -41,12 +84,24 @@ describe("api rate limiting", () => {
     try {
       const app = limitTestApp();
       const keyed = { headers: { "x-forwarded-for": "198.51.100.7" } };
-      expect((await app.request("/api/sales/orders", { method: "POST", ...keyed })).status).toBe(200);
-      expect((await app.request("/api/sales/orders", { method: "POST", ...keyed })).status).toBe(200);
-      const limited = await app.request("/api/sales/orders", { method: "POST", ...keyed });
+      expect(
+        (await app.request("/api/sales/orders", { method: "POST", ...keyed }))
+          .status,
+      ).toBe(200);
+      expect(
+        (await app.request("/api/sales/orders", { method: "POST", ...keyed }))
+          .status,
+      ).toBe(200);
+      const limited = await app.request("/api/sales/orders", {
+        method: "POST",
+        ...keyed,
+      });
       expect(limited.status).toBe(429);
       expect(limited.headers.get("Retry-After")).toMatch(/^[1-9][0-9]*$/);
-      const read = await app.request("/api/sales/orders", { method: "GET", ...keyed });
+      const read = await app.request("/api/sales/orders", {
+        method: "GET",
+        ...keyed,
+      });
       expect(read.status).toBe(200);
     } finally {
       resetRateLimits();
@@ -60,11 +115,23 @@ describe("api rate limiting", () => {
       const app = limitTestApp();
       const first = { headers: { "x-forwarded-for": "198.51.100.8" } };
       const second = { headers: { "x-forwarded-for": "198.51.100.9" } };
-      expect((await app.request("/api/sales/orders", { method: "POST", ...first })).status).toBe(200);
-      expect((await app.request("/api/sales/orders", { method: "POST", ...first })).status).toBe(429);
-      expect((await app.request("/api/sales/orders", { method: "POST", ...second })).status).toBe(200);
+      expect(
+        (await app.request("/api/sales/orders", { method: "POST", ...first }))
+          .status,
+      ).toBe(200);
+      expect(
+        (await app.request("/api/sales/orders", { method: "POST", ...first }))
+          .status,
+      ).toBe(429);
+      expect(
+        (await app.request("/api/sales/orders", { method: "POST", ...second }))
+          .status,
+      ).toBe(200);
       resetRateLimits();
-      expect((await app.request("/api/sales/orders", { method: "POST", ...first })).status).toBe(200);
+      expect(
+        (await app.request("/api/sales/orders", { method: "POST", ...first }))
+          .status,
+      ).toBe(200);
     } finally {
       resetRateLimits();
     }

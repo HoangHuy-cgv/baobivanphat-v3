@@ -4,5 +4,7 @@ import { dbFor } from "./db.ts";
 
 export async function readMinStocks(env: Env): Promise<Map<string, number>> {
   const rows = await dbFor(env).select().from(stockMinStock).all();
-  return new Map(rows.map((row) => [`${row.itemId}|${row.warehouse}`, row.minStock]));
+  return new Map(
+    rows.map((row) => [`${row.itemId}|${row.warehouse}`, row.minStock]),
+  );
 }

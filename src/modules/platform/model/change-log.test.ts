@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { ChangeLogError, assertChangeEntry, isEdit, type ChangeEntity } from "./change-log.ts";
+import {
+  ChangeLogError,
+  assertChangeEntry,
+  isEdit,
+  type ChangeEntity,
+} from "./change-log.ts";
 
 const base = {
   entity: "sales_order" as ChangeEntity,
@@ -12,7 +17,12 @@ const base = {
 
 describe("change log entry", () => {
   it("keeps an edit of one field with its actor-facing values", () => {
-    const entry = assertChangeEntry({ ...base, field: "unit_price_vnd", before: "1000", after: "1200" });
+    const entry = assertChangeEntry({
+      ...base,
+      field: "unit_price_vnd",
+      before: "1000",
+      after: "1200",
+    });
     expect(entry.entity).toBe("sales_order");
     expect(entry.field).toBe("unit_price_vnd");
     expect(entry.before).toBe("1000");
@@ -34,15 +44,21 @@ describe("change log entry", () => {
   });
 
   it("refuses a row that names no entity, no id, or no field", () => {
-    expect(() => assertChangeEntry({ ...base, entity: " " as ChangeEntity })).toThrow(ChangeLogError);
-    expect(() => assertChangeEntry({ ...base, entityId: "" })).toThrow(ChangeLogError);
-    expect(() => assertChangeEntry({ ...base, field: "" })).toThrow(ChangeLogError);
+    expect(() =>
+      assertChangeEntry({ ...base, entity: " " as ChangeEntity }),
+    ).toThrow(ChangeLogError);
+    expect(() => assertChangeEntry({ ...base, entityId: "" })).toThrow(
+      ChangeLogError,
+    );
+    expect(() => assertChangeEntry({ ...base, field: "" })).toThrow(
+      ChangeLogError,
+    );
   });
 
   it("refuses an entity the audit trail does not know", () => {
-    expect(() => assertChangeEntry({ ...base, entity: "salesorders" as ChangeEntity })).toThrow(
-      "is not a logged entity",
-    );
+    expect(() =>
+      assertChangeEntry({ ...base, entity: "salesorders" as ChangeEntity }),
+    ).toThrow("is not a logged entity");
   });
 
   it("treats an unchanged value as no edit", () => {

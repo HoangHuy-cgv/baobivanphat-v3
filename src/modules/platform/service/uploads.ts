@@ -13,14 +13,18 @@ export function inlineDisposition(filename: string): string {
   return `inline; filename="${safe}"`;
 }
 
-export function parseDeclaredLength(request: Request): number | null {  const raw = request.headers.get("content-length");
+export function parseDeclaredLength(request: Request): number | null {
+  const raw = request.headers.get("content-length");
   if (raw === null) return null;
   const value = Number(raw.trim());
   if (!Number.isFinite(value) || value < 0) return null;
   return value;
 }
 
-export async function readBoundedBytes(request: Request, maxBytes: number): Promise<Uint8Array> {
+export async function readBoundedBytes(
+  request: Request,
+  maxBytes: number,
+): Promise<Uint8Array> {
   const body = request.body;
   if (body === null) return new Uint8Array(0);
   const reader = body.getReader();

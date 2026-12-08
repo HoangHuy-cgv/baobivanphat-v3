@@ -10,11 +10,24 @@ import {
 } from "./supplier-groups.ts";
 import type { MaterialOption, SupplierOption } from "./types.ts";
 
-function supplier(name: string, kind: "material" | "silk" = "material"): SupplierOption {
-  return { id: `id-${name}`, code: name, name, supplierKind: kind, paymentMode: "postpaid" };
+function supplier(
+  name: string,
+  kind: "material" | "silk" = "material",
+): SupplierOption {
+  return {
+    id: `id-${name}`,
+    code: name,
+    name,
+    supplierKind: kind,
+    paymentMode: "postpaid",
+  };
 }
 
-function material(name: string, group: string, unit: MaterialOption["unit"] = "kg"): MaterialOption {
+function material(
+  name: string,
+  group: string,
+  unit: MaterialOption["unit"] = "kg",
+): MaterialOption {
   return { id: `id-${name}`, code: name, name, fullName: name, group, unit };
 }
 
@@ -43,8 +56,12 @@ describe("purchase supplier groups", () => {
   });
 
   it("lists warehouse suppliers in catalog order", () => {
-    const suppliers = [...STOCK_SUPPLIERS].reverse().map((name) => supplier(name));
-    expect(stockMaterialSuppliers(suppliers).map((entry) => entry.name)).toEqual([...STOCK_SUPPLIERS]);
+    const suppliers = [...STOCK_SUPPLIERS]
+      .reverse()
+      .map((name) => supplier(name));
+    expect(
+      stockMaterialSuppliers(suppliers).map((entry) => entry.name),
+    ).toEqual([...STOCK_SUPPLIERS]);
   });
 
   it("hides suppliers outside the catalog from both chip rows", () => {
@@ -55,8 +72,12 @@ describe("purchase supplier groups", () => {
       supplier("MỘC ẤN"),
       supplier("BAO BÌ AB"),
     ];
-    expect(orderFilmSuppliers(suppliers).map((entry) => entry.name)).toEqual(["TRANG TÍN"]);
-    expect(stockMaterialSuppliers(suppliers).map((entry) => entry.name)).toEqual(["SUNGDO"]);
+    expect(orderFilmSuppliers(suppliers).map((entry) => entry.name)).toEqual([
+      "TRANG TÍN",
+    ]);
+    expect(
+      stockMaterialSuppliers(suppliers).map((entry) => entry.name),
+    ).toEqual(["SUNGDO"]);
   });
 
   it("scopes SUNGDO to chemicals and VÒI ACCESS to accessories", () => {
@@ -65,11 +86,15 @@ describe("purchase supplier groups", () => {
       material("Thùng Carton 5 Lớp", "packaging", "piece"),
       material("Vòi PE 16mm", "accessory", "piece"),
     ];
-    expect(materialsForSupplier("SUNGDO", materials).map((entry) => entry.name)).toEqual(["Keo CL-3192K"]);
-    expect(materialsForSupplier("VÒI ACCESS", materials).map((entry) => entry.name)).toEqual(["Vòi PE 16mm"]);
-    expect(materialsForSupplier("TIẾN PHÁT", materials).map((entry) => entry.name)).toEqual([
-      "Thùng Carton 5 Lớp",
-    ]);
+    expect(
+      materialsForSupplier("SUNGDO", materials).map((entry) => entry.name),
+    ).toEqual(["Keo CL-3192K"]);
+    expect(
+      materialsForSupplier("VÒI ACCESS", materials).map((entry) => entry.name),
+    ).toEqual(["Vòi PE 16mm"]);
+    expect(
+      materialsForSupplier("TIẾN PHÁT", materials).map((entry) => entry.name),
+    ).toEqual(["Thùng Carton 5 Lớp"]);
   });
 
   it("falls back to every material when the catalog carries none of the group", () => {

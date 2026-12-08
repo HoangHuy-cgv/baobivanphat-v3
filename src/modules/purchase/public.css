@@ -199,7 +199,9 @@
   border-radius: var(--radius-md);
   color: var(--text);
   box-sizing: border-box;
-  transition: border-color var(--duration-fast) var(--easing), box-shadow var(--duration-fast) var(--easing);
+  transition:
+    border-color var(--duration-fast) var(--easing),
+    box-shadow var(--duration-fast) var(--easing);
 }
 
 .purchase-drawer-body .field__input:focus {
@@ -224,7 +226,9 @@
   font-size: var(--text-compact);
   box-sizing: border-box;
   outline: none;
-  transition: border-color var(--duration-fast) var(--easing), box-shadow var(--duration-fast) var(--easing);
+  transition:
+    border-color var(--duration-fast) var(--easing),
+    box-shadow var(--duration-fast) var(--easing);
 }
 
 .purchase-input:focus {
@@ -244,7 +248,9 @@
   font-size: var(--text-compact);
   box-sizing: border-box;
   outline: none;
-  transition: border-color var(--duration-fast) var(--easing), box-shadow var(--duration-fast) var(--easing);
+  transition:
+    border-color var(--duration-fast) var(--easing),
+    box-shadow var(--duration-fast) var(--easing);
 }
 
 .purchase-input-row .purchase-select {

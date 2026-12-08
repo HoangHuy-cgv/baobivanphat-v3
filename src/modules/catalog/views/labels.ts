@@ -1,7 +1,11 @@
 import { labelFor, labelMap } from "../../../labels/index.ts";
 import type { BomUnit } from "../model/bom.ts";
 import type { MaterialGroup, MaterialUnit } from "../model/material.ts";
-import type { PartnerStatus, PaymentMode, SupplierKind } from "../model/partner.ts";
+import type {
+  PartnerStatus,
+  PaymentMode,
+  SupplierKind,
+} from "../model/partner.ts";
 import type { PrintToolLocation } from "../model/print-tool.ts";
 import type {
   AccessoryStep,
@@ -26,19 +30,26 @@ export const LABEL = {
   employee: labelFor("entity", "employee"),
 } as const;
 
-export const PRINT_TOOL_LOCATION_LABEL: Record<PrintToolLocation, string> = labelMap("location");
+export const PRINT_TOOL_LOCATION_LABEL: Record<PrintToolLocation, string> =
+  labelMap("location");
 
-export const PAYMENT_LABEL: Record<PaymentMode, string> = labelMap("payment_mode");
+export const PAYMENT_LABEL: Record<PaymentMode, string> =
+  labelMap("payment_mode");
 
-export const SUPPLIER_KIND_LABEL: Record<SupplierKind, string> = labelMap("supplier_kind");
+export const SUPPLIER_KIND_LABEL: Record<SupplierKind, string> =
+  labelMap("supplier_kind");
 
-export const STATUS_LABEL: Record<PartnerStatus, string> = labelMap("partner_status");
+export const STATUS_LABEL: Record<PartnerStatus, string> =
+  labelMap("partner_status");
 
-export const PRODUCT_GROUP_LABEL: Record<ProductGroup, string> = labelMap("product_group");
+export const PRODUCT_GROUP_LABEL: Record<ProductGroup, string> =
+  labelMap("product_group");
 
-export const PRINT_TYPE_LABEL: Record<PrintType, string> = labelMap("print_type");
+export const PRINT_TYPE_LABEL: Record<PrintType, string> =
+  labelMap("print_type");
 
-export const POUCH_STYLE_LABEL: Record<PouchStyle, string> = labelMap("pouch_style");
+export const POUCH_STYLE_LABEL: Record<PouchStyle, string> =
+  labelMap("pouch_style");
 
 export const SEAL_TYPE_LABEL: Record<SealType, string> = labelMap("seal_type");
 
@@ -46,9 +57,11 @@ export const CLOSURE_LABEL: Record<Closure, string> = labelMap("closure");
 
 export const FEATURE_LABEL: Record<Feature, string> = labelMap("feature");
 
-export const HANDLE_TYPE_LABEL: Record<HandleType, string> = labelMap("handle_type");
+export const HANDLE_TYPE_LABEL: Record<HandleType, string> =
+  labelMap("handle_type");
 
-export const SIZE_CLASS_LABEL: Record<SizeClass, string> = labelMap("size_class");
+export const SIZE_CLASS_LABEL: Record<SizeClass, string> =
+  labelMap("size_class");
 
 export const COLOUR_LABEL: Record<Colour, string> = labelMap("colour");
 
@@ -62,36 +75,57 @@ export const MATERIAL_GROUP_LABEL: Record<MaterialGroup, string> = {
   scrap: labelFor("stock_group", "scrap"),
 };
 
-export const MATERIAL_UNIT_LABEL: Record<MaterialUnit, string> = labelMap("unit");
+export const MATERIAL_UNIT_LABEL: Record<MaterialUnit, string> =
+  labelMap("unit");
 
 const CHEMICAL_KIND_LABEL = labelMap("chemical_kind");
 const ACCESSORY_KIND_LABEL = labelMap("accessory_kind");
 const PACKAGING_KIND_LABEL = labelMap("packaging_kind");
 const SCRAP_KIND_LABEL = labelMap("scrap_kind");
 
-export function materialKindOptions(group: MaterialGroup | null): readonly { value: string; label: string }[] {
+export function materialKindOptions(
+  group: MaterialGroup | null,
+): readonly { value: string; label: string }[] {
   if (group === "chemical") {
-    return Object.entries(CHEMICAL_KIND_LABEL).map(([value, label]) => ({ value, label }));
+    return Object.entries(CHEMICAL_KIND_LABEL).map(([value, label]) => ({
+      value,
+      label,
+    }));
   }
   if (group === "accessory") {
-    return Object.entries(ACCESSORY_KIND_LABEL).map(([value, label]) => ({ value, label }));
+    return Object.entries(ACCESSORY_KIND_LABEL).map(([value, label]) => ({
+      value,
+      label,
+    }));
   }
   if (group === "packaging") {
-    return Object.entries(PACKAGING_KIND_LABEL).map(([value, label]) => ({ value, label }));
+    return Object.entries(PACKAGING_KIND_LABEL).map(([value, label]) => ({
+      value,
+      label,
+    }));
   }
   if (group === "scrap") {
-    return Object.entries(SCRAP_KIND_LABEL).map(([value, label]) => ({ value, label }));
+    return Object.entries(SCRAP_KIND_LABEL).map(([value, label]) => ({
+      value,
+      label,
+    }));
   }
   return [];
 }
 
-export function materialKindLabel(group: MaterialGroup | null, kind: string | null): string | null {
+export function materialKindLabel(
+  group: MaterialGroup | null,
+  kind: string | null,
+): string | null {
   if (kind === null || kind === "") return null;
-  const match = materialKindOptions(group).find((entry) => entry.value === kind);
+  const match = materialKindOptions(group).find(
+    (entry) => entry.value === kind,
+  );
   return match ? match.label : kind;
 }
 
-export const ACCESSORY_STEP_LABEL: Record<AccessoryStep, string> = labelMap("work_step");
+export const ACCESSORY_STEP_LABEL: Record<AccessoryStep, string> =
+  labelMap("work_step");
 
 export const TERM = {
   create_partner: labelFor("action", "create_partner"),

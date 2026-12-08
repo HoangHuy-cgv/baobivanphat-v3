@@ -12,12 +12,21 @@ import path from "node:path";
 // land without touching this gate.
 // Run: node scripts/check-features.mjs [repo-root].
 
-const ACTION_WORD = /\b(open|snapshot|console|network-log|click|fill|select|press)\b/;
+const ACTION_WORD =
+  /\b(open|snapshot|console|network-log|click|fill|select|press)\b/;
 
-const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
+const root = path.resolve(
+  process.argv[2] ?? path.join(import.meta.dirname, ".."),
+);
 const LEGACY_TABLE = ["docs", "FEATURES" + ".md"].join("/");
 const LEGACY_NAME = "FEATURES" + ".md";
-const dir = path.join(root, ".agents", "skills", "verify-baobivanphat-v3", "features");
+const dir = path.join(
+  root,
+  ".agents",
+  "skills",
+  "verify-baobivanphat-v3",
+  "features",
+);
 const failures = [];
 
 const SCREEN_HEADS = [
@@ -52,10 +61,14 @@ if (!existsSync(dir)) {
   const files = readdirSync(dir)
     .filter((entry) => entry.endsWith(".md"))
     .sort();
-  if (!files.includes("README.md")) failures.push("features/README.md is missing");
+  if (!files.includes("README.md"))
+    failures.push("features/README.md is missing");
   const screens = files.filter((entry) => entry !== "README.md");
   // Coverage floor, not a seed list: the map may grow without touching this gate.
-  if (screens.length < 5) failures.push(`features/ has ${screens.length} screen file(s), want at least 5`);
+  if (screens.length < 5)
+    failures.push(
+      `features/ has ${screens.length} screen file(s), want at least 5`,
+    );
   for (const file of files) {
     const source = readFileSync(path.join(dir, file), "utf8");
     const heads = h2s(source);
@@ -66,7 +79,9 @@ if (!existsSync(dir)) {
     if (file !== "README.md") {
       for (const [index, want] of SCREEN_HEADS.entries()) {
         if (heads[index] !== want) {
-          failures.push(`${file} H2 #${index + 1} is "${heads[index] ?? ""}", want "${want}"`);
+          failures.push(
+            `${file} H2 #${index + 1} is "${heads[index] ?? ""}", want "${want}"`,
+          );
         }
       }
       if (!source.includes("node scripts/control-v3.mjs")) {
@@ -74,7 +89,9 @@ if (!existsSync(dir)) {
       }
       for (const bullet of sectionBullets(source, "Sub-features")) {
         if (!/^`[a-z0-9]+(?:-[a-z0-9]+)*` \S/.test(bullet)) {
-          failures.push(`${file} Sub-features bullet has no backtick ID: "${bullet.slice(0, 60)}"`);
+          failures.push(
+            `${file} Sub-features bullet has no backtick ID: "${bullet.slice(0, 60)}"`,
+          );
         }
       }
       const driving = sectionBullets(source, "Driving it with control-v3");
@@ -82,20 +99,32 @@ if (!existsSync(dir)) {
         bullet
           .split("`")
           .filter((span, index) => index % 2 === 1)
-          .some((span) => span.includes("control-v3.mjs") && ACTION_WORD.test(span)),
+          .some(
+            (span) => span.includes("control-v3.mjs") && ACTION_WORD.test(span),
+          ),
       );
       if (!namesAction) {
-        failures.push(`${file} names no control-v3 action (open, snapshot, click, fill, select, press)`);
+        failures.push(
+          `${file} names no control-v3 action (open, snapshot, click, fill, select, press)`,
+        );
       }
       for (const line of source.split(/\r?\n/)) {
         if (!line.startsWith("- ")) continue;
         const bullet = line.slice(2);
-        if (bullet.includes("verified-unreachable") && !bullet.includes("Missing:")) {
-          failures.push(`${file} marks verified-unreachable without Missing:: "${bullet.slice(0, 60)}"`);
+        if (
+          bullet.includes("verified-unreachable") &&
+          !bullet.includes("Missing:")
+        ) {
+          failures.push(
+            `${file} marks verified-unreachable without Missing:: "${bullet.slice(0, 60)}"`,
+          );
         }
       }
     }
-    if (source.includes("/api/")) failures.push(`${file} names an internal endpoint; keep endpoints out of the map`);
+    if (source.includes("/api/"))
+      failures.push(
+        `${file} names an internal endpoint; keep endpoints out of the map`,
+      );
     if (source.includes(LEGACY_TABLE) && file !== "README.md") {
       failures.push(`${file} still points at the legacy table`);
     }
@@ -112,4 +141,6 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log("features: map shape holds (README plus screen files, four H2s each, real control-v3 commands)");
+console.log(
+  "features: map shape holds (README plus screen files, four H2s each, real control-v3 commands)",
+);

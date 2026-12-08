@@ -18,7 +18,8 @@ import { migrationFiles, pendingNames } from "./control-v3/schema.mjs";
 
 const require = createRequire(import.meta.url);
 const cfBin =
-  process.env.D1_CF_BIN ?? path.join(path.dirname(require.resolve("cf/package.json")), "bin", "cf");
+  process.env.D1_CF_BIN ??
+  path.join(path.dirname(require.resolve("cf/package.json")), "bin", "cf");
 const DATABASE_NAME = "baobivanphat-v3";
 
 function reasonOf(output) {
@@ -30,11 +31,16 @@ function reasonOf(output) {
 }
 
 function cf(...args) {
-  const result = spawnSync(process.execPath, [cfBin, ...args], { encoding: "utf8" });
-  if (result.error) throw new Error(`cf ${args[0]} failed: ${result.error.message}`);
+  const result = spawnSync(process.execPath, [cfBin, ...args], {
+    encoding: "utf8",
+  });
+  if (result.error)
+    throw new Error(`cf ${args[0]} failed: ${result.error.message}`);
   if (result.status !== 0) {
     const detail = reasonOf(result.stderr) || reasonOf(result.stdout);
-    throw new Error(`cf ${args.slice(0, 2).join(" ")} exited ${result.status}${detail ? `: ${detail}` : ""}`);
+    throw new Error(
+      `cf ${args.slice(0, 2).join(" ")} exited ${result.status}${detail ? `: ${detail}` : ""}`,
+    );
   }
   return result.stdout;
 }
@@ -59,7 +65,8 @@ function applyPending(databaseId) {
     [cfBin, "d1", "migrations", "apply", databaseId, "--dir", "drizzle"],
     { stdio: "inherit" },
   );
-  if (result.error) throw new Error(`cf d1 migrations apply failed: ${result.error.message}`);
+  if (result.error)
+    throw new Error(`cf d1 migrations apply failed: ${result.error.message}`);
   if (result.status !== 0) throw new Error("cf d1 migrations apply failed");
 }
 
@@ -68,12 +75,15 @@ function printReports(databaseId, pending) {
     for (const report of reportsFor(file)) {
       try {
         const stdout = query(databaseId, report.sql);
-        const value = report.kind === "codes" ? parseCodes(stdout) : parseCount(stdout);
+        const value =
+          report.kind === "codes" ? parseCodes(stdout) : parseCount(stdout);
         console.log(formatReportLine(report, value));
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (report.missingTableIsEmpty && /no such table/i.test(message)) {
-          console.log(formatReportLine(report, report.kind === "codes" ? [] : 0));
+          console.log(
+            formatReportLine(report, report.kind === "codes" ? [] : 0),
+          );
         } else {
           console.log(`report ${report.id}: ${message}`);
         }
@@ -98,7 +108,10 @@ function backfillMaterialSpec(databaseId) {
 
 async function main() {
   const files = await migrationFiles();
-  const databaseId = parseDatabaseId(cf("d1", "list", "--name", DATABASE_NAME), DATABASE_NAME);
+  const databaseId = parseDatabaseId(
+    cf("d1", "list", "--name", DATABASE_NAME),
+    DATABASE_NAME,
+  );
   console.log(`database: ${DATABASE_NAME} ${databaseId}`);
 
   const exists =
@@ -109,7 +122,9 @@ async function main() {
       ),
     ) === 1;
   const applied = exists
-    ? parseNames(query(databaseId, "select name from d1_migrations order by id"))
+    ? parseNames(
+        query(databaseId, "select name from d1_migrations order by id"),
+      )
     : [];
   const appTableCount = parseCount(
     query(
@@ -119,7 +134,9 @@ async function main() {
   );
 
   console.log(`d1_migrations: ${exists ? "present" : "absent"}`);
-  console.log(`applied: ${exists && applied.length > 0 ? applied.join(" ") : "none"}`);
+  console.log(
+    `applied: ${exists && applied.length > 0 ? applied.join(" ") : "none"}`,
+  );
 
   const pending = pendingNames(files, applied);
   const preconditionResults = [];
@@ -127,7 +144,10 @@ async function main() {
     const precondition = preconditionFor(file);
     if (!precondition) continue;
     try {
-      preconditionResults.push({ file, count: parseCount(query(databaseId, precondition.sql)) });
+      preconditionResults.push({
+        file,
+        count: parseCount(query(databaseId, precondition.sql)),
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (precondition.missingTableIsZero && /no such table/i.test(message)) {
@@ -139,7 +159,9 @@ async function main() {
   }
 
   const cliPending = exists
-    ? parseMigrationNames(cf("d1", "migrations", "list", databaseId, "--dir", "drizzle"))
+    ? parseMigrationNames(
+        cf("d1", "migrations", "list", databaseId, "--dir", "drizzle"),
+      )
     : null;
 
   console.log(`pending: ${pending.length > 0 ? pending.join(" ") : "none"}`);
@@ -169,14 +191,21 @@ async function main() {
     applyPending(databaseId);
   }
 
-  const after = parseMigrationNames(cf("d1", "migrations", "list", databaseId, "--dir", "drizzle"));
-  console.log(`pending after apply: ${after.length > 0 ? after.join(" ") : "none"}`);
-  if (after.length > 0) throw new Error(`migrations remain after apply: ${after.join(" ")}`);
+  const after = parseMigrationNames(
+    cf("d1", "migrations", "list", databaseId, "--dir", "drizzle"),
+  );
+  console.log(
+    `pending after apply: ${after.length > 0 ? after.join(" ") : "none"}`,
+  );
+  if (after.length > 0)
+    throw new Error(`migrations remain after apply: ${after.join(" ")}`);
 
   backfillMaterialSpec(databaseId);
 }
 
 main().catch((error) => {
-  console.log(`migrate: FAILED ${error instanceof Error ? error.message : String(error)}`);
+  console.log(
+    `migrate: FAILED ${error instanceof Error ? error.message : String(error)}`,
+  );
   process.exitCode = 1;
 });

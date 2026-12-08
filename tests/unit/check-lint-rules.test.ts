@@ -24,7 +24,14 @@ interface LintResult {
 function lint(stdinFilename: string, code: string): LintMessage[] {
   const run = spawnSync(
     process.execPath,
-    [eslintBin, "--format", "json", "--stdin", "--stdin-filename", stdinFilename],
+    [
+      eslintBin,
+      "--format",
+      "json",
+      "--stdin",
+      "--stdin-filename",
+      stdinFilename,
+    ],
     { cwd: root, input: code, encoding: "utf8" },
   );
   expect(run.error).toBeUndefined();

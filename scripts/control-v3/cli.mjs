@@ -13,9 +13,12 @@ function parseViewport(value) {
   if (match) {
     const width = Number(match[1]);
     const height = Number(match[2]);
-    if (width >= 200 && height >= 200) return { name: `${width}x${height}`, width, height };
+    if (width >= 200 && height >= 200)
+      return { name: `${width}x${height}`, width, height };
   }
-  throw new ControlError('--viewport must be "desktop" or "<width>x<height>" (min 200x200)');
+  throw new ControlError(
+    '--viewport must be "desktop" or "<width>x<height>" (min 200x200)',
+  );
 }
 
 export class ControlError extends Error {}
@@ -27,7 +30,8 @@ export function resolveTarget(target) {
     );
   }
   const entryPath = target.startsWith("/") ? target : `/${target}`;
-  const slug = target.replace(/^\/+/, "").replace(/[^a-zA-Z0-9_-]+/g, "-") || "home";
+  const slug =
+    target.replace(/^\/+/, "").replace(/[^a-zA-Z0-9_-]+/g, "-") || "home";
   return { slug, entryPath };
 }
 
@@ -174,7 +178,8 @@ export function parseArgs(rest, command) {
     else if (arg === "--help" || arg === "-h") flags.add("help");
     else if (arg === "--phone") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError("--phone requires a phone number or 'none'");
+      if (!next)
+        throw new ControlError("--phone requires a phone number or 'none'");
       options.phone = next;
       i += 1;
     } else if (arg === "--click") {
@@ -187,15 +192,23 @@ export function parseArgs(rest, command) {
       const next = rest[i + 1];
       if (!next) throw new ControlError("--click-role requires an ARIA role");
       if (options.pendingClickRole !== null) {
-        throw new ControlError(`--click-role ${options.pendingClickRole} is missing its --name text`);
+        throw new ControlError(
+          `--click-role ${options.pendingClickRole} is missing its --name text`,
+        );
       }
       options.pendingClickRole = next;
       i += 1;
     } else if (arg === "--name") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError("--name requires the accessible name text");
-      if (options.pendingClickRole === null) throw new ControlError("--name needs a preceding --click-role");
-      options.actions.push({ type: "click-role", role: options.pendingClickRole, name: next });
+      if (!next)
+        throw new ControlError("--name requires the accessible name text");
+      if (options.pendingClickRole === null)
+        throw new ControlError("--name needs a preceding --click-role");
+      options.actions.push({
+        type: "click-role",
+        role: options.pendingClickRole,
+        name: next,
+      });
       options.pendingClickRole = null;
       i += 1;
     } else if (arg === "--fill") {
@@ -203,52 +216,81 @@ export function parseArgs(rest, command) {
       if (!next) throw new ControlError("--fill requires testid=value");
       const cut = next.indexOf("=");
       if (cut <= 0) throw new ControlError("--fill requires testid=value");
-      options.actions.push({ type: "fill", testid: next.slice(0, cut), value: next.slice(cut + 1) });
+      options.actions.push({
+        type: "fill",
+        testid: next.slice(0, cut),
+        value: next.slice(cut + 1),
+      });
       i += 1;
     } else if (arg === "--fill-label") {
       const next = rest[i + 1];
       if (!next) throw new ControlError("--fill-label requires label=value");
       const cut = next.indexOf("=");
       if (cut <= 0) throw new ControlError("--fill-label requires label=value");
-      options.actions.push({ type: "fill-label", label: next.slice(0, cut), value: next.slice(cut + 1) });
+      options.actions.push({
+        type: "fill-label",
+        label: next.slice(0, cut),
+        value: next.slice(cut + 1),
+      });
       i += 1;
     } else if (arg === "--select") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError("--select requires testid=value or a bare testid with --option");
+      if (!next)
+        throw new ControlError(
+          "--select requires testid=value or a bare testid with --option",
+        );
       const cut = next.indexOf("=");
       if (cut > 0) {
-        options.actions.push({ type: "select", testid: next.slice(0, cut), value: next.slice(cut + 1) });
+        options.actions.push({
+          type: "select",
+          testid: next.slice(0, cut),
+          value: next.slice(cut + 1),
+        });
       } else {
         if (options.pendingSelect !== null) {
-          throw new ControlError(`--select ${options.pendingSelect} is missing its --option text`);
+          throw new ControlError(
+            `--select ${options.pendingSelect} is missing its --option text`,
+          );
         }
         options.pendingSelect = next;
       }
       i += 1;
     } else if (arg === "--option") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError("--option requires the visible option text");
+      if (!next)
+        throw new ControlError("--option requires the visible option text");
       if (options.pendingSelect === null) {
-        throw new ControlError("--option needs a preceding bare --select testid");
+        throw new ControlError(
+          "--option needs a preceding bare --select testid",
+        );
       }
-      options.actions.push({ type: "select", testid: options.pendingSelect, option: next });
+      options.actions.push({
+        type: "select",
+        testid: options.pendingSelect,
+        option: next,
+      });
       options.pendingSelect = null;
       i += 1;
     } else if (arg === "--press") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError('--press requires a key ("Enter", "Tab", "Escape", ...)');
+      if (!next)
+        throw new ControlError(
+          '--press requires a key ("Enter", "Tab", "Escape", ...)',
+        );
       options.actions.push({ type: "press", key: next });
       i += 1;
     } else if (arg === "--before") {
       options.before = true;
     } else if (arg === "--expect-screen") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError("--expect-screen requires a screen name");
+      if (!next)
+        throw new ControlError("--expect-screen requires a screen name");
       options.expectScreen = next;
       i += 1;
     } else if (arg === "--expect-heading") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError("--expect-heading requires heading text");
+      if (!next)
+        throw new ControlError("--expect-heading requires heading text");
       options.expectHeading = next;
       i += 1;
     } else if (arg === "--expect-text") {
@@ -263,20 +305,27 @@ export function parseArgs(rest, command) {
       i += 1;
     } else if (arg === "--viewport") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError('--viewport requires "desktop" or "<width>x<height>"');
+      if (!next)
+        throw new ControlError(
+          '--viewport requires "desktop" or "<width>x<height>"',
+        );
       options.viewport = parseViewport(next);
       options.viewportGiven = true;
       i += 1;
     } else if (arg === "--interactions") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError("--interactions requires a comma-separated list");
+      if (!next)
+        throw new ControlError(
+          "--interactions requires a comma-separated list",
+        );
       options.interactions = next;
       i += 1;
     } else if (arg === "--repetitions") {
       const next = rest[i + 1];
       if (!next) throw new ControlError("--repetitions requires a number");
       const count = Number(next);
-      if (!Number.isInteger(count)) throw new ControlError("--repetitions requires a whole number");
+      if (!Number.isInteger(count))
+        throw new ControlError("--repetitions requires a whole number");
       options.repetitions = count;
       i += 1;
     } else if (arg === "--simulate-mismatch") {
@@ -319,13 +368,19 @@ export function parseArgs(rest, command) {
     }
   }
   if (options.pendingClickRole !== null) {
-    throw new ControlError(`--click-role ${options.pendingClickRole} requires its --name text`);
+    throw new ControlError(
+      `--click-role ${options.pendingClickRole} requires its --name text`,
+    );
   }
   if (options.pendingSelect !== null) {
-    throw new ControlError(`--select ${options.pendingSelect} requires its --option text`);
+    throw new ControlError(
+      `--select ${options.pendingSelect} requires its --option text`,
+    );
   }
   if (options.isolated && options.baseUrl !== null) {
-    throw new ControlError("--isolated and --fresh cannot be combined with --base-url");
+    throw new ControlError(
+      "--isolated and --fresh cannot be combined with --base-url",
+    );
   }
   return { flags, options, positionals };
 }

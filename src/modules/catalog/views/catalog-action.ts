@@ -1,6 +1,11 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
-import { apiFetch, readJson, tryReadJson, type ChangeRecord } from "../../platform/public.ts";
+import {
+  apiFetch,
+  readJson,
+  tryReadJson,
+  type ChangeRecord,
+} from "../../platform/public.ts";
 import type { PartnerRow } from "../model/partner.ts";
 import type { CatalogIntentTable } from "./catalog-intent.ts";
 import { employeeIntents } from "./employee/intents.ts";
@@ -65,7 +70,9 @@ export async function catalogAction({
   const body = spec.body === undefined ? undefined : spec.body(form);
   const response = await apiFetch(spec.path(id), {
     method: spec.method,
-    ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body }),
+    ...(body === undefined
+      ? {}
+      : { headers: { "content-type": "application/json" }, body }),
   });
   const result = await tryReadJson<ActionReply>(response);
   if (response.status === 401) return redirect("/sign-in");
@@ -73,7 +80,11 @@ export async function catalogAction({
     return redirect("/change-password");
   }
   const saved =
-    result?.partner ?? result?.material ?? result?.product ?? result?.printTool ?? result?.employee;
+    result?.partner ??
+    result?.material ??
+    result?.product ??
+    result?.printTool ??
+    result?.employee;
   const savedId = saved?.id ?? id;
   const history =
     response.ok && savedId !== "" && spec.historyBase !== undefined
@@ -89,7 +100,9 @@ export async function catalogAction({
     status: response.status,
     ...(result?.error === undefined ? {} : { error: result.error }),
     ...(saved?.code === undefined ? {} : { code: saved.code }),
-    ...(result?.tempPassword === undefined ? {} : { tempPassword: result.tempPassword }),
+    ...(result?.tempPassword === undefined
+      ? {}
+      : { tempPassword: result.tempPassword }),
     ...(result?.partner === undefined || result.partner === null
       ? {}
       : { partnerStatus: result.partner.status }),

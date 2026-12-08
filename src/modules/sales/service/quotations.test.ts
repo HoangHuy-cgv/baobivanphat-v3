@@ -13,7 +13,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -74,7 +75,10 @@ function must<T>(value: T | undefined, label = "value"): T {
 }
 
 async function read(response: Response): Promise<TestQuotationReply> {
-  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const data = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   return { status: response.status, ...data };
 }
 
@@ -98,7 +102,11 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     );
   });
 
-  const pouchSpec = (name: string, lengthMm = 240, materialSpec = "PET / MPET / PE Sữa") => ({
+  const pouchSpec = (
+    name: string,
+    lengthMm = 240,
+    materialSpec = "PET / MPET / PE Sữa",
+  ) => ({
     productName: name,
     quantity: 5000,
     materialSpec,
@@ -239,7 +247,13 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(converted.quotation?.state).toBe("converted");
     expect(converted.orderCode).toMatch(/^DH-\d{4}-\d{3}$/);
 
-    const orderRes = await read(await getOrder(env, req(undefined, "GET"), must(converted.orderId, "orderId")));
+    const orderRes = await read(
+      await getOrder(
+        env,
+        req(undefined, "GET"),
+        must(converted.orderId, "orderId"),
+      ),
+    );
     const order = must(orderRes.order, "order");
     expect(order.state).toBe("draft");
     expect(order.quotationId).toBe(createdQuote.id);
@@ -254,15 +268,24 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(order.lines[0]?.designFileKey).toBe("design/bun-bo.png");
     expect(order.lines[1]?.designFileKey).toBe("design/hu-tieu.png");
 
-    const secondConvert = await read(await convertQuotation(env, req({}), createdQuote.id));
+    const secondConvert = await read(
+      await convertQuotation(env, req({}), createdQuote.id),
+    );
     expect(secondConvert.status).toBe(400);
     expect(secondConvert.error).toBe("quotation_not_convertible");
 
     const mintedRows = db
-      .prepare("select customer_id, material_spec from product where customer_id = ?")
-      .all(CUSTOMER_POSTPAID) as { customer_id: string; material_spec: string | null }[];
+      .prepare(
+        "select customer_id, material_spec from product where customer_id = ?",
+      )
+      .all(CUSTOMER_POSTPAID) as {
+      customer_id: string;
+      material_spec: string | null;
+    }[];
     expect(mintedRows.length).toBe(2);
-    expect(mintedRows.every((row) => row.material_spec === "PET / MPET / PE Sữa")).toBe(true);
+    expect(
+      mintedRows.every((row) => row.material_spec === "PET / MPET / PE Sữa"),
+    ).toBe(true);
   });
 
   it("carries offset plate_fee once onto first converted order, preserves across draft cancel, and clears at Confirm", async () => {
@@ -296,10 +319,15 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     signIn("sales", SELLER);
     const conv = await read(await convertQuotation(env, req({}), quote.id));
     expect(conv.status).toBe(201);
-    const productId = must(conv.quotation?.lines[0]?.convertedProductId, "convertedProductId");
+    const productId = must(
+      conv.quotation?.lines[0]?.convertedProductId,
+      "convertedProductId",
+    );
     const convOrderId = must(conv.orderId, "orderId");
 
-    const firstOrder = await read(await getOrder(env, req(undefined, "GET"), convOrderId));
+    const firstOrder = await read(
+      await getOrder(env, req(undefined, "GET"), convOrderId),
+    );
     expect(firstOrder.order?.tool.plateFee).toBe(1_800_000);
     expect(firstOrder.order?.hasPendingPlateFee).toBe(true);
 
@@ -317,20 +345,30 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(directSecond.status).toBe(201);
     expect(directSecond.order?.tool.plateFee).toBe(0);
 
-    const confirmed = await read(await confirmOrder(env, req(undefined), convOrderId));
+    const confirmed = await read(
+      await confirmOrder(env, req(undefined), convOrderId),
+    );
     expect(confirmed.status).toBe(200);
     const remainingPending = (
-      db.prepare("select pending_plate_fee as p from product where id = ?").get(productId) as { p: number }
+      db
+        .prepare("select pending_plate_fee as p from product where id = ?")
+        .get(productId) as { p: number }
     ).p;
     expect(remainingPending).toBe(0);
 
     signIn("director");
     const cancelled = await read(
-      await cancelConfirmed(env, req({ reason: "huy don offset" }), convOrderId),
+      await cancelConfirmed(
+        env,
+        req({ reason: "huy don offset" }),
+        convOrderId,
+      ),
     );
     expect(cancelled.status).toBe(200);
     const afterSaleCancel = (
-      db.prepare("select pending_plate_fee as p from product where id = ?").get(productId) as { p: number }
+      db
+        .prepare("select pending_plate_fee as p from product where id = ?")
+        .get(productId) as { p: number }
     ).p;
     expect(afterSaleCancel).toBe(0);
   });
@@ -453,14 +491,22 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(multiSizeBulk.status).toBe(201);
 
     signIn("workshop_manager");
-      const bulkQuote = must(multiSizeBulk.quotation, "quotation");
+    const bulkQuote = must(multiSizeBulk.quotation, "quotation");
     const pricedBulk = await read(
       await priceQuotation(
         env,
         req({
           lines: [
-            { lineId: must(bulkQuote.lines[0], "line0").id, unitPrice: 52000, moq: 30 },
-            { lineId: must(bulkQuote.lines[1], "line1").id, unitPrice: 54000, moq: 40 },
+            {
+              lineId: must(bulkQuote.lines[0], "line0").id,
+              unitPrice: 52000,
+              moq: 30,
+            },
+            {
+              lineId: must(bulkQuote.lines[1], "line1").id,
+              unitPrice: 54000,
+              moq: 40,
+            },
           ],
         }),
         bulkQuote.id,
@@ -469,7 +515,9 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(pricedBulk.status).toBe(200);
 
     signIn("sales", SELLER);
-    const missingBrand = await read(await convertQuotation(env, req({}), bulkQuote.id));
+    const missingBrand = await read(
+      await convertQuotation(env, req({}), bulkQuote.id),
+    );
     expect(missingBrand.status).toBe(400);
     expect(missingBrand.error).toBe("missing_brand");
 
@@ -540,9 +588,15 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(edited.quotation?.lines[0]?.quantity).toBe(30.25);
 
     signIn("workshop_manager");
-    expect((await read(await rejectQuotation(env, req({}), qQuote.id))).error).toBe("missing_reason");
+    expect(
+      (await read(await rejectQuotation(env, req({}), qQuote.id))).error,
+    ).toBe("missing_reason");
     const rejected = await read(
-      await rejectQuotation(env, req({ reason: "khong du kho mang" }), qQuote.id),
+      await rejectQuotation(
+        env,
+        req({ reason: "khong du kho mang" }),
+        qQuote.id,
+      ),
     );
     expect(rejected.status).toBe(200);
     expect(rejected.quotation?.state).toBe("rejected");
@@ -571,21 +625,23 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(q2.status).toBe(201);
     const q2Quote = must(q2.quotation, "quotation");
     signIn("workshop_manager");
-    await priceQuotation(
-      env,
-      req({ unitPrice: 45000, moq: 50 }),
-      q2Quote.id,
-    );
+    await priceQuotation(env, req({ unitPrice: 45000, moq: 50 }), q2Quote.id);
     db.exec(`update quotation set expires_at = 1 where id = '${q2Quote.id}'`);
     signIn("sales", SELLER);
-    const expConvert = await read(await convertQuotation(env, req({}), q2Quote.id));
+    const expConvert = await read(
+      await convertQuotation(env, req({}), q2Quote.id),
+    );
     expect(expConvert.status).toBe(400);
     expect(expConvert.error).toBe("quotation_not_convertible");
-    const fetched = await read(await getQuotation(env, req(undefined, "GET"), q2Quote.id));
+    const fetched = await read(
+      await getQuotation(env, req(undefined, "GET"), q2Quote.id),
+    );
     expect(fetched.quotation?.state).toBe("expired");
 
     signIn("sales", OTHER_SELLER);
-    expect((await read(await listQuotations(env, req(undefined, "GET")))).quotations).toEqual([]);
+    expect(
+      (await read(await listQuotations(env, req(undefined, "GET")))).quotations,
+    ).toEqual([]);
 
     signIn("sales", SELLER);
     const q3 = await read(
@@ -602,7 +658,11 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     );
     expect(q3.status).toBe(201);
     const cancelled = await read(
-      await cancelQuotation(env, req({ reason: "khach ngung" }), must(q3.quotation, "quotation").id),
+      await cancelQuotation(
+        env,
+        req({ reason: "khach ngung" }),
+        must(q3.quotation, "quotation").id,
+      ),
     );
     expect(cancelled.status).toBe(200);
     expect(cancelled.quotation?.state).toBe("cancel");
@@ -624,7 +684,10 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(empty).toMatchObject({ status: 400, error: "empty_order" });
 
     const missing = await read(await getQuotation(env, req(), "quote-missing"));
-    expect(missing).toMatchObject({ status: 404, error: "quotation_not_found" });
+    expect(missing).toMatchObject({
+      status: 404,
+      error: "quotation_not_found",
+    });
     const patched = await read(
       await updateQuotation(
         env,
@@ -640,7 +703,10 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         "quote-missing",
       ),
     );
-    expect(patched).toMatchObject({ status: 404, error: "quotation_not_found" });
+    expect(patched).toMatchObject({
+      status: 404,
+      error: "quotation_not_found",
+    });
   });
 
   it("refuses to edit or price a cancelled quotation", async () => {
@@ -702,18 +768,28 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         quote.id,
       ),
     );
-    expect(edited).toMatchObject({ status: 400, error: "invalid_quotation_state" });
+    expect(edited).toMatchObject({
+      status: 400,
+      error: "invalid_quotation_state",
+    });
 
     signIn("workshop_manager");
     const priced = await read(
       await priceQuotation(
         env,
-        req({ lines: [{ lineId: quote.lines[0]?.id, unitPrice: 5000, moq: 1000 }] }),
+        req({
+          lines: [{ lineId: quote.lines[0]?.id, unitPrice: 5000, moq: 1000 }],
+        }),
         quote.id,
       ),
     );
-    expect(priced).toMatchObject({ status: 400, error: "invalid_quotation_state" });
-    expect(db.prepare("select state from quotation where id = ?").get(quote.id)).toEqual({ state: "cancel" });
+    expect(priced).toMatchObject({
+      status: 400,
+      error: "invalid_quotation_state",
+    });
+    expect(
+      db.prepare("select state from quotation where id = ?").get(quote.id),
+    ).toEqual({ state: "cancel" });
   });
 });
 
@@ -756,27 +832,52 @@ describe("optimistic locking on quotation edits", () => {
 
   it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
     signIn("sales", SELLER);
-    const created = await read(await createQuotation(env, req(quotationPayload)));
+    const created = await read(
+      await createQuotation(env, req(quotationPayload)),
+    );
     expect(created.status).toBe(201);
     const quoteId = must(created.quotation, "quotation").id;
-    const row = db.prepare("select updated_at as updatedAt from quotation where id = ?").get(quoteId) as {
+    const row = db
+      .prepare("select updated_at as updatedAt from quotation where id = ?")
+      .get(quoteId) as {
       updatedAt: number;
     };
     const fresh = new Date(row.updatedAt * 1000).toISOString();
 
     const saved = await read(
-      await updateQuotation(env, req({ ...quotationPayload, note: "ghi chu moi", updatedAt: fresh }, "PATCH"), quoteId),
+      await updateQuotation(
+        env,
+        req(
+          { ...quotationPayload, note: "ghi chu moi", updatedAt: fresh },
+          "PATCH",
+        ),
+        quoteId,
+      ),
     );
     expect(saved.status).toBe(200);
 
-    db.prepare("update quotation set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, quoteId);
+    db.prepare("update quotation set updated_at = ? where id = ?").run(
+      Date.parse(fresh) / 1000 + 60,
+      quoteId,
+    );
     const stale = await read(
-      await updateQuotation(env, req({ ...quotationPayload, note: "ghi chu cu", updatedAt: fresh }, "PATCH"), quoteId),
+      await updateQuotation(
+        env,
+        req(
+          { ...quotationPayload, note: "ghi chu cu", updatedAt: fresh },
+          "PATCH",
+        ),
+        quoteId,
+      ),
     );
     expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
 
     const legacy = await read(
-      await updateQuotation(env, req({ ...quotationPayload, note: "khong token" }, "PATCH"), quoteId),
+      await updateQuotation(
+        env,
+        req({ ...quotationPayload, note: "khong token" }, "PATCH"),
+        quoteId,
+      ),
     );
     expect(legacy.status).toBe(200);
   });
@@ -805,7 +906,9 @@ describe("quotation list D1 bound-parameter cap", () => {
           bind: (...args: unknown[]) => unknown;
           [key: string]: unknown;
         };
-        const rawBind = statement.bind.bind(statement) as (...args: unknown[]) => unknown;
+        const rawBind = statement.bind.bind(statement) as (
+          ...args: unknown[]
+        ) => unknown;
         return {
           ...statement,
           bind: (...args: unknown[]) => {
@@ -853,13 +956,17 @@ describe("quotation list D1 bound-parameter cap", () => {
     );
 
     const { tracked, counts } = trackBinds(env);
-    const listed = await read(await listQuotations(tracked, req(undefined, "GET")));
+    const listed = await read(
+      await listQuotations(tracked, req(undefined, "GET")),
+    );
     expect(listed.status).toBe(200);
     const quotations = must(listed.quotations, "quotations");
     expect(quotations).toHaveLength(COUNT);
     for (const view of quotations) {
       expect(view.lines).toHaveLength(1);
-      expect(view.convertedOrderCode).toBe(expectedCodes.get(view.convertedOrderId ?? "") ?? null);
+      expect(view.convertedOrderCode).toBe(
+        expectedCodes.get(view.convertedOrderId ?? "") ?? null,
+      );
     }
     expect(counts.length).toBeGreaterThan(0);
     expect(Math.max(...counts)).toBeLessThanOrEqual(100);

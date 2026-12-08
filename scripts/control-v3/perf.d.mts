@@ -22,6 +22,10 @@ export interface LatencySummary {
 
 export declare function summarize(samples: number[]): LatencySummary;
 
-export declare function inpBand(p75: number): "good" | "needs-improvement" | "poor";
+export declare function inpBand(
+  p75: number,
+): "good" | "needs-improvement" | "poor";
 
-export declare function checkLimits(samples: number[]): { overAttention: number };
+export declare function checkLimits(samples: number[]): {
+  overAttention: number;
+};

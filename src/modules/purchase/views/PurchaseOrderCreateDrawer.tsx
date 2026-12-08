@@ -1,6 +1,11 @@
 import { Fragment, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer, formatGroupedInput, InlineField, parseGroupedInput } from "../../platform/public.ts";
+import {
+  Drawer,
+  formatGroupedInput,
+  InlineField,
+  parseGroupedInput,
+} from "../../platform/public.ts";
 import { PurchaseDesignThumb, PurchaseLedgerRows } from "./drawer-shared.tsx";
 import { formatMoney } from "./format.ts";
 import {
@@ -41,15 +46,18 @@ export function PurchaseOrderCreateDrawer({
   orderType?: "new_print" | "reprint" | "reprint_edit" | null | undefined;
   route?: "in_house" | "combine" | "trading" | null | undefined;
   designFileKey?: string | null | undefined;
-  initialLines?: Array<{
-    materialId?: string | null | undefined;
-    quantity: string;
-    unitPrice: string;
-    name?: string | undefined;
-    kind?: "printed_film" | "plain_film" | "accessory" | "pouch" | undefined;
-    salesOrderLineId?: string | undefined;
-    productId?: string | undefined;
-  }> | undefined;
+  initialLines?:
+    | Array<{
+        materialId?: string | null | undefined;
+        quantity: string;
+        unitPrice: string;
+        name?: string | undefined;
+        kind?:
+          "printed_film" | "plain_film" | "accessory" | "pouch" | undefined;
+        salesOrderLineId?: string | undefined;
+        productId?: string | undefined;
+      }>
+    | undefined;
   suppliers: SupplierOption[];
   materials: MaterialOption[];
   onClose: () => void;
@@ -69,14 +77,18 @@ export function PurchaseOrderCreateDrawer({
     }>;
   }) => Promise<void>;
 }) {
-  const chips = origin === "order" ? orderFilmSuppliers(suppliers) : stockMaterialSuppliers(suppliers);
+  const chips =
+    origin === "order"
+      ? orderFilmSuppliers(suppliers)
+      : stockMaterialSuppliers(suppliers);
   const [supplierId, setSupplierId] = useState(chips[0]?.id ?? "");
   const [supplierLocked, setSupplierLocked] = useState(false);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const activeSupplier = chips.find((supplier) => supplier.id === supplierId) ?? null;
+  const activeSupplier =
+    chips.find((supplier) => supplier.id === supplierId) ?? null;
   const scopedMaterials =
     origin === "stock" && activeSupplier !== null
       ? materialsForSupplier(activeSupplier.name, materials)
@@ -96,7 +108,14 @@ export function PurchaseOrderCreateDrawer({
     }
     const firstMat = scopedMaterials[0];
     return firstMat
-      ? [{ materialId: firstMat.id, quantity: "1000", unitPrice: "50000", name: firstMat.name }]
+      ? [
+          {
+            materialId: firstMat.id,
+            quantity: "1000",
+            unitPrice: "50000",
+            name: firstMat.name,
+          },
+        ]
       : [];
   };
 
@@ -113,11 +132,19 @@ export function PurchaseOrderCreateDrawer({
     setSupplierId(id);
     if (origin === "stock") {
       const next = suppliers.find((supplier) => supplier.id === id) ?? null;
-      const scoped = next === null ? materials : materialsForSupplier(next.name, materials);
+      const scoped =
+        next === null ? materials : materialsForSupplier(next.name, materials);
       const firstMat = scoped[0];
       setLines(
         firstMat
-          ? [{ materialId: firstMat.id, quantity: "1000", unitPrice: "50000", name: firstMat.name }]
+          ? [
+              {
+                materialId: firstMat.id,
+                quantity: "1000",
+                unitPrice: "50000",
+                name: firstMat.name,
+              },
+            ]
           : [],
       );
     }
@@ -129,7 +156,12 @@ export function PurchaseOrderCreateDrawer({
     lockSupplier();
     setLines((prev) => [
       ...prev,
-      { materialId: firstMat.id, quantity: "1000", unitPrice: "50000", name: firstMat.name },
+      {
+        materialId: firstMat.id,
+        quantity: "1000",
+        unitPrice: "50000",
+        name: firstMat.name,
+      },
     ]);
   };
 
@@ -137,7 +169,11 @@ export function PurchaseOrderCreateDrawer({
     setLines((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  const handleLineChange = (index: number, key: "materialId" | "quantity" | "unitPrice", value: string) => {
+  const handleLineChange = (
+    index: number,
+    key: "materialId" | "quantity" | "unitPrice",
+    value: string,
+  ) => {
     lockSupplier();
     setLines((prev) =>
       prev.map((line, idx) => {
@@ -175,7 +211,7 @@ export function PurchaseOrderCreateDrawer({
             kind: l.kind ?? ("printed_film" as const),
             salesOrderLineId: l.salesOrderLineId ?? null,
             productId: l.productId ?? null,
-            materialId: l.kind === "pouch" ? null : (l.materialId || null),
+            materialId: l.kind === "pouch" ? null : l.materialId || null,
             quantity: qty,
             unitPrice: price,
           };
@@ -202,7 +238,10 @@ export function PurchaseOrderCreateDrawer({
       });
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : labelFor("refusal", "unknown_error");
+      const msg =
+        err instanceof Error
+          ? err.message
+          : labelFor("refusal", "unknown_error");
       setErrorMsg(msg);
     } finally {
       setSubmitting(false);
@@ -222,7 +261,9 @@ export function PurchaseOrderCreateDrawer({
       title={labelFor("action", "create_purchase_order")}
       status={
         origin === "order" && customerName ? (
-          <span className="status-pill status-pill--primary">{customerName}</span>
+          <span className="status-pill status-pill--primary">
+            {customerName}
+          </span>
         ) : null
       }
       subtitle={
@@ -230,10 +271,16 @@ export function PurchaseOrderCreateDrawer({
           <div className="order-drawer-meta" data-testid="po-create-meta">
             {orderType ? (
               <Fragment>
-                <span className={`order-type-text order-type-text--${orderType}`}>
+                <span
+                  className={`order-type-text order-type-text--${orderType}`}
+                >
                   {labelFor("order_type", orderType)}
                 </span>
-                {route ? <span className="order-drawer-meta__sep" aria-hidden="true">·</span> : null}
+                {route ? (
+                  <span className="order-drawer-meta__sep" aria-hidden="true">
+                    ·
+                  </span>
+                ) : null}
               </Fragment>
             ) : null}
             {route ? <span>{labelFor("route", route)}</span> : null}
@@ -244,7 +291,11 @@ export function PurchaseOrderCreateDrawer({
     >
       <div className="purchase-drawer-body">
         <div
-          className={origin === "order" ? "quote-chips-3" : "quote-chips-4 purchase-supplier-chips"}
+          className={
+            origin === "order"
+              ? "quote-chips-3"
+              : "quote-chips-4 purchase-supplier-chips"
+          }
           role="group"
           aria-label={labelFor("entity", "supplier")}
         >
@@ -283,10 +334,18 @@ export function PurchaseOrderCreateDrawer({
           <thead>
             <tr>
               <th scope="col">{labelFor("entity", "material")}</th>
-              <th scope="col" className="num">{labelFor("field", "quantity")}</th>
-              <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
-              <th scope="col" className="num">{labelFor("money", "line_amount")}</th>
-              {origin === "stock" && lines.length > 1 ? <th scope="col"></th> : null}
+              <th scope="col" className="num">
+                {labelFor("field", "quantity")}
+              </th>
+              <th scope="col" className="num">
+                {labelFor("field", "unit_price")}
+              </th>
+              <th scope="col" className="num">
+                {labelFor("money", "line_amount")}
+              </th>
+              {origin === "stock" && lines.length > 1 ? (
+                <th scope="col"></th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -300,14 +359,17 @@ export function PurchaseOrderCreateDrawer({
                     {origin === "order" ? (
                       <span className="purchase-line-name">
                         {line.name ||
-                          (materials.find((m) => m.id === line.materialId)?.name ??
+                          (materials.find((m) => m.id === line.materialId)
+                            ?.name ??
                             labelFor("entity", "sales_order_line"))}
                       </span>
                     ) : (
                       <select
                         className="purchase-select"
                         value={line.materialId}
-                        onChange={(e) => handleLineChange(idx, "materialId", e.target.value)}
+                        onChange={(e) =>
+                          handleLineChange(idx, "materialId", e.target.value)
+                        }
                         aria-label={labelFor("entity", "material")}
                         data-testid={`po-line-material-${idx}`}
                       >
@@ -328,7 +390,9 @@ export function PurchaseOrderCreateDrawer({
                         placeholder={labelFor("field", "quantity")}
                         aria-label={labelFor("field", "quantity")}
                         value={formatGroupedInput(line.quantity, true)}
-                        onChange={(e) => handleLineChange(idx, "quantity", e.target.value)}
+                        onChange={(e) =>
+                          handleLineChange(idx, "quantity", e.target.value)
+                        }
                         data-testid={`po-line-qty-${idx}`}
                       />
                     </InlineField>
@@ -342,7 +406,9 @@ export function PurchaseOrderCreateDrawer({
                         placeholder={labelFor("field", "unit_price")}
                         aria-label={labelFor("field", "unit_price")}
                         value={formatGroupedInput(line.unitPrice, true)}
-                        onChange={(e) => handleLineChange(idx, "unitPrice", e.target.value)}
+                        onChange={(e) =>
+                          handleLineChange(idx, "unitPrice", e.target.value)
+                        }
                         data-testid={`po-line-price-${idx}`}
                       />
                     </InlineField>

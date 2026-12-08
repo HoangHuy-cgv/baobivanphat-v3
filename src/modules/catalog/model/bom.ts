@@ -10,7 +10,10 @@ const BOM_UNITS: Record<ProductGroup, { quantity: BomUnit; per: BomUnit }> = {
   tui_ngcs: { quantity: "piece", per: "piece" },
 };
 
-export function bomUnits(group: ProductGroup): { quantity: BomUnit; per: BomUnit } {
+export function bomUnits(group: ProductGroup): {
+  quantity: BomUnit;
+  per: BomUnit;
+} {
   return BOM_UNITS[group];
 }
 
@@ -82,7 +85,10 @@ export function parseBomQuantity(value: unknown): number {
   }
   const micros = Math.round(Number(text) * BOM_QUANTITY_SCALE);
   if (!Number.isSafeInteger(micros) || micros <= 0) {
-    throw new BomError("invalid_bom_quantity", "a BOM quantity is greater than zero");
+    throw new BomError(
+      "invalid_bom_quantity",
+      "a BOM quantity is greater than zero",
+    );
   }
   return micros;
 }
@@ -108,7 +114,11 @@ function materialIdOf(entry: unknown): string {
 
 export function parseBomLines(raw: unknown): BomLineInput[] {
   const lines = isRecord(raw) ? raw.lines : null;
-  if (!Array.isArray(lines) || lines.length === 0 || lines.length > BOM_LINE_LIMIT) {
+  if (
+    !Array.isArray(lines) ||
+    lines.length === 0 ||
+    lines.length > BOM_LINE_LIMIT
+  ) {
     throw new BomError(
       "invalid_bom_lines",
       `a BOM carries 1 to ${BOM_LINE_LIMIT} material lines`,
@@ -119,7 +129,10 @@ export function parseBomLines(raw: unknown): BomLineInput[] {
   for (const entry of lines) {
     const materialId = materialIdOf(entry);
     if (seen.has(materialId)) {
-      throw new BomError("duplicate_bom_material", "a BOM names each material once");
+      throw new BomError(
+        "duplicate_bom_material",
+        "a BOM names each material once",
+      );
     }
     seen.add(materialId);
     parsed.push({
@@ -130,7 +143,10 @@ export function parseBomLines(raw: unknown): BomLineInput[] {
   return parsed;
 }
 
-export function reconcileBom(current: readonly StoredBomLine[], next: readonly BomLineInput[]): BomPlan {
+export function reconcileBom(
+  current: readonly StoredBomLine[],
+  next: readonly BomLineInput[],
+): BomPlan {
   const byMaterial = new Map(current.map((line) => [line.materialId, line]));
   const nextMaterials = new Set(next.map((line) => line.materialId));
   const changes: BomLineChange[] = [];

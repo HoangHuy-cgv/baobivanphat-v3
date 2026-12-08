@@ -11,6 +11,8 @@ export function labelFor<N extends Namespace>(ns: N, code: CodeOf<N>): string {
   return text;
 }
 
-export function labelMap<N extends Namespace>(ns: N): Readonly<(typeof LABELS)[N]> {
+export function labelMap<N extends Namespace>(
+  ns: N,
+): Readonly<(typeof LABELS)[N]> {
   return LABELS[ns];
 }

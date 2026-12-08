@@ -9,7 +9,10 @@ const languageOptions = {
     sourceType: "module",
     ecmaFeatures: { jsx: true },
     babelOptions: {
-      presets: ["@babel/preset-typescript", ["@babel/preset-react", { runtime: "automatic" }]],
+      presets: [
+        "@babel/preset-typescript",
+        ["@babel/preset-react", { runtime: "automatic" }],
+      ],
     },
   },
 };
@@ -67,7 +70,13 @@ const boundaryRootPatterns = [
 
 export default [
   {
-    ignores: ["node_modules/**", ".cloudflare/**", "drizzle/**", "test-results/**", "public/**"],
+    ignores: [
+      "node_modules/**",
+      ".cloudflare/**",
+      "drizzle/**",
+      "test-results/**",
+      "public/**",
+    ],
   },
   {
     files: [
@@ -106,12 +115,14 @@ export default [
         {
           object: "window",
           property: "fetch",
-          message: "Use apiFetch from platform/public.ts instead of raw window.fetch.",
+          message:
+            "Use apiFetch from platform/public.ts instead of raw window.fetch.",
         },
         {
           object: "globalThis",
           property: "fetch",
-          message: "Use apiFetch from platform/public.ts instead of raw globalThis.fetch.",
+          message:
+            "Use apiFetch from platform/public.ts instead of raw globalThis.fetch.",
         },
       ],
       eqeqeq: ["error", "smart"],
@@ -124,10 +135,7 @@ export default [
   },
   {
     files: ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
-    ignores: [
-      "src/modules/platform/views/fit-page.ts",
-      "**/*.test.{ts,tsx}",
-    ],
+    ignores: ["src/modules/platform/views/fit-page.ts", "**/*.test.{ts,tsx}"],
     languageOptions,
     rules: {
       "no-restricted-syntax": [
@@ -155,7 +163,8 @@ export default [
         "error",
         {
           name: "fetch",
-          message: "Use apiFetch from platform/public.ts instead of raw fetch().",
+          message:
+            "Use apiFetch from platform/public.ts instead of raw fetch().",
         },
       ],
     },
@@ -212,7 +221,11 @@ export default [
     },
   },
   {
-    files: ["tests/**/*.{ts,tsx}", "src/**/*.test.{ts,tsx}", "api/**/*.test.{ts,tsx}"],
+    files: [
+      "tests/**/*.{ts,tsx}",
+      "src/**/*.test.{ts,tsx}",
+      "api/**/*.test.{ts,tsx}",
+    ],
     languageOptions,
     rules: {
       "local/no-test-skip": "error",
@@ -274,7 +287,8 @@ export default [
             },
             {
               group: ["**/scripts/**"],
-              message: "The deployed browser bundle cannot import node tooling in scripts/.",
+              message:
+                "The deployed browser bundle cannot import node tooling in scripts/.",
             },
           ],
         },
@@ -298,7 +312,8 @@ export default [
             },
             {
               group: ["**/scripts/**"],
-              message: "The deployed Worker cannot import node tooling in scripts/.",
+              message:
+                "The deployed Worker cannot import node tooling in scripts/.",
             },
           ],
         },

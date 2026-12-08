@@ -130,7 +130,12 @@ export function decodeLens(params: URLSearchParams): MoneyRoute {
   if (tab === null) {
     const rawStatus = params.get("status");
     const state = knownState(rawStatus) ?? "all";
-    return { surface: "cashbook", kind: "all", state, focus: ledgerFocus(params) };
+    return {
+      surface: "cashbook",
+      kind: "all",
+      state,
+      focus: ledgerFocus(params),
+    };
   }
   if (tab === "cashbook") {
     return {
@@ -157,7 +162,12 @@ export function decodeLens(params: URLSearchParams): MoneyRoute {
   if (tab === "accounts") {
     return { surface: "accounts", focus: ledgerFocus(params) };
   }
-  return { surface: "cashbook", kind: "all", state: "all", focus: ledgerFocus(params) };
+  return {
+    surface: "cashbook",
+    kind: "all",
+    state: "all",
+    focus: ledgerFocus(params),
+  };
 }
 
 function withQuery(path: string, query: URLSearchParams): string {
@@ -295,13 +305,20 @@ function resolveLedgerFocus(
   desk: Extract<MoneyDesk, { screen: "open" }>,
   focus: LedgerFocus,
 ): ResolvedLedgerFocus {
-  if (!focus || focus.mode === "shut" || focus.mode === "moved" || focus.mode === "compose") {
+  if (
+    !focus ||
+    focus.mode === "shut" ||
+    focus.mode === "moved" ||
+    focus.mode === "compose"
+  ) {
     return focus ?? { mode: "shut" };
   }
   const row = desk.board.vouchers.find((item) => item.id === focus.voucherId);
   if (row === undefined) return { mode: "missing" };
   const orders =
-    row.partnerId === null ? [] : ordersForPartner(desk.board.receivables.partners, row.partnerId);
+    row.partnerId === null
+      ? []
+      : ordersForPartner(desk.board.receivables.partners, row.partnerId);
   return {
     mode: "view",
     row,
@@ -313,7 +330,10 @@ function resolveLedgerFocus(
 
 function resolveBlowingFocus(
   rows: readonly BlowingLine[],
-  focus: { mode: "shut" } | { mode: "view"; voucherId: string } | { mode: "compose"; document: ComposeDocument },
+  focus:
+    | { mode: "shut" }
+    | { mode: "view"; voucherId: string }
+    | { mode: "compose"; document: ComposeDocument },
   role: MoneyRole,
 ): ResolvedBlowingFocus {
   if (focus.mode === "shut" || focus.mode === "compose") {
@@ -321,7 +341,12 @@ function resolveBlowingFocus(
   }
   const row = rows.find((item) => item.id === focus.voucherId);
   if (row === undefined) return { mode: "missing" };
-  return { mode: "view", row, grid: blowingGrid(row), actions: blowingActions(row, role) };
+  return {
+    mode: "view",
+    row,
+    grid: blowingGrid(row),
+    actions: blowingActions(row, role),
+  };
 }
 
 function isPendingState(state: LedgerRow["state"]): boolean {
@@ -357,11 +382,17 @@ function filterCashbook(
     );
   });
   return [...filtered].sort(
-    (left, right) => Number(isPendingState(right.state)) - Number(isPendingState(left.state)),
+    (left, right) =>
+      Number(isPendingState(right.state)) - Number(isPendingState(left.state)),
   );
 }
 
-export function resolve(desk: MoneyDesk, lens: MoneyLens, now: Date, span: TimeSpan = "all"): ResolvedLens {
+export function resolve(
+  desk: MoneyDesk,
+  lens: MoneyLens,
+  now: Date,
+  span: TimeSpan = "all",
+): ResolvedLens {
   if (desk.screen === "refused") return { surface: "refused" };
   if (lens.surface === "receivable") {
     const partners = narrowPartners(desk.board.receivables.partners, span, now);
@@ -378,7 +409,10 @@ export function resolve(desk: MoneyDesk, lens: MoneyLens, now: Date, span: TimeS
     const normalized = (lens.query ?? "").trim().toLowerCase();
     const partners = desk.board.payables.partners.filter((p) => {
       if (normalized === "") return true;
-      return p.name.toLowerCase().includes(normalized) || p.code.toLowerCase().includes(normalized);
+      return (
+        p.name.toLowerCase().includes(normalized) ||
+        p.code.toLowerCase().includes(normalized)
+      );
     });
     return {
       surface: "payable",
@@ -411,9 +445,15 @@ export function resolve(desk: MoneyDesk, lens: MoneyLens, now: Date, span: TimeS
       focus: resolveLedgerFocus(desk, lens.focus),
     };
   }
-  const spanVouchers = desk.board.vouchers.filter((row) => inSpan(row.createdAt, span, now));
+  const spanVouchers = desk.board.vouchers.filter((row) =>
+    inSpan(row.createdAt, span, now),
+  );
   const pendingCount = spanVouchers.filter(
-    (row) => (lens.kind === undefined || lens.kind === "all" || row.kind === lens.kind) && isPendingState(row.state),
+    (row) =>
+      (lens.kind === undefined ||
+        lens.kind === "all" ||
+        row.kind === lens.kind) &&
+      isPendingState(row.state),
   ).length;
   return {
     surface: "cashbook",
@@ -422,7 +462,12 @@ export function resolve(desk: MoneyDesk, lens: MoneyLens, now: Date, span: TimeS
     state: lens.state ?? "all",
     role: desk.role,
     pendingCount,
-    rows: filterCashbook(spanVouchers, lens.kind ?? "all", lens.state ?? "all", lens.query ?? ""),
+    rows: filterCashbook(
+      spanVouchers,
+      lens.kind ?? "all",
+      lens.state ?? "all",
+      lens.query ?? "",
+    ),
     focus: resolveLedgerFocus(desk, lens.focus),
   };
 }
@@ -431,7 +476,10 @@ export function resolveBlowing(
   desk: MoneyDesk,
   month: string | null,
   now: Date,
-  focus: { mode: "shut" } | { mode: "view"; voucherId: string } | { mode: "compose"; document: ComposeDocument },
+  focus:
+    | { mode: "shut" }
+    | { mode: "view"; voucherId: string }
+    | { mode: "compose"; document: ComposeDocument },
   extraMonths: readonly string[] = [],
 ): {
   month: string;

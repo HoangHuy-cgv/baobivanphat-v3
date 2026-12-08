@@ -1,11 +1,19 @@
-export const CATALOG_TAB_IDS = ["partner", "material", "product", "print-tool", "employee"] as const;
+export const CATALOG_TAB_IDS = [
+  "partner",
+  "material",
+  "product",
+  "print-tool",
+  "employee",
+] as const;
 
 export type CatalogTab = (typeof CATALOG_TAB_IDS)[number];
 
 export const DEFAULT_CATALOG_TAB: CatalogTab = "partner";
 
 function isCatalogTab(value: string | null): value is CatalogTab {
-  return value !== null && (CATALOG_TAB_IDS as readonly string[]).includes(value);
+  return (
+    value !== null && (CATALOG_TAB_IDS as readonly string[]).includes(value)
+  );
 }
 
 export function readCatalogTab(params: URLSearchParams): CatalogTab {

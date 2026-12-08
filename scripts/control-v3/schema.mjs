@@ -19,7 +19,9 @@ export async function databaseUuid(base, name = "DB") {
   try {
     const response = await fetch(new URL(explorerPath, base));
     const listing = await response.json();
-    const database = (listing.result ?? []).find((entry) => entry.name === name);
+    const database = (listing.result ?? []).find(
+      (entry) => entry.name === name,
+    );
     return database?.uuid ?? null;
   } catch {
     return null;
@@ -27,15 +29,20 @@ export async function databaseUuid(base, name = "DB") {
 }
 
 export async function runSql(base, databaseId, sql) {
-  const response = await fetch(new URL(`${explorerPath}/${databaseId}/raw`, base), {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ sql }),
-  });
+  const response = await fetch(
+    new URL(`${explorerPath}/${databaseId}/raw`, base),
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sql }),
+    },
+  );
   const payload = await response.json();
   const result = payload.result?.[0];
   if (!response.ok || !result?.success) {
-    const detail = payload.errors?.map((error) => error.message).join("; ") || JSON.stringify(payload);
+    const detail =
+      payload.errors?.map((error) => error.message).join("; ") ||
+      JSON.stringify(payload);
     throw new Error(detail);
   }
   return result.results;
@@ -43,7 +50,9 @@ export async function runSql(base, databaseId, sql) {
 
 export async function appliedMigrations(base, databaseId) {
   try {
-    const rows = (await runSql(base, databaseId, "select name from d1_migrations")).rows ?? [];
+    const rows =
+      (await runSql(base, databaseId, "select name from d1_migrations")).rows ??
+      [];
     return rows.map((row) => row[0]);
   } catch {
     return [];

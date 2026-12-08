@@ -13,7 +13,8 @@ export interface Report {
   missingTableIsEmpty: boolean;
 }
 
-export type PreconditionResult = { file: string; count: number } | { file: string; error: string };
+export type PreconditionResult =
+  { file: string; count: number } | { file: string; error: string };
 
 export declare const PRECONDITIONS: Precondition[];
 
@@ -29,7 +30,10 @@ export declare function parseCodes(stdout: string): string[];
 
 export declare function parseMigrationNames(stdout: string): string[];
 
-export declare function formatReportLine(report: Report, value: string[] | number): string;
+export declare function formatReportLine(
+  report: Report,
+  value: string[] | number,
+): string;
 
 export declare function preconditionFor(file: string): Precondition | undefined;
 

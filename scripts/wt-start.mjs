@@ -103,7 +103,9 @@ function main() {
   if (opts.cleanup) {
     const target = opts.target;
     if (!target) {
-      console.error("Usage: node scripts/wt-start.mjs --cleanup <branch-or-worktree-path>");
+      console.error(
+        "Usage: node scripts/wt-start.mjs --cleanup <branch-or-worktree-path>",
+      );
       process.exit(2);
     }
     runGit(mainRoot, ["fetch", "origin", opts.base]);
@@ -117,13 +119,19 @@ function main() {
       runGit(mainRoot, ["worktree", "remove", target]);
     } else {
       if (existsSync(hotPath)) {
-        const currentBranch = runGit(hotPath, ["branch", "--show-current"]).trim();
+        const currentBranch = runGit(hotPath, [
+          "branch",
+          "--show-current",
+        ]).trim();
         if (currentBranch === target) {
           failIfDirty(hotPath);
           runGit(hotPath, ["checkout", "--detach", `origin/${opts.base}`]);
         }
       }
-      const parallelPath = path.join(worktreesDir, `${repoName}-${slugify(target)}`);
+      const parallelPath = path.join(
+        worktreesDir,
+        `${repoName}-${slugify(target)}`,
+      );
       if (existsSync(parallelPath)) {
         failIfDirty(parallelPath);
         runGit(mainRoot, ["worktree", "remove", parallelPath]);
@@ -141,7 +149,9 @@ function main() {
   }
 
   if (!opts.target) {
-    console.error("Usage: node scripts/wt-start.mjs <branch> [--base main] [--parallel]");
+    console.error(
+      "Usage: node scripts/wt-start.mjs <branch> [--base main] [--parallel]",
+    );
     process.exit(2);
   }
 
@@ -153,7 +163,13 @@ function main() {
 
   if (opts.dryRun) {
     console.log(
-      JSON.stringify({ mainRoot, targetPath, branch, base: opts.base, mode: opts.parallel ? "parallel" : "hot" }),
+      JSON.stringify({
+        mainRoot,
+        targetPath,
+        branch,
+        base: opts.base,
+        mode: opts.parallel ? "parallel" : "hot",
+      }),
     );
     return;
   }
@@ -165,7 +181,14 @@ function main() {
     failIfDirty(targetPath);
     runGit(targetPath, ["checkout", "-B", branch, `origin/${opts.base}`]);
   } else {
-    runGit(mainRoot, ["worktree", "add", "-B", branch, targetPath, `origin/${opts.base}`]);
+    runGit(mainRoot, [
+      "worktree",
+      "add",
+      "-B",
+      branch,
+      targetPath,
+      `origin/${opts.base}`,
+    ]);
   }
 
   const devVars = syncDevVars(mainRoot, targetPath);

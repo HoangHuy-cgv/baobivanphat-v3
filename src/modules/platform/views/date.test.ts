@@ -16,13 +16,19 @@ describe("formatSmartDate and formatDocumentDate", () => {
 
   it("uses the ICT calendar year at the New Year boundary, not UTC", () => {
     const newYearIct = new Date("2025-12-31T17:00:00.000Z");
-    expect(formatSmartDate("2025-12-31T16:59:59.000Z", newYearIct)).toBe("31/12/2025");
+    expect(formatSmartDate("2025-12-31T16:59:59.000Z", newYearIct)).toBe(
+      "31/12/2025",
+    );
     expect(formatDocumentDate("2025-12-31T16:59:59.000Z")).toBe("31/12/2025");
-    expect(formatSmartDate("2025-12-31T17:00:00.000Z", newYearIct)).toBe("01/01");
+    expect(formatSmartDate("2025-12-31T17:00:00.000Z", newYearIct)).toBe(
+      "01/01",
+    );
     expect(formatDocumentDate("2025-12-31T17:00:00.000Z")).toBe("01/01/2026");
 
     const eveIct = new Date("2025-12-31T16:30:00.000Z");
-    expect(formatSmartDate("2025-12-31T17:00:00.000Z", eveIct)).toBe("01/01/2026");
+    expect(formatSmartDate("2025-12-31T17:00:00.000Z", eveIct)).toBe(
+      "01/01/2026",
+    );
     expect(formatDocumentDate("2025-12-31T17:00:00.000Z")).toBe("01/01/2026");
   });
 

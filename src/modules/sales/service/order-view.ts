@@ -26,7 +26,10 @@ import {
   type LiveChild,
   type Route,
 } from "../model/order.ts";
-import { approvedChargeBase, type ToolChargeView } from "../model/tool-charge.ts";
+import {
+  approvedChargeBase,
+  type ToolChargeView,
+} from "../model/tool-charge.ts";
 
 export type StoredOrder = {
   id: string;
@@ -79,9 +82,14 @@ function viewLine(
     produced: [microsToQuantity(production.producedMicros)],
     delivered: [microsToQuantity(deliveredMicros)],
   });
-  const settledMicros = settledQuantityMicros(line.quantityMicros, production.producedMicros);
+  const settledMicros = settledQuantityMicros(
+    line.quantityMicros,
+    production.producedMicros,
+  );
   const lineAmount =
-    line.unitPrice === null ? 0 : lineGoodsFromMicros(settledMicros, line.unitPrice);
+    line.unitPrice === null
+      ? 0
+      : lineGoodsFromMicros(settledMicros, line.unitPrice);
   return {
     id: line.id,
     productId: line.productId,
@@ -104,7 +112,14 @@ function viewLine(
 
 export function buildOrderView(
   order: StoredOrder,
-  customer: { id: string; code: string; name: string; taxCode: string | null; contactPhone: string | null; shippingAddress: string | null },
+  customer: {
+    id: string;
+    code: string;
+    name: string;
+    taxCode: string | null;
+    contactPhone: string | null;
+    shippingAddress: string | null;
+  },
   salesperson: string | null,
   lines: StoredLine[],
   products: Map<string, string>,
@@ -130,9 +145,11 @@ export function buildOrderView(
   }));
   const productionOf = (lineId: string): LineProduction =>
     options.production?.get(lineId) ?? { producedMicros: 0, openWorkOrders: 0 };
-  const deliveredOf = (lineId: string): number => options.delivered?.get(lineId) ?? 0;
+  const deliveredOf = (lineId: string): number =>
+    options.delivered?.get(lineId) ?? 0;
   const priced = lines.filter(
-    (line): line is StoredLine & { unitPrice: number } => line.unitPrice !== null,
+    (line): line is StoredLine & { unitPrice: number } =>
+      line.unitPrice !== null,
   );
   const bookedGoods = linesGoodsTotal(
     priced.map((line) => ({
@@ -163,8 +180,10 @@ export function buildOrderView(
   );
   const amountToCollect = settlement;
   const orderPaid = options.orderPaid ?? 0;
-  const receivable = order.state === "sale" ? Math.max(0, amountToCollect - orderPaid) : 0;
-  const refundDue = order.state === "sale" ? Math.max(0, orderPaid - amountToCollect) : 0;
+  const receivable =
+    order.state === "sale" ? Math.max(0, amountToCollect - orderPaid) : 0;
+  const refundDue =
+    order.state === "sale" ? Math.max(0, orderPaid - amountToCollect) : 0;
   const allFull = views.length > 0 && views.every((line) => line.lineFull);
   const group = orderProductGroup(routed);
   const printType = orderPrintType(routed);

@@ -159,7 +159,10 @@ function toPartner(row: PartnerRow): CatalogPartner {
   };
 }
 
-function toProduct(row: ProductRow, withBom: ReadonlySet<string>): CatalogProduct {
+function toProduct(
+  row: ProductRow,
+  withBom: ReadonlySet<string>,
+): CatalogProduct {
   const features = parseFeatures(row.features);
   const spec: ProductSpec = {
     productGroup: row.product_group,
@@ -199,7 +202,10 @@ function toProduct(row: ProductRow, withBom: ReadonlySet<string>): CatalogProduc
   };
 }
 
-async function productsWithBom(env: Env, productIds: string[]): Promise<Set<string>> {
+async function productsWithBom(
+  env: Env,
+  productIds: string[],
+): Promise<Set<string>> {
   const withBom = new Set<string>();
   if (productIds.length === 0) return withBom;
   const marks = productIds.map(() => "?").join(",");
@@ -214,8 +220,13 @@ async function productsWithBom(env: Env, productIds: string[]): Promise<Set<stri
   return withBom;
 }
 
-export async function readCustomer(env: Env, customerId: string): Promise<CatalogPartner | null> {
-  const row = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner where id = ?`)
+export async function readCustomer(
+  env: Env,
+  customerId: string,
+): Promise<CatalogPartner | null> {
+  const row = await env.DB.prepare(
+    `select ${PARTNER_COLUMNS} from partner where id = ?`,
+  )
     .bind(customerId)
     .first<PartnerRow>();
   if (row === null) return null;
@@ -230,8 +241,13 @@ export async function listCustomers(env: Env): Promise<CatalogPartner[]> {
   return (result.results ?? []).map(toPartner);
 }
 
-export async function readPartner(env: Env, partnerId: string): Promise<CatalogPartner | null> {
-  const row = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner where id = ?`)
+export async function readPartner(
+  env: Env,
+  partnerId: string,
+): Promise<CatalogPartner | null> {
+  const row = await env.DB.prepare(
+    `select ${PARTNER_COLUMNS} from partner where id = ?`,
+  )
     .bind(partnerId)
     .first<PartnerRow>();
   if (row === null) return null;
@@ -239,7 +255,9 @@ export async function readPartner(env: Env, partnerId: string): Promise<CatalogP
 }
 
 export async function listPartners(env: Env): Promise<CatalogPartner[]> {
-  const result = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner order by code`).all<PartnerRow>();
+  const result = await env.DB.prepare(
+    `select ${PARTNER_COLUMNS} from partner order by code`,
+  ).all<PartnerRow>();
   return (result.results ?? []).map(toPartner);
 }
 
@@ -250,19 +268,29 @@ export async function readProducts(
   const found = new Map<string, CatalogProduct>();
   if (productIds.length === 0) return found;
   const marks = productIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(`select ${PRODUCT_COLUMNS} from product where id in (${marks})`)
+  const result = await env.DB.prepare(
+    `select ${PRODUCT_COLUMNS} from product where id in (${marks})`,
+  )
     .bind(...productIds)
     .all<ProductRow>();
   const rows = result.results ?? [];
-  const withBom = await productsWithBom(env, rows.map((row) => row.id));
+  const withBom = await productsWithBom(
+    env,
+    rows.map((row) => row.id),
+  );
   for (const row of rows) found.set(row.id, toProduct(row, withBom));
   return found;
 }
 
 export async function listProducts(env: Env): Promise<CatalogProduct[]> {
-  const result = await env.DB.prepare(`select ${PRODUCT_COLUMNS} from product order by code`).all<ProductRow>();
+  const result = await env.DB.prepare(
+    `select ${PRODUCT_COLUMNS} from product order by code`,
+  ).all<ProductRow>();
   const rows = result.results ?? [];
-  const withBom = await productsWithBom(env, rows.map((row) => row.id));
+  const withBom = await productsWithBom(
+    env,
+    rows.map((row) => row.id),
+  );
   return rows.map((row) => toProduct(row, withBom));
 }
 
@@ -364,17 +392,27 @@ export async function readBomLines(
   env: Env,
   productIds: readonly string[],
 ): Promise<Map<string, { materialId: string; quantityMicros: number }[]>> {
-  const lines = new Map<string, { materialId: string; quantityMicros: number }[]>();
+  const lines = new Map<
+    string,
+    { materialId: string; quantityMicros: number }[]
+  >();
   if (productIds.length === 0) return lines;
   const marks = productIds.map(() => "?").join(",");
   const result = await env.DB.prepare(
     `select product_id, material_id, quantity_micros from product_component where product_id in (${marks}) order by created_at, id`,
   )
     .bind(...productIds)
-    .all<{ product_id: string; material_id: string; quantity_micros: number }>();
+    .all<{
+      product_id: string;
+      material_id: string;
+      quantity_micros: number;
+    }>();
   for (const row of result.results ?? []) {
     const list = lines.get(row.product_id) ?? [];
-    list.push({ materialId: row.material_id, quantityMicros: Number(row.quantity_micros) });
+    list.push({
+      materialId: row.material_id,
+      quantityMicros: Number(row.quantity_micros),
+    });
     lines.set(row.product_id, list);
   }
   return lines;

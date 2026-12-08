@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const cashVoucher = sqliteTable(
   "cash_voucher",
@@ -25,7 +32,10 @@ export const cashVoucher = sqliteTable(
   (table) => [
     index("cash_voucher_partner_state").on(table.partnerId, table.state),
     index("cash_voucher_unit_created").on(table.unit, table.createdAt),
-    check("cash_voucher_kind_allowed", sql`${table.kind} in ('receive', 'pay')`),
+    check(
+      "cash_voucher_kind_allowed",
+      sql`${table.kind} in ('receive', 'pay')`,
+    ),
     check(
       "cash_voucher_category_allowed",
       sql`${table.category} in ('customer_receipt', 'film_sale_receipt', 'scrap_sale', 'advance_return', 'bank_interest', 'supplier_refund', 'other', 'supplier_payment', 'customer_refund', 'salary', 'staff_advance', 'raw_material_purchase', 'tools_purchase', 'machinery_purchase', 'tax_payment', 'social_insurance', 'operations', 'loan_interest', 'logistics', 'office_expense')`,
@@ -34,9 +44,15 @@ export const cashVoucher = sqliteTable(
       "cash_voucher_account_allowed",
       sql`${table.account} in ('cash', 'sacom', 'acb', 'vietcom')`,
     ),
-    check("cash_voucher_unit_allowed", sql`${table.unit} in ('van_phat', 'blowing_machine')`),
+    check(
+      "cash_voucher_unit_allowed",
+      sql`${table.unit} in ('van_phat', 'blowing_machine')`,
+    ),
     check("cash_voucher_amount_positive", sql`${table.amount} > 0`),
-    check("cash_voucher_state_allowed", sql`${table.state} in ('draft', 'unapproved', 'posted', 'cancel')`),
+    check(
+      "cash_voucher_state_allowed",
+      sql`${table.state} in ('draft', 'unapproved', 'posted', 'cancel')`,
+    ),
     check(
       "cash_voucher_salary_employee",
       sql`${table.category} <> 'salary' or (${table.employeeId} is not null and ${table.partnerId} is null)`,
@@ -48,7 +64,8 @@ export const cashVoucher = sqliteTable(
   ],
 );
 
-export const cashTransfer = sqliteTable(  "cash_transfer",
+export const cashTransfer = sqliteTable(
+  "cash_transfer",
   {
     id: text("id").primaryKey(),
     code: text("code").notNull().unique(),
@@ -68,10 +85,19 @@ export const cashTransfer = sqliteTable(  "cash_transfer",
       "cash_transfer_accounts_allowed",
       sql`${table.fromAccount} in ('cash', 'sacom', 'acb', 'vietcom') and ${table.toAccount} in ('cash', 'sacom', 'acb', 'vietcom')`,
     ),
-    check("cash_transfer_accounts_differ", sql`${table.fromAccount} <> ${table.toAccount}`),
+    check(
+      "cash_transfer_accounts_differ",
+      sql`${table.fromAccount} <> ${table.toAccount}`,
+    ),
     check("cash_transfer_amount_positive", sql`${table.amount} > 0`),
-    check("cash_transfer_unit_allowed", sql`${table.unit} in ('van_phat', 'blowing_machine')`),
-    check("cash_transfer_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
+    check(
+      "cash_transfer_unit_allowed",
+      sql`${table.unit} in ('van_phat', 'blowing_machine')`,
+    ),
+    check(
+      "cash_transfer_state_allowed",
+      sql`${table.state} in ('posted', 'cancel')`,
+    ),
   ],
 );
 
@@ -88,7 +114,10 @@ export const accountOpeningBalance = sqliteTable(
       "account_opening_balance_account_allowed",
       sql`${table.account} in ('cash', 'sacom', 'acb', 'vietcom')`,
     ),
-    check("account_opening_balance_non_negative", sql`${table.openingBalance} >= 0`),
+    check(
+      "account_opening_balance_non_negative",
+      sql`${table.openingBalance} >= 0`,
+    ),
   ],
 );
 
@@ -105,7 +134,10 @@ export const blowingMonthClose = sqliteTable(
     closedAt: integer("closed_at", { mode: "timestamp" }).notNull(),
   },
   (table) => [
-    check("blowing_month_close_revenue_non_negative", sql`${table.revenue} >= 0`),
+    check(
+      "blowing_month_close_revenue_non_negative",
+      sql`${table.revenue} >= 0`,
+    ),
     check("blowing_month_close_cost_non_negative", sql`${table.cost} >= 0`),
     check(
       "blowing_month_close_result_matches",
@@ -146,12 +178,18 @@ export const blowingFilmSale = sqliteTable(
     index("blowing_film_sale_created").on(table.createdAt),
     index("blowing_film_sale_material").on(table.materialId),
     index("blowing_film_sale_partner").on(table.partnerId),
-    check("blowing_film_sale_buyer_allowed", sql`${table.buyer} in ('van_phat', 'tue_nhi')`),
+    check(
+      "blowing_film_sale_buyer_allowed",
+      sql`${table.buyer} in ('van_phat', 'tue_nhi')`,
+    ),
     check(
       "blowing_film_sale_partner_shape",
       sql`${table.buyer} = 'van_phat' or (${table.buyer} = 'tue_nhi' and ${table.partnerId} is not null)`,
     ),
-    check("blowing_film_sale_quantity_positive", sql`${table.quantityMicros} > 0`),
+    check(
+      "blowing_film_sale_quantity_positive",
+      sql`${table.quantityMicros} > 0`,
+    ),
     check("blowing_film_sale_quantity_unit", sql`${table.quantityUnit} = 'kg'`),
     check("blowing_film_sale_unit", sql`${table.unit} = 'blowing_machine'`),
     check("blowing_film_sale_price_positive", sql`${table.unitPrice} > 0`),
@@ -165,8 +203,14 @@ export const blowingFilmSale = sqliteTable(
       "blowing_film_sale_vat_matches",
       sql`${table.vatAmount} = round(${table.subtotal} * 8 / 100.0)`,
     ),
-    check("blowing_film_sale_total_matches", sql`${table.total} = ${table.subtotal} + ${table.vatAmount}`),
-    check("blowing_film_sale_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
+    check(
+      "blowing_film_sale_total_matches",
+      sql`${table.total} = ${table.subtotal} + ${table.vatAmount}`,
+    ),
+    check(
+      "blowing_film_sale_state_allowed",
+      sql`${table.state} in ('posted', 'cancel')`,
+    ),
   ],
 );
 
@@ -200,7 +244,10 @@ export const filmPurchase = sqliteTable(
     index("film_purchase_created").on(table.createdAt),
     index("film_purchase_material").on(table.materialId),
     index("film_purchase_partner").on(table.partnerId),
-    check("film_purchase_seller_allowed", sql`${table.seller} in ('blowing_machine', 'tue_nhi')`),
+    check(
+      "film_purchase_seller_allowed",
+      sql`${table.seller} in ('blowing_machine', 'tue_nhi')`,
+    ),
     check(
       "film_purchase_partner_shape",
       sql`(${table.seller} = 'blowing_machine' and ${table.partnerId} is null and ${table.filmSaleId} is not null) or (${table.seller} = 'tue_nhi' and ${table.partnerId} is not null and ${table.filmSaleId} is null)`,
@@ -215,10 +262,19 @@ export const filmPurchase = sqliteTable(
       sql`${table.subtotal} = round(${table.quantityMicros} * ${table.unitPrice} / 1000000.0)`,
     ),
     check("film_purchase_vat_rate", sql`${table.vatRate} = 8`),
-    check("film_purchase_vat_matches", sql`${table.vatAmount} = round(${table.subtotal} * 8 / 100.0)`),
-    check("film_purchase_total_matches", sql`${table.total} = ${table.subtotal} + ${table.vatAmount}`),
+    check(
+      "film_purchase_vat_matches",
+      sql`${table.vatAmount} = round(${table.subtotal} * 8 / 100.0)`,
+    ),
+    check(
+      "film_purchase_total_matches",
+      sql`${table.total} = ${table.subtotal} + ${table.vatAmount}`,
+    ),
     check("film_purchase_warehouse", sql`${table.warehouse} = 'van_phat'`),
-    check("film_purchase_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
+    check(
+      "film_purchase_state_allowed",
+      sql`${table.state} in ('posted', 'cancel')`,
+    ),
   ],
 );
 
@@ -242,7 +298,10 @@ export const cashVoucherLine = sqliteTable(
       "cash_voucher_line_ref_allowed",
       sql`${table.referenceType} in ('sales_order', 'purchase_order', 'receipt', 'print_job', 'cash_voucher', 'film_sale')`,
     ),
-    check("cash_voucher_line_amount_positive", sql`${table.allocatedAmount} > 0`),
+    check(
+      "cash_voucher_line_amount_positive",
+      sql`${table.allocatedAmount} > 0`,
+    ),
   ],
 );
 
@@ -269,9 +328,15 @@ export const scrapSale = sqliteTable(
     uniqueIndex("scrap_sale_adjustment_unique").on(table.stockAdjustmentId),
     uniqueIndex("scrap_sale_voucher_unique").on(table.cashVoucherId),
     index("scrap_sale_warehouse_created").on(table.warehouse, table.createdAt),
-    check("scrap_sale_warehouse_allowed", sql`${table.warehouse} in ('van_phat', 'blowing_machine')`),
+    check(
+      "scrap_sale_warehouse_allowed",
+      sql`${table.warehouse} in ('van_phat', 'blowing_machine')`,
+    ),
     check("scrap_sale_quantity_positive", sql`${table.quantityMicros} > 0`),
     check("scrap_sale_amount_positive", sql`${table.amount} > 0`),
-    check("scrap_sale_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
+    check(
+      "scrap_sale_state_allowed",
+      sql`${table.state} in ('posted', 'cancel')`,
+    ),
   ],
 );

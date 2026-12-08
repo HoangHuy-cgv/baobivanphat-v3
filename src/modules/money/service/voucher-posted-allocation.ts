@@ -9,8 +9,16 @@ import {
   readVoucherRow,
   type VoucherLineInput,
 } from "../../cash/public.ts";
-import { isInputError, recordChange, textOrNull, type Env } from "../../platform/public.ts";
-import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
+import {
+  isInputError,
+  recordChange,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
+import {
+  assertSupplierTargetsValid,
+  parseSupplierAllocations,
+} from "./payables.ts";
 import {
   assertFilmSaleTargetsValid,
   assertOrderTargetsValid,
@@ -18,7 +26,14 @@ import {
 } from "./voucher-allocations.ts";
 import { moneyFail } from "./voucher-common.ts";
 import { buildVoucherView } from "./voucher-view.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import {
+  forbidden,
+  json,
+  permissionLevel,
+  readJsonRecord,
+  sessionFor,
+  unauthorized,
+} from "./session.ts";
 
 export async function allocateVoucherToOrder(
   env: Env,
@@ -27,21 +42,34 @@ export async function allocateVoucherToOrder(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "unlink_voucher_allocation") !== "allow") return forbidden();
+  if (permissionLevel(session, "unlink_voucher_allocation") !== "allow")
+    return forbidden();
 
   try {
     const current = await readVoucherRow(env, voucherId);
-    if (!current) throw new MoneyError("voucher_not_found", `${voucherId} not found`);
-    const customerReceipt = current.kind === "receive" && current.category === "customer_receipt";
-    const filmReceipt = current.kind === "receive" && current.category === "film_sale_receipt";
-    const supplierPayment = current.kind === "pay" && current.category === "supplier_payment";
-    if (current.state !== "posted" || !(customerReceipt || filmReceipt || supplierPayment) || current.partnerId === null) {
+    if (!current)
+      throw new MoneyError("voucher_not_found", `${voucherId} not found`);
+    const customerReceipt =
+      current.kind === "receive" && current.category === "customer_receipt";
+    const filmReceipt =
+      current.kind === "receive" && current.category === "film_sale_receipt";
+    const supplierPayment =
+      current.kind === "pay" && current.category === "supplier_payment";
+    if (
+      current.state !== "posted" ||
+      !(customerReceipt || filmReceipt || supplierPayment) ||
+      current.partnerId === null
+    ) {
       throw new MoneyError(
         "invalid_voucher_state",
         "only posted customer receipts, film sale receipts, and supplier payments can be allocated",
       );
     }
-    await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
+    await assertBlowingMonthOpen(
+      env,
+      parseAccountingUnit(current.unit),
+      current.createdAt,
+    );
     const raw = await readJsonRecord(request);
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_allocation", "allocation payload required");
@@ -50,19 +78,38 @@ export async function allocateVoucherToOrder(
     let target: VoucherLineInput;
     if (customerReceipt) {
       const orderId = typeof raw.orderId === "string" ? raw.orderId.trim() : "";
-      if (orderId === "") throw new MoneyError("invalid_allocation", "target orderId required");
-      target = { referenceType: "sales_order", referenceId: orderId, allocatedAmount };
+      if (orderId === "")
+        throw new MoneyError("invalid_allocation", "target orderId required");
+      target = {
+        referenceType: "sales_order",
+        referenceId: orderId,
+        allocatedAmount,
+      };
     } else if (filmReceipt) {
       const [parsed] = parseFilmSaleAllocations({
-        allocations: [{ referenceType: "film_sale", referenceId: raw.referenceId, allocatedAmount }],
+        allocations: [
+          {
+            referenceType: "film_sale",
+            referenceId: raw.referenceId,
+            allocatedAmount,
+          },
+        ],
       });
-      if (!parsed) throw new MoneyError("invalid_allocation", "target film sale required");
+      if (!parsed)
+        throw new MoneyError("invalid_allocation", "target film sale required");
       target = parsed;
     } else {
       const [parsed] = parseSupplierAllocations({
-        allocations: [{ referenceType: raw.referenceType, referenceId: raw.referenceId, allocatedAmount }],
+        allocations: [
+          {
+            referenceType: raw.referenceType,
+            referenceId: raw.referenceId,
+            allocatedAmount,
+          },
+        ],
       });
-      if (!parsed) throw new MoneyError("invalid_allocation", "target document required");
+      if (!parsed)
+        throw new MoneyError("invalid_allocation", "target document required");
       target = parsed;
     }
 
@@ -73,9 +120,12 @@ export async function allocateVoucherToOrder(
         `requested ${allocatedAmount} exceeds unallocated ${view.unallocatedAmount}`,
       );
     }
-    if (customerReceipt) await assertOrderTargetsValid(env, current.partnerId, [target]);
-    else if (filmReceipt) await assertFilmSaleTargetsValid(env, current.partnerId, [target], null);
-    else await assertSupplierTargetsValid(env, current.partnerId, [target], null);
+    if (customerReceipt)
+      await assertOrderTargetsValid(env, current.partnerId, [target]);
+    else if (filmReceipt)
+      await assertFilmSaleTargetsValid(env, current.partnerId, [target], null);
+    else
+      await assertSupplierTargetsValid(env, current.partnerId, [target], null);
 
     await insertVoucherLine(env, current.id, target);
     await recordChange(env, session.actor, {
@@ -102,27 +152,49 @@ export async function unlinkVoucherLine(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "unlink_voucher_allocation") !== "allow") return forbidden();
+  if (permissionLevel(session, "unlink_voucher_allocation") !== "allow")
+    return forbidden();
 
   try {
     const line = await readVoucherLine(env, lineId);
-    if (!line) throw new MoneyError("voucher_not_found", `${lineId} allocation line not found`);
+    if (!line)
+      throw new MoneyError(
+        "voucher_not_found",
+        `${lineId} allocation line not found`,
+      );
     const voucher = await readVoucherRow(env, line.cashVoucherId);
     if (!voucher) throw new MoneyError("voucher_not_found", line.cashVoucherId);
     if (voucher.state === "cancel") {
-      throw new MoneyError("invalid_voucher_state", "cannot unlink a cancelled voucher");
+      throw new MoneyError(
+        "invalid_voucher_state",
+        "cannot unlink a cancelled voucher",
+      );
     }
     if (voucher.state === "unapproved") {
-      throw new MoneyError("invalid_voucher_state", "cannot unlink an unapproved voucher");
+      throw new MoneyError(
+        "invalid_voucher_state",
+        "cannot unlink an unapproved voucher",
+      );
     }
     if (voucher.settlementMonth !== null) {
-      throw new MoneyError("settled_month_locked", "cannot unlink a settlement voucher");
+      throw new MoneyError(
+        "settled_month_locked",
+        "cannot unlink a settlement voucher",
+      );
     }
-    await assertBlowingMonthOpen(env, parseAccountingUnit(voucher.unit), voucher.createdAt);
+    await assertBlowingMonthOpen(
+      env,
+      parseAccountingUnit(voucher.unit),
+      voucher.createdAt,
+    );
     const raw = await readJsonRecord(request);
-    const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
+    const reason =
+      raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
     if (voucher.state === "posted" && reason === null) {
-      throw new MoneyError("missing_reason", "unlinking a posted allocation requires a reason");
+      throw new MoneyError(
+        "missing_reason",
+        "unlinking a posted allocation requires a reason",
+      );
     }
 
     await deleteVoucherLineById(env, line.id);

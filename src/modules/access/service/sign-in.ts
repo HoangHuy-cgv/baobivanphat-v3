@@ -13,16 +13,21 @@ async function recordAttempt(
   employeeId: string | null,
   outcome: Outcome,
 ): Promise<void> {
-  await db.insert(signInAttempt).values({ phone, employeeId, outcome, attemptedAt: new Date() });
+  await db
+    .insert(signInAttempt)
+    .values({ phone, employeeId, outcome, attemptedAt: new Date() });
 }
 
 function jsonError(status: number, error: string): Response {
   return jsonResponse({ error }, status);
 }
 
-function readCredentials(input: unknown): { phoneNumber: string; password: string } | null {
+function readCredentials(
+  input: unknown,
+): { phoneNumber: string; password: string } | null {
   if (input === null || typeof input !== "object") return null;
-  if (!("phoneNumber" in input) || typeof input.phoneNumber !== "string") return null;
+  if (!("phoneNumber" in input) || typeof input.phoneNumber !== "string")
+    return null;
   if (!("password" in input) || typeof input.password !== "string") return null;
   return { phoneNumber: input.phoneNumber, password: input.password };
 }

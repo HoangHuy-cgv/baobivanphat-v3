@@ -11,9 +11,18 @@ function segment(value) {
   return String(value ?? "").replace(UNSAFE, "-");
 }
 
-export function evidenceStem({ command, slug, phone, viewport, at = new Date() }) {
+export function evidenceStem({
+  command,
+  slug,
+  phone,
+  viewport,
+  at = new Date(),
+}) {
   const stamp = at.toISOString().replace(/[:.]/g, "-");
-  const head = command === "session" ? ["session", segment(phone)] : [slug ?? "home", command];
+  const head =
+    command === "session"
+      ? ["session", segment(phone)]
+      : [slug ?? "home", command];
   return [...head, ...(viewport ? [segment(viewport)] : []), stamp].join("-");
 }
 
@@ -50,8 +59,13 @@ export async function record({ dir, stem, dryRun, plan, summary, run }) {
     reason = describe(error);
     console.error(`control-v3: ${reason}`);
   }
-  const printed = { stem, ...report, ...(reason === null ? {} : { error: reason }) };
-  if (!keepsJson) writeFileSync(files.json, `${JSON.stringify(printed, null, 2)}\n`, "utf8");
+  const printed = {
+    stem,
+    ...report,
+    ...(reason === null ? {} : { error: reason }),
+  };
+  if (!keepsJson)
+    writeFileSync(files.json, `${JSON.stringify(printed, null, 2)}\n`, "utf8");
   writeFileSync(files.exit, `${code}\n`, "utf8");
   console.log(JSON.stringify(printed, null, 2));
   return code;

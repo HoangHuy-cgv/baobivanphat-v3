@@ -10,26 +10,44 @@ import type { QuotationErrorCode, QuotationState } from "../model/quotation.ts";
 import type { ToolChargeState } from "../model/tool-charge.ts";
 import type { FinancialAccount } from "../../cash/public.ts";
 
-export const QUOTATION_STATE_LABEL: Record<QuotationState, string> = labelMap("quotation_state");
+export const QUOTATION_STATE_LABEL: Record<QuotationState, string> =
+  labelMap("quotation_state");
 
-export const GROUP_LABEL: Record<ProductGroup, string> = labelMap("product_group");
+export const GROUP_LABEL: Record<ProductGroup, string> =
+  labelMap("product_group");
 
-export const GROUP_UNIT: Record<ProductGroup, string> = labelMap("product_group_unit");
+export const GROUP_UNIT: Record<ProductGroup, string> =
+  labelMap("product_group_unit");
 
 export const ROUTE_LABEL: Record<Route, string> = labelMap("route");
 
-export const PRINT_TYPE_LABEL: Record<PrintType, string> = labelMap("print_type");
+export const PRINT_TYPE_LABEL: Record<PrintType, string> =
+  labelMap("print_type");
 
-export const PAYMENT_LABEL: Record<PaymentMode, string> = labelMap("payment_mode");
+export const PAYMENT_LABEL: Record<PaymentMode, string> =
+  labelMap("payment_mode");
 
-export const ACCOUNT_LABEL = labelMap("account") satisfies Record<FinancialAccount, string>;
+export const ACCOUNT_LABEL = labelMap("account") satisfies Record<
+  FinancialAccount,
+  string
+>;
 
 export const ORDER_TYPE_LABEL = labelMap("order_type");
 
-export const TOOL_CHARGE_STATE_LABEL: Record<ToolChargeState, string> = labelMap("tool_charge_state");
+export const TOOL_CHARGE_STATE_LABEL: Record<ToolChargeState, string> =
+  labelMap("tool_charge_state");
 
 export const SALES_ERROR_LABEL: Record<
-  SalesErrorCode | QuotationErrorCode | "unknown_intent" | "no_permission" | "allocation_exceeds_amount" | "invalid_voucher_amount" | "missing_reason" | "settled_month_locked" | "offline" | "concurrent_edit",
+  | SalesErrorCode
+  | QuotationErrorCode
+  | "unknown_intent"
+  | "no_permission"
+  | "allocation_exceeds_amount"
+  | "invalid_voucher_amount"
+  | "missing_reason"
+  | "settled_month_locked"
+  | "offline"
+  | "concurrent_edit",
   string
 > = {
   quotation_not_found: labelFor("error", "quotation_not_found"),

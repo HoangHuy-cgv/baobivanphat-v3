@@ -9,7 +9,11 @@ import type { ScrapSaleView } from "./shapes.ts";
 function render(sales: ScrapSaleView[]): string {
   return renderToStaticMarkup(
     <MemoryRouter>
-      <ScrapSalePanel sales={sales} canSell={false} onChanged={async () => {}} />
+      <ScrapSalePanel
+        sales={sales}
+        canSell={false}
+        onChanged={async () => {}}
+      />
     </MemoryRouter>,
   );
 }

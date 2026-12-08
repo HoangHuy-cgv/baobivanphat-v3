@@ -4,7 +4,11 @@ const IDEMPOTENCY_SERIES = "idempotency";
 const MAX_REQUEST_ID = 200;
 const CLAIM_ATTEMPTS = 5;
 
-function idempotencyRequestId(route: string, resourceId: string, key: string): string {
+function idempotencyRequestId(
+  route: string,
+  resourceId: string,
+  key: string,
+): string {
   const combined = `${route}:${resourceId}:${key}`;
   if (combined.length <= MAX_REQUEST_ID) return combined;
   let hash = 0;

@@ -7,7 +7,10 @@ export declare const VIEWPORT_PRESETS: Record<
 
 export declare class ControlError extends Error {}
 
-export declare function resolveTarget(target?: string): { slug: string; entryPath: string };
+export declare function resolveTarget(target?: string): {
+  slug: string;
+  entryPath: string;
+};
 
 export declare type ControlAction =
   | { type: "click"; testid: string }
@@ -46,4 +49,6 @@ export declare function parseArgs(
   positionals: string[];
 };
 
-export declare function printHelp(stream?: { write: (chunk: string) => unknown }): void;
+export declare function printHelp(stream?: {
+  write: (chunk: string) => unknown;
+}): void;

@@ -10,7 +10,9 @@ import { createSucceeded, type CatalogActionData } from "./catalog-action.ts";
  * render of that success can no longer close the drawer reopened before it landed.
  */
 export function useCreateDrawer(actionData: CatalogActionData | undefined) {
-  const [createOpenedOn, setCreateOpenedOn] = useState<CatalogActionData | undefined>(undefined);
+  const [createOpenedOn, setCreateOpenedOn] = useState<
+    CatalogActionData | undefined
+  >(undefined);
   const [creating, setCreating] = useState(false);
   if (createSucceeded(createOpenedOn, actionData)) {
     setCreateOpenedOn(actionData);

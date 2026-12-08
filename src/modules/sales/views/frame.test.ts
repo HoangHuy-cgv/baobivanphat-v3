@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { QUANTITY_MICROS_SCALE, type OrderLineView, type OrderView } from "../model/order.ts";
+import {
+  QUANTITY_MICROS_SCALE,
+  type OrderLineView,
+  type OrderView,
+} from "../model/order.ts";
 import {
   canCreateOrder,
   canEditOrder,
@@ -26,13 +30,21 @@ function makeLine(overrides: Partial<OrderLineView> = {}): OrderLineView {
     printType: "silk_screen",
     route: null,
     quantity: ordered,
-    quantityMicros: overrides.quantityMicros ?? Math.round(ordered * QUANTITY_MICROS_SCALE),
+    quantityMicros:
+      overrides.quantityMicros ?? Math.round(ordered * QUANTITY_MICROS_SCALE),
     unitPrice: 9400,
     lineAmount: 9_400_000,
     deliveryDate: null,
     designFileKey: null,
     bomVersion: null,
-    ledger: { ordered, received: 0, produced: 0, delivered: 0, settled: ordered, remaining: ordered },
+    ledger: {
+      ordered,
+      received: 0,
+      produced: 0,
+      delivered: 0,
+      settled: ordered,
+      remaining: ordered,
+    },
     lineFull: false,
     ...overrides,
   };
@@ -45,7 +57,14 @@ function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
     code: "DH-2611-001",
     quotationId: null,
     quotationCode: null,
-    customer: { id: "c1", code: "DT-00001", name: "Công ty An Phát", taxCode: null, contactPhone: null, shippingAddress: null },
+    customer: {
+      id: "c1",
+      code: "DT-00001",
+      name: "Công ty An Phát",
+      taxCode: null,
+      contactPhone: null,
+      shippingAddress: null,
+    },
     salesperson: "Nguyễn Văn An",
     brand: "Vạn Phát",
     paymentMode: "prepaid",
@@ -88,17 +107,31 @@ function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
 
 describe("sales frame projection and role gates", () => {
   it("places orders into tabs and Chờ cọc / Nháp / Đã giao đủ / Hoàn thành / Đã hủy faces", () => {
-    expect(placeOrder(makeOrder({ state: "draft", paymentMode: "prepaid", orderPaid: 0 }))).toEqual({
+    expect(
+      placeOrder(
+        makeOrder({ state: "draft", paymentMode: "prepaid", orderPaid: 0 }),
+      ),
+    ).toEqual({
       tab: "open",
       face: "pending_deposit",
     });
     expect(
-      placeOrder(makeOrder({ state: "draft", paymentMode: "prepaid", orderPaid: 5_076_000 })),
+      placeOrder(
+        makeOrder({
+          state: "draft",
+          paymentMode: "prepaid",
+          orderPaid: 5_076_000,
+        }),
+      ),
     ).toEqual({
       tab: "open",
       face: "draft",
     });
-    expect(placeOrder(makeOrder({ state: "draft", paymentMode: "postpaid", orderPaid: 0 }))).toEqual({
+    expect(
+      placeOrder(
+        makeOrder({ state: "draft", paymentMode: "postpaid", orderPaid: 0 }),
+      ),
+    ).toEqual({
       tab: "open",
       face: "draft",
     });
@@ -107,12 +140,21 @@ describe("sales frame projection and role gates", () => {
       face: "sale",
     });
     expect(
-      placeOrder(makeOrder({ state: "sale", full: true, completed: false, orderReceivable: 2_000_000 })),
+      placeOrder(
+        makeOrder({
+          state: "sale",
+          full: true,
+          completed: false,
+          orderReceivable: 2_000_000,
+        }),
+      ),
     ).toEqual({
       tab: "open",
       face: "delivered",
     });
-    expect(placeOrder(makeOrder({ state: "sale", full: true, completed: true }))).toEqual({
+    expect(
+      placeOrder(makeOrder({ state: "sale", full: true, completed: true })),
+    ).toEqual({
       tab: "done",
       face: "done",
     });
@@ -170,8 +212,12 @@ describe("sales frame projection and role gates", () => {
     expect(rows[1]?.brandDisplay).toBe("Màng cà phê A (+1)");
     expect(rows[1]?.quantityLabel).toBe("19,75 m");
 
-    expect(projectOrders([bulk, customMulti], "BG-2611-001").map((r) => r.id)).toEqual(["ord-bulk"]);
-    expect(projectOrders([bulk, customMulti], "trà xanh").map((r) => r.id)).toEqual(["ord-custom"]);
+    expect(
+      projectOrders([bulk, customMulti], "BG-2611-001").map((r) => r.id),
+    ).toEqual(["ord-bulk"]);
+    expect(
+      projectOrders([bulk, customMulti], "trà xanh").map((r) => r.id),
+    ).toEqual(["ord-custom"]);
   });
 
   it("enforces role permissions cleanly across workshop_manager, sales, accountant, and director", () => {
@@ -179,7 +225,11 @@ describe("sales frame projection and role gates", () => {
     const sale = makeOrder({ state: "sale" });
     const startedSale = makeOrder({ state: "sale", hasLiveChildren: true });
 
-    const workshopActions = ["select_route", "mark_card_priority", "create_or_edit_work_order"];
+    const workshopActions = [
+      "select_route",
+      "mark_card_priority",
+      "create_or_edit_work_order",
+    ];
     expect(canCreateOrder(workshopActions)).toBe(false);
     expect(canEditOrder(draft, workshopActions)).toBe(false);
     expect(viewActions(draft, workshopActions)).toEqual({
@@ -212,13 +262,21 @@ describe("sales frame projection and role gates", () => {
       design: true,
     });
 
-    const accountantActions = [...salesActions, "update_items_on_confirmed_order"];
+    const accountantActions = [
+      ...salesActions,
+      "update_items_on_confirmed_order",
+    ];
     expect(viewActions(sale, accountantActions).edit).toBe(true);
     expect(viewActions(startedSale, accountantActions).edit).toBe(false);
 
-    const directorActions = [...accountantActions, "cancel_confirmed_order_before_child_documents"];
+    const directorActions = [
+      ...accountantActions,
+      "cancel_confirmed_order_before_child_documents",
+    ];
     expect(viewActions(sale, directorActions).cancelConfirmed).toBe(true);
-    expect(viewActions(startedSale, directorActions).cancelConfirmed).toBe(false);
+    expect(viewActions(startedSale, directorActions).cancelConfirmed).toBe(
+      false,
+    );
   });
 
   it("renders tooling rows, decimal line amounts, and refund notices in drawerMoney and createPreview", () => {
@@ -242,9 +300,15 @@ describe("sales frame projection and role gates", () => {
       "Còn phải thu",
       "Cần hoàn khách",
     ]);
-    expect(lines.find((line) => line.label === "Tạm tính")?.value).toBe("18.000.000 đ");
-    expect(lines.find((line) => line.label === "VAT 8%")?.value).toBe("1.440.000 đ");
-    expect(lines.find((line) => line.label === "Cần hoàn khách")?.value).toBe("560.000 đ");
+    expect(lines.find((line) => line.label === "Tạm tính")?.value).toBe(
+      "18.000.000 đ",
+    );
+    expect(lines.find((line) => line.label === "VAT 8%")?.value).toBe(
+      "1.440.000 đ",
+    );
+    expect(lines.find((line) => line.label === "Cần hoàn khách")?.value).toBe(
+      "560.000 đ",
+    );
 
     const preview = createPreview(
       [{ quantity: "12.5", unitPrice: "50000" }],
@@ -253,9 +317,18 @@ describe("sales frame projection and role gates", () => {
       "offset",
       0,
     );
-    expect(preview[0]).toMatchObject({ label: "Tiền hàng", value: "625.000 đ" });
-    expect(preview[1]).toMatchObject({ label: "Khuôn in", value: "1.500.000 đ" });
-    expect(preview[3]).toMatchObject({ label: "Tổng cần thanh toán", value: "2.295.000 đ" });
+    expect(preview[0]).toMatchObject({
+      label: "Tiền hàng",
+      value: "625.000 đ",
+    });
+    expect(preview[1]).toMatchObject({
+      label: "Khuôn in",
+      value: "1.500.000 đ",
+    });
+    expect(preview[3]).toMatchObject({
+      label: "Tổng cần thanh toán",
+      value: "2.295.000 đ",
+    });
   });
 
   it("gates createPreview receivable on sale so draft edit matches the view drawer", () => {
@@ -267,7 +340,9 @@ describe("sales frame projection and role gates", () => {
       0,
       "draft",
     );
-    expect(draftPreview.find((line) => line.label === "Còn phải thu")?.value).toBe("0 đ");
+    expect(
+      draftPreview.find((line) => line.label === "Còn phải thu")?.value,
+    ).toBe("0 đ");
 
     const salePreview = createPreview(
       [{ quantity: "1000", unitPrice: "9400" }],
@@ -277,10 +352,12 @@ describe("sales frame projection and role gates", () => {
       5_076_000,
       "sale",
     );
-    expect(salePreview.find((line) => line.label === "Tổng cần thanh toán")?.value).toBe(
-      "10.152.000 đ",
-    );
-    expect(salePreview.find((line) => line.label === "Còn phải thu")?.value).toBe("5.076.000 đ");
+    expect(
+      salePreview.find((line) => line.label === "Tổng cần thanh toán")?.value,
+    ).toBe("10.152.000 đ");
+    expect(
+      salePreview.find((line) => line.label === "Còn phải thu")?.value,
+    ).toBe("5.076.000 đ");
 
     const overpaidPreview = createPreview(
       [{ quantity: "1000", unitPrice: "9400" }],
@@ -290,10 +367,12 @@ describe("sales frame projection and role gates", () => {
       11_000_000,
       "sale",
     );
-    expect(overpaidPreview.find((line) => line.label === "Còn phải thu")?.value).toBe("0 đ");
-    expect(overpaidPreview.find((line) => line.label === "Cần hoàn khách")?.value).toBe(
-      "848.000 đ",
-    );
+    expect(
+      overpaidPreview.find((line) => line.label === "Còn phải thu")?.value,
+    ).toBe("0 đ");
+    expect(
+      overpaidPreview.find((line) => line.label === "Cần hoàn khách")?.value,
+    ).toBe("848.000 đ");
   });
 
   it("round-trips draftFromOrder, createFormFields, and editFormFields with customer lock when paid", () => {
@@ -346,7 +425,15 @@ describe("sales frame projection and role gates", () => {
         cylinderQuantity: "0",
         cylinderUnitPrice: "0",
         plateFee: "0",
-        lines: [{ key: "1", productId: "p1", quantity: "500", unitPrice: "9400", deliveryDate: "" }],
+        lines: [
+          {
+            key: "1",
+            productId: "p1",
+            quantity: "500",
+            unitPrice: "9400",
+            deliveryDate: "",
+          },
+        ],
       },
       "tui_ngcs",
     );

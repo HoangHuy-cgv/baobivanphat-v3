@@ -1,4 +1,9 @@
-import { hoChiMinhMonth, ictDaysSince, type BlowingInternalDebtSeller, type ReceivablePartner } from "../../cash/public.ts";
+import {
+  hoChiMinhMonth,
+  ictDaysSince,
+  type BlowingInternalDebtSeller,
+  type ReceivablePartner,
+} from "../../cash/public.ts";
 import {
   listFilmSaleAllocations,
   listFilmSaleRecords,
@@ -9,7 +14,11 @@ import {
   type FilmSaleRow,
 } from "../../cash/public.ts";
 import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
-import { listOrderViews, orderSummary, type OrderView } from "../../sales/public.ts";
+import {
+  listOrderViews,
+  orderSummary,
+  type OrderView,
+} from "../../sales/public.ts";
 import type { Env } from "../../platform/public.ts";
 import type { BoardReads } from "./board-reads.ts";
 
@@ -70,7 +79,9 @@ export function groupReceivables(
   const rows = [...grouped.values()]
     .map((entry) => ({
       ...entry,
-      orders: entry.orders.sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
+      orders: entry.orders.sort((left, right) =>
+        left.createdAt.localeCompare(right.createdAt),
+      ),
     }))
     .sort((left, right) => right.receivable - left.receivable);
 
@@ -80,7 +91,10 @@ export function groupReceivables(
   };
 }
 
-export async function receivablesByPartner(env: Env, reads?: BoardReads): Promise<ReceivableBoard> {
+export async function receivablesByPartner(
+  env: Env,
+  reads?: BoardReads,
+): Promise<ReceivableBoard> {
   const orders = reads?.orderViews ?? (await listOrderViews(env));
   const partners = reads?.partners ?? (await listPartners(env));
   return groupReceivables(orders, partners, new Date());
@@ -100,13 +114,17 @@ export function groupBlowingInternalDebts(
     const entry = grouped.get(seller) ?? { seller, total: 0, sales: [] };
     const total = Number(sale.total);
     entry.total += total;
-    const partner = sale.partnerId === null ? undefined : byId.get(sale.partnerId);
+    const partner =
+      sale.partnerId === null ? undefined : byId.get(sale.partnerId);
     entry.sales.push({
       id: sale.id,
       code: sale.code,
       createdAt: sale.createdAt.toISOString(),
       customerId: sale.partnerId,
-      customerName: sale.partnerId === null ? "Vạn Phát (nội bộ)" : (partner?.name ?? sale.partnerId),
+      customerName:
+        sale.partnerId === null
+          ? "Vạn Phát (nội bộ)"
+          : (partner?.name ?? sale.partnerId),
       quantity: Number(sale.quantityMicros) / 1_000_000,
       amountToCollect: total,
     });
@@ -115,7 +133,9 @@ export function groupBlowingInternalDebts(
   const sellers = [...grouped.values()]
     .map((entry) => ({
       ...entry,
-      sales: entry.sales.sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
+      sales: entry.sales.sort((left, right) =>
+        left.createdAt.localeCompare(right.createdAt),
+      ),
     }))
     .sort((left, right) => right.total - left.total);
   return { total: sellers.reduce((sum, row) => sum + row.total, 0), sellers };
@@ -180,10 +200,15 @@ export function groupBlowingReceivables(
   const rows = [...grouped.values()]
     .map((entry) => ({
       ...entry,
-      sales: entry.sales.sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
+      sales: entry.sales.sort((left, right) =>
+        left.createdAt.localeCompare(right.createdAt),
+      ),
     }))
     .sort((left, right) => right.receivable - left.receivable);
-  return { total: rows.reduce((sum, row) => sum + row.receivable, 0), partners: rows };
+  return {
+    total: rows.reduce((sum, row) => sum + row.receivable, 0),
+    partners: rows,
+  };
 }
 
 export async function blowingReceivablesByPartner(
@@ -192,6 +217,7 @@ export async function blowingReceivablesByPartner(
 ): Promise<{ total: number; partners: BlowingReceivablePartner[] }> {
   const sales = reads?.filmSaleRecords ?? (await listFilmSaleRecords(env));
   const partners = reads?.partners ?? (await listPartners(env));
-  const allocations = reads?.filmSaleAllocations ?? (await listFilmSaleAllocations(env));
+  const allocations =
+    reads?.filmSaleAllocations ?? (await listFilmSaleAllocations(env));
   return groupBlowingReceivables(sales, partners, allocations, new Date());
 }

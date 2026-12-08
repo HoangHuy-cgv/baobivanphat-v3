@@ -49,7 +49,12 @@ export type StockProductOption = {
   name: string;
   productGroup: string;
   unit: string;
-  bomLines: { materialId: string; name: string; unit: string; quantity: number }[];
+  bomLines: {
+    materialId: string;
+    name: string;
+    unit: string;
+    quantity: number;
+  }[];
 };
 
 export type MaterialOption = {

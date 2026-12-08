@@ -36,12 +36,19 @@ beforeEach(() => {
     "insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values " +
       "('order-1', 'DH-2611-001', 'customer-1', 'credit', 8, 'sale', 1, 1)",
   );
-  insertHeader({ id: "px-done", code: "PX-2611-001", state: "delivery_done", photoKey: "media/a.jpg" });
+  insertHeader({
+    id: "px-done",
+    code: "PX-2611-001",
+    state: "delivery_done",
+    photoKey: "media/a.jpg",
+  });
 });
 
 describe("delivery schema", () => {
   it("accepts a plain note and a return that points at a done note", () => {
-    expect(() => insertHeader({ id: "px-draft", code: "PX-2611-002" })).not.toThrow();
+    expect(() =>
+      insertHeader({ id: "px-draft", code: "PX-2611-002" }),
+    ).not.toThrow();
     expect(() =>
       insertHeader({
         id: "px-return",
@@ -78,7 +85,11 @@ describe("delivery schema", () => {
 
   it("refuses a plain note that points at another note", () => {
     expect(() =>
-      insertHeader({ id: "px-plain", code: "PX-2611-006", returnAgainst: "px-done" }),
+      insertHeader({
+        id: "px-plain",
+        code: "PX-2611-006",
+        returnAgainst: "px-done",
+      }),
     ).toThrow(/delivery_return_shape/);
   });
 

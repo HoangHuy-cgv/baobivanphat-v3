@@ -20,12 +20,7 @@ import type { OptionProduct } from "./types.ts";
 export type SalesTab = "open" | "done" | "cancel";
 
 type OrderFace =
-  | "pending_deposit"
-  | "draft"
-  | "sale"
-  | "delivered"
-  | "done"
-  | "cancel";
+  "pending_deposit" | "draft" | "sale" | "delivered" | "done" | "cancel";
 
 type Placement = { tab: SalesTab; face: OrderFace };
 
@@ -38,10 +33,22 @@ export const FACE_LABEL: Record<OrderFace, string> = {
   cancel: labelFor("sales_order_state", "cancel"),
 };
 
-export const SALES_TABS: readonly { id: SalesTab; label: string; testId: string }[] = [
+export const SALES_TABS: readonly {
+  id: SalesTab;
+  label: string;
+  testId: string;
+}[] = [
   { id: "open", label: "Đang xử lý", testId: "sales-tab-open" },
-  { id: "done", label: labelFor("sales_order_state", "completed"), testId: "sales-tab-done" },
-  { id: "cancel", label: labelFor("sales_order_state", "cancel"), testId: "sales-tab-cancel" },
+  {
+    id: "done",
+    label: labelFor("sales_order_state", "completed"),
+    testId: "sales-tab-done",
+  },
+  {
+    id: "cancel",
+    label: labelFor("sales_order_state", "cancel"),
+    testId: "sales-tab-cancel",
+  },
 ];
 
 type ListLine = { name: string; quantityLabel: string };
@@ -163,7 +170,10 @@ export function formatAmount(amount: number): string {
   return `${MONEY.format(amount)} đ`;
 }
 
-export function formatFormattedNumber(raw: string, allowDecimal: boolean): string {
+export function formatFormattedNumber(
+  raw: string,
+  allowDecimal: boolean,
+): string {
   if (raw === "") return "";
   if (!allowDecimal) {
     const digits = raw.replace(/\D/g, "");
@@ -173,14 +183,18 @@ export function formatFormattedNumber(raw: string, allowDecimal: boolean): strin
   const hasTrailingDot = raw.endsWith(".");
   const [intPart = "", decPart] = raw.split(".");
   const cleanInt = intPart.replace(/\D/g, "");
-  const formattedInt = cleanInt === "" ? "" : Number(cleanInt).toLocaleString("vi-VN");
+  const formattedInt =
+    cleanInt === "" ? "" : Number(cleanInt).toLocaleString("vi-VN");
   if (decPart !== undefined) {
     return `${formattedInt || "0"},${decPart.replace(/\D/g, "")}`;
   }
   return hasTrailingDot ? `${formattedInt || "0"},` : formattedInt;
 }
 
-export function parseFormattedNumber(input: string, allowDecimal: boolean): string {
+export function parseFormattedNumber(
+  input: string,
+  allowDecimal: boolean,
+): string {
   if (input === "") return "";
   if (!allowDecimal) {
     return input.replace(/\D/g, "");
@@ -189,7 +203,9 @@ export function parseFormattedNumber(input: string, allowDecimal: boolean): stri
     const [intPart = "", ...rest] = input.split(",");
     const cleanInt = intPart.replace(/\D/g, "");
     const cleanDec = rest.join("").replace(/\D/g, "");
-    return cleanDec === "" && input.endsWith(",") ? `${cleanInt}.` : `${cleanInt}.${cleanDec}`;
+    return cleanDec === "" && input.endsWith(",")
+      ? `${cleanInt}.`
+      : `${cleanInt}.${cleanDec}`;
   }
   const dotParts = input.split(".");
   if (dotParts.length === 2 && dotParts[1]!.length !== 3) {
@@ -200,7 +216,9 @@ export function parseFormattedNumber(input: string, allowDecimal: boolean): stri
   return input.replace(/\D/g, "");
 }
 
-function isSalesErrorCode(code: string): code is keyof typeof SALES_ERROR_LABEL {
+function isSalesErrorCode(
+  code: string,
+): code is keyof typeof SALES_ERROR_LABEL {
   return code in SALES_ERROR_LABEL;
 }
 
@@ -214,21 +232,32 @@ export function errorLabel(code: string): string {
 export function placeOrder(
   order: Pick<
     OrderView,
-    "state" | "full" | "completed" | "paymentMode" | "requiredDeposit" | "orderPaid"
+    | "state"
+    | "full"
+    | "completed"
+    | "paymentMode"
+    | "requiredDeposit"
+    | "orderPaid"
   >,
 ): Placement {
   if (order.state === "cancel") return { tab: "cancel", face: "cancel" };
   if (order.completed) return { tab: "done", face: "done" };
-  if (order.state === "sale" && order.full) return { tab: "open", face: "delivered" };
+  if (order.state === "sale" && order.full)
+    return { tab: "open", face: "delivered" };
   if (order.state === "sale") return { tab: "open", face: "sale" };
-  if (order.paymentMode === "prepaid" && (order.requiredDeposit ?? 0) > order.orderPaid) {
+  if (
+    order.paymentMode === "prepaid" &&
+    (order.requiredDeposit ?? 0) > order.orderPaid
+  ) {
     return { tab: "open", face: "pending_deposit" };
   }
   return { tab: "open", face: "draft" };
 }
 
 export function quantityLabel(quantity: number, group: ProductGroup): string {
-  const formatted = quantity.toLocaleString("vi-VN", { maximumFractionDigits: 6 });
+  const formatted = quantity.toLocaleString("vi-VN", {
+    maximumFractionDigits: 6,
+  });
   return `${formatted} ${GROUP_UNIT[group]}`;
 }
 
@@ -236,7 +265,10 @@ function orderQuantityLabel(
   order: Pick<OrderView, "productGroup" | "lines">,
 ): string {
   if (order.lines.length === 0 || order.productGroup === null) return "—";
-  const totalMicros = order.lines.reduce((sum, line) => sum + line.quantityMicros, 0);
+  const totalMicros = order.lines.reduce(
+    (sum, line) => sum + line.quantityMicros,
+    0,
+  );
   return quantityLabel(microsToQuantity(totalMicros), order.productGroup);
 }
 
@@ -251,7 +283,10 @@ function fold(text: string): string {
   return text.normalize("NFC").trim().toLowerCase();
 }
 
-export function projectOrders(orders: OrderView[], query: string): OrderRowView[] {
+export function projectOrders(
+  orders: OrderView[],
+  query: string,
+): OrderRowView[] {
   const needle = fold(query);
   const rows: OrderRowView[] = [];
   for (const order of orders) {
@@ -303,20 +338,27 @@ export function canEditOrder(
   const hasChildProgress =
     order.hasLiveChildren ||
     order.lines.some(
-      (line) => line.ledger.received > 0 || line.ledger.produced > 0 || line.ledger.delivered > 0,
+      (line) =>
+        line.ledger.received > 0 ||
+        line.ledger.produced > 0 ||
+        line.ledger.delivered > 0,
     );
   if (hasChildProgress) return false;
   return actions.includes("update_items_on_confirmed_order");
 }
 
 export function viewActions(
-  order: Pick<OrderView, "state" | "hasLiveChildren" | "lines" | "printed" | "completed">,
+  order: Pick<
+    OrderView,
+    "state" | "hasLiveChildren" | "lines" | "printed" | "completed"
+  >,
   actions: readonly string[],
 ): ViewActions {
   return {
     edit: canEditOrder(order, actions),
     confirm: order.state === "draft" && actions.includes("confirm_sales_order"),
-    cancelDraft: order.state === "draft" && actions.includes("cancel_draft_order"),
+    cancelDraft:
+      order.state === "draft" && actions.includes("cancel_draft_order"),
     cancelConfirmed:
       order.state === "sale" &&
       !order.hasLiveChildren &&
@@ -329,10 +371,23 @@ export function viewActions(
   };
 }
 
-export function frameAlert(action: SalesActionData | undefined, drawer: FrameDrawer): FrameAlert | null {
+export function frameAlert(
+  action: SalesActionData | undefined,
+  drawer: FrameDrawer,
+): FrameAlert | null {
   if (!action || !action.error) return null;
-  if (drawer.kind === "view" && action.orderId && action.orderId !== drawer.orderId) return null;
-  if (drawer.kind === "edit" && action.orderId && action.orderId !== drawer.orderId) return null;
+  if (
+    drawer.kind === "view" &&
+    action.orderId &&
+    action.orderId !== drawer.orderId
+  )
+    return null;
+  if (
+    drawer.kind === "edit" &&
+    action.orderId &&
+    action.orderId !== drawer.orderId
+  )
+    return null;
   return {
     key: `${action.status}:${action.intent ?? ""}:${action.orderId}:${action.error}`,
     text: errorLabel(action.error),
@@ -341,7 +396,9 @@ export function frameAlert(action: SalesActionData | undefined, drawer: FrameDra
 }
 
 function toolRowLabel(printType: PrintType | null): string {
-  return printType === "offset" ? labelFor("work_tool", "plate") : labelFor("entity", "print_tool");
+  return printType === "offset"
+    ? labelFor("work_tool", "plate")
+    : labelFor("entity", "print_tool");
 }
 
 export function drawerMoney(
@@ -376,7 +433,12 @@ export function drawerMoney(
     });
   }
   rows.push(
-    { label: "VAT 8%", value: formatAmount(vat), strong: false, underline: true },
+    {
+      label: "VAT 8%",
+      value: formatAmount(vat),
+      strong: false,
+      underline: true,
+    },
     {
       label: labelFor("money", "amount_to_collect"),
       value: formatAmount(order.settlementTotal),
@@ -432,16 +494,28 @@ function linePreviewAmount(
 }
 
 export function draftToolAmount(
-  draft: Pick<CreateDraft, "orderType" | "cylinderQuantity" | "cylinderUnitPrice" | "plateFee">,
+  draft: Pick<
+    CreateDraft,
+    "orderType" | "cylinderQuantity" | "cylinderUnitPrice" | "plateFee"
+  >,
   printType: PrintType | null,
 ): number {
   if (printType === "rotogravure" && draft.orderType === "new_print") {
     const cylQty = Number(draft.cylinderQuantity) || 0;
     const cylPrice = Number(draft.cylinderUnitPrice) || 0;
-    if (!Number.isInteger(cylQty) || cylQty < 0 || !Number.isInteger(cylPrice) || cylPrice < 0) {
+    if (
+      !Number.isInteger(cylQty) ||
+      cylQty < 0 ||
+      !Number.isInteger(cylPrice) ||
+      cylPrice < 0
+    ) {
       return 0;
     }
-    return toolTotal({ cylinderQuantity: cylQty, cylinderUnitPrice: cylPrice, plateFee: 0 });
+    return toolTotal({
+      cylinderQuantity: cylQty,
+      cylinderUnitPrice: cylPrice,
+      plateFee: 0,
+    });
   }
   if (printType === "offset" && draft.orderType === "new_print") {
     const plate = Number(draft.plateFee) || 0;
@@ -458,23 +532,54 @@ export function createPreview(
   paid = 0,
   state: OrderState = "draft",
 ): MoneyLine[] {
-  const goods = lines.reduce((sum, line) => sum + linePreviewAmount(line, group), 0);
+  const goods = lines.reduce(
+    (sum, line) => sum + linePreviewAmount(line, group),
+    0,
+  );
   const total = orderTotal(goods, toolAmount);
   const vat = total - (goods + toolAmount);
   const receivable = state === "sale" ? Math.max(0, total - paid) : 0;
   const refundDue = state === "sale" ? Math.max(0, paid - total) : 0;
-  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatAmount(goods), strong: false }];
+  const rows: MoneyLine[] = [
+    { label: "Tiền hàng", value: formatAmount(goods), strong: false },
+  ];
   if (toolAmount > 0) {
-    rows.push({ label: toolRowLabel(printType), value: formatAmount(toolAmount), strong: false });
+    rows.push({
+      label: toolRowLabel(printType),
+      value: formatAmount(toolAmount),
+      strong: false,
+    });
   }
   rows.push(
-    { label: "VAT 8%", value: formatAmount(vat), strong: false, underline: true },
-    { label: labelFor("money", "amount_to_collect"), value: formatAmount(total), strong: true },
-    { label: labelFor("money", "order_paid"), value: formatAmount(paid), strong: false, underline: true },
-    { label: labelFor("money", "order_receivable"), value: formatAmount(receivable), strong: true },
+    {
+      label: "VAT 8%",
+      value: formatAmount(vat),
+      strong: false,
+      underline: true,
+    },
+    {
+      label: labelFor("money", "amount_to_collect"),
+      value: formatAmount(total),
+      strong: true,
+    },
+    {
+      label: labelFor("money", "order_paid"),
+      value: formatAmount(paid),
+      strong: false,
+      underline: true,
+    },
+    {
+      label: labelFor("money", "order_receivable"),
+      value: formatAmount(receivable),
+      strong: true,
+    },
   );
   if (refundDue > 0) {
-    rows.push({ label: "Cần hoàn khách", value: formatAmount(refundDue), strong: true });
+    rows.push({
+      label: "Cần hoàn khách",
+      value: formatAmount(refundDue),
+      strong: true,
+    });
   }
   return rows;
 }
@@ -485,7 +590,8 @@ export function draftLinesGroupAndPrint(
 ): { group: ProductGroup | null; printType: PrintType | null } {
   for (const line of lines) {
     const product = byProductId.get(line.productId);
-    if (product) return { group: product.productGroup, printType: product.printType };
+    if (product)
+      return { group: product.productGroup, printType: product.printType };
   }
   return { group: null, printType: null };
 }
@@ -496,15 +602,19 @@ function serializeLines(
 ): string {
   return JSON.stringify(
     lines.map((line) => {
-      const micros = group !== null ? parseDraftQtyMicros(line.quantity, group) : null;
-      const quantity = micros !== null ? microsToQuantity(micros) : Number(line.quantity);
-      const unitPrice = line.unitPrice.trim() === "" ? null : Number(line.unitPrice);
+      const micros =
+        group !== null ? parseDraftQtyMicros(line.quantity, group) : null;
+      const quantity =
+        micros !== null ? microsToQuantity(micros) : Number(line.quantity);
+      const unitPrice =
+        line.unitPrice.trim() === "" ? null : Number(line.unitPrice);
       return {
         ...(line.id ? { id: line.id } : {}),
         productId: line.productId,
         quantity,
         unitPrice,
-        deliveryDate: line.deliveryDate.trim() === "" ? null : line.deliveryDate.trim(),
+        deliveryDate:
+          line.deliveryDate.trim() === "" ? null : line.deliveryDate.trim(),
         ...(line.designFileKey && line.designFileKey.trim() !== ""
           ? { designFileKey: line.designFileKey.trim() }
           : {}),

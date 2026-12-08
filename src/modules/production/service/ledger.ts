@@ -1,10 +1,25 @@
 import type { Env } from "../../platform/public.ts";
-import { recordLineProductionStatement, type LineProduction } from "../../sales/public.ts";
-import { applyLineChange, lineCounts, type LineCountChange } from "../model/production.ts";
+import {
+  recordLineProductionStatement,
+  type LineProduction,
+} from "../../sales/public.ts";
+import {
+  applyLineChange,
+  lineCounts,
+  type LineCountChange,
+} from "../model/production.ts";
 import { producedMicrosOf } from "./board.ts";
-import { listLineWorkOrders, listStageRows, type StageRow, type WorkOrderRow } from "./store.ts";
+import {
+  listLineWorkOrders,
+  listStageRows,
+  type StageRow,
+  type WorkOrderRow,
+} from "./store.ts";
 
-export async function lineCountsOf(env: Env, lineId: string): Promise<LineProduction> {
+export async function lineCountsOf(
+  env: Env,
+  lineId: string,
+): Promise<LineProduction> {
   const orders = await listLineWorkOrders(env, lineId);
   const stages = await listStageRows(
     env,

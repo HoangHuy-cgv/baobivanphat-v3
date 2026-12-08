@@ -1,7 +1,12 @@
 import { listMaterials } from "../../catalog/public.ts";
 import { assertBlowingMonthOpen, hoChiMinhMonth } from "../../cash/public.ts";
 import { allocateCode, type Env } from "../../platform/public.ts";
-import { parseMicros, stockLedgerStatement, SupplyError, toQuantity } from "../../supply/public.ts";
+import {
+  parseMicros,
+  stockLedgerStatement,
+  SupplyError,
+  toQuantity,
+} from "../../supply/public.ts";
 import { InventoryError } from "../model/inventory.ts";
 import type { BlowingOutputView } from "../model/blowing-output.ts";
 import { json, optionalText, readBody, withSession } from "./session.ts";
@@ -45,15 +50,27 @@ export async function recordBlowingOutput(
       const materialId = optionalText(body.materialId);
       const materials = await listMaterials(env);
       const material = materials.find((item) => item.id === materialId);
-      if (materialId === null || material === undefined || !material.active || material.group !== "film" || material.unit !== "kg") {
-        throw new InventoryError("invalid_blowing_output", "blowing output names an active film material counted in kilograms");
+      if (
+        materialId === null ||
+        material === undefined ||
+        !material.active ||
+        material.group !== "film" ||
+        material.unit !== "kg"
+      ) {
+        throw new InventoryError(
+          "invalid_blowing_output",
+          "blowing output names an active film material counted in kilograms",
+        );
       }
       let quantityMicros: number;
       try {
         quantityMicros = parseMicros(body.quantity, "kg");
       } catch (error) {
         if (error instanceof SupplyError) {
-          throw new InventoryError("invalid_blowing_output", "blowing output quantity must be positive kilograms");
+          throw new InventoryError(
+            "invalid_blowing_output",
+            "blowing output quantity must be positive kilograms",
+          );
         }
         throw error;
       }
@@ -69,7 +86,15 @@ export async function recordBlowingOutput(
       const at = Math.floor(now.getTime() / 1000);
       const writeOutput = env.DB.prepare(
         "insert into blowing_output (id, code, material_id, quantity_micros, unit, warehouse, note, created_by, created_at) values (?, ?, ?, ?, 'kg', 'blowing_machine', ?, ?, ?)",
-      ).bind(id, allocated.code, materialId, quantityMicros, note, session.employeeId, at);
+      ).bind(
+        id,
+        allocated.code,
+        materialId,
+        quantityMicros,
+        note,
+        session.employeeId,
+        at,
+      );
       const writeLedger = stockLedgerStatement(
         env,
         session.employeeId,
@@ -108,14 +133,21 @@ export async function recordBlowingOutput(
   );
 }
 
-export async function listBlowingOutputs(env: Env, request: Request): Promise<Response> {
+export async function listBlowingOutputs(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   return withSession(env, request, { screen: true }, async () => {
     const result = await env.DB.prepare(
       "select id, code, material_id, quantity_micros, note, created_by, created_at from blowing_output order by created_at desc, id desc",
     ).all<OutputRow>();
     const materials = await listMaterials(env);
-    const names = new Map(materials.map((material) => [material.id, material.name]));
-    const outputs = (result.results ?? []).map((row) => outputView(row, names.get(row.material_id) ?? row.material_id));
+    const names = new Map(
+      materials.map((material) => [material.id, material.name]),
+    );
+    const outputs = (result.results ?? []).map((row) =>
+      outputView(row, names.get(row.material_id) ?? row.material_id),
+    );
     return json({ outputs }, 200);
   });
 }

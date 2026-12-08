@@ -6,7 +6,9 @@ const root = path.resolve(import.meta.dirname, "..");
 const flags = new Set(["--docs-only", "--fast"]);
 for (const arg of process.argv.slice(2)) {
   if (!flags.has(arg)) {
-    console.error(`unknown flag: ${arg}\nusage: node scripts/check.mjs [--docs-only|--fast]`);
+    console.error(
+      `unknown flag: ${arg}\nusage: node scripts/check.mjs [--docs-only|--fast]`,
+    );
     process.exit(2);
   }
 }
@@ -21,11 +23,24 @@ const docsOnly = process.argv.includes("--docs-only");
 const fast = process.argv.includes("--fast");
 
 const steps = [
+  { name: "format", command: "pnpm exec prettier --check ." },
   { name: "comments", command: "node scripts/check-comments.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
-  { name: "labels", command: "node scripts/gen-labels.mjs --check", docsOnly: true },
-  { name: "refusal codes", command: "node scripts/check-refusals.mjs", docsOnly: true },
-  { name: "features", command: "node scripts/check-features.mjs", docsOnly: true },
+  {
+    name: "labels",
+    command: "node scripts/gen-labels.mjs --check",
+    docsOnly: true,
+  },
+  {
+    name: "refusal codes",
+    command: "node scripts/check-refusals.mjs",
+    docsOnly: true,
+  },
+  {
+    name: "features",
+    command: "node scripts/check-features.mjs",
+    docsOnly: true,
+  },
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },
@@ -61,7 +76,11 @@ const failures = results.filter((result) => result.code !== 0);
 const totalMs = results.reduce((sum, result) => sum + result.ms, 0);
 console.log("\n== summary");
 for (const result of results) {
-  console.log(`  ${result.code === 0 ? "pass" : "FAIL"}  ${result.name}  ${result.ms} ms`);
+  console.log(
+    `  ${result.code === 0 ? "pass" : "FAIL"}  ${result.name}  ${result.ms} ms`,
+  );
 }
-console.log(`  ${failures.length === 0 ? "pass" : "FAIL"}  TOTAL  ${totalMs} ms`);
+console.log(
+  `  ${failures.length === 0 ? "pass" : "FAIL"}  TOTAL  ${totalMs} ms`,
+);
 process.exit(failures.length === 0 ? 0 : 1);

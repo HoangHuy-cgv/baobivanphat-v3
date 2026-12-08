@@ -2,7 +2,11 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { bomUnits, readProducts } from "../../catalog/public.ts";
-import { allocateCode, tryClaimIdempotencyKey, type Env } from "../../platform/public.ts";
+import {
+  allocateCode,
+  tryClaimIdempotencyKey,
+  type Env,
+} from "../../platform/public.ts";
 import {
   assertStockCovers,
   printOutstandingMicros,
@@ -64,7 +68,8 @@ export type DeliveryDraftInput = {
   photoKey: string | null;
 };
 
-export type DeliveryBlocker = "delivery_unpaid" | "silk_job_pending" | "accessories_pending";
+export type DeliveryBlocker =
+  "delivery_unpaid" | "silk_job_pending" | "accessories_pending";
 
 export type DeliveryUnit = "kg" | "meter" | "piece";
 
@@ -110,7 +115,10 @@ export type DeliveryNoteView = {
   lines: DeliveryNoteLine[];
 };
 
-export type DeliveryBoard = { candidates: DeliveryCandidate[]; notes: DeliveryNoteView[] };
+export type DeliveryBoard = {
+  candidates: DeliveryCandidate[];
+  notes: DeliveryNoteView[];
+};
 
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { delivery, deliveryLine } });
@@ -128,11 +136,15 @@ async function readSilkReturnedGood(
   )
     .bind(salesOrderId)
     .all<{ lineId: string; returned: number }>();
-  for (const row of result.results ?? []) returned.set(row.lineId, Number(row.returned));
+  for (const row of result.results ?? [])
+    returned.set(row.lineId, Number(row.returned));
   return returned;
 }
 
-async function readSilkOutstandingMicros(env: Env, salesOrderId: string): Promise<number> {
+async function readSilkOutstandingMicros(
+  env: Env,
+  salesOrderId: string,
+): Promise<number> {
   const result = await env.DB.prepare(
     "select pl.sent_micros as sentMicros, pl.returned_micros as returnedMicros, " +
       "pl.damaged_micros as damagedMicros from print_job_line pl " +
@@ -140,7 +152,11 @@ async function readSilkOutstandingMicros(env: Env, salesOrderId: string): Promis
       "where pj.state <> 'cancel' and pl.sales_order_id = ?",
   )
     .bind(salesOrderId)
-    .all<{ sentMicros: number; returnedMicros: number; damagedMicros: number }>();
+    .all<{
+      sentMicros: number;
+      returnedMicros: number;
+      damagedMicros: number;
+    }>();
   let outstanding = 0;
   for (const row of result.results ?? []) {
     outstanding += printOutstandingMicros({
@@ -152,7 +168,10 @@ async function readSilkOutstandingMicros(env: Env, salesOrderId: string): Promis
   return outstanding;
 }
 
-async function accessoriesDone(env: Env, lineIds: readonly string[]): Promise<boolean> {
+async function accessoriesDone(
+  env: Env,
+  lineIds: readonly string[],
+): Promise<boolean> {
   const unique = [...new Set(lineIds.filter((id) => id !== ""))];
   if (unique.length === 0) return true;
   const marks = unique.map(() => "?").join(",");
@@ -193,7 +212,10 @@ async function readSilkReturnedGoodBatch(
   return byOrder;
 }
 
-async function readSilkOutstandingBatch(env: Env, orderIds: readonly string[]): Promise<Map<string, number>> {
+async function readSilkOutstandingBatch(
+  env: Env,
+  orderIds: readonly string[],
+): Promise<Map<string, number>> {
   const outstanding = new Map<string, number>();
   for (const chunk of chunkOf([...new Set(orderIds)], 50)) {
     if (chunk.length === 0) continue;
@@ -205,7 +227,12 @@ async function readSilkOutstandingBatch(env: Env, orderIds: readonly string[]): 
         `where pj.state <> 'cancel' and pl.sales_order_id in (${marks})`,
     )
       .bind(...chunk)
-      .all<{ orderId: string; sentMicros: number; returnedMicros: number; damagedMicros: number }>();
+      .all<{
+        orderId: string;
+        sentMicros: number;
+        returnedMicros: number;
+        damagedMicros: number;
+      }>();
     for (const row of result.results ?? []) {
       outstanding.set(
         row.orderId,
@@ -280,7 +307,12 @@ export async function readDeliveryBlocker(
 export async function findDeliveryByPhotoKey(
   env: Env,
   photoKey: string,
-): Promise<{ id: string; salesOrderId: string; photoUploadedBy: string | null; createdBy: string } | null> {
+): Promise<{
+  id: string;
+  salesOrderId: string;
+  photoUploadedBy: string | null;
+  createdBy: string;
+} | null> {
   const found = await dbFor(env)
     .select({
       id: delivery.id,
@@ -294,10 +326,21 @@ export async function findDeliveryByPhotoKey(
   return found ?? null;
 }
 
-export async function readDeliveryRecord(env: Env, deliveryId: string): Promise<DeliveryRecord> {  const db = dbFor(env);
-  const row = await db.select().from(delivery).where(eq(delivery.id, deliveryId)).get();
+export async function readDeliveryRecord(
+  env: Env,
+  deliveryId: string,
+): Promise<DeliveryRecord> {
+  const db = dbFor(env);
+  const row = await db
+    .select()
+    .from(delivery)
+    .where(eq(delivery.id, deliveryId))
+    .get();
   if (row === undefined) {
-    throw new SalesError("voucher_not_found", `${deliveryId} names no delivery`);
+    throw new SalesError(
+      "voucher_not_found",
+      `${deliveryId} names no delivery`,
+    );
   }
   const lineRows = await db
     .select()
@@ -334,27 +377,45 @@ export async function createDeliveryDraft(
 ): Promise<DeliveryRecord> {
   const bundle = await loadBundle(env, input.salesOrderId);
   if (bundle === null) {
-    throw new SalesError("order_not_found", `${input.salesOrderId} names no order`);
+    throw new SalesError(
+      "order_not_found",
+      `${input.salesOrderId} names no order`,
+    );
   }
   if (bundle.order.state !== "sale") {
-    throw new SalesError("invalid_order_state", "a delivery drafts only against a sale order");
+    throw new SalesError(
+      "invalid_order_state",
+      "a delivery drafts only against a sale order",
+    );
   }
   if (input.lines.length === 0) {
-    throw new SalesError("invalid_quantity", "a delivery carries at least one line");
+    throw new SalesError(
+      "invalid_quantity",
+      "a delivery carries at least one line",
+    );
   }
   const byId = new Map(bundle.lines.map((line) => [line.id, line]));
   const seen = new Set<string>();
   const parsed = input.lines.map((entry) => {
     if (seen.has(entry.lineId)) {
-      throw new SalesError("invalid_quantity", `a delivery names ${entry.lineId} once`);
+      throw new SalesError(
+        "invalid_quantity",
+        `a delivery names ${entry.lineId} once`,
+      );
     }
     seen.add(entry.lineId);
     const line = byId.get(entry.lineId);
     if (line === undefined) {
-      throw new SalesError("line_not_found", `${entry.lineId} is not a line of the order`);
+      throw new SalesError(
+        "line_not_found",
+        `${entry.lineId} is not a line of the order`,
+      );
     }
     if (line.unitPrice === null) {
-      throw new SalesError("line_missing_price", `${line.id} carries no unit price`);
+      throw new SalesError(
+        "line_missing_price",
+        `${line.id} carries no unit price`,
+      );
     }
     return {
       line,
@@ -380,14 +441,23 @@ export async function createDeliveryDraft(
     });
     const refusal = deliveryLineRefusal(facts, entry.quantityMicros);
     if (refusal !== null) {
-      throw new SalesError(refusal, `${entry.quantityMicros} is not deliverable on ${entry.line.id}`);
+      throw new SalesError(
+        refusal,
+        `${entry.quantityMicros} is not deliverable on ${entry.line.id}`,
+      );
     }
   }
 
   let photoUploadedBy: string | null = null;
   if (input.photoKey !== null) {
-    if (!isDeliveryPhotoKey(input.photoKey) || (await env.MEDIA.head(input.photoKey)) === null) {
-      throw new SalesError("missing_proof_photo", `${input.photoKey} is no uploaded delivery photo`);
+    if (
+      !isDeliveryPhotoKey(input.photoKey) ||
+      (await env.MEDIA.head(input.photoKey)) === null
+    ) {
+      throw new SalesError(
+        "missing_proof_photo",
+        `${input.photoKey} is no uploaded delivery photo`,
+      );
     }
     photoUploadedBy = employeeId;
   }
@@ -436,13 +506,28 @@ export async function replaceDeliveryPhoto(
 ): Promise<DeliveryRecord> {
   const current = await readDeliveryRecord(env, deliveryId);
   if (current.state !== "delivery_draft") {
-    throw new SalesError("invalid_voucher_state", "a posted delivery photo is never replaced");
+    throw new SalesError(
+      "invalid_voucher_state",
+      "a posted delivery photo is never replaced",
+    );
   }
-  if (current.photoUploadedBy !== null && current.photoUploadedBy !== employeeId) {
-    throw new SalesError("no_permission", "only the uploader replaces the delivery photo");
+  if (
+    current.photoUploadedBy !== null &&
+    current.photoUploadedBy !== employeeId
+  ) {
+    throw new SalesError(
+      "no_permission",
+      "only the uploader replaces the delivery photo",
+    );
   }
-  if (!isDeliveryPhotoKey(photoKey) || (await env.MEDIA.head(photoKey)) === null) {
-    throw new SalesError("missing_proof_photo", `${photoKey} is no uploaded delivery photo`);
+  if (
+    !isDeliveryPhotoKey(photoKey) ||
+    (await env.MEDIA.head(photoKey)) === null
+  ) {
+    throw new SalesError(
+      "missing_proof_photo",
+      `${photoKey} is no uploaded delivery photo`,
+    );
   }
   await dbFor(env)
     .update(delivery)
@@ -468,7 +553,10 @@ export async function confirmDelivery(
     if (!claimed) {
       const replay = await readDeliveryRecord(env, deliveryId);
       if (replay.state !== "delivery_draft") return replay;
-      throw new SalesError("invalid_voucher_state", "a delivery posts only once for an idempotency key");
+      throw new SalesError(
+        "invalid_voucher_state",
+        "a delivery posts only once for an idempotency key",
+      );
     }
   }
   const current = await readDeliveryRecord(env, deliveryId);
@@ -478,15 +566,24 @@ export async function confirmDelivery(
     photoKey: current.photoKey,
   });
   if (stateRefusal !== null) {
-    throw new SalesError(stateRefusal, "a delivery posts only from a draft that carries its photo");
+    throw new SalesError(
+      stateRefusal,
+      "a delivery posts only from a draft that carries its photo",
+    );
   }
 
   const bundle = await loadBundle(env, current.salesOrderId);
   if (bundle === null) {
-    throw new SalesError("order_not_found", `${current.salesOrderId} names no order`);
+    throw new SalesError(
+      "order_not_found",
+      `${current.salesOrderId} names no order`,
+    );
   }
   if (bundle.order.state !== "sale") {
-    throw new SalesError("invalid_order_state", "a delivery posts only against a sale order");
+    throw new SalesError(
+      "invalid_order_state",
+      "a delivery posts only against a sale order",
+    );
   }
   const blocker = await readDeliveryBlocker(
     env,
@@ -494,7 +591,10 @@ export async function confirmDelivery(
     current.lines.map((line) => line.salesOrderLineId),
   );
   if (blocker === "accessories_pending") {
-    throw new SalesError("invalid_voucher_state", "an accessory step on the line is not done");
+    throw new SalesError(
+      "invalid_voucher_state",
+      "an accessory step on the line is not done",
+    );
   }
   if (blocker === "delivery_unpaid") {
     throw new SalesError(blocker, "the order is not paid up before delivery");
@@ -511,7 +611,10 @@ export async function confirmDelivery(
   for (const line of current.lines) {
     const sold = orderLines.get(line.salesOrderLineId);
     if (sold === undefined) {
-      throw new SalesError("line_not_found", `${line.salesOrderLineId} is not a line of the order`);
+      throw new SalesError(
+        "line_not_found",
+        `${line.salesOrderLineId} is not a line of the order`,
+      );
     }
     const facts = deliveryLineFacts({
       productGroup: sold.productGroup,
@@ -520,18 +623,27 @@ export async function confirmDelivery(
       orderedMicros: sold.quantityMicros,
       quantityMicros: line.quantityMicros,
       deliveredMicros: delivered.get(line.salesOrderLineId) ?? 0,
-      producedMicros: production.get(line.salesOrderLineId)?.producedMicros ?? 0,
+      producedMicros:
+        production.get(line.salesOrderLineId)?.producedMicros ?? 0,
       silkReturnedGoodMicros: silkReturned.get(line.salesOrderLineId) ?? 0,
     });
     const refusal = deliveryLineRefusal(facts, line.quantityMicros);
     if (refusal !== null) {
-      throw new SalesError(refusal, `${line.quantityMicros} is no longer deliverable on ${line.id}`);
+      throw new SalesError(
+        refusal,
+        `${line.quantityMicros} is no longer deliverable on ${line.id}`,
+      );
     }
   }
 
   const groups = new Map<
     string,
-    { productId: string; productGroup: ProductGroup; quantityMicros: number; lineIds: string[] }
+    {
+      productId: string;
+      productGroup: ProductGroup;
+      quantityMicros: number;
+      lineIds: string[];
+    }
   >();
   for (const line of current.lines) {
     const sold = orderLines.get(line.salesOrderLineId);
@@ -555,7 +667,8 @@ export async function confirmDelivery(
     quantityMicros: -group.quantityMicros,
     referenceType: "delivery",
     referenceId: current.id,
-    referenceLineId: group.lineIds.length === 1 ? (group.lineIds[0] ?? null) : null,
+    referenceLineId:
+      group.lineIds.length === 1 ? (group.lineIds[0] ?? null) : null,
   }));
   await assertStockCovers(env, movements);
 
@@ -567,9 +680,16 @@ export async function confirmDelivery(
     .bind(employeeId, at, at, current.id)
     .run()) as unknown as { meta?: { changes?: unknown } };
   if (Number(claim?.meta?.changes ?? 0) !== 1) {
-    throw new SalesError("invalid_voucher_state", `${current.code} is already posted`);
+    throw new SalesError(
+      "invalid_voucher_state",
+      `${current.code} is already posted`,
+    );
   }
-  await env.DB.batch(movements.map((movement) => stockLedgerStatement(env, employeeId, movement, now)));
+  await env.DB.batch(
+    movements.map((movement) =>
+      stockLedgerStatement(env, employeeId, movement, now),
+    ),
+  );
   return readDeliveryRecord(env, current.id);
 }
 
@@ -637,10 +757,9 @@ async function readDeliveryNotes(env: Env): Promise<DeliveryNoteView[]> {
     .bind(...notes.map((note) => note.id))
     .all<DeliveryNoteLineRow>();
   const lineRows = lineResult.results ?? [];
-  const products = await readProducts(
-    env,
-    [...new Set(lineRows.map((line) => line.productId))],
-  );
+  const products = await readProducts(env, [
+    ...new Set(lineRows.map((line) => line.productId)),
+  ]);
   const linesByDelivery = new Map<string, DeliveryNoteLine[]>();
   for (const row of lineRows) {
     const product = products.get(row.productId);
@@ -669,29 +788,38 @@ async function readDeliveryNotes(env: Env): Promise<DeliveryNoteView[]> {
 }
 
 export async function readDeliveryBoard(env: Env): Promise<DeliveryBoard> {
-  const views = (await listOrderViews(env)).filter((view) => view.state === "sale");
-  const products = await readProducts(
-    env,
-    [...new Set(views.flatMap((view) => view.lines.map((line) => line.productId)))],
+  const views = (await listOrderViews(env)).filter(
+    (view) => view.state === "sale",
   );
-  const saleOrderIds = views.map((view) => view.id);
-  const [silkReturnedByOrder, silkOutstandingByOrder, accessoryDoneByLine] = await Promise.all([
-    readSilkReturnedGoodBatch(env, saleOrderIds),
-    readSilkOutstandingBatch(env, saleOrderIds),
-    readAccessoryDoneBatch(
-      env,
-      views.flatMap((view) => view.lines.map((line) => line.id)),
+  const products = await readProducts(env, [
+    ...new Set(
+      views.flatMap((view) => view.lines.map((line) => line.productId)),
     ),
   ]);
+  const saleOrderIds = views.map((view) => view.id);
+  const [silkReturnedByOrder, silkOutstandingByOrder, accessoryDoneByLine] =
+    await Promise.all([
+      readSilkReturnedGoodBatch(env, saleOrderIds),
+      readSilkOutstandingBatch(env, saleOrderIds),
+      readAccessoryDoneBatch(
+        env,
+        views.flatMap((view) => view.lines.map((line) => line.id)),
+      ),
+    ]);
   const candidates: DeliveryCandidate[] = [];
   for (const view of views) {
-    const silkReturned = silkReturnedByOrder.get(view.id) ?? new Map<string, number>();
+    const silkReturned =
+      silkReturnedByOrder.get(view.id) ?? new Map<string, number>();
     const lines: DeliveryCandidateLine[] = [];
     for (const line of view.lines) {
       const product = products.get(line.productId);
       const productGroup = product?.productGroup ?? line.productGroup;
-      const deliveredMicros = Math.round(line.ledger.delivered * QUANTITY_MICROS_SCALE);
-      const producedMicros = Math.round(line.ledger.produced * QUANTITY_MICROS_SCALE);
+      const deliveredMicros = Math.round(
+        line.ledger.delivered * QUANTITY_MICROS_SCALE,
+      );
+      const producedMicros = Math.round(
+        line.ledger.produced * QUANTITY_MICROS_SCALE,
+      );
       const facts = deliveryLineFacts({
         productGroup,
         printType: line.printType,
@@ -723,7 +851,12 @@ export async function readDeliveryBoard(env: Env): Promise<DeliveryBoard> {
       orderCode: view.code,
       customerName: view.customer.name,
       paymentMode: view.paymentMode,
-      blocked: blockerForSaleView(view, lines, silkOutstandingByOrder, accessoryDoneByLine),
+      blocked: blockerForSaleView(
+        view,
+        lines,
+        silkOutstandingByOrder,
+        accessoryDoneByLine,
+      ),
       lines,
     });
   }
@@ -731,10 +864,7 @@ export async function readDeliveryBoard(env: Env): Promise<DeliveryBoard> {
 }
 
 function blockerForSaleView(
-  view: Pick<
-    OrderView,
-    "id" | "paymentMode" | "orderPaid" | "amountToCollect"
-  >,
+  view: Pick<OrderView, "id" | "paymentMode" | "orderPaid" | "amountToCollect">,
   lines: readonly { lineId: string }[],
   silkOutstandingByOrder: Map<string, number>,
   accessoryDoneByLine: Map<string, boolean>,
@@ -748,7 +878,9 @@ function blockerForSaleView(
   if (
     deliveryWaitingForAccessories({
       paymentMode: view.paymentMode,
-      accessoryDone: lines.every((line) => accessoryDoneByLine.get(line.lineId) ?? true),
+      accessoryDone: lines.every(
+        (line) => accessoryDoneByLine.get(line.lineId) ?? true,
+      ),
     })
   ) {
     return "accessories_pending";

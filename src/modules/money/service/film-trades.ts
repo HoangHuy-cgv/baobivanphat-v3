@@ -1,4 +1,9 @@
-import { listMaterials, listPartners, partnerLegalName, readPartner } from "../../catalog/public.ts";
+import {
+  listMaterials,
+  listPartners,
+  partnerLegalName,
+  readPartner,
+} from "../../catalog/public.ts";
 import {
   assertBlowingMonthOpen,
   cancelFilmPurchaseRecord,
@@ -19,7 +24,12 @@ import {
   type FilmSaleRow,
   type FilmTradeView,
 } from "../../cash/public.ts";
-import { isInputError, recordChange, textOrNull, type Env } from "../../platform/public.ts";
+import {
+  isInputError,
+  recordChange,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
 import {
   appendStockMovements,
   parseMicros,
@@ -27,7 +37,14 @@ import {
   SupplyError,
   type StockMovement,
 } from "../../supply/public.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import {
+  forbidden,
+  json,
+  permissionLevel,
+  readJsonRecord,
+  sessionFor,
+  unauthorized,
+} from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
 
 const MICROS = 1_000_000;
@@ -70,18 +87,27 @@ export async function filmPurchaseViews(env: Env): Promise<FilmTradeView[]> {
     listMaterials(env),
     listPartners(env),
   ]);
-  const materialNames = new Map(materials.map((material) => [material.id, material.name]));
-  const partnerNames = new Map(partners.map((partner) => [partner.id, partnerLegalName(partner)]));
+  const materialNames = new Map(
+    materials.map((material) => [material.id, material.name]),
+  );
+  const partnerNames = new Map(
+    partners.map((partner) => [partner.id, partnerLegalName(partner)]),
+  );
   return rows.map((row) =>
     purchaseView(
       row,
       materialNames.get(row.materialId) ?? row.materialId,
-      row.partnerId === null ? null : (partnerNames.get(row.partnerId) ?? row.partnerId),
+      row.partnerId === null
+        ? null
+        : (partnerNames.get(row.partnerId) ?? row.partnerId),
     ),
   );
 }
 
-async function assertFilmMaterial(env: Env, materialId: string | null): Promise<string> {
+async function assertFilmMaterial(
+  env: Env,
+  materialId: string | null,
+): Promise<string> {
   const materials = await listMaterials(env);
   const material = materials.find((item) => item.id === materialId);
   if (
@@ -91,31 +117,50 @@ async function assertFilmMaterial(env: Env, materialId: string | null): Promise<
     material.group !== "film" ||
     material.unit !== "kg"
   ) {
-    throw new MoneyError("invalid_film_sale", "film trade names an active film material counted in kilograms");
+    throw new MoneyError(
+      "invalid_film_sale",
+      "film trade names an active film material counted in kilograms",
+    );
   }
   return materialId;
 }
 
-async function assertCustomerPartner(env: Env, partnerId: string | null): Promise<string> {
-  if (partnerId === null) throw new MoneyError("invalid_partner", "a film trade partner is required");
+async function assertCustomerPartner(
+  env: Env,
+  partnerId: string | null,
+): Promise<string> {
+  if (partnerId === null)
+    throw new MoneyError("invalid_partner", "a film trade partner is required");
   const partner = await readPartner(env, partnerId);
   if (!partner?.active || !partner.isCustomer) {
-    throw new MoneyError("invalid_partner", `${partnerId} names no active customer partner`);
+    throw new MoneyError(
+      "invalid_partner",
+      `${partnerId} names no active customer partner`,
+    );
   }
   return partnerId;
 }
 
-function parseAmounts(raw: Record<string, unknown>): { quantityMicros: number; unitPrice: number } {
+function parseAmounts(raw: Record<string, unknown>): {
+  quantityMicros: number;
+  unitPrice: number;
+} {
   try {
     const quantityMicros = parseMicros(raw.quantity, "kg");
     const unitPrice = parsePrice(raw.unitPrice);
     if (filmSaleTotals(quantityMicros, unitPrice).subtotal <= 0) {
-      throw new MoneyError("invalid_film_sale", "film trade subtotal must be above zero");
+      throw new MoneyError(
+        "invalid_film_sale",
+        "film trade subtotal must be above zero",
+      );
     }
     return { quantityMicros, unitPrice };
   } catch (error) {
     if (error instanceof SupplyError) {
-      throw new MoneyError("invalid_film_sale", "film trade needs positive kilograms and a whole unit price");
+      throw new MoneyError(
+        "invalid_film_sale",
+        "film trade needs positive kilograms and a whole unit price",
+      );
     }
     throw error;
   }
@@ -159,14 +204,24 @@ export async function syncFilmPurchaseForSale(
   now: Date,
 ): Promise<void> {
   const existing = await readFilmPurchaseBySale(env, sale.id);
-  const wanted = sale.buyer === "van_phat" && sale.partnerId === null && sale.state === "posted";
+  const wanted =
+    sale.buyer === "van_phat" &&
+    sale.partnerId === null &&
+    sale.state === "posted";
 
   if (!wanted) {
     if (existing === null || existing.state !== "posted") return;
     await appendStockMovements(
       env,
       actorId,
-      [projectionMovements(existing.id, existing.materialId, existing.quantityMicros, "film_purchase_cancel")],
+      [
+        projectionMovements(
+          existing.id,
+          existing.materialId,
+          existing.quantityMicros,
+          "film_purchase_cancel",
+        ),
+      ],
       sale.createdAt,
     );
     await cancelFilmPurchaseRecord(env, existing.id, now);
@@ -175,24 +230,53 @@ export async function syncFilmPurchaseForSale(
 
   const input = projectionInput(sale);
   if (existing === null) {
-    const created = await createFilmPurchaseRecord(env, input, actorId, sale.createdAt);
+    const created = await createFilmPurchaseRecord(
+      env,
+      input,
+      actorId,
+      sale.createdAt,
+    );
     await appendStockMovements(
       env,
       actorId,
-      [projectionMovements(created.id, created.materialId, created.quantityMicros, "receipt")],
+      [
+        projectionMovements(
+          created.id,
+          created.materialId,
+          created.quantityMicros,
+          "receipt",
+        ),
+      ],
       sale.createdAt,
     );
     return;
   }
 
-  const updated = await updateFilmPurchaseRecord(env, existing.id, { ...input, note: sale.note }, now);
+  const updated = await updateFilmPurchaseRecord(
+    env,
+    existing.id,
+    { ...input, note: sale.note },
+    now,
+  );
   const movements: StockMovement[] = [];
   if (existing.state === "posted") {
     movements.push(
-      projectionMovements(existing.id, existing.materialId, existing.quantityMicros, "film_purchase_cancel"),
+      projectionMovements(
+        existing.id,
+        existing.materialId,
+        existing.quantityMicros,
+        "film_purchase_cancel",
+      ),
     );
   }
-  movements.push(projectionMovements(updated.id, updated.materialId, updated.quantityMicros, "receipt"));
+  movements.push(
+    projectionMovements(
+      updated.id,
+      updated.materialId,
+      updated.quantityMicros,
+      "receipt",
+    ),
+  );
   await appendStockMovements(env, actorId, movements, sale.createdAt);
 }
 
@@ -203,40 +287,65 @@ export async function createFilmPurchase(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_film_purchase") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_film_purchase") !== "allow")
+    return forbidden();
   try {
     const raw = await readJsonRecord(request);
     if (raw === null || typeof raw !== "object") {
-      throw new MoneyError("invalid_film_sale", "film purchase payload required");
+      throw new MoneyError(
+        "invalid_film_sale",
+        "film purchase payload required",
+      );
     }
     const seller = raw.seller;
     if (seller === "blowing_machine") {
       const filmSaleId = textOrNull(raw.filmSaleId);
-      if (filmSaleId === null) throw new MoneyError("invalid_film_sale", "a machine purchase names its film sale");
+      if (filmSaleId === null)
+        throw new MoneyError(
+          "invalid_film_sale",
+          "a machine purchase names its film sale",
+        );
       const sale = await readFilmSaleRecord(env, filmSaleId);
-      if (sale === null) throw new MoneyError("film_sale_not_found", filmSaleId);
+      if (sale === null)
+        throw new MoneyError("film_sale_not_found", filmSaleId);
       if (sale.buyer !== "van_phat" || sale.state !== "posted") {
-        throw new MoneyError("invalid_film_sale_state", `${sale.code} is not a posted Vạn Phát sale`);
+        throw new MoneyError(
+          "invalid_film_sale_state",
+          `${sale.code} is not a posted Vạn Phát sale`,
+        );
       }
       await assertBlowingMonthOpen(env, "blowing_machine", sale.createdAt);
       const existing = await readFilmPurchaseBySale(env, sale.id);
       if (existing !== null) {
-        const view = (await filmPurchaseViews(env)).find((row) => row.id === existing.id);
+        const view = (await filmPurchaseViews(env)).find(
+          (row) => row.id === existing.id,
+        );
         if (!view) throw new MoneyError("film_sale_not_found", existing.id);
         return json({ purchase: view }, 200);
       }
       await syncFilmPurchaseForSale(env, sale, session.employeeId, now);
       const stored = await readFilmPurchaseBySale(env, sale.id);
       if (!stored) throw new MoneyError("film_sale_not_found", sale.id);
-      const view = (await filmPurchaseViews(env)).find((row) => row.id === stored.id);
+      const view = (await filmPurchaseViews(env)).find(
+        (row) => row.id === stored.id,
+      );
       if (!view) throw new MoneyError("film_sale_not_found", stored.id);
       return json({ purchase: view }, 201);
     }
     if (seller !== "tue_nhi") {
-      throw new MoneyError("invalid_film_sale", `${String(seller)} is not a film purchase seller`);
+      throw new MoneyError(
+        "invalid_film_sale",
+        `${String(seller)} is not a film purchase seller`,
+      );
     }
-    const partnerId = await assertCustomerPartner(env, textOrNull(raw.partnerId));
-    const materialId = await assertFilmMaterial(env, textOrNull(raw.materialId));
+    const partnerId = await assertCustomerPartner(
+      env,
+      textOrNull(raw.partnerId),
+    );
+    const materialId = await assertFilmMaterial(
+      env,
+      textOrNull(raw.materialId),
+    );
     const { quantityMicros, unitPrice } = parseAmounts(raw);
     await assertBlowingMonthOpen(env, "blowing_machine", now);
     const stored = await createFilmPurchaseRecord(
@@ -256,10 +365,19 @@ export async function createFilmPurchase(
     await appendStockMovements(
       env,
       session.employeeId,
-      [projectionMovements(stored.id, stored.materialId, stored.quantityMicros, "receipt")],
+      [
+        projectionMovements(
+          stored.id,
+          stored.materialId,
+          stored.quantityMicros,
+          "receipt",
+        ),
+      ],
       now,
     );
-    const view = (await filmPurchaseViews(env)).find((row) => row.id === stored.id);
+    const view = (await filmPurchaseViews(env)).find(
+      (row) => row.id === stored.id,
+    );
     if (!view) throw new MoneyError("film_sale_not_found", stored.id);
     return json({ purchase: view }, 201);
   } catch (error) {
@@ -269,10 +387,14 @@ export async function createFilmPurchase(
   }
 }
 
-export async function listFilmPurchases(env: Env, request: Request): Promise<Response> {
+export async function listFilmPurchases(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_film_purchase") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_film_purchase") !== "allow")
+    return forbidden();
   return json({ purchases: await filmPurchaseViews(env) }, 200);
 }
 
@@ -284,21 +406,38 @@ export async function cancelFilmPurchase(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_film_purchase") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_film_purchase") !== "allow")
+    return forbidden();
   try {
     const current = await readFilmPurchaseRecord(env, purchaseId);
-    if (current === null) throw new MoneyError("film_sale_not_found", purchaseId);
+    if (current === null)
+      throw new MoneyError("film_sale_not_found", purchaseId);
     if (current.state !== "posted") {
-      throw new MoneyError("invalid_film_sale_state", `${current.code} is not cancellable`);
+      throw new MoneyError(
+        "invalid_film_sale_state",
+        `${current.code} is not cancellable`,
+      );
     }
     await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
     const raw = await readJsonRecord(request);
-    const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
-    if (reason === null) throw new MoneyError("missing_reason", "cancelling a film purchase requires a reason");
+    const reason =
+      raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
+    if (reason === null)
+      throw new MoneyError(
+        "missing_reason",
+        "cancelling a film purchase requires a reason",
+      );
     await appendStockMovements(
       env,
       session.employeeId,
-      [projectionMovements(current.id, current.materialId, current.quantityMicros, "film_purchase_cancel")],
+      [
+        projectionMovements(
+          current.id,
+          current.materialId,
+          current.quantityMicros,
+          "film_purchase_cancel",
+        ),
+      ],
       current.createdAt,
     );
     const stored = await cancelFilmPurchaseRecord(env, current.id, now);
@@ -310,7 +449,9 @@ export async function cancelFilmPurchase(
       after: stored.state,
       reason,
     });
-    const view = (await filmPurchaseViews(env)).find((row) => row.id === stored.id);
+    const view = (await filmPurchaseViews(env)).find(
+      (row) => row.id === stored.id,
+    );
     if (!view) throw new MoneyError("film_sale_not_found", stored.id);
     return json({ purchase: view }, 200);
   } catch (error) {

@@ -3,7 +3,11 @@ import { Form } from "react-router";
 import type { PartnerRow } from "../../model/partner.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { SUPPLIER_KIND_LABEL, STATUS_LABEL, TERM } from "../labels.ts";
-import { PARTNER_LIST_LABEL, partnerListClass, partnerTermsLabel } from "./list.ts";
+import {
+  PARTNER_LIST_LABEL,
+  partnerListClass,
+  partnerTermsLabel,
+} from "./list.ts";
 
 export function PartnerViewDrawer({
   partner,
@@ -20,7 +24,9 @@ export function PartnerViewDrawer({
   redactSupplier?: boolean;
   onEdit: () => void;
 }) {
-  const salesperson = salespeople.find((p) => p.id === partner.customer?.salespersonId);
+  const salesperson = salespeople.find(
+    (p) => p.id === partner.customer?.salespersonId,
+  );
   const listClass = partnerListClass(partner);
 
   return (
@@ -29,7 +35,9 @@ export function PartnerViewDrawer({
         <dl className="catalog-spec-grid">
           <div className="catalog-spec-item">
             <dt>{labelFor("field", "partner_class")}</dt>
-            <dd>{listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}</dd>
+            <dd>
+              {listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}
+            </dd>
           </div>
           <div className="catalog-spec-item">
             <dt>{labelFor("field", "status")}</dt>

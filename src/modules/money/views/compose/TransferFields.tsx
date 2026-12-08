@@ -4,8 +4,18 @@ import type { AccountingUnit, FinancialAccount } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { ComposeContext, TransferDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
-import { ACCOUNT_CHOICES, UNIT_CHOICES, accountLabel, unitLabel } from "../labels.ts";
-import { AmountBox, ChoiceButtons, ComposeShell, NoteInput } from "./choices.tsx";
+import {
+  ACCOUNT_CHOICES,
+  UNIT_CHOICES,
+  accountLabel,
+  unitLabel,
+} from "../labels.ts";
+import {
+  AmountBox,
+  ChoiceButtons,
+  ComposeShell,
+  NoteInput,
+} from "./choices.tsx";
 
 export function TransferFields({
   ctx,
@@ -25,7 +35,14 @@ export function TransferFields({
   const [unit, setUnit] = useState<AccountingUnit>(defaultUnit ?? "van_phat");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const draft: TransferDraft = { document: "transfer", fromAccount, toAccount, unit, amount, note };
+  const draft: TransferDraft = {
+    document: "transfer",
+    fromAccount,
+    toAccount,
+    unit,
+    amount,
+    note,
+  };
   const result = commandFromDraft(draft, ctx);
 
   function handleFrom(next: FinancialAccount) {
@@ -63,13 +80,13 @@ export function TransferFields({
         onChange={setToAccount}
       />
       {defaultUnit !== undefined ? null : (
-      <ChoiceButtons
-        label={labelFor("accounting_unit", "unit")}
-        testId="money-transfer-unit"
-        value={unit}
-        options={UNIT_CHOICES.map((id) => ({ id, label: unitLabel(id) }))}
-        onChange={setUnit}
-      />
+        <ChoiceButtons
+          label={labelFor("accounting_unit", "unit")}
+          testId="money-transfer-unit"
+          value={unit}
+          options={UNIT_CHOICES.map((id) => ({ id, label: unitLabel(id) }))}
+          onChange={setUnit}
+        />
       )}
       <AmountBox
         label={labelFor("field", "amount")}

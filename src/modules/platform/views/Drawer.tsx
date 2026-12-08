@@ -30,7 +30,8 @@ export function Drawer({
   const opener = useRef<HTMLElement | null>(null);
 
   const restoreOpener = useCallback(() => {
-    if (opener.current !== null && opener.current.isConnected) opener.current.focus();
+    if (opener.current !== null && opener.current.isConnected)
+      opener.current.focus();
   }, []);
 
   const handleClose = useCallback(() => {
@@ -42,7 +43,9 @@ export function Drawer({
     (node: HTMLDivElement | null) => {
       if (node === null) return;
       opener.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
       node.focus();
       const onKey = (event: KeyboardEvent) => {
         if (event.key === "Escape" && !event.defaultPrevented) {
@@ -182,7 +185,11 @@ export function DrawerFooter({
   return (
     <div className="drawer-footer">
       {onCancel ? (
-        <button type="button" className="button button--ghost" onClick={onCancel}>
+        <button
+          type="button"
+          className="button button--ghost"
+          onClick={onCancel}
+        >
           {labelFor("action", "cancel")}
         </button>
       ) : null}

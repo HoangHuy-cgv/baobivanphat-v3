@@ -77,13 +77,17 @@ function formatMoney(value: number): string {
 function quantities(values: readonly string[]): string {
   if (values.length === 1) return values[0] ?? "";
   const total = values.reduce((sum, value) => sum + Number(value), 0);
-  return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 }).format(total);
+  return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 }).format(
+    total,
+  );
 }
 
 function quantitiesText(values: readonly string[]): string {
   if (values.length === 1) return formatGroupedInput(values[0] ?? "", true);
   const total = values.reduce((sum, value) => sum + Number(value), 0);
-  return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 }).format(total);
+  return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 }).format(
+    total,
+  );
 }
 
 function lineProducts(lines: readonly DeliveryCandidateLine[]): string {
@@ -111,7 +115,8 @@ function LockIcon() {
 }
 
 async function uploadPhoto(file: File): Promise<string> {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
+  if (typeof navigator !== "undefined" && navigator.onLine === false)
+    throw new Error("offline");
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     let response: Response;
     try {
@@ -144,7 +149,8 @@ export function DeliveryPanel({
   const [, setParams] = useSearchParams();
   const [draftOrderId, setDraftOrderId] = useState<string | null>(null);
   const [noteId, setNoteId] = useState<string | null>(null);
-  const candidate = board.candidates.find((entry) => entry.orderId === draftOrderId) ?? null;
+  const candidate =
+    board.candidates.find((entry) => entry.orderId === draftOrderId) ?? null;
   const note = board.notes.find((entry) => entry.id === noteId) ?? null;
 
   function selectTab(nextTab: "candidates" | "notes") {
@@ -163,7 +169,11 @@ export function DeliveryPanel({
   return (
     <>
       <div className="catalog-toolbar">
-        <div className="tabs inventory-delivery__tabs" role="tablist" aria-label={labelFor("screen", "delivery")}>
+        <div
+          className="tabs inventory-delivery__tabs"
+          role="tablist"
+          aria-label={labelFor("screen", "delivery")}
+        >
           <button
             type="button"
             role="tab"
@@ -194,7 +204,10 @@ export function DeliveryPanel({
         </div>
       </div>
       {tab === "candidates" ? (
-        <DeliveryCandidatesTable candidates={board.candidates} onSelect={setDraftOrderId} />
+        <DeliveryCandidatesTable
+          candidates={board.candidates}
+          onSelect={setDraftOrderId}
+        />
       ) : (
         <DeliveryNotesTable notes={board.notes} onSelect={setNoteId} />
       )}
@@ -213,7 +226,10 @@ export function DeliveryPanel({
       {note === null ? null : (
         <NoteDrawer
           note={note}
-          blocked={board.candidates.find((entry) => entry.orderCode === note.orderCode)?.blocked ?? null}
+          blocked={
+            board.candidates.find((entry) => entry.orderCode === note.orderCode)
+              ?.blocked ?? null
+          }
           onClose={() => setNoteId(null)}
           onChanged={onChanged}
         />
@@ -222,7 +238,11 @@ export function DeliveryPanel({
   );
 }
 
-export function DeliveryCandidatesExport({ candidates }: { candidates: DeliveryCandidate[] }) {
+export function DeliveryCandidatesExport({
+  candidates,
+}: {
+  candidates: DeliveryCandidate[];
+}) {
   return (
     <ExportCsvButton
       testId="export-delivery-candidates-csv"
@@ -230,17 +250,48 @@ export function DeliveryCandidatesExport({ candidates }: { candidates: DeliveryC
       rows={candidates}
       columns={
         [
-          { header: labelFor("field", "order_code"), value: (entry) => entry.orderCode },
-          { header: labelFor("entity", "customer"), value: (entry) => entry.customerName },
-          { header: labelFor("field", "payment_mode"), value: (entry) => labelFor("payment_mode", entry.paymentMode) },
-          { header: labelFor("entity", "product"), value: (entry) => lineProducts(entry.lines) },
-          { header: labelFor("field", "quantity"), value: (entry) => quantities(entry.lines.map((line) => line.ordered)) },
-          { header: labelFor("field", "produced_quantity"), value: (entry) => quantities(entry.lines.map((line) => line.produced)) },
-          { header: labelFor("field", "delivered_quantity"), value: (entry) => quantities(entry.lines.map((line) => line.delivered)) },
-          { header: labelFor("field", "deliverable_quantity"), value: (entry) => quantities(entry.lines.map((line) => line.deliverable)) },
+          {
+            header: labelFor("field", "order_code"),
+            value: (entry) => entry.orderCode,
+          },
+          {
+            header: labelFor("entity", "customer"),
+            value: (entry) => entry.customerName,
+          },
+          {
+            header: labelFor("field", "payment_mode"),
+            value: (entry) => labelFor("payment_mode", entry.paymentMode),
+          },
+          {
+            header: labelFor("entity", "product"),
+            value: (entry) => lineProducts(entry.lines),
+          },
+          {
+            header: labelFor("field", "quantity"),
+            value: (entry) =>
+              quantities(entry.lines.map((line) => line.ordered)),
+          },
+          {
+            header: labelFor("field", "produced_quantity"),
+            value: (entry) =>
+              quantities(entry.lines.map((line) => line.produced)),
+          },
+          {
+            header: labelFor("field", "delivered_quantity"),
+            value: (entry) =>
+              quantities(entry.lines.map((line) => line.delivered)),
+          },
+          {
+            header: labelFor("field", "deliverable_quantity"),
+            value: (entry) =>
+              quantities(entry.lines.map((line) => line.deliverable)),
+          },
           {
             header: labelFor("field", "status"),
-            value: (entry) => (entry.blocked === null ? labelFor("delivery_block", "ready") : labelFor("delivery_block", entry.blocked)),
+            value: (entry) =>
+              entry.blocked === null
+                ? labelFor("delivery_block", "ready")
+                : labelFor("delivery_block", entry.blocked),
           },
         ] satisfies CsvColumn<DeliveryCandidate>[]
       }
@@ -256,11 +307,26 @@ export function DeliveryNotesExport({ notes }: { notes: DeliveryNoteView[] }) {
       rows={notes}
       columns={
         [
-          { header: labelFor("field", "delivery_code"), value: (entry) => entry.code },
-          { header: labelFor("field", "order_code"), value: (entry) => entry.orderCode },
-          { header: labelFor("field", "status"), value: (entry) => labelFor("delivery_state", entry.state) },
-          { header: labelFor("field", "created_date"), value: (entry) => entry.createdAt.slice(0, 10) },
-          { header: labelFor("field", "proof_photo"), value: (entry) => (entry.photoKey === null ? null : entry.photoKey) },
+          {
+            header: labelFor("field", "delivery_code"),
+            value: (entry) => entry.code,
+          },
+          {
+            header: labelFor("field", "order_code"),
+            value: (entry) => entry.orderCode,
+          },
+          {
+            header: labelFor("field", "status"),
+            value: (entry) => labelFor("delivery_state", entry.state),
+          },
+          {
+            header: labelFor("field", "created_date"),
+            value: (entry) => entry.createdAt.slice(0, 10),
+          },
+          {
+            header: labelFor("field", "proof_photo"),
+            value: (entry) => (entry.photoKey === null ? null : entry.photoKey),
+          },
         ] satisfies CsvColumn<DeliveryNoteView>[]
       }
     />
@@ -295,20 +361,42 @@ function DeliveryCandidatesTable({
           </colgroup>
         }
         headers={[
-          <th scope="col" key="order">{labelFor("field", "order_code")}</th>,
-          <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
-          <th scope="col" key="product">{labelFor("entity", "product")}</th>,
-          <th scope="col" key="progress" className="num">{`${labelFor("field", "delivered_quantity")} / SL`}</th>,
-          <th scope="col" key="deliverable" className="num">{labelFor("field", "deliverable_quantity")}</th>,
-          <th scope="col" key="blocked" className="center">{labelFor("field", "status")}</th>,
+          <th scope="col" key="order">
+            {labelFor("field", "order_code")}
+          </th>,
+          <th scope="col" key="customer">
+            {labelFor("entity", "customer")}
+          </th>,
+          <th scope="col" key="product">
+            {labelFor("entity", "product")}
+          </th>,
+          <th
+            scope="col"
+            key="progress"
+            className="num"
+          >{`${labelFor("field", "delivered_quantity")} / SL`}</th>,
+          <th scope="col" key="deliverable" className="num">
+            {labelFor("field", "deliverable_quantity")}
+          </th>,
+          <th scope="col" key="blocked" className="center">
+            {labelFor("field", "status")}
+          </th>,
         ]}
       >
         {visible.map((entry) => {
           const products = lineProducts(entry.lines);
-          const orderedText = quantitiesText(entry.lines.map((line) => line.ordered));
-          const producedText = quantitiesText(entry.lines.map((line) => line.produced));
-          const deliveredText = quantitiesText(entry.lines.map((line) => line.delivered));
-          const deliverableText = quantitiesText(entry.lines.map((line) => line.deliverable));
+          const orderedText = quantitiesText(
+            entry.lines.map((line) => line.ordered),
+          );
+          const producedText = quantitiesText(
+            entry.lines.map((line) => line.produced),
+          );
+          const deliveredText = quantitiesText(
+            entry.lines.map((line) => line.delivered),
+          );
+          const deliverableText = quantitiesText(
+            entry.lines.map((line) => line.deliverable),
+          );
           const statusLabel =
             entry.blocked === null
               ? labelFor("delivery_block", "ready")
@@ -329,7 +417,9 @@ function DeliveryCandidatesTable({
                   </span>
                 ) : null}
               </td>
-              <td className="cell-primary" title={entry.customerName}>{entry.customerName}</td>
+              <td className="cell-primary" title={entry.customerName}>
+                {entry.customerName}
+              </td>
               <td title={products}>{products}</td>
               <td
                 className="num"
@@ -389,11 +479,21 @@ function DeliveryNotesTable({
           </colgroup>
         }
         headers={[
-          <th scope="col" key="code">{labelFor("field", "delivery_code")}</th>,
-          <th scope="col" key="order">{labelFor("field", "order_code")}</th>,
-          <th scope="col" key="state">{labelFor("field", "status")}</th>,
-          <th scope="col" key="created">{labelFor("field", "created_date")}</th>,
-          <th scope="col" key="photo">{labelFor("field", "proof_photo")}</th>,
+          <th scope="col" key="code">
+            {labelFor("field", "delivery_code")}
+          </th>,
+          <th scope="col" key="order">
+            {labelFor("field", "order_code")}
+          </th>,
+          <th scope="col" key="state">
+            {labelFor("field", "status")}
+          </th>,
+          <th scope="col" key="created">
+            {labelFor("field", "created_date")}
+          </th>,
+          <th scope="col" key="photo">
+            {labelFor("field", "proof_photo")}
+          </th>,
         ]}
       >
         {visible.map((entry) => (
@@ -415,7 +515,10 @@ function DeliveryNotesTable({
               ) : (
                 <img
                   className="inventory-delivery__thumb"
-                  src={"/api/inventory/photos/" + encodeURIComponent(entry.photoKey)}
+                  src={
+                    "/api/inventory/photos/" +
+                    encodeURIComponent(entry.photoKey)
+                  }
                   alt=""
                   title={labelFor("field", "proof_photo")}
                 />
@@ -445,7 +548,9 @@ function CandidateDrawer({
   onSaved: () => Promise<void>;
 }) {
   const [amounts, setAmounts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(candidate.lines.map((line) => [line.lineId, line.deliverable])),
+    Object.fromEntries(
+      candidate.lines.map((line) => [line.lineId, line.deliverable]),
+    ),
   );
   const [file, setFile] = useState<File | null>(null);
   const [pending, setPending] = useState(false);
@@ -458,7 +563,11 @@ function CandidateDrawer({
     try {
       if (file !== null) photoKey = await uploadPhoto(file);
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "photo_upload_failed");
+      setError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "photo_upload_failed",
+      );
       setPending(false);
       return;
     }
@@ -512,7 +621,11 @@ function CandidateDrawer({
       <div className="drawer-view" data-testid="delivery-draft-drawer">
         <div className="drawer-view__body">
           {error === null ? null : (
-            <p className="strip strip--danger" role="alert" data-testid="delivery-error">
+            <p
+              className="strip strip--danger"
+              role="alert"
+              data-testid="delivery-error"
+            >
               {deliveryErrorLabel(error)}
             </p>
           )}
@@ -527,24 +640,36 @@ function CandidateDrawer({
             </div>
             <div className="property-item">
               <dt>{labelFor("field", "quantity")}</dt>
-              <dd className="num">{quantitiesText(candidate.lines.map((line) => line.ordered))}</dd>
+              <dd className="num">
+                {quantitiesText(candidate.lines.map((line) => line.ordered))}
+              </dd>
             </div>
             <div className="property-item">
               <dt>{labelFor("field", "produced_quantity")}</dt>
-              <dd className="num">{quantitiesText(candidate.lines.map((line) => line.produced))}</dd>
+              <dd className="num">
+                {quantitiesText(candidate.lines.map((line) => line.produced))}
+              </dd>
             </div>
             <div className="property-item">
               <dt>{labelFor("field", "delivered_quantity")}</dt>
-              <dd className="num">{quantitiesText(candidate.lines.map((line) => line.delivered))}</dd>
+              <dd className="num">
+                {quantitiesText(candidate.lines.map((line) => line.delivered))}
+              </dd>
             </div>
             <div className="property-item">
               <dt>{labelFor("field", "deliverable_quantity")}</dt>
-              <dd className="num">{quantitiesText(candidate.lines.map((line) => line.deliverable))}</dd>
+              <dd className="num">
+                {quantitiesText(
+                  candidate.lines.map((line) => line.deliverable),
+                )}
+              </dd>
             </div>
           </dl>
           {candidate.lines.map((line) => (
             <div className="inventory-delivery__line" key={line.lineId}>
-              <span className="inventory-delivery__line-name">{line.productName}</span>
+              <span className="inventory-delivery__line-name">
+                {line.productName}
+              </span>
               <InlineField suffix={labelFor("unit", line.unit)}>
                 <input
                   type="text"
@@ -556,7 +681,10 @@ function CandidateDrawer({
                   onChange={(event) =>
                     setAmounts((current) => ({
                       ...current,
-                      [line.lineId]: parseGroupedInput(event.target.value, true),
+                      [line.lineId]: parseGroupedInput(
+                        event.target.value,
+                        true,
+                      ),
                     }))
                   }
                 />
@@ -564,18 +692,26 @@ function CandidateDrawer({
             </div>
           ))}
           <label className="inventory-delivery__photo-pick">
-            <span className="button button--secondary">{labelFor("action", "choose_photo")}</span>
+            <span className="button button--secondary">
+              {labelFor("action", "choose_photo")}
+            </span>
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
               data-testid="delivery-photo-input"
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             />
-            <span className="inventory-delivery__file-name">{file?.name ?? ""}</span>
+            <span className="inventory-delivery__file-name">
+              {file?.name ?? ""}
+            </span>
           </label>
         </div>
         <div className="drawer-footer">
-          <button type="button" className="button button--ghost" onClick={onClose}>
+          <button
+            type="button"
+            className="button button--ghost"
+            onClick={onClose}
+          >
             {labelFor("action", "cancel")}
           </button>
           <button
@@ -615,9 +751,12 @@ function NoteDrawer({
     setError(null);
     let response: Response;
     try {
-      response = await apiFetch(`/api/inventory/deliveries/${note.id}/${action}`, {
-        method: "POST",
-      });
+      response = await apiFetch(
+        `/api/inventory/deliveries/${note.id}/${action}`,
+        {
+          method: "POST",
+        },
+      );
     } catch {
       setError("offline");
       setPending(false);
@@ -635,113 +774,129 @@ function NoteDrawer({
 
   return (
     <>
-    <Drawer
-      isOpen
-      title={note.code}
-      status={
-        <span className="inventory-pill inventory-pill--unit">{labelFor("delivery_state", note.state)}</span>
-      }
-      onPrint={() => {
-        void pdfPreview.open(deliveryNotePdfSpec(note));
-      }}
-      onClose={onClose}
-    >
-      <div className="drawer-view" data-testid="delivery-note-drawer">
-        <div className="drawer-view__body">
-          {error === null ? null : (
-            <p className="strip strip--danger" role="alert" data-testid="delivery-error">
-              {deliveryErrorLabel(error)}
-            </p>
-          )}
-          <dl className="property-list">
-            <div className="property-item">
-              <dt>{labelFor("field", "order_code")}</dt>
-              <dd>{note.orderCode}</dd>
-            </div>
-            <div className="property-item">
-              <dt>{labelFor("field", "status")}</dt>
-              <dd>{labelFor("delivery_state", note.state)}</dd>
-            </div>
-            <div className="property-item">
-              <dt>{labelFor("field", "created_date")}</dt>
-              <dd>
-                <SmartDate at={note.createdAt} />
-              </dd>
-            </div>
-          </dl>
-          <table className="catalog-table inventory-card-table">
-            <thead>
-              <tr>
-                <th scope="col">{labelFor("entity", "product")}</th>
-                <th scope="col" className="num">{labelFor("field", "quantity")}</th>
-                <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {note.lines.length === 0 ? (
+      <Drawer
+        isOpen
+        title={note.code}
+        status={
+          <span className="inventory-pill inventory-pill--unit">
+            {labelFor("delivery_state", note.state)}
+          </span>
+        }
+        onPrint={() => {
+          void pdfPreview.open(deliveryNotePdfSpec(note));
+        }}
+        onClose={onClose}
+      >
+        <div className="drawer-view" data-testid="delivery-note-drawer">
+          <div className="drawer-view__body">
+            {error === null ? null : (
+              <p
+                className="strip strip--danger"
+                role="alert"
+                data-testid="delivery-error"
+              >
+                {deliveryErrorLabel(error)}
+              </p>
+            )}
+            <dl className="property-list">
+              <div className="property-item">
+                <dt>{labelFor("field", "order_code")}</dt>
+                <dd>{note.orderCode}</dd>
+              </div>
+              <div className="property-item">
+                <dt>{labelFor("field", "status")}</dt>
+                <dd>{labelFor("delivery_state", note.state)}</dd>
+              </div>
+              <div className="property-item">
+                <dt>{labelFor("field", "created_date")}</dt>
+                <dd>
+                  <SmartDate at={note.createdAt} />
+                </dd>
+              </div>
+            </dl>
+            <table className="catalog-table inventory-card-table">
+              <thead>
                 <tr>
-                  <td colSpan={3} className="catalog-table__empty">
-                    {labelFor("empty", "list")}
-                  </td>
+                  <th scope="col">{labelFor("entity", "product")}</th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "quantity")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "unit_price")}
+                  </th>
                 </tr>
-              ) : (
-                note.lines.map((line: DeliveryNoteLine, index) => (
-                  <tr key={`${note.id}-${String(index)}`}>
-                    <td>{line.productName}</td>
-                    <td className="num">
-                      {formatGroupedInput(String(line.quantity), true)} {labelFor("unit", line.unit)}
+              </thead>
+              <tbody>
+                {note.lines.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="catalog-table__empty">
+                      {labelFor("empty", "list")}
                     </td>
-                    <td className="num">{formatMoney(line.unitPrice)}</td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-          {note.photoKey === null ? null : (
-            <img
-              className="inventory-delivery__photo"
-              src={"/api/inventory/photos/" + encodeURIComponent(note.photoKey)}
-              alt={labelFor("field", "proof_photo")}
-              data-testid="delivery-photo"
-            />
-          )}
-          {note.state === "delivery_draft" && blocked !== null ? (
-            <p className="inventory-delivery__lock-notice" data-testid="delivery-note-lock-notice">
-              <LockIcon />
-              <span>{labelFor("delivery_block", blocked)}</span>
-            </p>
+                ) : (
+                  note.lines.map((line: DeliveryNoteLine, index) => (
+                    <tr key={`${note.id}-${String(index)}`}>
+                      <td>{line.productName}</td>
+                      <td className="num">
+                        {formatGroupedInput(String(line.quantity), true)}{" "}
+                        {labelFor("unit", line.unit)}
+                      </td>
+                      <td className="num">{formatMoney(line.unitPrice)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+            {note.photoKey === null ? null : (
+              <img
+                className="inventory-delivery__photo"
+                src={
+                  "/api/inventory/photos/" + encodeURIComponent(note.photoKey)
+                }
+                alt={labelFor("field", "proof_photo")}
+                data-testid="delivery-photo"
+              />
+            )}
+            {note.state === "delivery_draft" && blocked !== null ? (
+              <p
+                className="inventory-delivery__lock-notice"
+                data-testid="delivery-note-lock-notice"
+              >
+                <LockIcon />
+                <span>{labelFor("delivery_block", blocked)}</span>
+              </p>
+            ) : null}
+          </div>
+          {note.state === "delivery_draft" ? (
+            <div className="drawer-footer">
+              <button
+                type="button"
+                className="button button--ghost"
+                data-testid="delivery-cancel"
+                disabled={pending}
+                onClick={() => {
+                  void mutate("cancel").then((done) => {
+                    if (done) onClose();
+                  });
+                }}
+              >
+                {labelFor("action", "cancel_voucher")}
+              </button>
+              <button
+                type="button"
+                className="button button--primary"
+                data-testid="delivery-confirm"
+                disabled={pending}
+                onClick={() => {
+                  void mutate("confirm");
+                }}
+              >
+                {labelFor("action", "desktop_delivery_confirm")}
+              </button>
+            </div>
           ) : null}
         </div>
-        {note.state === "delivery_draft" ? (
-          <div className="drawer-footer">
-            <button
-              type="button"
-              className="button button--ghost"
-              data-testid="delivery-cancel"
-              disabled={pending}
-              onClick={() => {
-                void mutate("cancel").then((done) => {
-                  if (done) onClose();
-                });
-              }}
-            >
-              {labelFor("action", "cancel_voucher")}
-            </button>
-            <button
-              type="button"
-              className="button button--primary"
-              data-testid="delivery-confirm"
-              disabled={pending}
-              onClick={() => {
-                void mutate("confirm");
-              }}
-            >
-              {labelFor("action", "desktop_delivery_confirm")}
-            </button>
-          </div>
-        ) : null}
-      </div>
-    </Drawer>
+      </Drawer>
       <PdfPreviewModal
         state={pdfPreview.state}
         onClose={pdfPreview.close}

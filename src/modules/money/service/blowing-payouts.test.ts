@@ -11,7 +11,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -76,7 +77,9 @@ type SettlementRow = {
 };
 
 function voucherCount(db: DatabaseSync): number {
-  const row = db.prepare("select count(*) as total from cash_voucher").get() as {
+  const row = db
+    .prepare("select count(*) as total from cash_voucher")
+    .get() as {
     total: number;
   };
   return Number(row.total);
@@ -84,11 +87,17 @@ function voucherCount(db: DatabaseSync): number {
 
 function settlementRows(db: DatabaseSync): SettlementRow[] {
   return db
-    .prepare("select kind, partner_id, amount from cash_voucher where settlement_month = '2026-09'")
+    .prepare(
+      "select kind, partner_id, amount from cash_voucher where settlement_month = '2026-09'",
+    )
     .all() as SettlementRow[];
 }
 
-function remainingFor(rows: SettlementRow[], share: number, partnerId: string | null): number {
+function remainingFor(
+  rows: SettlementRow[],
+  share: number,
+  partnerId: string | null,
+): number {
   let paid = 0;
   let contributed = 0;
   for (const row of rows) {
@@ -123,7 +132,11 @@ describe("blowing payouts", () => {
   it("10. profit 90.000.000 pays 2.500.000 each with PC rows and the close untouched", async () => {
     signIn("accountant");
     const closed = await readBody(
-      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }), NOW),
+      await closeBlowingMonth(
+        env,
+        postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }),
+        NOW,
+      ),
     );
     expect(closed.status).toBe(201);
     const fundBefore = (await blowingBoard(env)).fund;
@@ -131,7 +144,12 @@ describe("blowing payouts", () => {
     const first = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "van_phat", amount: 2_500_000, account: "cash" }),
+        payoutReq({
+          month: "2026-09",
+          owner: "van_phat",
+          amount: 2_500_000,
+          account: "cash",
+        }),
         NOW,
       ),
     );
@@ -140,7 +158,13 @@ describe("blowing payouts", () => {
     const second = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "tue_nhi", amount: 2_500_000, account: "cash", partnerId: TUE_NHI }),
+        payoutReq({
+          month: "2026-09",
+          owner: "tue_nhi",
+          amount: 2_500_000,
+          account: "cash",
+          partnerId: TUE_NHI,
+        }),
         NOW,
       ),
     );
@@ -148,8 +172,20 @@ describe("blowing payouts", () => {
     expect(second.voucher?.code.startsWith("PC-")).toBe(true);
 
     signIn("director");
-    expect((await readBody(await approveVoucher(env, payoutReq({}), first.voucher!.id, NOW))).status).toBe(200);
-    expect((await readBody(await approveVoucher(env, payoutReq({}), second.voucher!.id, NOW))).status).toBe(200);
+    expect(
+      (
+        await readBody(
+          await approveVoucher(env, payoutReq({}), first.voucher!.id, NOW),
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await readBody(
+          await approveVoucher(env, payoutReq({}), second.voucher!.id, NOW),
+        )
+      ).status,
+    ).toBe(200);
 
     const rows = settlementRows(db);
     expect(rows).toHaveLength(2);
@@ -179,16 +215,20 @@ describe("blowing payouts", () => {
         note: "Rút lãi tháng 2026-09",
       });
     }
-    expect(stored.find((row) => row.partner_id === null)?.amount).toBe(2_500_000);
-    expect(
-      stored.find((row) => row.partner_id === TUE_NHI)?.amount,
-    ).toBe(2_500_000);
+    expect(stored.find((row) => row.partner_id === null)?.amount).toBe(
+      2_500_000,
+    );
+    expect(stored.find((row) => row.partner_id === TUE_NHI)?.amount).toBe(
+      2_500_000,
+    );
 
     expect((await blowingBoard(env)).fund).toBe(fundBefore - 5_000_000);
     expect(remainingFor(rows, 45_000_000, null)).toBe(42_500_000);
     expect(remainingFor(rows, 45_000_000, TUE_NHI)).toBe(42_500_000);
 
-    const close = db.prepare("select result from blowing_month_close where month = '2026-09'").get() as {
+    const close = db
+      .prepare("select result from blowing_month_close where month = '2026-09'")
+      .get() as {
       result: number;
     };
     expect(Number(close.result)).toBe(90_000_000);
@@ -200,24 +240,44 @@ describe("blowing payouts", () => {
     const cost = await readBody(
       await createCashPaymentVoucher(
         env,
-        paymentReq({ category: "other", unit: "blowing_machine", account: "cash", amount: 80_000_000 }),
+        paymentReq({
+          category: "other",
+          unit: "blowing_machine",
+          account: "cash",
+          amount: 80_000_000,
+        }),
         SEPT,
       ),
     );
     expect(cost.status).toBe(201);
     signIn("director");
-    expect((await readBody(await approveVoucher(env, payoutReq({}), cost.voucher!.id, SEPT))).status).toBe(200);
+    expect(
+      (
+        await readBody(
+          await approveVoucher(env, payoutReq({}), cost.voucher!.id, SEPT),
+        )
+      ).status,
+    ).toBe(200);
     expect((await blowingBoard(env)).fund).toBe(-80_000_000);
 
     const closed = await readBody(
-      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: 0, cost: 80_000_000 }), NOW),
+      await closeBlowingMonth(
+        env,
+        postClose({ month: "2026-09", revenue: 0, cost: 80_000_000 }),
+        NOW,
+      ),
     );
     expect(closed.status).toBe(201);
 
     const first = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "van_phat", amount: 40_000_000, account: "cash" }),
+        payoutReq({
+          month: "2026-09",
+          owner: "van_phat",
+          amount: 40_000_000,
+          account: "cash",
+        }),
         NOW,
       ),
     );
@@ -226,7 +286,13 @@ describe("blowing payouts", () => {
     const second = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "tue_nhi", amount: 40_000_000, account: "cash", partnerId: TUE_NHI }),
+        payoutReq({
+          month: "2026-09",
+          owner: "tue_nhi",
+          amount: 40_000_000,
+          account: "cash",
+          partnerId: TUE_NHI,
+        }),
         NOW,
       ),
     );
@@ -257,12 +323,18 @@ describe("blowing payouts", () => {
         note: "Nộp bù lỗ tháng 2026-09",
       });
     }
-    expect(stored.find((row) => row.partner_id === null)?.amount).toBe(40_000_000);
-    expect(stored.find((row) => row.partner_id === TUE_NHI)?.amount).toBe(40_000_000);
+    expect(stored.find((row) => row.partner_id === null)?.amount).toBe(
+      40_000_000,
+    );
+    expect(stored.find((row) => row.partner_id === TUE_NHI)?.amount).toBe(
+      40_000_000,
+    );
 
     expect((await blowingBoard(env)).fund).toBe(0);
 
-    const close = db.prepare("select result from blowing_month_close where month = '2026-09'").get() as {
+    const close = db
+      .prepare("select result from blowing_month_close where month = '2026-09'")
+      .get() as {
       result: number;
     };
     expect(Number(close.result)).toBe(-80_000_000);
@@ -271,14 +343,23 @@ describe("blowing payouts", () => {
   it("12. a payout above the remaining share refuses payout_exceeds_share and writes no voucher", async () => {
     signIn("accountant");
     const closed = await readBody(
-      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }), NOW),
+      await closeBlowingMonth(
+        env,
+        postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }),
+        NOW,
+      ),
     );
     expect(closed.status).toBe(201);
 
     const refused = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "van_phat", amount: 45_000_001, account: "cash" }),
+        payoutReq({
+          month: "2026-09",
+          owner: "van_phat",
+          amount: 45_000_001,
+          account: "cash",
+        }),
         NOW,
       ),
     );
@@ -290,14 +371,23 @@ describe("blowing payouts", () => {
   it("13. partial payouts accumulate and the last may equal the remainder", async () => {
     signIn("accountant");
     const closed = await readBody(
-      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }), NOW),
+      await closeBlowingMonth(
+        env,
+        postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }),
+        NOW,
+      ),
     );
     expect(closed.status).toBe(201);
 
     const first = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "van_phat", amount: 30_000_000, account: "cash" }),
+        payoutReq({
+          month: "2026-09",
+          owner: "van_phat",
+          amount: 30_000_000,
+          account: "cash",
+        }),
         NOW,
       ),
     );
@@ -305,20 +395,42 @@ describe("blowing payouts", () => {
     const second = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "van_phat", amount: 15_000_000, account: "cash" }),
+        payoutReq({
+          month: "2026-09",
+          owner: "van_phat",
+          amount: 15_000_000,
+          account: "cash",
+        }),
         NOW,
       ),
     );
     expect(second.status).toBe(201);
     signIn("director");
-    expect((await readBody(await approveVoucher(env, payoutReq({}), first.voucher!.id, NOW))).status).toBe(200);
-    expect((await readBody(await approveVoucher(env, payoutReq({}), second.voucher!.id, NOW))).status).toBe(200);
+    expect(
+      (
+        await readBody(
+          await approveVoucher(env, payoutReq({}), first.voucher!.id, NOW),
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await readBody(
+          await approveVoucher(env, payoutReq({}), second.voucher!.id, NOW),
+        )
+      ).status,
+    ).toBe(200);
     expect(remainingFor(settlementRows(db), 45_000_000, null)).toBe(0);
 
     const refused = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "van_phat", amount: 1, account: "cash" }),
+        payoutReq({
+          month: "2026-09",
+          owner: "van_phat",
+          amount: 1,
+          account: "cash",
+        }),
         NOW,
       ),
     );
@@ -332,7 +444,12 @@ describe("blowing payouts", () => {
     const refused = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "van_phat", amount: 1_000_000, account: "cash" }),
+        payoutReq({
+          month: "2026-09",
+          owner: "van_phat",
+          amount: 1_000_000,
+          account: "cash",
+        }),
         NOW,
       ),
     );
@@ -344,7 +461,11 @@ describe("blowing payouts", () => {
   it("15. sales and warehouse refuse with no_permission and no voucher is written", async () => {
     signIn("accountant");
     const closed = await readBody(
-      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }), NOW),
+      await closeBlowingMonth(
+        env,
+        postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }),
+        NOW,
+      ),
     );
     expect(closed.status).toBe(201);
 
@@ -352,7 +473,12 @@ describe("blowing payouts", () => {
     const salesRefused = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "van_phat", amount: 1_000_000, account: "cash" }),
+        payoutReq({
+          month: "2026-09",
+          owner: "van_phat",
+          amount: 1_000_000,
+          account: "cash",
+        }),
         NOW,
       ),
     );
@@ -363,7 +489,13 @@ describe("blowing payouts", () => {
     const warehouseRefused = await readBody(
       await createBlowingPayout(
         env,
-        payoutReq({ month: "2026-09", owner: "tue_nhi", amount: 1_000_000, account: "cash", partnerId: TUE_NHI }),
+        payoutReq({
+          month: "2026-09",
+          owner: "tue_nhi",
+          amount: 1_000_000,
+          account: "cash",
+          partnerId: TUE_NHI,
+        }),
         NOW,
       ),
     );

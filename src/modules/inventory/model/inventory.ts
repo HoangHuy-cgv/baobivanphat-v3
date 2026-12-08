@@ -32,14 +32,21 @@ export type InventoryView = "stock" | "scrap";
 
 export type InventoryScope = "van_phat" | "blowing_machine";
 
-export function resolveInventoryView(params: URLSearchParams, canSellScrap: boolean): InventoryView {
-  const view: InventoryView = params.get("view") === "scrap" ? "scrap" : "stock";
+export function resolveInventoryView(
+  params: URLSearchParams,
+  canSellScrap: boolean,
+): InventoryView {
+  const view: InventoryView =
+    params.get("view") === "scrap" ? "scrap" : "stock";
   return view === "scrap" && !canSellScrap ? "stock" : view;
 }
 
-export function resolveInventoryPeriod(params: URLSearchParams): InventoryPeriod {
+export function resolveInventoryPeriod(
+  params: URLSearchParams,
+): InventoryPeriod {
   const value = params.get("period");
-  return value !== null && (INVENTORY_PERIODS as readonly string[]).includes(value)
+  return value !== null &&
+    (INVENTORY_PERIODS as readonly string[]).includes(value)
     ? (value as InventoryPeriod)
     : "month";
 }
@@ -52,12 +59,17 @@ export function resolveInventoryGroup(
   if (scope === "blowing_machine") return "blowing_machine";
   if (view === "scrap") return "scrap";
   const value = params.get("group");
-  return value !== null && (VAN_PHAT_STOCK_TABS as readonly string[]).includes(value)
+  return value !== null &&
+    (VAN_PHAT_STOCK_TABS as readonly string[]).includes(value)
     ? (value as StockGroup)
     : "printed_film";
 }
 
-export const STOCK_STATUSES = ["in_stock", "low_stock", "out_of_stock"] as const;
+export const STOCK_STATUSES = [
+  "in_stock",
+  "low_stock",
+  "out_of_stock",
+] as const;
 export type StockStatus = (typeof STOCK_STATUSES)[number];
 
 const PERIOD_ZONE = "Asia/Ho_Chi_Minh";
@@ -74,9 +86,11 @@ const LOCAL_DAY = new Intl.DateTimeFormat("en-GB", {
 });
 
 function localDay(at: Date): { year: number; month: number; day: number } {
-  if (Number.isNaN(at.getTime())) throw new Error("a period window needs a real instant");
+  if (Number.isNaN(at.getTime()))
+    throw new Error("a period window needs a real instant");
   const parts = LOCAL_DAY.formatToParts(at);
-  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  const value = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value);
   return { year: value("year"), month: value("month"), day: value("day") };
 }
 
@@ -84,12 +98,16 @@ function localMidnight(year: number, month: number, day: number): Date {
   return new Date(Date.UTC(year, month - 1, day) - PERIOD_ZONE_OFFSET_MS);
 }
 
-export function periodWindow(period: InventoryPeriod, at: Date): { from: Date | null; to: Date } {
+export function periodWindow(
+  period: InventoryPeriod,
+  at: Date,
+): { from: Date | null; to: Date } {
   if (period === "all") return { from: null, to: at };
   const { year, month, day } = localDay(at);
   const midnight = localMidnight(year, month, day);
   if (period === "today") return { from: midnight, to: at };
-  if (period === "month") return { from: localMidnight(year, month, 1), to: at };
+  if (period === "month")
+    return { from: localMidnight(year, month, 1), to: at };
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   const back = (weekday + MONDAY_OFFSET) % WEEK_DAYS;
   return { from: new Date(midnight.getTime() - back * DAY_MS), to: at };
@@ -97,7 +115,11 @@ export function periodWindow(period: InventoryPeriod, at: Date): { from: Date | 
 
 export function stockGroupOf(
   warehouse: string,
-  ref: { productGroup: string | null; materialGroup: string | null; isPair: boolean },
+  ref: {
+    productGroup: string | null;
+    materialGroup: string | null;
+    isPair: boolean;
+  },
 ): StockGroup {
   if (warehouse === "blowing_machine") return "blowing_machine";
   if (!ref.isPair && ref.productGroup === "tui_ngcs") return "pouch_ngcs";
@@ -116,29 +138,48 @@ export function stockGroupOf(
   }
 }
 
-export function groupMatchesFilter(rowGroup: StockGroup, filter: StockGroup): boolean {
+export function groupMatchesFilter(
+  rowGroup: StockGroup,
+  filter: StockGroup,
+): boolean {
   if (rowGroup === filter) return true;
-  if (filter === "material") return (VAN_PHAT_MATERIAL_GROUPS as readonly StockGroup[]).includes(rowGroup);
+  if (filter === "material")
+    return (VAN_PHAT_MATERIAL_GROUPS as readonly StockGroup[]).includes(
+      rowGroup,
+    );
   return false;
 }
 
-export function stockStatus(closingMicros: number, minStockMicros: number | null): StockStatus {
+export function stockStatus(
+  closingMicros: number,
+  minStockMicros: number | null,
+): StockStatus {
   if (closingMicros <= 0) return "out_of_stock";
-  if (minStockMicros !== null && closingMicros <= minStockMicros) return "low_stock";
+  if (minStockMicros !== null && closingMicros <= minStockMicros)
+    return "low_stock";
   return "in_stock";
 }
 
-export function averageCost(costMicros: number, quantityMicros: number): number | null {
+export function averageCost(
+  costMicros: number,
+  quantityMicros: number,
+): number | null {
   if (quantityMicros <= 0) return null;
   return Math.round(costMicros / quantityMicros);
 }
 
-export function closingValue(closingMicros: number, unitPrice: number | null, microsPerUnit: number): number | null {
+export function closingValue(
+  closingMicros: number,
+  unitPrice: number | null,
+  microsPerUnit: number,
+): number | null {
   if (unitPrice === null) return null;
   return Math.round((closingMicros * unitPrice) / microsPerUnit);
 }
 
-export function sortStockRows<T extends { name: string; closingQuantity: number }>(rows: readonly T[]): T[] {
+export function sortStockRows<
+  T extends { name: string; closingQuantity: number },
+>(rows: readonly T[]): T[] {
   return [...rows].sort((left, right) => {
     const leftTier = left.closingQuantity > 0 ? 0 : 1;
     const rightTier = right.closingQuantity > 0 ? 0 : 1;
@@ -147,8 +188,12 @@ export function sortStockRows<T extends { name: string; closingQuantity: number 
   });
 }
 
-export function formatItemId(materialId: string | null, productId: string | null): string {
-  if (materialId !== null && productId !== null) return `${materialId}:${productId}`;
+export function formatItemId(
+  materialId: string | null,
+  productId: string | null,
+): string {
+  if (materialId !== null && productId !== null)
+    return `${materialId}:${productId}`;
   return materialId ?? productId ?? "";
 }
 
@@ -174,7 +219,10 @@ const INVENTORY_ERROR_CODES = [
 ] as const;
 export type InventoryErrorCode = (typeof INVENTORY_ERROR_CODES)[number];
 
-const NOT_FOUND: ReadonlySet<InventoryErrorCode> = new Set<InventoryErrorCode>(["item_not_found", "scrap_sale_not_found"]);
+const NOT_FOUND: ReadonlySet<InventoryErrorCode> = new Set<InventoryErrorCode>([
+  "item_not_found",
+  "scrap_sale_not_found",
+]);
 
 export class InventoryError extends Error {
   readonly code: InventoryErrorCode;

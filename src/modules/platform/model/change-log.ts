@@ -46,7 +46,11 @@ export class ChangeLogError extends Error {
   }
 }
 
-function required(value: unknown, code: ChangeLogErrorCode, label: string): string {
+function required(
+  value: unknown,
+  code: ChangeLogErrorCode,
+  label: string,
+): string {
   if (typeof value !== "string" || value.trim() === "") {
     throw new ChangeLogError(code, `a change row needs a non-empty ${label}`);
   }
@@ -62,10 +66,16 @@ function optionalText(value: unknown, label: string): string | null {
 }
 
 function parseEntity(value: unknown): ChangeEntity {
-  if (typeof value === "string" && (CHANGE_ENTITIES as readonly string[]).includes(value)) {
+  if (
+    typeof value === "string" &&
+    (CHANGE_ENTITIES as readonly string[]).includes(value)
+  ) {
     return value as ChangeEntity;
   }
-  throw new ChangeLogError("empty_entity", `${String(value)} is not a logged entity`);
+  throw new ChangeLogError(
+    "empty_entity",
+    `${String(value)} is not a logged entity`,
+  );
 }
 
 export function assertChangeEntry(entry: ChangeEntry): Required<ChangeEntry> {

@@ -19,7 +19,9 @@ export const ACTION_MATRIX = {
   },
   create_or_edit_draft: {
     allow: ["director", "accountant", "sales"],
-    scoped: [{ role: "sales", note: "own customer book; tui_ngcs >= selling_price" }],
+    scoped: [
+      { role: "sales", note: "own customer book; tui_ngcs >= selling_price" },
+    ],
   },
   confirm_sales_order: {
     allow: ["director", "accountant", "sales"],
@@ -89,7 +91,7 @@ export const ACTION_MATRIX = {
     allow: ["director", "accountant"],
     scoped: [],
   },
-   record_supplier_payment: {
+  record_supplier_payment: {
     allow: ["director", "accountant"],
     scoped: [],
   },
@@ -273,7 +275,10 @@ export const ACTION_MATRIX = {
 
 export type ActionCode = keyof typeof ACTION_MATRIX;
 
-export function can(role: Role, action: ActionCode): "allow" | "deny" | "scoped" {
+export function can(
+  role: Role,
+  action: ActionCode,
+): "allow" | "deny" | "scoped" {
   const row = ACTION_MATRIX[action];
   const granted = row.allow as readonly Role[];
   if (granted.includes(role)) return "allow";

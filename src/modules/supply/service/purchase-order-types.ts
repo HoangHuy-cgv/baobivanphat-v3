@@ -7,7 +7,12 @@ import type {
   ReturnReason,
   StockUnit,
 } from "../model/supply.ts";
-import type { purchaseOrder, purchaseOrderLine, receipt, receiptLine } from "../schema.ts";
+import type {
+  purchaseOrder,
+  purchaseOrderLine,
+  receipt,
+  receiptLine,
+} from "../schema.ts";
 
 export type PurchaseLineInput = {
   id: string | null;
@@ -31,7 +36,11 @@ export type PurchaseOrderInput = {
   lines: PurchaseLineInput[];
 };
 
-export type ReceiptLineRecord = { id: string; purchaseOrderLineId: string; quantityMicros: number };
+export type ReceiptLineRecord = {
+  id: string;
+  purchaseOrderLineId: string;
+  quantityMicros: number;
+};
 
 export type ReceiptRecord = {
   id: string;
@@ -90,7 +99,10 @@ export type PurchaseOrderRecord = {
   receipts: ReceiptRecord[];
 };
 
-export type ReceiptLineInput = { purchaseOrderLineId: string; quantityMicros: number };
+export type ReceiptLineInput = {
+  purchaseOrderLineId: string;
+  quantityMicros: number;
+};
 
 export type OrderRow = typeof purchaseOrder.$inferSelect;
 export type LineRow = typeof purchaseOrderLine.$inferSelect;

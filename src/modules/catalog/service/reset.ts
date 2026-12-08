@@ -12,9 +12,24 @@ type BaselineTool = {
 };
 
 const BASELINE_TOOLS: readonly BaselineTool[] = [
-  { code: "G4010806", product: "Túi cà phê 250g", customerCode: "DT-00035", location: "vanphat" },
-  { code: "G5021903", product: "Nhãn chai 1L", customerCode: null, location: "tue_nhi" },
-  { code: "Z437761", product: "Màng ghép 500g", customerCode: "DT-00036", location: "kien_tam" },
+  {
+    code: "G4010806",
+    product: "Túi cà phê 250g",
+    customerCode: "DT-00035",
+    location: "vanphat",
+  },
+  {
+    code: "G5021903",
+    product: "Nhãn chai 1L",
+    customerCode: null,
+    location: "tue_nhi",
+  },
+  {
+    code: "Z437761",
+    product: "Màng ghép 500g",
+    customerCode: "DT-00036",
+    location: "kien_tam",
+  },
 ];
 
 export async function seedPrintToolBaseline(env: Env): Promise<number> {

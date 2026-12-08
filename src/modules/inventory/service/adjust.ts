@@ -17,12 +17,19 @@ import { json, optionalText, readBody, withSession } from "./session.ts";
 
 function parseWarehouse(value: string | null): StockWarehouse {
   if (!member(STOCK_WAREHOUSES, value)) {
-    throw new InventoryError("invalid_warehouse", `${String(value)} is not a stock warehouse`);
+    throw new InventoryError(
+      "invalid_warehouse",
+      `${String(value)} is not a stock warehouse`,
+    );
   }
   return value;
 }
 
-export async function adjustStock(env: Env, request: Request, now: Date = new Date()): Promise<Response> {
+export async function adjustStock(
+  env: Env,
+  request: Request,
+  now: Date = new Date(),
+): Promise<Response> {
   return withSession(
     env,
     request,
@@ -30,28 +37,69 @@ export async function adjustStock(env: Env, request: Request, now: Date = new Da
     async (session) => {
       const body = await readBody(request);
       const itemId = optionalText(body.itemId);
-      if (itemId === null) throw new InventoryError("item_not_found", "an adjustment names one item");
+      if (itemId === null)
+        throw new InventoryError(
+          "item_not_found",
+          "an adjustment names one item",
+        );
       const warehouse = parseWarehouse(optionalText(body.warehouse));
       await assertBlowingMonthOpen(env, warehouse, now);
 
       const catalog = await loadItemCatalog(env);
       const item = resolveItem(catalog, itemId, { allowPair: true });
-      const material = item.materialId === null ? undefined : catalog.materials.get(item.materialId);
-      const product = item.productId === null ? undefined : catalog.products.get(item.productId);
-      if ((material !== undefined && !material.active) || (product !== undefined && !product.active)) {
-        throw new InventoryError("item_inactive", `${itemId} left the active list`);
+      const material =
+        item.materialId === null
+          ? undefined
+          : catalog.materials.get(item.materialId);
+      const product =
+        item.productId === null
+          ? undefined
+          : catalog.products.get(item.productId);
+      if (
+        (material !== undefined && !material.active) ||
+        (product !== undefined && !product.active)
+      ) {
+        throw new InventoryError(
+          "item_inactive",
+          `${itemId} left the active list`,
+        );
       }
-      const latest = await readStockLatestUnit(env, item.materialId, item.productId);
-      const identity = identityOf(catalog, item.materialId, item.productId, warehouse, latest);
+      const latest = await readStockLatestUnit(
+        env,
+        item.materialId,
+        item.productId,
+      );
+      const identity = identityOf(
+        catalog,
+        item.materialId,
+        item.productId,
+        warehouse,
+        latest,
+      );
 
-      const actualMicros = parseMicros(body.actualQuantity, identity.unit, true);
-      const bookMicros = await stockBalanceMicros(env, warehouse, item.materialId, item.productId);
+      const actualMicros = parseMicros(
+        body.actualQuantity,
+        identity.unit,
+        true,
+      );
+      const bookMicros = await stockBalanceMicros(
+        env,
+        warehouse,
+        item.materialId,
+        item.productId,
+      );
       if (bookMicros < 0) {
-        throw new InventoryError("negative_book_balance", "the ledger balance is negative; correct it before a count");
+        throw new InventoryError(
+          "negative_book_balance",
+          "the ledger balance is negative; correct it before a count",
+        );
       }
       const deltaMicros = actualMicros - bookMicros;
       if (deltaMicros === 0) {
-        throw new InventoryError("no_change", "the counted quantity matches the ledger balance");
+        throw new InventoryError(
+          "no_change",
+          "the counted quantity matches the ledger balance",
+        );
       }
 
       const id = crypto.randomUUID();

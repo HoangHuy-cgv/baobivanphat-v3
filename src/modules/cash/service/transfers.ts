@@ -1,8 +1,17 @@
 import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import { allocateCode, recordChange, type Actor, type Env } from "../../platform/public.ts";
-import { MoneyError, type AccountingUnit, type FinancialAccount } from "../model/voucher.ts";
+import {
+  allocateCode,
+  recordChange,
+  type Actor,
+  type Env,
+} from "../../platform/public.ts";
+import {
+  MoneyError,
+  type AccountingUnit,
+  type FinancialAccount,
+} from "../model/voucher.ts";
 import { cashTransfer } from "../schema.ts";
 
 export type CashTransferRow = typeof cashTransfer.$inferSelect;
@@ -11,15 +20,25 @@ function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { cashTransfer } });
 }
 
-export async function listTransferRecords(env: Env): Promise<CashTransferRow[]> {
-  return dbFor(env).select().from(cashTransfer).orderBy(desc(cashTransfer.createdAt)).all();
+export async function listTransferRecords(
+  env: Env,
+): Promise<CashTransferRow[]> {
+  return dbFor(env)
+    .select()
+    .from(cashTransfer)
+    .orderBy(desc(cashTransfer.createdAt))
+    .all();
 }
 
 export async function readTransferRecord(
   env: Env,
   transferId: string,
 ): Promise<CashTransferRow | null> {
-  const row = await dbFor(env).select().from(cashTransfer).where(eq(cashTransfer.id, transferId)).get();
+  const row = await dbFor(env)
+    .select()
+    .from(cashTransfer)
+    .where(eq(cashTransfer.id, transferId))
+    .get();
   return row ?? null;
 }
 
@@ -62,7 +81,11 @@ export async function createTransferRecord(
     before: null,
     after: "posted",
   });
-  const stored = await db.select().from(cashTransfer).where(eq(cashTransfer.id, id)).get();
+  const stored = await db
+    .select()
+    .from(cashTransfer)
+    .where(eq(cashTransfer.id, id))
+    .get();
   if (!stored) throw new MoneyError("voucher_not_found", id);
   return stored;
 }
@@ -88,7 +111,11 @@ export async function cancelTransferRecord(
     after: "cancel",
     reason,
   });
-  const updated = await db.select().from(cashTransfer).where(eq(cashTransfer.id, transferId)).get();
+  const updated = await db
+    .select()
+    .from(cashTransfer)
+    .where(eq(cashTransfer.id, transferId))
+    .get();
   if (!updated) throw new MoneyError("voucher_not_found", transferId);
   return updated;
 }

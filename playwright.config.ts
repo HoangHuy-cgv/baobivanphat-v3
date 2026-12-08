@@ -18,5 +18,13 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: process.env.CI ? "only-on-failure" : "off",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } } }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1920, height: 1080 },
+      },
+    },
+  ],
 });

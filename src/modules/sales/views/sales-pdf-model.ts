@@ -95,7 +95,10 @@ export const quotationPrintModel = (
     unit: unitFor(quote.productGroup),
     qty: l.quantity,
     price: l.unitPrice ?? 0,
-    amount: l.unitPrice === null ? 0 : lineGoodsFromMicros(l.quantityMicros, l.unitPrice),
+    amount:
+      l.unitPrice === null
+        ? 0
+        : lineGoodsFromMicros(l.quantityMicros, l.unitPrice),
   }));
   const toolLines: GoodsLine[] = [];
   if (quote.cylinderQuantity > 0 && quote.cylinderUnitPrice > 0) {
@@ -137,7 +140,9 @@ export const quotationPrintModel = (
 };
 
 /** Build cylinder, plate, and approved extra tool rows for an order. */
-export const toolRowsFor = (order: Pick<OrderView, "tool" | "toolChargeAmount">): GoodsLine[] => {
+export const toolRowsFor = (
+  order: Pick<OrderView, "tool" | "toolChargeAmount">,
+): GoodsLine[] => {
   const rows: GoodsLine[] = [];
   if (order.tool.cylinderQuantity > 0 && order.tool.cylinderUnitPrice > 0) {
     rows.push({
@@ -179,7 +184,10 @@ const bookedGoodsLines = (order: OrderView): GoodsLine[] =>
     unit: unitFor(l.productGroup),
     qty: l.quantity,
     price: l.unitPrice ?? 0,
-    amount: l.unitPrice === null ? 0 : lineGoodsFromMicros(l.quantityMicros, l.unitPrice),
+    amount:
+      l.unitPrice === null
+        ? 0
+        : lineGoodsFromMicros(l.quantityMicros, l.unitPrice),
   }));
 
 /** Compute booked lines and totals anchored to the server orderTotal. */
@@ -188,7 +196,12 @@ export const bookedTotals = (
 ): { subtotal: number; vat: number; grand: number; lines: GoodsLine[] } => {
   const lines = [...bookedGoodsLines(order), ...toolRowsFor(order)];
   const subtotal = lines.reduce((sum, l) => sum + (l.amount ?? 0), 0);
-  return { subtotal, vat: order.orderTotal - subtotal, grand: order.orderTotal, lines };
+  return {
+    subtotal,
+    vat: order.orderTotal - subtotal,
+    grand: order.orderTotal,
+    lines,
+  };
 };
 
 const settledLines = (order: OrderView): GoodsLine[] =>
@@ -210,7 +223,12 @@ export const settledTotals = (
 ): { subtotal: number; vat: number; grand: number; lines: GoodsLine[] } => {
   const lines = [...settledLines(order), ...toolRowsFor(order)];
   const subtotal = lines.reduce((sum, l) => sum + (l.amount ?? 0), 0);
-  return { subtotal, vat: order.settlementTotal - subtotal, grand: order.settlementTotal, lines };
+  return {
+    subtotal,
+    vat: order.settlementTotal - subtotal,
+    grand: order.settlementTotal,
+    lines,
+  };
 };
 
 const GOODS_COLUMNS: PdfSheetSpec["table"]["columns"] = [
@@ -242,7 +260,9 @@ const PAYMENT_REQUEST_COLUMNS: PdfSheetSpec["table"]["columns"] = [
 function paymentRequestRows(lines: GoodsLine[]): PdfCellContent[][] {
   return lines.map((line, index) => [
     String(index + 1),
-    line.specs.length > 0 ? { title: line.name, lines: line.specs } : { title: line.name },
+    line.specs.length > 0
+      ? { title: line.name, lines: line.specs }
+      : { title: line.name },
     `${fmtVND(line.qty)} ${line.unit}`,
     fmtVND(line.price),
     fmtVND(line.amount ?? Math.round(line.qty * line.price)),
@@ -254,7 +274,9 @@ const WORKSHOP_STEPS = ["Ghép", "Chia cuộn", "Cắt", "Phụ kiện"] as cons
 function lineTableRows(lines: GoodsLine[]): PdfCellContent[][] {
   return lines.map((line, index) => [
     String(index + 1),
-    line.specs.length > 0 ? { title: line.name, lines: line.specs } : { title: line.name },
+    line.specs.length > 0
+      ? { title: line.name, lines: line.specs }
+      : { title: line.name },
     line.unit,
     fmtVND(line.qty),
     fmtVND(line.price),
@@ -270,7 +292,11 @@ function goodsTfootRows(
   return [
     { label: "Tổng Tiền Hàng Chưa VAT:", value: fmtVND(subtotal) },
     { label: `Thuế GTGT (${VAT_RATE_PERCENT}%):`, value: fmtVND(vat) },
-    { label: "Tổng Cộng Thanh Toán:", value: fmtVND(grand), highlightGrand: true },
+    {
+      label: "Tổng Cộng Thanh Toán:",
+      value: fmtVND(grand),
+      highlightGrand: true,
+    },
   ];
 }
 
@@ -283,7 +309,10 @@ function contractTfootRows(
 ): NonNullable<PdfSheetSpec["table"]["tfootRows"]> {
   return [
     { label: "Tổng Tiền Hàng Chưa VAT:", value: fmtVND(subtotal) },
-    { label: vatLabel ?? `Thuế GTGT (${VAT_RATE_PERCENT}%):`, value: fmtVND(vat) },
+    {
+      label: vatLabel ?? `Thuế GTGT (${VAT_RATE_PERCENT}%):`,
+      value: fmtVND(vat),
+    },
     { label: grandLabel, value: fmtVND(grand) },
   ];
 }
@@ -312,7 +341,9 @@ function orderProductAppendices(
   order: OrderView,
 ): NonNullable<PdfSheetSpec["productAppendices"]> {
   return order.lines
-    .filter((line) => line.designFileKey !== null && line.designFileKey.trim() !== "")
+    .filter(
+      (line) => line.designFileKey !== null && line.designFileKey.trim() !== "",
+    )
     .map((line) => ({
       name: line.productName,
       code: line.productCode ?? undefined,
@@ -470,10 +501,15 @@ export const deliveryNotePdfSpec = (note: DeliveryNoteView): PdfSheetSpec => {
       {
         kind: "kv",
         rows: [
-          { label: "Khách hàng:", value: customer.toUpperCase(), boldValue: true },
+          {
+            label: "Khách hàng:",
+            value: customer.toUpperCase(),
+            boldValue: true,
+          },
           {
             label: "Kho xuất hàng:",
-            value: "Kho Bình Chánh — 336 Đoàn Nguyễn Tuấn, Xã Hưng Long, H. Bình Chánh, TP.HCM",
+            value:
+              "Kho Bình Chánh — 336 Đoàn Nguyễn Tuấn, Xã Hưng Long, H. Bình Chánh, TP.HCM",
             boldValue: true,
           },
         ],
@@ -482,7 +518,11 @@ export const deliveryNotePdfSpec = (note: DeliveryNoteView): PdfSheetSpec => {
     table: {
       columns: [
         { header: "STT", widthPct: 6, align: "center" },
-        { header: "Tên hàng hóa & Quy cách bao bì", widthPct: 58, align: "left" },
+        {
+          header: "Tên hàng hóa & Quy cách bao bì",
+          widthPct: 58,
+          align: "left",
+        },
         { header: "ĐVT", widthPct: 12, align: "center" },
         { header: "Số lượng thực xuất", widthPct: 24, align: "right" },
       ],
@@ -545,7 +585,10 @@ export const orderSheetPdfSpec = (
         layout: "columns",
         items: [
           { role: "QUẢN LÝ XƯỞNG", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
-          { role: "TRƯỞNG CA / THỢ VẬN HÀNH", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
+          {
+            role: "TRƯỞNG CA / THỢ VẬN HÀNH",
+            hint: "(Ký, ghi rõ họ tên & đóng dấu)",
+          },
         ],
       },
     };
@@ -581,10 +624,26 @@ export const orderSheetPdfSpec = (
         columns: PAYMENT_REQUEST_COLUMNS,
         rows: paymentRequestRows(settled.lines),
         tfootRows: [
-          { label: "Giá trị hàng thực tế:", value: fmtVND(settled.subtotal), plain: true },
-          { label: `Thuế GTGT (${VAT_RATE_PERCENT}%):`, value: fmtVND(settled.vat), plain: true },
-          { label: "Tổng cộng sau thuế:", value: fmtVND(settled.grand), plain: true },
-          { label: "Đã thanh toán / đặt cọc:", value: fmtVND(order.orderPaid), plain: true },
+          {
+            label: "Giá trị hàng thực tế:",
+            value: fmtVND(settled.subtotal),
+            plain: true,
+          },
+          {
+            label: `Thuế GTGT (${VAT_RATE_PERCENT}%):`,
+            value: fmtVND(settled.vat),
+            plain: true,
+          },
+          {
+            label: "Tổng cộng sau thuế:",
+            value: fmtVND(settled.grand),
+            plain: true,
+          },
+          {
+            label: "Đã thanh toán / đặt cọc:",
+            value: fmtVND(order.orderPaid),
+            plain: true,
+          },
           {
             label: "SỐ TIỀN CẦN THANH TOÁN:",
             value: fmtVND(order.orderReceivable),
@@ -600,7 +659,10 @@ export const orderSheetPdfSpec = (
       bankBox: {
         heading: "Thông tin chuyển khoản:",
         lines: [
-          { label: "Tài khoản nhận thanh toán:", value: `${BANK.account} – ${BANK.bank} (${BANK.branch})` },
+          {
+            label: "Tài khoản nhận thanh toán:",
+            value: `${BANK.account} – ${BANK.bank} (${BANK.branch})`,
+          },
           { label: "Chủ tài khoản:", value: `${BANK.owner}.` },
         ],
       },
@@ -608,8 +670,14 @@ export const orderSheetPdfSpec = (
         layout: "columns",
         gapMm: 28,
         items: [
-          { role: "KẾ TOÁN THANH TOÁN", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
-          { role: "ĐẠI DIỆN KHÁCH HÀNG", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
+          {
+            role: "KẾ TOÁN THANH TOÁN",
+            hint: "(Ký, ghi rõ họ tên và đóng dấu)",
+          },
+          {
+            role: "ĐẠI DIỆN KHÁCH HÀNG",
+            hint: "(Ký, ghi rõ họ tên và đóng dấu)",
+          },
         ],
       },
     };
@@ -695,9 +763,18 @@ export const orderSheetPdfSpec = (
           leftTitle: "BÊN A (BÊN BÁN)",
           leftLines: [
             { label: "Đơn vị:", value: COMPANY.name },
-            { label: "Mã số thuế:", value: `${COMPANY.taxId} | Hotline: ${COMPANY.hotline}` },
-            { label: "Nhà máy:", value: "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM" },
-            { label: "Đại diện:", value: `${COMPANY.repName} – ${COMPANY.repRole}` },
+            {
+              label: "Mã số thuế:",
+              value: `${COMPANY.taxId} | Hotline: ${COMPANY.hotline}`,
+            },
+            {
+              label: "Nhà máy:",
+              value: "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM",
+            },
+            {
+              label: "Đại diện:",
+              value: `${COMPANY.repName} – ${COMPANY.repRole}`,
+            },
           ],
           rightTitle: "BÊN B (BÊN MUA)",
           rightLines: [
@@ -707,7 +784,10 @@ export const orderSheetPdfSpec = (
               value: `${order.customer.taxCode ?? "—"} | Điện thoại: ${order.customer.contactPhone ?? "—"}`,
             },
             { label: "Địa chỉ:", value: order.customer.shippingAddress ?? "—" },
-            { label: "Đại diện:", value: "Giám Đốc hoặc Người Đại Diện Hợp Pháp" },
+            {
+              label: "Đại diện:",
+              value: "Giám Đốc hoặc Người Đại Diện Hợp Pháp",
+            },
           ],
         },
       ],
@@ -826,7 +906,10 @@ export const orderSheetPdfSpec = (
       gapMm: 28,
       items: [
         { role: "ĐẠI DIỆN VẠN PHÁT", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
-        { role: "ĐẠI DIỆN KHÁCH HÀNG", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
+        {
+          role: "ĐẠI DIỆN KHÁCH HÀNG",
+          hint: "(Ký, ghi rõ họ tên và đóng dấu)",
+        },
       ],
     },
     appendix:

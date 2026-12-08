@@ -7,12 +7,16 @@ const actions = Object.keys(ACTION_MATRIX) as ActionCode[];
 
 describe("screens by role", () => {
   it("gives the warehouse no desktop screen", () => {
-    const open = SCREEN_CODES.filter((screen) => canOpenScreen("warehouse", screen));
+    const open = SCREEN_CODES.filter((screen) =>
+      canOpenScreen("warehouse", screen),
+    );
     expect(open).toEqual([]);
   });
 
   it("gives sales access to catalog, quotations, and sales only", () => {
-    const open = SCREEN_CODES.filter((screen) => canOpenScreen("sales", screen));
+    const open = SCREEN_CODES.filter((screen) =>
+      canOpenScreen("sales", screen),
+    );
     expect(open).toEqual(["catalog", "quotations", "sales"]);
   });
 
@@ -26,8 +30,12 @@ describe("screens by role", () => {
   it("opens the purchase screen to the Director and the accountant only, between sales and inventory", () => {
     const open = ROLE_CODES.filter((role) => canOpenScreen(role, "purchase"));
     expect(open.sort()).toEqual(["accountant", "director"]);
-    expect(SCREEN_CODES.indexOf("purchase")).toBe(SCREEN_CODES.indexOf("sales") + 1);
-    expect(SCREEN_CODES.indexOf("inventory")).toBe(SCREEN_CODES.indexOf("purchase") + 1);
+    expect(SCREEN_CODES.indexOf("purchase")).toBe(
+      SCREEN_CODES.indexOf("sales") + 1,
+    );
+    expect(SCREEN_CODES.indexOf("inventory")).toBe(
+      SCREEN_CODES.indexOf("purchase") + 1,
+    );
   });
 
   it("opens the blowing screen to the Director and the accountant only", () => {
@@ -50,13 +58,17 @@ describe("actions by role", () => {
     expect(can("sales", "draft_print_return")).toBe("deny");
     expect(can("sales", "report_work_step")).toBe("deny");
     expect(can("warehouse", "draft_receipt")).toBe("allow");
-    expect(can("warehouse", "draft_delivery_note_with_one_photo")).toBe("allow");
+    expect(can("warehouse", "draft_delivery_note_with_one_photo")).toBe(
+      "allow",
+    );
   });
 
   it("lets the accountant draft a warehouse document as desktop backup", () => {
     expect(can("accountant", "draft_receipt")).toBe("allow");
     expect(can("accountant", "dispatch_to_silk_shop")).toBe("allow");
-    expect(can("accountant", "draft_delivery_note_with_one_photo")).toBe("allow");
+    expect(can("accountant", "draft_delivery_note_with_one_photo")).toBe(
+      "allow",
+    );
   });
 
   it("lets only the Director and the accountant cancel a draft delivery note", () => {
@@ -69,7 +81,12 @@ describe("actions by role", () => {
 
   it("lets only the Director approve a payment voucher and nobody else", () => {
     expect(can("director", "approve_payment_voucher")).toBe("allow");
-    for (const role of ["accountant", "workshop_manager", "sales", "warehouse"] as const) {
+    for (const role of [
+      "accountant",
+      "workshop_manager",
+      "sales",
+      "warehouse",
+    ] as const) {
       expect(can(role, "approve_payment_voucher")).toBe("deny");
     }
   });
@@ -88,7 +105,9 @@ describe("actions by role", () => {
   });
 
   it("grants warehouse only operational and draft actions, never prices or approvals", () => {
-    const allowed = actions.filter((action) => can("warehouse", action) !== "deny");
+    const allowed = actions.filter(
+      (action) => can("warehouse", action) !== "deny",
+    );
     expect(allowed.sort()).toEqual([
       "draft_delivery_note_with_one_photo",
       "draft_receipt",
@@ -119,9 +138,13 @@ describe("actions by role", () => {
     expect(can("workshop_manager", "select_route")).toBe("allow");
     expect(can("workshop_manager", "cancel_draft_work_order")).toBe("allow");
     expect(can("workshop_manager", "create_or_edit_draft")).toBe("deny");
-    expect(can("workshop_manager", "update_items_on_confirmed_order")).toBe("deny");
+    expect(can("workshop_manager", "update_items_on_confirmed_order")).toBe(
+      "deny",
+    );
     expect(can("workshop_manager", "cancel_draft_order")).toBe("deny");
-    expect(can("workshop_manager", "attach_or_replace_design_file")).toBe("deny");
+    expect(can("workshop_manager", "attach_or_replace_design_file")).toBe(
+      "deny",
+    );
 
     expect(can("warehouse", "dispatch_to_silk_shop")).toBe("deny");
     expect(can("warehouse", "draft_print_return")).toBe("deny");

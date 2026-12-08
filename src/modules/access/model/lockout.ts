@@ -12,7 +12,8 @@ export type Outcome = (typeof OUTCOMES)[number];
 
 export function parseOutcome(value: unknown): Outcome {
   const found = OUTCOMES.find((outcome) => outcome === value);
-  if (found === undefined) throw new Error(`${String(value)} is not a sign-in outcome`);
+  if (found === undefined)
+    throw new Error(`${String(value)} is not a sign-in outcome`);
   return found;
 }
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { commandFromDraft, routeAfter, type ComposeContext, type MoneyCommand } from "./commands.ts";
+import {
+  commandFromDraft,
+  routeAfter,
+  type ComposeContext,
+  type MoneyCommand,
+} from "./commands.ts";
 import type { MoneyRoute } from "./lens.ts";
 
 const ctx: ComposeContext = {
@@ -10,14 +15,31 @@ const ctx: ComposeContext = {
   ],
   people: [{ id: "e1", name: "Lan" }],
   orders: [
-    { id: "o1", createdAt: "2026-10-01T00:00:00.000Z", summary: "Tui An", partnerId: "c1", receivable: 50 },
+    {
+      id: "o1",
+      createdAt: "2026-10-01T00:00:00.000Z",
+      summary: "Tui An",
+      partnerId: "c1",
+      receivable: 50,
+    },
   ],
   receipts: [
-    { id: "v1", createdAt: "2026-10-01T00:00:00.000Z", account: "cash", partnerId: "c1", unallocatedAmount: 40 },
+    {
+      id: "v1",
+      createdAt: "2026-10-01T00:00:00.000Z",
+      account: "cash",
+      partnerId: "c1",
+      unallocatedAmount: 40,
+    },
   ],
 };
 
-const fields = { account: "cash" as const, unit: "van_phat" as const, amount: "100", note: "" };
+const fields = {
+  account: "cash" as const,
+  unit: "van_phat" as const,
+  amount: "100",
+  note: "",
+};
 
 describe("commandFromDraft", () => {
   it("builds receipts across all six categories and refuses an allocation past the amount", () => {
@@ -58,7 +80,14 @@ describe("commandFromDraft", () => {
         },
         ctx,
       ),
-    ).toMatchObject({ ok: true, command: { kind: "create-receipt", category: "scrap_sale", partnerId: null } });
+    ).toMatchObject({
+      ok: true,
+      command: {
+        kind: "create-receipt",
+        category: "scrap_sale",
+        partnerId: null,
+      },
+    });
     expect(
       commandFromDraft(
         {
@@ -71,7 +100,14 @@ describe("commandFromDraft", () => {
         },
         ctx,
       ),
-    ).toMatchObject({ ok: true, command: { kind: "create-receipt", category: "advance_return", employeeId: "e1" } });
+    ).toMatchObject({
+      ok: true,
+      command: {
+        kind: "create-receipt",
+        category: "advance_return",
+        employeeId: "e1",
+      },
+    });
     expect(
       commandFromDraft(
         {
@@ -84,7 +120,15 @@ describe("commandFromDraft", () => {
         },
         ctx,
       ),
-    ).toMatchObject({ ok: true, command: { kind: "create-receipt", category: "bank_interest", partnerId: null, employeeId: null } });
+    ).toMatchObject({
+      ok: true,
+      command: {
+        kind: "create-receipt",
+        category: "bank_interest",
+        partnerId: null,
+        employeeId: null,
+      },
+    });
     expect(
       commandFromDraft(
         {
@@ -123,7 +167,10 @@ describe("commandFromDraft", () => {
         },
         ctx,
       ),
-    ).toMatchObject({ ok: true, command: { kind: "create-receipt", category: "other", partnerId: "s1" } });
+    ).toMatchObject({
+      ok: true,
+      command: { kind: "create-receipt", category: "other", partnerId: "s1" },
+    });
     const over = commandFromDraft(
       {
         document: "receive",
@@ -226,29 +273,76 @@ describe("routeAfter", () => {
 
   it("validates counterparty rules for payment categories including staff_advance", () => {
     expect(
-      commandFromDraft({ document: "pay", category: "tax_payment", fields, partnerId: "s1" }, ctx),
+      commandFromDraft(
+        { document: "pay", category: "tax_payment", fields, partnerId: "s1" },
+        ctx,
+      ),
     ).toEqual({ ok: false });
     expect(
-      commandFromDraft({ document: "pay", category: "staff_advance", fields, employeeId: "e1" }, ctx),
+      commandFromDraft(
+        {
+          document: "pay",
+          category: "staff_advance",
+          fields,
+          employeeId: "e1",
+        },
+        ctx,
+      ),
     ).toMatchObject({
       ok: true,
-      command: { kind: "create-payment", category: "staff_advance", partnerId: null, employeeId: "e1" },
+      command: {
+        kind: "create-payment",
+        category: "staff_advance",
+        partnerId: null,
+        employeeId: "e1",
+      },
     });
     expect(
-      commandFromDraft({ document: "pay", category: "staff_advance", fields, employeeId: null }, ctx),
+      commandFromDraft(
+        {
+          document: "pay",
+          category: "staff_advance",
+          fields,
+          employeeId: null,
+        },
+        ctx,
+      ),
     ).toMatchObject({
       ok: true,
-      command: { kind: "create-payment", category: "staff_advance", partnerId: null, employeeId: null },
+      command: {
+        kind: "create-payment",
+        category: "staff_advance",
+        partnerId: null,
+        employeeId: null,
+      },
     });
     expect(
-      commandFromDraft({ document: "pay", category: "raw_material_purchase", fields, partnerId: "s1" }, ctx),
+      commandFromDraft(
+        {
+          document: "pay",
+          category: "raw_material_purchase",
+          fields,
+          partnerId: "s1",
+        },
+        ctx,
+      ),
     ).toMatchObject({
       ok: true,
-      command: { kind: "create-payment", category: "raw_material_purchase", partnerId: "s1" },
+      command: {
+        kind: "create-payment",
+        category: "raw_material_purchase",
+        partnerId: "s1",
+      },
     });
     expect(
-      commandFromDraft({ document: "pay", category: "tax_payment", fields, partnerId: null }, ctx),
-    ).toMatchObject({ ok: true, command: { category: "tax_payment", partnerId: null, employeeId: null } });
+      commandFromDraft(
+        { document: "pay", category: "tax_payment", fields, partnerId: null },
+        ctx,
+      ),
+    ).toMatchObject({
+      ok: true,
+      command: { category: "tax_payment", partnerId: null, employeeId: null },
+    });
   });
 
   it("opens the new voucher on cashbook with the state filter cleared", () => {
@@ -264,7 +358,13 @@ describe("routeAfter", () => {
       allocations: [],
     };
     expect(
-      routeAfter(receive, command, { document: "voucher", id: "v9", code: "PT-9", kind: "receive", state: "posted" }),
+      routeAfter(receive, command, {
+        document: "voucher",
+        id: "v9",
+        code: "PT-9",
+        kind: "receive",
+        state: "posted",
+      }),
     ).toEqual({
       surface: "cashbook",
       kind: "all",
@@ -275,13 +375,17 @@ describe("routeAfter", () => {
 
   it("keeps the current filter when posting and shows a transfer code on cashbook", () => {
     expect(
-      routeAfter(receive, { kind: "post", voucherId: "v9" }, {
-        document: "voucher",
-        id: "v9",
-        code: "PT-9",
-        kind: "receive",
-        state: "posted",
-      }),
+      routeAfter(
+        receive,
+        { kind: "post", voucherId: "v9" },
+        {
+          document: "voucher",
+          id: "v9",
+          code: "PT-9",
+          kind: "receive",
+          state: "posted",
+        },
+      ),
     ).toEqual({ ...receive, focus: { mode: "view", voucherId: "v9" } });
     expect(
       routeAfter(

@@ -1,6 +1,11 @@
 import type { MaterialRow } from "../../catalog/public.ts";
 import type { BlowingOutputView } from "../../inventory/public.ts";
-import type { FilmTradeView, MoneyBoard, MoneyRole, TransferView } from "../../cash/public.ts";
+import type {
+  FilmTradeView,
+  MoneyBoard,
+  MoneyRole,
+  TransferView,
+} from "../../cash/public.ts";
 
 export type PartyOption = {
   id: string;
@@ -13,10 +18,16 @@ export type PersonOption = { id: string; name: string };
 
 export type MaterialOption = Pick<MaterialRow, "id" | "code" | "name">;
 
-export function toMaterialOptions(materials: readonly MaterialRow[]): MaterialOption[] {
+export function toMaterialOptions(
+  materials: readonly MaterialRow[],
+): MaterialOption[] {
   return materials
     .filter((material) => material.group === "film" && material.unit === "kg")
-    .map((material) => ({ id: material.id, code: material.code, name: material.name }));
+    .map((material) => ({
+      id: material.id,
+      code: material.code,
+      name: material.name,
+    }));
 }
 
 export type MoneyBoardBody = MoneyBoard & { transfers: TransferView[] };

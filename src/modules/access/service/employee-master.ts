@@ -32,7 +32,8 @@ export function generateTempPassword(): string {
   const picks = new Uint32Array(TEMP_PASSWORD_LENGTH);
   crypto.getRandomValues(picks);
   let password = "";
-  for (const pick of picks) password += TEMP_PASSWORD_ALPHABET[pick % TEMP_PASSWORD_ALPHABET.length];
+  for (const pick of picks)
+    password += TEMP_PASSWORD_ALPHABET[pick % TEMP_PASSWORD_ALPHABET.length];
   return password;
 }
 
@@ -107,11 +108,16 @@ function parseRole(input: unknown): { role: Role } | { error: string } {
   const raw = readText(input, "role");
   if (raw === null) return { error: "invalid_role" };
   if (raw === "director") return { error: "director_not_assignable" };
-  if (!(ASSIGNABLE_ROLES as readonly string[]).includes(raw)) return { error: "invalid_role" };
+  if (!(ASSIGNABLE_ROLES as readonly string[]).includes(raw))
+    return { error: "invalid_role" };
   return { role: raw as Role };
 }
 
-async function phoneTaken(env: Env, phone: string, exceptId: string | null): Promise<boolean> {
+async function phoneTaken(
+  env: Env,
+  phone: string,
+  exceptId: string | null,
+): Promise<boolean> {
   const db = dbFor(env);
   const inEmployees = await db
     .select({ id: employee.id })
@@ -128,13 +134,20 @@ async function phoneTaken(env: Env, phone: string, exceptId: string | null): Pro
 }
 
 export function maySeeEmployees(role: Role): boolean {
-  return can(role, "unlock_locked_account") === "allow" || can(role, CREATE_ACTION) === "allow";
+  return (
+    can(role, "unlock_locked_account") === "allow" ||
+    can(role, CREATE_ACTION) === "allow"
+  );
 }
 
-export async function createEmployeeMaster(env: Env, request: Request): Promise<Response> {
+export async function createEmployeeMaster(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await actorRole(env, request);
   if (!session) return unauthorized();
-  if (can(session.role, CREATE_ACTION) !== "allow") return forbidden(CREATE_ACTION);
+  if (can(session.role, CREATE_ACTION) !== "allow")
+    return forbidden(CREATE_ACTION);
   const input = await readRequestJson(request);
   const name = parseName(input);
   if (name === null) return json({ error: "invalid_employee_name" }, 400);
@@ -144,9 +157,11 @@ export async function createEmployeeMaster(env: Env, request: Request): Promise<
   if ("error" in parsedRole) return json({ error: parsedRole.error }, 400);
   const fullRaw = readText(input, "fullName");
   const fullValue = fullRaw === null ? "" : fullRaw.trim().replace(/\s+/g, " ");
-  if (fullValue.length > 200) return json({ error: "invalid_employee_name" }, 400);
+  if (fullValue.length > 200)
+    return json({ error: "invalid_employee_name" }, 400);
   const fullName = fullValue === "" ? null : fullValue;
-  if (await phoneTaken(env, phone, null)) return json({ error: "duplicate_phone" }, 409);
+  if (await phoneTaken(env, phone, null))
+    return json({ error: "duplicate_phone" }, 409);
   const id = crypto.randomUUID();
   const tempPassword = generateTempPassword();
   const { userId } = await createCredentialUser(env, {
@@ -193,13 +208,22 @@ export async function updateEmployeeRole(
   if (!session) return unauthorized();
   if (can(session.role, ROLE_ACTION) !== "allow") return forbidden(ROLE_ACTION);
   const db = dbFor(env);
-  const current = await db.select().from(employee).where(eq(employee.id, employeeId)).get();
-  if (!current || current.status !== "active") return json({ error: "employee_not_found" }, 404);
+  const current = await db
+    .select()
+    .from(employee)
+    .where(eq(employee.id, employeeId))
+    .get();
+  if (!current || current.status !== "active")
+    return json({ error: "employee_not_found" }, 404);
   const input = await readRequestJson(request);
   const parsedRole = parseRole(input);
   if ("error" in parsedRole) return json({ error: parsedRole.error }, 400);
-  if (parsedRole.role === current.role) return json({ employee: toRow(current), changed: 0 }, 200);
-  await db.update(employee).set({ role: parsedRole.role }).where(eq(employee.id, employeeId));
+  if (parsedRole.role === current.role)
+    return json({ employee: toRow(current), changed: 0 }, 200);
+  await db
+    .update(employee)
+    .set({ role: parsedRole.role })
+    .where(eq(employee.id, employeeId));
   await recordChange(env, session.actor, {
     entity: "employee",
     entityId: employeeId,
@@ -207,7 +231,11 @@ export async function updateEmployeeRole(
     before: current.role,
     after: parsedRole.role,
   });
-  const updated = await db.select().from(employee).where(eq(employee.id, employeeId)).get();
+  const updated = await db
+    .select()
+    .from(employee)
+    .where(eq(employee.id, employeeId))
+    .get();
   return json({ employee: updated ? toRow(updated) : null, changed: 1 }, 200);
 }
 
@@ -218,12 +246,21 @@ export async function deactivateEmployeeMaster(
 ): Promise<Response> {
   const session = await actorRole(env, request);
   if (!session) return unauthorized();
-  if (can(session.role, DEACTIVATE_ACTION) !== "allow") return forbidden(DEACTIVATE_ACTION);
+  if (can(session.role, DEACTIVATE_ACTION) !== "allow")
+    return forbidden(DEACTIVATE_ACTION);
   const db = dbFor(env);
-  const current = await db.select().from(employee).where(eq(employee.id, employeeId)).get();
+  const current = await db
+    .select()
+    .from(employee)
+    .where(eq(employee.id, employeeId))
+    .get();
   if (!current) return json({ error: "employee_not_found" }, 404);
-  if (current.status !== "active") return json({ employee: toRow(current), changed: 0 }, 200);
-  await db.update(employee).set({ status: "inactive" }).where(eq(employee.id, employeeId));
+  if (current.status !== "active")
+    return json({ employee: toRow(current), changed: 0 }, 200);
+  await db
+    .update(employee)
+    .set({ status: "inactive" })
+    .where(eq(employee.id, employeeId));
   await revokeUserSessions(env, current.userId);
   await recordChange(env, session.actor, {
     entity: "employee",
@@ -232,7 +269,11 @@ export async function deactivateEmployeeMaster(
     before: "active",
     after: "inactive",
   });
-  const updated = await db.select().from(employee).where(eq(employee.id, employeeId)).get();
+  const updated = await db
+    .select()
+    .from(employee)
+    .where(eq(employee.id, employeeId))
+    .get();
   return json({ employee: updated ? toRow(updated) : null, changed: 1 }, 200);
 }
 

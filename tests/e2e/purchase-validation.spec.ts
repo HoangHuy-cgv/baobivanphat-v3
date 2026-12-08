@@ -1,4 +1,10 @@
-import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
+import {
+  establishSession,
+  expect,
+  resetFixture,
+  test,
+  type Page,
+} from "./fixture.ts";
 
 const DIRECTOR = "0901000003";
 
@@ -7,7 +13,10 @@ type OptionsBody = {
   materials: { id: string }[];
 };
 
-async function rewriteOptions(page: Page, rewrite: (body: OptionsBody) => void): Promise<void> {
+async function rewriteOptions(
+  page: Page,
+  rewrite: (body: OptionsBody) => void,
+): Promise<void> {
   await page.route("**/api/purchase/screen", async (route) => {
     const response = await route.fetch();
     const body = (await response.json()) as OptionsBody;
@@ -16,10 +25,15 @@ async function rewriteOptions(page: Page, rewrite: (body: OptionsBody) => void):
   });
 }
 
-test("PO drawer holds supplier_required when no material supplier exists", async ({ page, request }) => {
+test("PO drawer holds supplier_required when no material supplier exists", async ({
+  page,
+  request,
+}) => {
   await resetFixture(request);
   await rewriteOptions(page, (body) => {
-    body.suppliers = body.suppliers.filter((supplier) => supplier.supplierKind !== "material");
+    body.suppliers = body.suppliers.filter(
+      (supplier) => supplier.supplierKind !== "material",
+    );
   });
   await establishSession(page, DIRECTOR);
   await page.goto("/purchase");
@@ -33,10 +47,15 @@ test("PO drawer holds supplier_required when no material supplier exists", async
 
   await page.locator(".drawer-header__close").click();
   await expect(page.getByTestId("stock-purchase-table")).toBeVisible();
-  await expect(page.locator('tr[data-testid^="stock-order-row-"]')).toHaveCount(0);
+  await expect(page.locator('tr[data-testid^="stock-order-row-"]')).toHaveCount(
+    0,
+  );
 });
 
-test("PO drawer holds purchase_lines_required when no material line exists", async ({ page, request }) => {
+test("PO drawer holds purchase_lines_required when no material line exists", async ({
+  page,
+  request,
+}) => {
   await resetFixture(request);
   await rewriteOptions(page, (body) => {
     body.materials = [];
@@ -53,10 +72,15 @@ test("PO drawer holds purchase_lines_required when no material line exists", asy
 
   await page.locator(".drawer-header__close").click();
   await expect(page.getByTestId("stock-purchase-table")).toBeVisible();
-  await expect(page.locator('tr[data-testid^="stock-order-row-"]')).toHaveCount(0);
+  await expect(page.locator('tr[data-testid^="stock-order-row-"]')).toHaveCount(
+    0,
+  );
 });
 
-test("work order drawer holds quantity_required when the quantity is empty", async ({ page, request }) => {
+test("work order drawer holds quantity_required when the quantity is empty", async ({
+  page,
+  request,
+}) => {
   await resetFixture(request);
   await establishSession(page, DIRECTOR);
   await page.goto("/production");
@@ -64,7 +88,9 @@ test("work order drawer holds quantity_required when the quantity is empty", asy
   await expect(page.getByTestId("production-quantity")).toBeVisible();
 
   await page.getByTestId("production-create-save").click();
-  await expect(page.locator(".drawer-panel").getByTestId("production-alert")).toBeVisible();
+  await expect(
+    page.locator(".drawer-panel").getByTestId("production-alert"),
+  ).toBeVisible();
   await expect(page.getByTestId("production-quantity")).toBeVisible();
 
   const board = await page.request.get("/api/production/board");
@@ -73,6 +99,9 @@ test("work order drawer holds quantity_required when the quantity is empty", asy
     board?: { columns?: { waiting?: unknown[]; doing?: unknown[] }[] };
   };
   const columns = body.board?.columns ?? [];
-  const cards = columns.flatMap((column) => [...(column.waiting ?? []), ...(column.doing ?? [])]);
+  const cards = columns.flatMap((column) => [
+    ...(column.waiting ?? []),
+    ...(column.doing ?? []),
+  ]);
   expect(cards).toHaveLength(0);
 });

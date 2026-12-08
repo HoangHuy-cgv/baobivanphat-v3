@@ -1,8 +1,17 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
-import { apiFetch, readJson, tryReadJson, type ChangeRecord } from "../../platform/public.ts";
+import {
+  apiFetch,
+  readJson,
+  tryReadJson,
+  type ChangeRecord,
+} from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
-import type { ActionReply, OrderHistoryBody, OrderWorkspaceBody } from "./types.ts";
+import type {
+  ActionReply,
+  OrderHistoryBody,
+  OrderWorkspaceBody,
+} from "./types.ts";
 import { salesIntents } from "./sales-intent.ts";
 
 export type SalesActionData = {
@@ -25,19 +34,24 @@ async function readHistory(path: string): Promise<ChangeRecord[]> {
   return body.history;
 }
 
-async function readWorkspace(orderId: string): Promise<OrderWorkspaceBody | undefined> {
+async function readWorkspace(
+  orderId: string,
+): Promise<OrderWorkspaceBody | undefined> {
   const response = await apiFetch(`/api/sales/orders/${orderId}/workspace`);
   if (!response.ok) return undefined;
   return await readJson<OrderWorkspaceBody>(response);
 }
 
-export async function salesAction({ request }: ActionFunctionArgs): Promise<SalesActionData | Response> {
+export async function salesAction({
+  request,
+}: ActionFunctionArgs): Promise<SalesActionData | Response> {
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "");
   const id = String(form.get("id") ?? "");
   const orderId = String(form.get("orderId") ?? id);
   const spec = salesIntents[intent];
-  if (spec === undefined) return { status: 400, intent, orderId, error: "unknown_intent" };
+  if (spec === undefined)
+    return { status: 400, intent, orderId, error: "unknown_intent" };
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     return { status: 0, intent, orderId: orderId || id, error: "offline" };
   }
@@ -71,22 +85,32 @@ export async function salesAction({ request }: ActionFunctionArgs): Promise<Sale
     !intent.endsWith("-quote") &&
     intent !== "cancel-draft";
   const [history, workspace] = await Promise.all([
-    wantHistory ? readHistory(`${spec.historyBase}/${savedId}/history`) : Promise.resolve(undefined),
-    wantWorkspace ? readWorkspace(effectiveOrderId) : Promise.resolve(undefined),
+    wantHistory
+      ? readHistory(`${spec.historyBase}/${savedId}/history`)
+      : Promise.resolve(undefined),
+    wantWorkspace
+      ? readWorkspace(effectiveOrderId)
+      : Promise.resolve(undefined),
   ]);
   return {
     status: response.status,
     intent,
     orderId: effectiveOrderId || orderId,
-    ...(result?.order === undefined || result.order === null ? {} : { order: result.order }),
+    ...(result?.order === undefined || result.order === null
+      ? {}
+      : { order: result.order }),
     ...(result?.error === undefined ? {} : { error: result.error }),
     ...(result?.order?.code !== undefined
       ? { code: result.order.code }
       : result?.quotation?.code !== undefined
         ? { code: result.quotation.code }
         : {}),
-    ...(result?.orderId === undefined ? {} : { convertedOrderId: result.orderId }),
-    ...(result?.orderCode === undefined ? {} : { convertedOrderCode: result.orderCode }),
+    ...(result?.orderId === undefined
+      ? {}
+      : { convertedOrderId: result.orderId }),
+    ...(result?.orderCode === undefined
+      ? {}
+      : { convertedOrderCode: result.orderCode }),
     ...(result?.children === undefined ? {} : { children: result.children }),
     ...(history === undefined ? {} : { history }),
     ...(workspace === undefined ? {} : { workspace }),

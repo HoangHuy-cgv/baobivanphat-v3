@@ -6,14 +6,24 @@ import { seedEmployees } from "../../access/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { listSupplierDocuments } from "../../supply/public.ts";
 import { freshDatabase } from "../../../testing/db.ts";
-import { PRESERVED_TABLES, RESET_OWNED_TABLES, resetFixtureData } from "./reset.ts";
+import {
+  PRESERVED_TABLES,
+  RESET_OWNED_TABLES,
+  resetFixtureData,
+} from "./reset.ts";
 
 let db: DatabaseSync;
 let env: Env;
 
 const FIRST_RESET_RESULT = {
   stockLedgerEntriesCleared: 1,
-  cashDocumentsCleared: { voucherLines: 2, vouchers: 3, transfers: 1, filmSales: 1, monthCloses: 1 },
+  cashDocumentsCleared: {
+    voucherLines: 2,
+    vouchers: 3,
+    transfers: 1,
+    filmSales: 1,
+    monthCloses: 1,
+  },
   inventoryDocumentsCleared: { adjustments: 1, outputs: 1, minStocks: 1 },
   productsCleared: 1,
   printToolsCleared: 1,
@@ -23,7 +33,13 @@ const FIRST_RESET_RESULT = {
 
 const SECOND_RESET_RESULT = {
   stockLedgerEntriesCleared: 0,
-  cashDocumentsCleared: { voucherLines: 0, vouchers: 0, transfers: 0, filmSales: 0, monthCloses: 0 },
+  cashDocumentsCleared: {
+    voucherLines: 0,
+    vouchers: 0,
+    transfers: 0,
+    filmSales: 0,
+    monthCloses: 0,
+  },
   inventoryDocumentsCleared: { adjustments: 0, outputs: 0, minStocks: 0 },
   productsCleared: 0,
   printToolsCleared: 3,
@@ -39,12 +55,17 @@ const DELETE_GUARD_NAMES = [
 ];
 
 function count(table: string): number {
-  return (db.prepare(`select count(*) as n from ${table}`).get() as { n: number }).n;
+  return (
+    db.prepare(`select count(*) as n from ${table}`).get() as { n: number }
+  ).n;
 }
 
 function snapshotTables(tables: readonly string[]): Record<string, unknown[]> {
   return Object.fromEntries(
-    tables.map((table) => [table, db.prepare(`select * from ${table} order by rowid`).all() as unknown[]]),
+    tables.map((table) => [
+      table,
+      db.prepare(`select * from ${table} order by rowid`).all() as unknown[],
+    ]),
   );
 }
 
@@ -63,11 +84,9 @@ function expectOwnedTablesCleared(): void {
   for (const table of RESET_OWNED_TABLES) {
     expect(count(table), table).toBe(table === "print_tool" ? 3 : 0);
   }
-  expect(db.prepare("select code from print_tool order by code").all()).toEqual([
-    { code: "G4010806" },
-    { code: "G5021903" },
-    { code: "Z437761" },
-  ]);
+  expect(db.prepare("select code from print_tool order by code").all()).toEqual(
+    [{ code: "G4010806" }, { code: "G5021903" }, { code: "Z437761" }],
+  );
   expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
 }
 
@@ -154,7 +173,9 @@ function seedProductionRows(): void {
     `insert into work_order (id, code, origin, sales_order_id, sales_order_line_id, product_id, product_name, product_group, print_type, quantity_micros, state, created_by, created_at, updated_at) values ` +
       `('work-1', 'WO-2611-001', 'sales', 'order-1', 'order-line-1', 'product-1', 'Mang in', 'laminated_roll', 'no_print', 1000000, 'ready', 'employee-accountant', 1, 1)`,
   );
-  db.exec(`insert into work_order_flag (work_order_id, updated_at) values ('work-1', 1)`);
+  db.exec(
+    `insert into work_order_flag (work_order_id, updated_at) values ('work-1', 1)`,
+  );
   db.exec(
     `insert into work_order_material (id, work_order_id, material_id, unit, quantity_micros, created_at) values ` +
       `('work-material-1', 'work-1', 'material-1', 'meter', 1000000, 1)`,
@@ -315,10 +336,18 @@ describe("the dev seed fixture reset", () => {
 
     seedGuardRows();
     expect(deleteGuardNames()).toEqual(DELETE_GUARD_NAMES);
-    expect(() => db.exec("delete from delivery_line")).toThrow("a posted delivery line is immutable");
-    expect(() => db.exec("delete from delivery")).toThrow("a posted delivery is immutable");
-    expect(() => db.exec("delete from blowing_output")).toThrow("blowing_output is append only");
-    expect(() => db.exec("delete from stock_ledger_entry")).toThrow("stock_ledger_entry is append only");
+    expect(() => db.exec("delete from delivery_line")).toThrow(
+      "a posted delivery line is immutable",
+    );
+    expect(() => db.exec("delete from delivery")).toThrow(
+      "a posted delivery is immutable",
+    );
+    expect(() => db.exec("delete from blowing_output")).toThrow(
+      "blowing_output is append only",
+    );
+    expect(() => db.exec("delete from stock_ledger_entry")).toThrow(
+      "stock_ledger_entry is append only",
+    );
   });
 
   it("rolls back every delete and guard drop when an owned delete aborts", async () => {
@@ -328,7 +357,9 @@ describe("the dev seed fixture reset", () => {
       `create trigger fixture_reset_blocker before delete on product begin select raise(abort, 'fixture reset blocked'); end`,
     );
 
-    await expect(resetFixtureData(env)).rejects.toThrow("fixture reset blocked");
+    await expect(resetFixtureData(env)).rejects.toThrow(
+      "fixture reset blocked",
+    );
 
     expect(snapshotTables(RESET_OWNED_TABLES)).toEqual(before);
     expect(deleteGuardNames()).toEqual(DELETE_GUARD_NAMES);
@@ -355,8 +386,12 @@ describe("the dev seed fixture reset", () => {
       `insert into code_allocation (series, request_id, value, allocated_at) values ` +
         `('TEST', 'sentinel', 1, 1)`,
     );
-    db.exec(`insert into import_marker (id, source, imported_at) values (1, 'sentinel', 1)`);
-    const user = db.prepare("select id from user order by id limit 1").get() as { id: string };
+    db.exec(
+      `insert into import_marker (id, source, imported_at) values (1, 'sentinel', 1)`,
+    );
+    const user = db
+      .prepare("select id from user order by id limit 1")
+      .get() as { id: string };
     db.exec(
       `insert into session (id, expires_at, token, created_at, updated_at, user_id) values ` +
         `('session-sentinel', 1, 'session-token-sentinel', 1, 1, '${user.id}')`,
@@ -378,7 +413,11 @@ describe("the dev seed fixture reset", () => {
 
   it("classifies all migrated tables as a disjoint reset and preservation boundary", () => {
     const tables = (
-      db.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name").all() as {
+      db
+        .prepare(
+          "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name",
+        )
+        .all() as {
         name: string;
       }[]
     ).map((table) => table.name);

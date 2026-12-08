@@ -7,7 +7,14 @@ import {
   hoChiMinhMonth,
   MoneyError,
 } from "../../cash/public.ts";
-import { isInputError, allocateCode, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
+import {
+  isInputError,
+  allocateCode,
+  recordFields,
+  staleEditResponse,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
 import { SalesError } from "../model/order.ts";
 import {
   chargeOrderRefusal,
@@ -21,7 +28,14 @@ import {
 import { salesToolCharge } from "../schema.ts";
 import { fail, loadBundle, viewOf } from "./orders.ts";
 import { readChargesForOrders } from "./tool-charge-read.ts";
-import { allowed, forbidden, json, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import {
+  allowed,
+  forbidden,
+  json,
+  readJsonRecord,
+  sessionFor,
+  unauthorized,
+} from "./session.ts";
 
 const CREATE_ACTION = "create_tool_charge" as const;
 const APPROVE_ACTION = "approve_tool_charge" as const;
@@ -33,27 +47,47 @@ function dbFor(env: Env) {
 
 type ChargeRow = typeof salesToolCharge.$inferSelect;
 
-async function loadCharge(env: Env, orderId: string, chargeId: string): Promise<ChargeRow> {
+async function loadCharge(
+  env: Env,
+  orderId: string,
+  chargeId: string,
+): Promise<ChargeRow> {
   const row = await dbFor(env)
     .select()
     .from(salesToolCharge)
-    .where(and(eq(salesToolCharge.id, chargeId), eq(salesToolCharge.salesOrderId, orderId)))
+    .where(
+      and(
+        eq(salesToolCharge.id, chargeId),
+        eq(salesToolCharge.salesOrderId, orderId),
+      ),
+    )
     .get();
   if (!row) {
-    throw new SalesError("tool_charge_not_found", `${chargeId} names no tool charge on ${orderId}`);
+    throw new SalesError(
+      "tool_charge_not_found",
+      `${chargeId} names no tool charge on ${orderId}`,
+    );
   }
   return row;
 }
 
 async function assertMonthOpen(env: Env, chargeMonth: string): Promise<void> {
-  await assertBlowingMonthOpen(env, "blowing_machine", parseChargeMonth(chargeMonth));
+  await assertBlowingMonthOpen(
+    env,
+    "blowing_machine",
+    parseChargeMonth(chargeMonth),
+  );
 }
 
 async function chargeOfOrder(env: Env, orderId: string, chargeId: string) {
-  const charges = (await readChargesForOrders(env, [orderId])).get(orderId) ?? [];
+  const charges =
+    (await readChargesForOrders(env, [orderId])).get(orderId) ?? [];
   const charge = charges.find((entry) => entry.id === chargeId);
   if (!charge) {
-    throw new SalesError("tool_charge_not_found", `${chargeId} names no tool charge on ${orderId}`);
+    throw new SalesError(
+      "tool_charge_not_found",
+      `${chargeId} names no tool charge on ${orderId}`,
+    );
   }
   return charge;
 }
@@ -62,27 +96,46 @@ function amountOf(raw: Record<string, unknown>): number {
   try {
     return parseChargeAmount(raw.amount);
   } catch {
-    throw new SalesError("invalid_tool_charge", "a tool charge amount is a whole number above zero");
+    throw new SalesError(
+      "invalid_tool_charge",
+      "a tool charge amount is a whole number above zero",
+    );
   }
 }
 
 async function assertPrintTool(env: Env, printToolId: string): Promise<void> {
   if (printToolId === "") {
-    throw new SalesError("invalid_tool_charge", "a tool charge names its print tool");
+    throw new SalesError(
+      "invalid_tool_charge",
+      "a tool charge names its print tool",
+    );
   }
   const found = await readPrintToolsByIds(env, [printToolId]);
   if (!found.has(printToolId)) {
-    throw new SalesError("invalid_tool_charge", `${printToolId} names no print tool`);
+    throw new SalesError(
+      "invalid_tool_charge",
+      `${printToolId} names no print tool`,
+    );
   }
 }
 
-async function assertOrderTakesCharge(env: Env, orderId: string): Promise<void> {
+async function assertOrderTakesCharge(
+  env: Env,
+  orderId: string,
+): Promise<void> {
   const bundle = await loadBundle(env, orderId);
-  if (!bundle) throw new SalesError("order_not_found", `${orderId} names no order`);
+  if (!bundle)
+    throw new SalesError("order_not_found", `${orderId} names no order`);
   const view = await viewOf(env, bundle);
-  const refusal = chargeOrderRefusal({ state: view.state, completed: view.completed });
+  const refusal = chargeOrderRefusal({
+    state: view.state,
+    completed: view.completed,
+  });
   if (refusal) {
-    throw new SalesError(refusal, "only an open confirmed order takes a post-sale tool charge");
+    throw new SalesError(
+      refusal,
+      "only an open confirmed order takes a post-sale tool charge",
+    );
   }
 }
 
@@ -102,7 +155,8 @@ export async function createToolCharge(
       throw new SalesError("invalid_tool_charge", "a tool charge is an object");
     }
     const amount = amountOf(raw);
-    const printToolId = typeof raw.printToolId === "string" ? raw.printToolId.trim() : "";
+    const printToolId =
+      typeof raw.printToolId === "string" ? raw.printToolId.trim() : "";
     await assertPrintTool(env, printToolId);
     await assertBlowingMonthOpen(env, "blowing_machine", now);
     const totals = chargeTotals(amount);
@@ -111,22 +165,24 @@ export async function createToolCharge(
       request: { kind: "document", prefix: "TC" },
       requestId: `sales-tool-charge:${id}`,
     });
-    await dbFor(env).insert(salesToolCharge).values({
-      id,
-      code: allocated.code,
-      salesOrderId: orderId,
-      printToolId,
-      amount,
-      vatRate: totals.vatRate,
-      vatAmount: totals.vatAmount,
-      total: totals.total,
-      state: "draft",
-      chargeMonth: hoChiMinhMonth(now),
-      note: textOrNull(raw.note),
-      createdBy: session.employeeId,
-      createdAt: now,
-      updatedAt: now,
-    });
+    await dbFor(env)
+      .insert(salesToolCharge)
+      .values({
+        id,
+        code: allocated.code,
+        salesOrderId: orderId,
+        printToolId,
+        amount,
+        vatRate: totals.vatRate,
+        vatAmount: totals.vatAmount,
+        total: totals.total,
+        state: "draft",
+        chargeMonth: hoChiMinhMonth(now),
+        note: textOrNull(raw.note),
+        createdBy: session.employeeId,
+        createdAt: now,
+        updatedAt: now,
+      });
     return json({ charge: await chargeOfOrder(env, orderId, id) }, 201);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
@@ -148,8 +204,12 @@ export async function updateToolCharge(
   if (!allowed(session, CREATE_ACTION)) return forbidden();
   try {
     const current = await loadCharge(env, orderId, chargeId);
-    const refusal = chargeStateRefusal(parseToolChargeState(current.state), "update");
-    if (refusal) throw new SalesError(refusal, "only a draft tool charge changes");
+    const refusal = chargeStateRefusal(
+      parseToolChargeState(current.state),
+      "update",
+    );
+    if (refusal)
+      throw new SalesError(refusal, "only a draft tool charge changes");
     await assertMonthOpen(env, current.chargeMonth);
     const raw = await readJsonRecord(request);
     if (raw === null) {
@@ -159,7 +219,9 @@ export async function updateToolCharge(
     if (staleCharge) return staleCharge;
     const amount = amountOf(raw);
     const printToolId =
-      typeof raw.printToolId === "string" ? raw.printToolId.trim() : current.printToolId;
+      typeof raw.printToolId === "string"
+        ? raw.printToolId.trim()
+        : current.printToolId;
     await assertPrintTool(env, printToolId);
     const totals = chargeTotals(amount);
     await dbFor(env)
@@ -173,7 +235,12 @@ export async function updateToolCharge(
         note: raw.note === undefined ? current.note : textOrNull(raw.note),
         updatedAt: now,
       })
-      .where(and(eq(salesToolCharge.id, chargeId), eq(salesToolCharge.state, "draft")));
+      .where(
+        and(
+          eq(salesToolCharge.id, chargeId),
+          eq(salesToolCharge.state, "draft"),
+        ),
+      );
     return json({ charge: await chargeOfOrder(env, orderId, chargeId) }, 200);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
@@ -195,11 +262,24 @@ export async function approveToolCharge(
   if (!allowed(session, APPROVE_ACTION)) return forbidden();
   try {
     const current = await loadCharge(env, orderId, chargeId);
-    const stateRefusal = chargeStateRefusal(parseToolChargeState(current.state), "approve");
-    if (stateRefusal) throw new SalesError(stateRefusal, "only a draft tool charge is approved");
-    const identityRefusal = selfApprovalRefusal(current.createdBy, session.employeeId);
+    const stateRefusal = chargeStateRefusal(
+      parseToolChargeState(current.state),
+      "approve",
+    );
+    if (stateRefusal)
+      throw new SalesError(
+        stateRefusal,
+        "only a draft tool charge is approved",
+      );
+    const identityRefusal = selfApprovalRefusal(
+      current.createdBy,
+      session.employeeId,
+    );
     if (identityRefusal) {
-      throw new SalesError(identityRefusal, "the creator of a tool charge does not approve it");
+      throw new SalesError(
+        identityRefusal,
+        "the creator of a tool charge does not approve it",
+      );
     }
     await assertOrderTakesCharge(env, orderId);
     await assertMonthOpen(env, current.chargeMonth);
@@ -211,9 +291,17 @@ export async function approveToolCharge(
         approvedAt: now,
         updatedAt: now,
       })
-      .where(and(eq(salesToolCharge.id, chargeId), eq(salesToolCharge.state, "draft")));
+      .where(
+        and(
+          eq(salesToolCharge.id, chargeId),
+          eq(salesToolCharge.state, "draft"),
+        ),
+      );
     if (updated.meta.changes === 0) {
-      throw new SalesError("invalid_tool_charge_state", "the tool charge is no longer a draft");
+      throw new SalesError(
+        "invalid_tool_charge_state",
+        "the tool charge is no longer a draft",
+      );
     }
     await recordFields(env, session.actor, ENTITY, chargeId, [
       { field: "state", before: "draft", after: "approved" },
@@ -239,18 +327,34 @@ export async function cancelToolCharge(
   if (!allowed(session, CREATE_ACTION)) return forbidden();
   try {
     const current = await loadCharge(env, orderId, chargeId);
-    const refusal = chargeStateRefusal(parseToolChargeState(current.state), "cancel");
-    if (refusal) throw new SalesError(refusal, "an approved tool charge is immutable");
+    const refusal = chargeStateRefusal(
+      parseToolChargeState(current.state),
+      "cancel",
+    );
+    if (refusal)
+      throw new SalesError(refusal, "an approved tool charge is immutable");
     const raw = await readJsonRecord(request);
     const reason = raw === null ? null : textOrNull(raw.reason);
-    if (reason === null) throw new SalesError("missing_reason", "cancelling a draft needs a reason");
+    if (reason === null)
+      throw new SalesError(
+        "missing_reason",
+        "cancelling a draft needs a reason",
+      );
     await assertMonthOpen(env, current.chargeMonth);
     const updated = await dbFor(env)
       .update(salesToolCharge)
       .set({ state: "cancel", updatedAt: now })
-      .where(and(eq(salesToolCharge.id, chargeId), eq(salesToolCharge.state, "draft")));
+      .where(
+        and(
+          eq(salesToolCharge.id, chargeId),
+          eq(salesToolCharge.state, "draft"),
+        ),
+      );
     if (updated.meta.changes === 0) {
-      throw new SalesError("invalid_tool_charge_state", "the tool charge is no longer a draft");
+      throw new SalesError(
+        "invalid_tool_charge_state",
+        "the tool charge is no longer a draft",
+      );
     }
     await recordFields(env, session.actor, ENTITY, chargeId, [
       { field: "state", before: "draft", after: `cancel: ${reason}` },

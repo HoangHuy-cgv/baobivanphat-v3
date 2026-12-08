@@ -30,11 +30,21 @@ export function EmployeePanel({
         padY={padY}
         total={total}
         headers={[
-          <th scope="col" key="employee">{EMPLOYEE_LABEL.employee}</th>,
-          <th scope="col" key="phone-number">{EMPLOYEE_LABEL.phone_number}</th>,
-          <th scope="col" key="role">{EMPLOYEE_LABEL.role}</th>,
-          <th scope="col" key="status" className="center">{EMPLOYEE_LABEL.status}</th>,
-          <th scope="col" key="action" className="center">{EMPLOYEE_LABEL.action}</th>,
+          <th scope="col" key="employee">
+            {EMPLOYEE_LABEL.employee}
+          </th>,
+          <th scope="col" key="phone-number">
+            {EMPLOYEE_LABEL.phone_number}
+          </th>,
+          <th scope="col" key="role">
+            {EMPLOYEE_LABEL.role}
+          </th>,
+          <th scope="col" key="status" className="center">
+            {EMPLOYEE_LABEL.status}
+          </th>,
+          <th scope="col" key="action" className="center">
+            {EMPLOYEE_LABEL.action}
+          </th>,
         ]}
         colgroup={
           <colgroup>

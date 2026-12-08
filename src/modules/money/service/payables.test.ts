@@ -12,12 +12,17 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return { ...actual, sessionFor: async () => holders.session };
 });
 
 import { moneyBoard } from "./board.ts";
-import { allocateVoucherToOrder, approveVoucher, createCashPaymentVoucher } from "./vouchers.ts";
+import {
+  allocateVoucherToOrder,
+  approveVoucher,
+  createCashPaymentVoucher,
+} from "./vouchers.ts";
 
 const SUPPLIER = "supplier-film";
 const OTHER = "supplier-other";
@@ -27,7 +32,11 @@ let db: DatabaseSync;
 let env: Env;
 
 function signIn(role: Role): void {
-  holders.session = { actor: { userId: `user-${role}`, phone: null, name: role }, role, employeeId: `employee-${role}` };
+  holders.session = {
+    actor: { userId: `user-${role}`, phone: null, name: role },
+    role,
+    employeeId: `employee-${role}`,
+  };
 }
 
 function req(body?: unknown, method = "POST"): Request {
@@ -38,13 +47,27 @@ function req(body?: unknown, method = "POST"): Request {
   });
 }
 
-async function answered(response: Response): Promise<{ status: number; error?: string; [key: string]: unknown }> {
-  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+async function answered(
+  response: Response,
+): Promise<{ status: number; error?: string; [key: string]: unknown }> {
+  const body = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   return { status: response.status, ...body };
 }
 
 function pay(amount: number, allocations: unknown[], partnerId = SUPPLIER) {
-  return createCashPaymentVoucher(env, req({ category: "supplier_payment", partnerId, account: "cash", amount, allocations }));
+  return createCashPaymentVoucher(
+    env,
+    req({
+      category: "supplier_payment",
+      partnerId,
+      account: "cash",
+      amount,
+      allocations,
+    }),
+  );
 }
 
 beforeEach(() => {
@@ -65,9 +88,7 @@ beforeEach(() => {
       `('pol-1', 'po-1', 1, 'plain_film', 'm1', 'PET 12', 'meter', 1000000000, 5000, 1, 1), ` +
       `('pol-2', 'po-2', 1, 'accessory', 'm2', 'Van', 'piece', 100000000, 1000, 2, 2)`,
   );
-  db.exec(
-    `update purchase_order set cancelled_at = 3 where id = 'po-2'`,
-  );
+  db.exec(`update purchase_order set cancelled_at = 3 where id = 'po-2'`);
   db.exec(
     `insert into print_job (id, code, supplier_id, state, invoiced, sent_at, created_by, created_at, updated_at) values ` +
       `('in-1', 'IN-2611-001', '${SILK}', 'closed', 0, 1, 'employee-accountant', 4, 4)`,
@@ -82,47 +103,141 @@ describe("supplier payables", () => {
   it("lists live PO and IN payables by supplier and nets posted payments", async () => {
     signIn("accountant");
     const created = await answered(
-      await pay(400_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 400_000 }]),
+      await pay(400_000, [
+        {
+          referenceType: "purchase_order",
+          referenceId: "po-1",
+          allocatedAmount: 400_000,
+        },
+      ]),
     );
     expect(created.status).toBe(201);
     signIn("director");
     expect(
-      (await answered(await approveVoucher(env, req(), (created.voucher as { id: string }).id))).status,
+      (
+        await answered(
+          await approveVoucher(
+            env,
+            req(),
+            (created.voucher as { id: string }).id,
+          ),
+        )
+      ).status,
     ).toBe(200);
     const response = await moneyBoard(env, req(undefined, "GET"));
     const body = (await response.json()) as MoneyBoard;
     expect(body.payables.total).toBe(5_000_000 + 490_000);
-    const film = body.payables.partners.find((partner) => partner.partnerId === SUPPLIER);
+    const film = body.payables.partners.find(
+      (partner) => partner.partnerId === SUPPLIER,
+    );
     expect(film).toEqual(
-      expect.objectContaining({ supplierKind: "material", paymentMode: "postpaid", totalBilled: 5_400_000, totalPaid: 400_000, payable: 5_000_000 }),
+      expect.objectContaining({
+        supplierKind: "material",
+        paymentMode: "postpaid",
+        totalBilled: 5_400_000,
+        totalPaid: 400_000,
+        payable: 5_000_000,
+      }),
     );
     expect(film?.documents).toEqual([
-      expect.objectContaining({ id: "po-1", referenceType: "purchase_order", summary: "PET 12", received: false, invoiced: true, paid: 400_000 }),
+      expect.objectContaining({
+        id: "po-1",
+        referenceType: "purchase_order",
+        summary: "PET 12",
+        received: false,
+        invoiced: true,
+        paid: 400_000,
+      }),
     ]);
-    const silk = body.payables.partners.find((partner) => partner.partnerId === SILK);
-    expect(silk?.documents).toEqual([expect.objectContaining({ id: "in-1", received: true, amount: 490_000 })]);
+    const silk = body.payables.partners.find(
+      (partner) => partner.partnerId === SILK,
+    );
+    expect(silk?.documents).toEqual([
+      expect.objectContaining({ id: "in-1", received: true, amount: 490_000 }),
+    ]);
   });
 
   it("refuses allocations above the document amount, on cancelled documents, and on other suppliers", async () => {
     signIn("accountant");
-    const over = await answered(await pay(5_500_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 5_500_000 }]));
+    const over = await answered(
+      await pay(5_500_000, [
+        {
+          referenceType: "purchase_order",
+          referenceId: "po-1",
+          allocatedAmount: 5_500_000,
+        },
+      ]),
+    );
     expect(over.error).toBe("allocation_exceeds_payable");
-    const cancelled = await answered(await pay(10_000, [{ referenceType: "purchase_order", referenceId: "po-2", allocatedAmount: 10_000 }]));
+    const cancelled = await answered(
+      await pay(10_000, [
+        {
+          referenceType: "purchase_order",
+          referenceId: "po-2",
+          allocatedAmount: 10_000,
+        },
+      ]),
+    );
     expect(cancelled.error).toBe("invalid_allocation");
-    const foreign = await answered(await pay(10_000, [{ referenceType: "print_job", referenceId: "in-1", allocatedAmount: 10_000 }]));
+    const foreign = await answered(
+      await pay(10_000, [
+        {
+          referenceType: "print_job",
+          referenceId: "in-1",
+          allocatedAmount: 10_000,
+        },
+      ]),
+    );
     expect(foreign.error).toBe("invalid_allocation");
-    const missing = await answered(await pay(10_000, [{ referenceType: "purchase_order", referenceId: "po-x", allocatedAmount: 10_000 }]));
+    const missing = await answered(
+      await pay(10_000, [
+        {
+          referenceType: "purchase_order",
+          referenceId: "po-x",
+          allocatedAmount: 10_000,
+        },
+      ]),
+    );
     expect(missing.error).toBe("invalid_reference");
 
-    expect((await answered(await pay(5_000_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 5_000_000 }]))).status).toBe(201);
-    const second = await answered(await pay(500_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 500_000 }]));
+    expect(
+      (
+        await answered(
+          await pay(5_000_000, [
+            {
+              referenceType: "purchase_order",
+              referenceId: "po-1",
+              allocatedAmount: 5_000_000,
+            },
+          ]),
+        )
+      ).status,
+    ).toBe(201);
+    const second = await answered(
+      await pay(500_000, [
+        {
+          referenceType: "purchase_order",
+          referenceId: "po-1",
+          allocatedAmount: 500_000,
+        },
+      ]),
+    );
     expect(second.error).toBe("allocation_exceeds_payable");
   });
 
   it("refuses a malformed allocation list instead of clearing it", async () => {
     signIn("accountant");
     const bad = await answered(
-      await createCashPaymentVoucher(env, req({ category: "supplier_payment", partnerId: SUPPLIER, account: "cash", amount: 10_000, allocations: null })),
+      await createCashPaymentVoucher(
+        env,
+        req({
+          category: "supplier_payment",
+          partnerId: SUPPLIER,
+          account: "cash",
+          amount: 10_000,
+          allocations: null,
+        }),
+      ),
     );
     expect(bad.error).toBe("invalid_allocation");
   });
@@ -140,25 +255,52 @@ describe("supplier payables", () => {
     const response = await moneyBoard(env, req(undefined, "GET"));
     const body = (await response.json()) as MoneyBoard;
     expect(body.blowingPayables.total).toBe(10_800_000);
-    const resin = body.blowingPayables.partners.find((partner) => partner.partnerId === SUPPLIER);
+    const resin = body.blowingPayables.partners.find(
+      (partner) => partner.partnerId === SUPPLIER,
+    );
     expect(resin?.documents).toEqual([
-      expect.objectContaining({ id: "po-3", referenceType: "purchase_order", unit: "blowing_machine", amount: 10_800_000, paid: 0, payable: 10_800_000 }),
+      expect.objectContaining({
+        id: "po-3",
+        referenceType: "purchase_order",
+        unit: "blowing_machine",
+        amount: 10_800_000,
+        paid: 0,
+        payable: 10_800_000,
+      }),
     ]);
-    expect((await answered(await pay(800_000, [{ referenceType: "purchase_order", referenceId: "po-3", allocatedAmount: 800_000 }]))).status).toBe(201);
+    expect(
+      (
+        await answered(
+          await pay(800_000, [
+            {
+              referenceType: "purchase_order",
+              referenceId: "po-3",
+              allocatedAmount: 800_000,
+            },
+          ]),
+        )
+      ).status,
+    ).toBe(201);
     signIn("director");
     const blowingPaid = await answered(
       await approveVoucher(
         env,
         req(),
         (
-          db.prepare("select id from cash_voucher where category = 'supplier_payment' order by rowid desc").get() as {
+          db
+            .prepare(
+              "select id from cash_voucher where category = 'supplier_payment' order by rowid desc",
+            )
+            .get() as {
             id: string;
           }
         ).id,
       ),
     );
     expect(blowingPaid.status).toBe(200);
-    const after = (await (await moneyBoard(env, req(undefined, "GET"))).json()) as MoneyBoard;
+    const after = (await (
+      await moneyBoard(env, req(undefined, "GET"))
+    ).json()) as MoneyBoard;
     expect(after.blowingPayables.total).toBe(10_000_000);
   });
 
@@ -169,17 +311,35 @@ describe("supplier payables", () => {
     const voucher = created.voucher as { id: string; state: string };
     expect(voucher.state).toBe("unapproved");
     signIn("director");
-    expect((await answered(await approveVoucher(env, req(), voucher.id))).status).toBe(200);
+    expect(
+      (await answered(await approveVoucher(env, req(), voucher.id))).status,
+    ).toBe(200);
     const allocated = await answered(
-      await allocateVoucherToOrder(env, req({ referenceType: "print_job", referenceId: "in-1", allocatedAmount: 300_000 }), voucher.id),
+      await allocateVoucherToOrder(
+        env,
+        req({
+          referenceType: "print_job",
+          referenceId: "in-1",
+          allocatedAmount: 300_000,
+        }),
+        voucher.id,
+      ),
     );
     expect(allocated.error).toBe("invalid_allocation");
     const own = await answered(
-      await allocateVoucherToOrder(env, req({ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 300_000 }), voucher.id),
+      await allocateVoucherToOrder(
+        env,
+        req({
+          referenceType: "purchase_order",
+          referenceId: "po-1",
+          allocatedAmount: 300_000,
+        }),
+        voucher.id,
+      ),
     );
     expect(own.status).toBe(200);
-    expect((own.voucher as { lines: { referenceCode: string }[] }).lines).toEqual([
-      expect.objectContaining({ referenceCode: "PO-2611-001" }),
-    ]);
+    expect(
+      (own.voucher as { lines: { referenceCode: string }[] }).lines,
+    ).toEqual([expect.objectContaining({ referenceCode: "PO-2611-001" })]);
   });
 });

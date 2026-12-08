@@ -49,7 +49,13 @@ const CANCELLED_STOCK_ORDER: PurchaseOrderView = {
     },
   ],
   receipts: [],
-  actions: { edit: false, receive: false, close: false, cancel: false, return: false },
+  actions: {
+    edit: false,
+    receive: false,
+    close: false,
+    cancel: false,
+    return: false,
+  },
 };
 
 function render(order: PurchaseOrderView): string {
@@ -75,7 +81,11 @@ describe("PurchaseOrderViewDrawer cancelled order", () => {
   });
 
   it("shows total minus paid for an open order", () => {
-    const html = render({ ...CANCELLED_STOCK_ORDER, state: "ordered", payable: 54_000_000 });
+    const html = render({
+      ...CANCELLED_STOCK_ORDER,
+      state: "ordered",
+      payable: 54_000_000,
+    });
     expect(html).toContain("Đã đặt");
     expect(html).toContain('data-testid="po-payable">54.000.000 đ<');
   });

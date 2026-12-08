@@ -4,7 +4,10 @@ import type { PartnerRow } from "../../model/partner.ts";
 
 type PartnerListClass = "customer" | "supplier" | "partner" | "none";
 
-export const PARTNER_LIST_LABEL: Record<Exclude<PartnerListClass, "none">, string> = {
+export const PARTNER_LIST_LABEL: Record<
+  Exclude<PartnerListClass, "none">,
+  string
+> = {
   customer: LABEL.customer,
   supplier: LABEL.supplier,
   partner: LABEL.partner,
@@ -17,9 +20,14 @@ export function partnerListClass(partner: PartnerRow): PartnerListClass {
   return "none";
 }
 
-export function partnerTermsLabel(partner: PartnerRow, redactSupplier = false): string {
+export function partnerTermsLabel(
+  partner: PartnerRow,
+  redactSupplier = false,
+): string {
   if (redactSupplier) {
-    return partner.customer ? `Khách: ${PAYMENT_LABEL[partner.customer.paymentMode]}` : "—";
+    return partner.customer
+      ? `Khách: ${PAYMENT_LABEL[partner.customer.paymentMode]}`
+      : "—";
   }
   if (partner.customer && partner.supplier) {
     return `Khách: ${PAYMENT_LABEL[partner.customer.paymentMode]} / NCC: ${PAYMENT_LABEL[partner.supplier.paymentMode]}`;
@@ -29,7 +37,10 @@ export function partnerTermsLabel(partner: PartnerRow, redactSupplier = false): 
   return "—";
 }
 
-export function filterPartners(partners: PartnerRow[], query: string): PartnerRow[] {
+export function filterPartners(
+  partners: PartnerRow[],
+  query: string,
+): PartnerRow[] {
   return partners.filter((partner) =>
     matchesQuery(query, [
       partner.name,

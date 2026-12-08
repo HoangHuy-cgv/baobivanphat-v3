@@ -22,7 +22,9 @@ export function mayOpen(role: Role): boolean {
 }
 
 export function mayManageCatalog(role: Role): boolean {
-  return role === "director" || role === "workshop_manager" || role === "accountant";
+  return (
+    role === "director" || role === "workshop_manager" || role === "accountant"
+  );
 }
 
 export function allowed(session: CatalogSession, action: ActionCode): boolean {

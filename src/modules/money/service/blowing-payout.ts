@@ -35,14 +35,18 @@ export async function createBlowingPayout(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_payment_voucher") !== "allow")
+    return forbidden();
 
   try {
     const raw = await readJsonRecord(request);
     const rawMonth = raw?.month;
     const month = isMonth(rawMonth) ? rawMonth.trim() : null;
     if (month === null) {
-      throw new MoneyError("invalid_month", `${String(rawMonth)} is not a YYYY-MM month`);
+      throw new MoneyError(
+        "invalid_month",
+        `${String(rawMonth)} is not a YYYY-MM month`,
+      );
     }
     const owner = parseOwner(raw?.owner);
     const amount = parseVoucherAmount(raw?.amount);
@@ -51,7 +55,10 @@ export async function createBlowingPayout(
 
     const close = await readCloseRow(env, month);
     if (!close) {
-      throw new MoneyError("month_not_closed", `blowing month ${month} has no close row`);
+      throw new MoneyError(
+        "month_not_closed",
+        `blowing month ${month} has no close row`,
+      );
     }
 
     const settled = await listPostedBlowingSettlementRows(env, month);
@@ -72,15 +79,24 @@ export async function createBlowingPayout(
     let partner: string | null = null;
     if (owner === "van_phat") {
       if (partnerId !== "") {
-        throw new MoneyError("invalid_partner", "Van Phat settlement carries no partner");
+        throw new MoneyError(
+          "invalid_partner",
+          "Van Phat settlement carries no partner",
+        );
       }
     } else {
       if (partnerId === "") {
-        throw new MoneyError("invalid_partner", "Tue Nhi settlement names the partner");
+        throw new MoneyError(
+          "invalid_partner",
+          "Tue Nhi settlement names the partner",
+        );
       }
       const found = await readPartner(env, partnerId);
       if (!found) {
-        throw new MoneyError("invalid_partner", `${partnerId} names no partner`);
+        throw new MoneyError(
+          "invalid_partner",
+          `${partnerId} names no partner`,
+        );
       }
       partner = found.id;
     }

@@ -1,5 +1,13 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const stockAdjustment = sqliteTable(
   "stock_adjustment",
@@ -19,10 +27,23 @@ export const stockAdjustment = sqliteTable(
   },
   (table) => [
     uniqueIndex("stock_adjustment_code_unique").on(table.code),
-    index("stock_adjustment_item").on(table.materialId, table.productId, table.warehouse),
-    check("stock_adjustment_warehouse_allowed", sql`${table.warehouse} in ('van_phat', 'blowing_machine')`),
-    check("stock_adjustment_unit_allowed", sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`),
-    check("stock_adjustment_item", sql`${table.materialId} is not null or ${table.productId} is not null`),
+    index("stock_adjustment_item").on(
+      table.materialId,
+      table.productId,
+      table.warehouse,
+    ),
+    check(
+      "stock_adjustment_warehouse_allowed",
+      sql`${table.warehouse} in ('van_phat', 'blowing_machine')`,
+    ),
+    check(
+      "stock_adjustment_unit_allowed",
+      sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`,
+    ),
+    check(
+      "stock_adjustment_item",
+      sql`${table.materialId} is not null or ${table.productId} is not null`,
+    ),
     check("stock_adjustment_book", sql`${table.bookQuantityMicros} >= 0`),
     check("stock_adjustment_actual", sql`${table.actualQuantityMicros} >= 0`),
     check(
@@ -51,7 +72,10 @@ export const blowingOutput = sqliteTable(
     index("blowing_output_material").on(table.materialId),
     check("blowing_output_quantity_positive", sql`${table.quantityMicros} > 0`),
     check("blowing_output_unit", sql`${table.unit} = 'kg'`),
-    check("blowing_output_warehouse", sql`${table.warehouse} = 'blowing_machine'`),
+    check(
+      "blowing_output_warehouse",
+      sql`${table.warehouse} = 'blowing_machine'`,
+    ),
   ],
 );
 
@@ -64,7 +88,10 @@ export const stockMinStock = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.itemId, table.warehouse] }),
-    check("stock_min_stock_warehouse_allowed", sql`${table.warehouse} in ('van_phat', 'blowing_machine')`),
+    check(
+      "stock_min_stock_warehouse_allowed",
+      sql`${table.warehouse} in ('van_phat', 'blowing_machine')`,
+    ),
     check("stock_min_stock_item", sql`length(${table.itemId}) > 0`),
     check("stock_min_stock_value", sql`${table.minStock} >= 0`),
   ],

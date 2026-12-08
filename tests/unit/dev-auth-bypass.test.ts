@@ -4,7 +4,10 @@ import { createApp, type ModuleRoutes } from "../../api/app.ts";
 import type { Env } from "../../src/modules/platform/public.ts";
 import config from "../../cloudflare.config.ts";
 
-const discovered = import.meta.glob<ModuleRoutes>("../../src/modules/*/routes.ts", { eager: true });
+const discovered = import.meta.glob<ModuleRoutes>(
+  "../../src/modules/*/routes.ts",
+  { eager: true },
+);
 
 const app = createApp(Object.values(discovered));
 
@@ -20,7 +23,10 @@ function configEnv(mode: string): EnvMap {
 describe("dev auth bypass", () => {
   it("keeps DEV_AUTH_BYPASS out of the production config", () => {
     expect(configEnv("production")).not.toHaveProperty("DEV_AUTH_BYPASS");
-    expect(configEnv("development").DEV_AUTH_BYPASS).toEqual({ type: "text", value: "1" });
+    expect(configEnv("development").DEV_AUTH_BYPASS).toEqual({
+      type: "text",
+      value: "1",
+    });
   });
 
   it("answers 404 on the production config even when asked for a session", async () => {
@@ -40,7 +46,10 @@ describe("dev auth bypass", () => {
         { method: "POST" },
         { DEV_AUTH_BYPASS } as unknown as Env,
       );
-      expect(response.status, `DEV_AUTH_BYPASS=${String(DEV_AUTH_BYPASS)}`).toBe(404);
+      expect(
+        response.status,
+        `DEV_AUTH_BYPASS=${String(DEV_AUTH_BYPASS)}`,
+      ).toBe(404);
       await expect(response.json()).resolves.toEqual({ error: "not_dev" });
     }
   });

@@ -5,13 +5,24 @@ import {
   type ActionCode,
   type EmployeeSession,
 } from "../../access/public.ts";
-import { isInputError, forbiddenResponse, jsonResponse, readBody, textOrNull, unauthorizedResponse, type Env } from "../../platform/public.ts";
+import {
+  isInputError,
+  forbiddenResponse,
+  jsonResponse,
+  readBody,
+  textOrNull,
+  unauthorizedResponse,
+  type Env,
+} from "../../platform/public.ts";
 import { SupplyError } from "../../supply/public.ts";
 import { ProductionError } from "../model/production.ts";
 
 export type ProductionSession = EmployeeSession;
 
-export function allowed(session: ProductionSession, action: ActionCode): boolean {
+export function allowed(
+  session: ProductionSession,
+  action: ActionCode,
+): boolean {
   return can(session.role, action) === "allow";
 }
 
@@ -25,13 +36,17 @@ export async function withSession(
 ): Promise<Response> {
   const session = await resolveEmployeeSession(env, request);
   if (!session) return unauthorizedResponse();
-  if (gate.screen && !canOpenScreen(session.role, "production")) return forbiddenResponse();
-  if (gate.action !== undefined && !allowed(session, gate.action)) return forbiddenResponse();
+  if (gate.screen && !canOpenScreen(session.role, "production"))
+    return forbiddenResponse();
+  if (gate.action !== undefined && !allowed(session, gate.action))
+    return forbiddenResponse();
   try {
     return await handler(session);
   } catch (error) {
-    if (error instanceof ProductionError) return jsonResponse({ error: error.code }, error.status);
-    if (error instanceof SupplyError) return jsonResponse({ error: error.code }, error.status);
+    if (error instanceof ProductionError)
+      return jsonResponse({ error: error.code }, error.status);
+    if (error instanceof SupplyError)
+      return jsonResponse({ error: error.code }, error.status);
     if (isInputError(error)) return jsonResponse({ error: error.code }, 400);
     throw error;
   }

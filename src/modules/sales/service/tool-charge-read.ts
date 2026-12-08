@@ -1,5 +1,8 @@
 import type { Env } from "../../platform/public.ts";
-import { parseToolChargeState, type ToolChargeView } from "../model/tool-charge.ts";
+import {
+  parseToolChargeState,
+  type ToolChargeView,
+} from "../model/tool-charge.ts";
 
 type ToolChargeRow = {
   id: string;
@@ -39,7 +42,10 @@ function toView(row: ToolChargeRow): ToolChargeView {
     note: row.note,
     createdBy: row.createdBy,
     approvedBy: row.approvedBy,
-    approvedAt: row.approvedAt === null ? null : new Date(Number(row.approvedAt) * 1000).toISOString(),
+    approvedAt:
+      row.approvedAt === null
+        ? null
+        : new Date(Number(row.approvedAt) * 1000).toISOString(),
     createdAt: new Date(Number(row.createdAt) * 1000).toISOString(),
     updatedAt: new Date(Number(row.updatedAt) * 1000).toISOString(),
   };

@@ -7,7 +7,10 @@ export declare function reach(
   targetUrl?: string,
 ): Promise<{ reachable: boolean; status: number | null }>;
 
-export declare function checkSeeded(targetUrl?: string, phone?: string): Promise<boolean>;
+export declare function checkSeeded(
+  targetUrl?: string,
+  phone?: string,
+): Promise<boolean>;
 
 export declare function browserStatus(): Promise<{
   name: string;

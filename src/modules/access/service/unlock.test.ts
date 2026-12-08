@@ -10,9 +10,9 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("../../platform/public.ts", async () => {
-  const actual = await vi.importActual<typeof import("../../platform/public.ts")>(
-    "../../platform/public.ts",
-  );
+  const actual = await vi.importActual<
+    typeof import("../../platform/public.ts")
+  >("../../platform/public.ts");
   return {
     ...actual,
     readSession: async () => holders.session,
@@ -55,9 +55,16 @@ function request(phone: string): Request {
   });
 }
 
-function auditRows(db: DatabaseSync): { entityId: string; field: string; before: string | null; after: string | null }[] {
+function auditRows(db: DatabaseSync): {
+  entityId: string;
+  field: string;
+  before: string | null;
+  after: string | null;
+}[] {
   return db
-    .prepare("select entity_id as entityId, field, before, after from change_log order by id")
+    .prepare(
+      "select entity_id as entityId, field, before, after from change_log order by id",
+    )
     .all() as {
     entityId: string;
     field: string;
@@ -74,8 +81,20 @@ describe("unlock audit", () => {
     holders.session = null;
     ({ db, env } = freshDatabase("v3-unlock-audit-"));
     db.exec("pragma foreign_keys = off");
-    insertEmployee(db, { id: "director", code: "NV-00001", name: "Giam doc", phone: "0901000003", role: "director" });
-    insertEmployee(db, { id: "target", code: "NV-00010", name: "Tho viec", phone: "0901000010", role: "warehouse" });
+    insertEmployee(db, {
+      id: "director",
+      code: "NV-00001",
+      name: "Giam doc",
+      phone: "0901000003",
+      role: "director",
+    });
+    insertEmployee(db, {
+      id: "target",
+      code: "NV-00010",
+      name: "Tho viec",
+      phone: "0901000010",
+      role: "warehouse",
+    });
   });
 
   it("writes one change_log row when the director unlocks a locked phone", async () => {
@@ -85,7 +104,12 @@ describe("unlock audit", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ unlocked: true });
     expect(auditRows(db)).toEqual([
-      { entityId: "target", field: "lockout", before: "locked", after: "unlocked" },
+      {
+        entityId: "target",
+        field: "lockout",
+        before: "locked",
+        after: "unlocked",
+      },
     ]);
   });
 
@@ -99,7 +123,11 @@ describe("unlock audit", () => {
 
   it("refuses a role outside the matrix without writing change_log", async () => {
     lockPhone(db, "0901000010");
-    holders.session = { userId: "user-target", phone: "0901000010", name: "Tho viec" };
+    holders.session = {
+      userId: "user-target",
+      phone: "0901000010",
+      name: "Tho viec",
+    };
     const response = await unlockAccount(env, request("0901000010"));
     expect(response.status).toBe(403);
     expect(auditRows(db)).toEqual([]);

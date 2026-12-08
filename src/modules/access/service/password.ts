@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Actor, ApiGate, Env } from "../../platform/public.ts";
-import { jsonResponse, MIN_PASSWORD_LENGTH, readSession, recordChange } from "../../platform/public.ts";
+import {
+  jsonResponse,
+  MIN_PASSWORD_LENGTH,
+  readSession,
+  recordChange,
+} from "../../platform/public.ts";
 import { employee } from "../schema.ts";
 
 const MUST_CHANGE_PASSWORD = "must_change_password";
@@ -24,7 +29,10 @@ async function refuseUntilPasswordChanged(
   const actor = await readSession(env, request);
   if (!actor) return null;
   const row = await dbFor(env)
-    .select({ mustChangePassword: employee.mustChangePassword, status: employee.status })
+    .select({
+      mustChangePassword: employee.mustChangePassword,
+      status: employee.status,
+    })
     .from(employee)
     .where(eq(employee.userId, actor.userId))
     .get();
@@ -36,7 +44,10 @@ async function refuseUntilPasswordChanged(
 }
 
 export const passwordGuard: ApiGate = async (context, next) => {
-  const refused = await refuseUntilPasswordChanged(context.env, context.req.raw);
+  const refused = await refuseUntilPasswordChanged(
+    context.env,
+    context.req.raw,
+  );
   if (refused) return refused;
   await next();
   return;
@@ -48,7 +59,10 @@ export async function clearPasswordChangeRequired(
   actor: Actor | null = null,
 ): Promise<void> {
   const row = await dbFor(env)
-    .select({ id: employee.id, mustChangePassword: employee.mustChangePassword })
+    .select({
+      id: employee.id,
+      mustChangePassword: employee.mustChangePassword,
+    })
     .from(employee)
     .where(eq(employee.userId, userId))
     .get();

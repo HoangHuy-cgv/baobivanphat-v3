@@ -15,19 +15,20 @@ src/modules/    the modules in [docs/tech/module-spec.md §1](module-spec.md#1-d
 The Worker serves the built SPA through Static Assets and handles `/api/*`. Static Assets are free and do
 not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, and no separate proxy server to maintain.
 
-| Architecture Layer | Component | Choice (Cloudflare Free Tier) | Why (Musk First-Principles for a factory this size) |
-| :--- | :--- | :--- | :--- |
-| **1. Infrastructure** | Edge Gateway & Routing | Cloudflare Edge + Static Assets | Replaces Nginx/Traefik/Docker; routes static SPA free and `/api/*` to the Worker |
-| **1. Infrastructure** | Relational Database | Cloudflare D1 (SQLite; free-tier limits in §3) | Replaces self-hosted PostgreSQL + Redis; zero maintenance, plenty of capacity for this factory |
-| **1. Infrastructure** | Object Storage | Cloudflare R2 (bound as `MEDIA`; free-tier limits in §3) | Chosen for the return-photo and delivery-proof uploads that ship today, and for print design files so they never bloat the database. The bucket is `baobivanphat-v3-media` in `cloudflare.config.ts`; `delivery-photo-*` objects delete after 90 days, while `design-file-*` objects are permanent. |
-| **1. Infrastructure** | AI / Vector (Optional) | Cloudflare Workers AI + Vectorize | Ready on the same free account whenever AI features are needed |
-| **2. Backend** | Compute & API Router | Cloudflare Workers (100k req/day) + Hono + TypeScript | Sub-10ms cold start; shares end-to-end TypeScript types with the UI (`tsc --noEmit`) |
-| **2. Backend** | ORM & Migrations | Drizzle ORM (`drizzle-orm`, `drizzle-kit`) | Type-safe SQL for D1 and `better-auth` tables without heavy runtime overhead |
-| **3. Frontend** | Internal Admin UI | React 19 + Vite SPA + React Router + plain CSS | Internal ERP needs no SEO/SSR; serves the desktop web screens for the five roles (`director`, `workshop_manager`, `accountant`, `sales`, `warehouse`) |
-| **3. Frontend** | Client-Side Print & PDF Engine | Lazy Typst WASM (`@myriaddreamin/typst-ts-web-compiler` pre-gzipped `.bin` + `@myriaddreamin/typst-ts-renderer`) | Compiles all 9 paper sheets in the browser into vector PDF + SVG preview (`0 ms` Worker CPU, `$0` cost); pre-gzipped compiler asset stays well below Cloudflare's 25 MiB Static Asset per-file limit |
-| **4. Security & Observability** | Auth, Edge Protection & Audit | Cloudflare WAF/DDoS + `better-auth` (phone + password lockout) + Workers Logs + D1 `change_log` & `sign_in_attempt` | Built-in bot/spam protection at Cloudflare Edge plus append-only business audit trail inside D1 |
+| Architecture Layer              | Component                      | Choice (Cloudflare Free Tier)                                                                                       | Why (Musk First-Principles for a factory this size)                                                                                                                                                                                                                                                 |
+| :------------------------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Infrastructure**           | Edge Gateway & Routing         | Cloudflare Edge + Static Assets                                                                                     | Replaces Nginx/Traefik/Docker; routes static SPA free and `/api/*` to the Worker                                                                                                                                                                                                                    |
+| **1. Infrastructure**           | Relational Database            | Cloudflare D1 (SQLite; free-tier limits in §3)                                                                      | Replaces self-hosted PostgreSQL + Redis; zero maintenance, plenty of capacity for this factory                                                                                                                                                                                                      |
+| **1. Infrastructure**           | Object Storage                 | Cloudflare R2 (bound as `MEDIA`; free-tier limits in §3)                                                            | Chosen for the return-photo and delivery-proof uploads that ship today, and for print design files so they never bloat the database. The bucket is `baobivanphat-v3-media` in `cloudflare.config.ts`; `delivery-photo-*` objects delete after 90 days, while `design-file-*` objects are permanent. |
+| **1. Infrastructure**           | AI / Vector (Optional)         | Cloudflare Workers AI + Vectorize                                                                                   | Ready on the same free account whenever AI features are needed                                                                                                                                                                                                                                      |
+| **2. Backend**                  | Compute & API Router           | Cloudflare Workers (100k req/day) + Hono + TypeScript                                                               | Sub-10ms cold start; shares end-to-end TypeScript types with the UI (`tsc --noEmit`)                                                                                                                                                                                                                |
+| **2. Backend**                  | ORM & Migrations               | Drizzle ORM (`drizzle-orm`, `drizzle-kit`)                                                                          | Type-safe SQL for D1 and `better-auth` tables without heavy runtime overhead                                                                                                                                                                                                                        |
+| **3. Frontend**                 | Internal Admin UI              | React 19 + Vite SPA + React Router + plain CSS                                                                      | Internal ERP needs no SEO/SSR; serves the desktop web screens for the five roles (`director`, `workshop_manager`, `accountant`, `sales`, `warehouse`)                                                                                                                                               |
+| **3. Frontend**                 | Client-Side Print & PDF Engine | Lazy Typst WASM (`@myriaddreamin/typst-ts-web-compiler` pre-gzipped `.bin` + `@myriaddreamin/typst-ts-renderer`)    | Compiles all 9 paper sheets in the browser into vector PDF + SVG preview (`0 ms` Worker CPU, `$0` cost); pre-gzipped compiler asset stays well below Cloudflare's 25 MiB Static Asset per-file limit                                                                                                |
+| **4. Security & Observability** | Auth, Edge Protection & Audit  | Cloudflare WAF/DDoS + `better-auth` (phone + password lockout) + Workers Logs + D1 `change_log` & `sign_in_attempt` | Built-in bot/spam protection at Cloudflare Edge plus append-only business audit trail inside D1                                                                                                                                                                                                     |
 
 Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit, or self-hosted VPS/Docker/Postgres/Redis. Add one only with a decision row that names the need.
+
 ## 2. Versions
 
 Read the pinned versions from `package.json` and `pnpm-lock.yaml`; do not restate them here.
@@ -45,13 +46,13 @@ to pnpm 9.10.0, so the pin is what keeps CI on 12.16.1
 
 ## 3. Free tier, the numbers that decide the shape
 
-| Layer | Free plan | Consequence |
-| :--- | :--- | :--- |
-| Workers | 100 000 requests/day, 10 ms CPU each, 64 MiB script | no SSR; every request stays thin |
-| Static Assets | free, 20 000 files | the SPA costs no Worker request |
-| D1 | 500 MB per database, 5 GB total, 5 M rows read/day, 100 000 written/day | every filtered column needs an index |
-| R2 | 10 GB-month, egress free (bound as `MEDIA`) | one lifecycle rule per upload; the design-file rule lands with that upload |
-| Cron | 5 triggers | one nightly purge |
+| Layer         | Free plan                                                               | Consequence                                                                |
+| :------------ | :---------------------------------------------------------------------- | :------------------------------------------------------------------------- |
+| Workers       | 100 000 requests/day, 10 ms CPU each, 64 MiB script                     | no SSR; every request stays thin                                           |
+| Static Assets | free, 20 000 files                                                      | the SPA costs no Worker request                                            |
+| D1            | 500 MB per database, 5 GB total, 5 M rows read/day, 100 000 written/day | every filtered column needs an index                                       |
+| R2            | 10 GB-month, egress free (bound as `MEDIA`)                             | one lifecycle rule per upload; the design-file rule lands with that upload |
+| Cron          | 5 triggers                                                              | one nightly purge                                                          |
 
 Source: [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
 [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), and
@@ -62,18 +63,18 @@ read 2026-11-17. Re-read the limits page before promising a capacity.
 
 Read the source, not memory. Start at the index for the layer.
 
-| Layer | Index |
-| :--- | :--- |
-| Cloudflare | <https://developers.cloudflare.com/llms.txt> |
-| Workers | <https://developers.cloudflare.com/workers/> |
-| D1 | <https://developers.cloudflare.com/d1/> |
-| R2 | <https://developers.cloudflare.com/r2/> |
-| better-auth | <https://better-auth.com/llms.txt> (large; use the version index) |
-| Drizzle | <https://orm.drizzle.team/llms.txt> |
-| React | <https://react.dev/llms.txt> |
-| Vite | <https://vite.dev/llms.txt> |
-| Hono | <https://hono.dev/llms.txt> |
-| React Router | <https://reactrouter.com/> (no `llms.txt` found on 2026-11-03) |
+| Layer        | Index                                                             |
+| :----------- | :---------------------------------------------------------------- |
+| Cloudflare   | <https://developers.cloudflare.com/llms.txt>                      |
+| Workers      | <https://developers.cloudflare.com/workers/>                      |
+| D1           | <https://developers.cloudflare.com/d1/>                           |
+| R2           | <https://developers.cloudflare.com/r2/>                           |
+| better-auth  | <https://better-auth.com/llms.txt> (large; use the version index) |
+| Drizzle      | <https://orm.drizzle.team/llms.txt>                               |
+| React        | <https://react.dev/llms.txt>                                      |
+| Vite         | <https://vite.dev/llms.txt>                                       |
+| Hono         | <https://hono.dev/llms.txt>                                       |
+| React Router | <https://reactrouter.com/> (no `llms.txt` found on 2026-11-03)    |
 
 ## 5. CLI
 

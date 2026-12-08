@@ -11,17 +11,35 @@ import {
   type QuotationView,
 } from "../model/quotation.ts";
 import { labelFor } from "../../../labels/index.ts";
-import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL, QUOTATION_STATE_LABEL } from "./labels.ts";
+import {
+  GROUP_LABEL,
+  GROUP_UNIT,
+  PRINT_TYPE_LABEL,
+  QUOTATION_STATE_LABEL,
+} from "./labels.ts";
 
 export type QuotationTab = "pending_price" | "priced" | "history";
 
-export const QUOTATION_TABS: readonly { id: QuotationTab; label: string; testId: string }[] = [
-  { id: "pending_price", label: QUOTATION_STATE_LABEL.pending_price, testId: "quote-tab-pending" },
-  { id: "priced", label: QUOTATION_STATE_LABEL.priced, testId: "quote-tab-priced" },
+export const QUOTATION_TABS: readonly {
+  id: QuotationTab;
+  label: string;
+  testId: string;
+}[] = [
+  {
+    id: "pending_price",
+    label: QUOTATION_STATE_LABEL.pending_price,
+    testId: "quote-tab-pending",
+  },
+  {
+    id: "priced",
+    label: QUOTATION_STATE_LABEL.priced,
+    testId: "quote-tab-priced",
+  },
   { id: "history", label: "Lịch sử", testId: "quote-tab-history" },
 ];
 
-export const QUOTATION_GROUPS: readonly ProductGroup[] = QUOTATION_PRODUCT_GROUPS;
+export const QUOTATION_GROUPS: readonly ProductGroup[] =
+  QUOTATION_PRODUCT_GROUPS;
 
 export function isCustomQuoteGroup(group: ProductGroup): boolean {
   return CUSTOM_OWNED_GROUPS.includes(group);
@@ -106,14 +124,27 @@ const QUOTE_FEATURE_LABEL: Record<string, string> = {
 
 export const LAMINATED_STRUCTURE_LAYERS = [
   { key: "print", label: "Màng in", color: "#3b82f6", options: ["PET", "OPP"] },
-  { key: "barrier", label: "Màng cản", color: "#a855f7", options: ["AL", "MPET"] },
+  {
+    key: "barrier",
+    label: "Màng cản",
+    color: "#a855f7",
+    options: ["AL", "MPET"],
+  },
   { key: "reinforce", label: "Gia cường", color: "#f59e0b", options: ["PA"] },
-  { key: "seal", label: "Hàn dán", color: "#10b981", options: ["PE Sữa", "PE Trong", "CPP", "MCPP"] },
+  {
+    key: "seal",
+    label: "Hàn dán",
+    color: "#10b981",
+    options: ["PE Sữa", "PE Trong", "CPP", "MCPP"],
+  },
 ] as const;
 
 export const SINGLE_FILM_MATERIALS = ["HD", "PP", "PE", "OPP", "HDPE"] as const;
 
-export const QUOTE_POUCH_OPTIONS_BY_GROUP: Record<ProductGroup, readonly string[]> = {
+export const QUOTE_POUCH_OPTIONS_BY_GROUP: Record<
+  ProductGroup,
+  readonly string[]
+> = {
   laminated_pouch: [
     "stand_up_pouch",
     "three_side_seal",
@@ -122,7 +153,12 @@ export const QUOTE_POUCH_OPTIONS_BY_GROUP: Record<ProductGroup, readonly string[
     "flat_bottom_pouch",
     "quad_seal",
   ],
-  single_film_pouch: ["t_shirt_bag", "die_cut_handle", "adhesive_tape_bag", "flat_open_bag"],
+  single_film_pouch: [
+    "t_shirt_bag",
+    "die_cut_handle",
+    "adhesive_tape_bag",
+    "flat_open_bag",
+  ],
   laminated_roll: [],
   tui_ngcs: [],
 };
@@ -135,7 +171,8 @@ export const SINGLE_FILM_DEFAULT_CLOSURE: Record<string, string> = {
 };
 
 export function allowedClosuresForStyle(pouchStyle: string): readonly string[] {
-  if (pouchStyle === "stand_up_pouch") return ["open", "zipper", "spout_10", "spout_16"];
+  if (pouchStyle === "stand_up_pouch")
+    return ["open", "zipper", "spout_10", "spout_16"];
   if (
     pouchStyle === "three_side_seal" ||
     pouchStyle === "pillow_bag" ||
@@ -162,7 +199,9 @@ export function defaultUiClosureForStyle(pouchStyle: string): string {
   return SINGLE_FILM_DEFAULT_CLOSURE[pouchStyle] ?? "open";
 }
 
-export function uiClosureOf(spec: Pick<QuoteSpecDraft, "closure" | "spoutMm">): string {
+export function uiClosureOf(
+  spec: Pick<QuoteSpecDraft, "closure" | "spoutMm">,
+): string {
   if (spec.closure !== "spout") return spec.closure;
   return spec.spoutMm === "16" ? "spout_16" : "spout_10";
 }
@@ -187,15 +226,39 @@ export function defaultsForStyleClosure(
     };
   }
   if (pouchStyle === "stand_up_pouch" && uiClosure === "spout_16") {
-    return { sealType: "none", closure: "spout", spoutMm: "16", handleType: "fit_handle", features: [] };
+    return {
+      sealType: "none",
+      closure: "spout",
+      spoutMm: "16",
+      handleType: "fit_handle",
+      features: [],
+    };
   }
   if (pouchStyle === "stand_up_pouch" && uiClosure === "spout_10") {
-    return { sealType: "none", closure: "spout", spoutMm: "10", handleType: "none", features: [] };
+    return {
+      sealType: "none",
+      closure: "spout",
+      spoutMm: "10",
+      handleType: "none",
+      features: [],
+    };
   }
   if (pouchStyle === "side_gusset" || pouchStyle === "pillow_bag") {
-    return { sealType: "back_center", closure: uiClosure, spoutMm: "", handleType: "none", features: [] };
+    return {
+      sealType: "back_center",
+      closure: uiClosure,
+      spoutMm: "",
+      handleType: "none",
+      features: [],
+    };
   }
-  return { sealType: "none", closure: uiClosure, spoutMm: "", handleType: "none", features: [] };
+  return {
+    sealType: "none",
+    closure: uiClosure,
+    spoutMm: "",
+    handleType: "none",
+    features: [],
+  };
 }
 
 export type ExceptionChipPatch = Partial<QuoteSpecDraft> & {
@@ -227,7 +290,8 @@ export function exceptionChipsFor(
 ): ExceptionChip[] {
   if (group === "single_film_pouch") {
     if (pouchStyle === "t_shirt_bag") return [chip("deep_side_gusset")];
-    if (pouchStyle === "die_cut_handle") return [chip("standing_bottom_gusset")];
+    if (pouchStyle === "die_cut_handle")
+      return [chip("standing_bottom_gusset")];
     if (pouchStyle === "adhesive_tape_bag") {
       return [chip("folded_header"), chip("hang_hole"), chip("vent_holes")];
     }
@@ -237,10 +301,19 @@ export function exceptionChipsFor(
     ];
   }
   if (pouchStyle === "stand_up_pouch" && uiClosure === "spout_16") {
-    return [chip("no_handle", { handleType: "none" }, { handleType: "fit_handle" }), chip("side_handle")];
+    return [
+      chip("no_handle", { handleType: "none" }, { handleType: "fit_handle" }),
+      chip("side_handle"),
+    ];
   }
   if (pouchStyle === "stand_up_pouch" && uiClosure === "spout_10") {
-    return [chip("add_fit_handle", { handleType: "fit_handle" }, { handleType: "none" })];
+    return [
+      chip(
+        "add_fit_handle",
+        { handleType: "fit_handle" },
+        { handleType: "none" },
+      ),
+    ];
   }
   if (pouchStyle === "stand_up_pouch") {
     return [chip("punch_side_handle"), chip("hang_hole")];
@@ -260,12 +333,20 @@ export function exceptionChipsFor(
     ];
   }
   if (pouchStyle === "quad_seal") return [chip("one_way_valve")];
-  if (pouchStyle === "flat_bottom_pouch") return [chip("one_way_valve"), chip("tin_tie")];
+  if (pouchStyle === "flat_bottom_pouch")
+    return [chip("one_way_valve"), chip("tin_tie")];
   return [chip("offset_back_seal"), chip("hang_hole"), chip("tear_notch")];
 }
 
-export function parseLayerChips(materialSpec: string): Record<string, string | null> {
-  const out: Record<string, string | null> = { print: null, barrier: null, reinforce: null, seal: null };
+export function parseLayerChips(
+  materialSpec: string,
+): Record<string, string | null> {
+  const out: Record<string, string | null> = {
+    print: null,
+    barrier: null,
+    reinforce: null,
+    seal: null,
+  };
   const parts = materialSpec
     .split(/[/+]/)
     .map((entry) => entry.trim().toLowerCase())
@@ -301,7 +382,11 @@ export function nameHasBrand(productName: string, brand: string): boolean {
   return fold(productName).includes(cleanBrand);
 }
 
-export function withBrandInName(productName: string, brand: string, isCustom: boolean): string {
+export function withBrandInName(
+  productName: string,
+  brand: string,
+  isCustom: boolean,
+): string {
   const name = productName.trim();
   if (!isCustom || name === "") return name;
   const cleanBrand = brand.trim();
@@ -336,13 +421,18 @@ type QuotationRowView = {
   searchText: string;
 };
 
-function placeQuotation(quote: Pick<QuotationView, "effectiveState">): QuotationTab {
+function placeQuotation(
+  quote: Pick<QuotationView, "effectiveState">,
+): QuotationTab {
   if (quote.effectiveState === "pending_price") return "pending_price";
   if (quote.effectiveState === "priced") return "priced";
   return "history";
 }
 
-export function projectQuotations(quotations: QuotationView[], query: string): QuotationRowView[] {
+export function projectQuotations(
+  quotations: QuotationView[],
+  query: string,
+): QuotationRowView[] {
   const needle = fold(query);
   const rows: QuotationRowView[] = [];
   for (const quote of quotations) {
@@ -383,29 +473,44 @@ export function quoteQtyLabel(quantity: number, group: ProductGroup): string {
 }
 
 export function formatQuoteMaterial(spec: Record<string, unknown>): string {
-  const val = typeof spec.materialSpec === "string" ? spec.materialSpec.trim() : "";
+  const val =
+    typeof spec.materialSpec === "string" ? spec.materialSpec.trim() : "";
   return val === "" ? "—" : val;
 }
 
-export function formatQuotePouchSummary(spec: Record<string, unknown>, group: ProductGroup): string {
-  if (group === "laminated_roll") return labelFor("product_group", "laminated_roll");
+export function formatQuotePouchSummary(
+  spec: Record<string, unknown>,
+  group: ProductGroup,
+): string {
+  if (group === "laminated_roll")
+    return labelFor("product_group", "laminated_roll");
   const parts: string[] = [];
   if (typeof spec.pouchStyle === "string" && spec.pouchStyle !== "") {
     parts.push(QUOTE_POUCH_STYLE_LABEL[spec.pouchStyle] ?? spec.pouchStyle);
   }
-  if (typeof spec.sealType === "string" && spec.sealType !== "" && spec.sealType !== "none") {
+  if (
+    typeof spec.sealType === "string" &&
+    spec.sealType !== "" &&
+    spec.sealType !== "none"
+  ) {
     parts.push(QUOTE_SEAL_TYPE_LABEL[spec.sealType] ?? spec.sealType);
   }
   if (typeof spec.closure === "string" && spec.closure !== "") {
     if (spec.closure === "spout") {
       const mm: "spout_16_corner" | "spout_10_center" =
-        spec.spoutMm === 16 || spec.spoutMm === "16" ? "spout_16_corner" : "spout_10_center";
+        spec.spoutMm === 16 || spec.spoutMm === "16"
+          ? "spout_16_corner"
+          : "spout_10_center";
       parts.push(labelFor("spout", mm));
     } else {
       parts.push(QUOTE_CLOSURE_LABEL[spec.closure] ?? spec.closure);
     }
   }
-  if (typeof spec.handleType === "string" && spec.handleType !== "" && spec.handleType !== "none") {
+  if (
+    typeof spec.handleType === "string" &&
+    spec.handleType !== "" &&
+    spec.handleType !== "none"
+  ) {
     parts.push(QUOTE_HANDLE_LABEL[spec.handleType] ?? spec.handleType);
   }
   if (Array.isArray(spec.features) && spec.features.length > 0) {
@@ -417,13 +522,20 @@ export function formatQuotePouchSummary(spec: Record<string, unknown>, group: Pr
   return parts.join(" · ") || "—";
 }
 
-export function formatQuoteSizeSummary(spec: Record<string, unknown>, group: ProductGroup): string {
+export function formatQuoteSizeSummary(
+  spec: Record<string, unknown>,
+  group: ProductGroup,
+): string {
   if (group === "laminated_roll") {
     const parts: string[] = [];
     if (spec.cutPitchMm) parts.push(`Bước cắt ${String(spec.cutPitchMm)} mm`);
     if (spec.webWidthMm && spec.finishedWidthMm) {
-      const lanes = Math.floor(Number(spec.webWidthMm) / Number(spec.finishedWidthMm));
-      parts.push(`Khổ ${String(spec.webWidthMm)} / ${String(spec.finishedWidthMm)} mm (${lanes} làn)`);
+      const lanes = Math.floor(
+        Number(spec.webWidthMm) / Number(spec.finishedWidthMm),
+      );
+      parts.push(
+        `Khổ ${String(spec.webWidthMm)} / ${String(spec.finishedWidthMm)} mm (${lanes} làn)`,
+      );
     }
     if (spec.thicknessMic) parts.push(`${String(spec.thicknessMic)} mic`);
     return parts.join(" · ") || "—";
@@ -440,7 +552,10 @@ export function formatQuoteSizeSummary(spec: Record<string, unknown>, group: Pro
 }
 
 /** Printed spec lines for a quotation line in v1 printSpecs order. */
-export function quotationSpecLines(spec: Record<string, unknown>, group: ProductGroup): string[] {
+export function quotationSpecLines(
+  spec: Record<string, unknown>,
+  group: ProductGroup,
+): string[] {
   const out: string[] = [];
   const size = formatQuoteSizeSummary(spec, group);
   if (size !== "" && size !== "—") out.push(size);
@@ -571,21 +686,33 @@ function lineFromView(line: QuotationView["lines"][number]): QuoteDraftLine {
     productId: line.productId,
     productName: line.productName,
     quantity: formatMicrosQuantity(line.quantityMicros),
-    materialSpec: typeof line.spec.materialSpec === "string" ? line.spec.materialSpec : "",
+    materialSpec:
+      typeof line.spec.materialSpec === "string" ? line.spec.materialSpec : "",
     pouchStyle: String(line.spec.pouchStyle ?? "stand_up_pouch"),
     sealType: String(line.spec.sealType ?? "none"),
     closure: String(line.spec.closure ?? "open"),
-    spoutMm: line.spec.spoutMm === 10 || line.spec.spoutMm === "10" ? "10" : line.spec.spoutMm === 16 || line.spec.spoutMm === "16" ? "16" : "",
-    features: Array.isArray(line.spec.features) ? line.spec.features.map(String) : [],
+    spoutMm:
+      line.spec.spoutMm === 10 || line.spec.spoutMm === "10"
+        ? "10"
+        : line.spec.spoutMm === 16 || line.spec.spoutMm === "16"
+          ? "16"
+          : "",
+    features: Array.isArray(line.spec.features)
+      ? line.spec.features.map(String)
+      : [],
     handleType: String(line.spec.handleType ?? "none"),
     lengthMm: line.spec.lengthMm ? String(line.spec.lengthMm) : "",
     widthMm: line.spec.widthMm ? String(line.spec.widthMm) : "",
     thicknessMic: line.spec.thicknessMic ? String(line.spec.thicknessMic) : "",
-    bottomGussetMm: line.spec.bottomGussetMm ? String(line.spec.bottomGussetMm) : "",
+    bottomGussetMm: line.spec.bottomGussetMm
+      ? String(line.spec.bottomGussetMm)
+      : "",
     sideGussetMm: line.spec.sideGussetMm ? String(line.spec.sideGussetMm) : "",
     cutPitchMm: line.spec.cutPitchMm ? String(line.spec.cutPitchMm) : "",
     webWidthMm: line.spec.webWidthMm ? String(line.spec.webWidthMm) : "",
-    finishedWidthMm: line.spec.finishedWidthMm ? String(line.spec.finishedWidthMm) : "",
+    finishedWidthMm: line.spec.finishedWidthMm
+      ? String(line.spec.finishedWidthMm)
+      : "",
   };
 }
 
@@ -604,7 +731,10 @@ export function quoteDraftFromView(view: QuotationView): QuoteDraft {
     designFileKey: view.designFileKey ?? "",
     note: view.note ?? "",
     primaryName: mappedLines.length === 1 && first ? first.productName : "",
-    primaryQty: mappedLines.length === 1 && first ? first.quantity : defaultQtyFor(view.productGroup),
+    primaryQty:
+      mappedLines.length === 1 && first
+        ? first.quantity
+        : defaultQtyFor(view.productGroup),
     spec: first
       ? {
           materialSpec: first.materialSpec,
@@ -624,7 +754,10 @@ export function quoteDraftFromView(view: QuotationView): QuoteDraft {
           finishedWidthMm: first.finishedWidthMm,
         }
       : defaultSpecForGroup(view.productGroup),
-    lines: mappedLines.length > 1 || (first && first.productId !== null) ? mappedLines : [],
+    lines:
+      mappedLines.length > 1 || (first && first.productId !== null)
+        ? mappedLines
+        : [],
   };
 }
 
@@ -645,7 +778,9 @@ function serializeSpecLine(
         draft.productGroup,
       ) / 1_000_000;
   } catch {
-    qty = Number(rawClean) || (allowsDecimalQuantity(draft.productGroup) ? 50 : 1000);
+    qty =
+      Number(rawClean) ||
+      (allowsDecimalQuantity(draft.productGroup) ? 50 : 1000);
   }
   if (productId) {
     return { productId, quantity: qty };
@@ -671,7 +806,10 @@ function serializeSpecLine(
     pouchStyle: spec.pouchStyle,
     sealType: spec.sealType,
     closure: spec.closure,
-    spoutMm: spec.closure === "spout" && spec.spoutMm !== "" ? Number(spec.spoutMm) : null,
+    spoutMm:
+      spec.closure === "spout" && spec.spoutMm !== ""
+        ? Number(spec.spoutMm)
+        : null,
     features: spec.features,
     handleType: spec.handleType,
     lengthMm: spec.lengthMm || null,
@@ -696,7 +834,15 @@ export function buildQuotePayload(draft: QuoteDraft): string {
           ),
         )
       : draft.primaryName.trim() !== ""
-        ? [serializeSpecLine(draft.primaryName, draft.primaryQty, draft.spec, draft, null)]
+        ? [
+            serializeSpecLine(
+              draft.primaryName,
+              draft.primaryQty,
+              draft.spec,
+              draft,
+              null,
+            ),
+          ]
         : [];
   return JSON.stringify({
     customerId: draft.customerId,
@@ -708,7 +854,10 @@ export function buildQuotePayload(draft: QuoteDraft): string {
       draft.printType === "rotogravure" && draft.colorCount.trim() !== ""
         ? Number(draft.colorCount)
         : null,
-    designFileKey: draft.printType === "no_print" ? null : draft.designFileKey.trim() || null,
+    designFileKey:
+      draft.printType === "no_print"
+        ? null
+        : draft.designFileKey.trim() || null,
     note: draft.note.trim() || null,
     lines: effectiveLines,
   });

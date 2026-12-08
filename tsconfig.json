@@ -20,5 +20,14 @@
     "allowImportingTsExtensions": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["app", "api", "src", "tests", "playwright.config.ts", "vite.config.ts", "cloudflare.config.ts", ".cloudflare/types"]
+  "include": [
+    "app",
+    "api",
+    "src",
+    "tests",
+    "playwright.config.ts",
+    "vite.config.ts",
+    "cloudflare.config.ts",
+    ".cloudflare/types"
+  ]
 }

@@ -5,12 +5,12 @@ reader, and `src/labels/labels.ts` is generated from that file.
 
 ## What owns what
 
-| Path | Owns |
-| :--- | :--- |
-| `docs/business/glossary.md` | The label: its code, the exact Vietnamese text, and the meaning. The only source. |
-| `scripts/gen-labels.mjs` | Reads the glossary and writes the registry. `pnpm labels` runs it; `pnpm check` fails when the two differ. |
-| `src/labels/labels.ts` | Generated. Do not edit it by hand. |
-| `src/labels/index.ts` | The only import entry point: `labelFor`, `labelMap`, and their types. |
+| Path                        | Owns                                                                                                       |
+| :-------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `docs/business/glossary.md` | The label: its code, the exact Vietnamese text, and the meaning. The only source.                          |
+| `scripts/gen-labels.mjs`    | Reads the glossary and writes the registry. `pnpm labels` runs it; `pnpm check` fails when the two differ. |
+| `src/labels/labels.ts`      | Generated. Do not edit it by hand.                                                                         |
+| `src/labels/index.ts`       | The only import entry point: `labelFor`, `labelMap`, and their types.                                      |
 
 A row whose Label cell is `-` declares a concept with no printed text and produces no
 registry entry.
@@ -23,7 +23,8 @@ import { labelFor, labelMap } from "../../../labels/index.ts";
 type it against its own union and TypeScript proves coverage:
 
 ```ts
-export const QUOTATION_STATE_LABEL: Record<QuotationState, string> = labelMap("quotation_state");
+export const QUOTATION_STATE_LABEL: Record<QuotationState, string> =
+  labelMap("quotation_state");
 ```
 
 A union member with no row fails `tsc` at that line. That is the coverage check.

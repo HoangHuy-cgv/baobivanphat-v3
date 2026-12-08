@@ -75,7 +75,11 @@ export function InvoiceNumberCell({
   return (
     <button
       type="button"
-      className={invoiced || hasNumber ? "invoice-chip invoice-chip--filled" : "invoice-chip"}
+      className={
+        invoiced || hasNumber
+          ? "invoice-chip invoice-chip--filled"
+          : "invoice-chip"
+      }
       data-testid={`${testIdPrefix}-${id}`}
       disabled={disabled}
       onClick={(event) => {

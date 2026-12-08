@@ -37,7 +37,11 @@ export function PrintToolToolbar({
           {TERM.create_print_tool}
         </button>
       ) : null}
-      <Drawer isOpen={open} title={TERM.create_print_tool} onClose={closeCreate}>
+      <Drawer
+        isOpen={open}
+        title={TERM.create_print_tool}
+        onClose={closeCreate}
+      >
         <PrintToolForm
           scope="create-print-tool"
           intent="create_print_tool"

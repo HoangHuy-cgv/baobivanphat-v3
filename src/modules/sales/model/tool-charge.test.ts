@@ -36,19 +36,35 @@ function charge(overrides: Partial<ToolChargeView> = {}): ToolChargeView {
 
 describe("post-sale tool charge model", () => {
   it("computes 8% VAT once on the pre-VAT amount and rounds to the dong", () => {
-    expect(chargeTotals(1_000_000)).toEqual({ vatRate: 8, vatAmount: 80_000, total: 1_080_000 });
-    expect(chargeTotals(12_345)).toEqual({ vatRate: 8, vatAmount: 988, total: 13_333 });
+    expect(chargeTotals(1_000_000)).toEqual({
+      vatRate: 8,
+      vatAmount: 80_000,
+      total: 1_080_000,
+    });
+    expect(chargeTotals(12_345)).toEqual({
+      vatRate: 8,
+      vatAmount: 988,
+      total: 13_333,
+    });
   });
 
   it("refuses a draft, cancelled, or completed order and accepts an open sale order", () => {
-    expect(chargeOrderRefusal({ state: "draft", completed: false })).toBe("invalid_order_state");
-    expect(chargeOrderRefusal({ state: "cancel", completed: false })).toBe("invalid_order_state");
-    expect(chargeOrderRefusal({ state: "sale", completed: true })).toBe("invalid_order_state");
+    expect(chargeOrderRefusal({ state: "draft", completed: false })).toBe(
+      "invalid_order_state",
+    );
+    expect(chargeOrderRefusal({ state: "cancel", completed: false })).toBe(
+      "invalid_order_state",
+    );
+    expect(chargeOrderRefusal({ state: "sale", completed: true })).toBe(
+      "invalid_order_state",
+    );
     expect(chargeOrderRefusal({ state: "sale", completed: false })).toBeNull();
   });
 
   it("refuses the creator approving their own draft", () => {
-    expect(selfApprovalRefusal("accountant-1", "accountant-1")).toBe("self_approval");
+    expect(selfApprovalRefusal("accountant-1", "accountant-1")).toBe(
+      "self_approval",
+    );
     expect(selfApprovalRefusal("accountant-1", "director-1")).toBeNull();
     expect(selfApprovalRefusal("director-1", "accountant-1")).toBeNull();
   });
@@ -58,9 +74,15 @@ describe("post-sale tool charge model", () => {
     expect(chargeStateRefusal("draft", "cancel")).toBeNull();
     expect(chargeStateRefusal("draft", "approve")).toBeNull();
     for (const state of ["approved", "cancel"] as const) {
-      expect(chargeStateRefusal(state, "update")).toBe("invalid_tool_charge_state");
-      expect(chargeStateRefusal(state, "cancel")).toBe("invalid_tool_charge_state");
-      expect(chargeStateRefusal(state, "approve")).toBe("invalid_tool_charge_state");
+      expect(chargeStateRefusal(state, "update")).toBe(
+        "invalid_tool_charge_state",
+      );
+      expect(chargeStateRefusal(state, "cancel")).toBe(
+        "invalid_tool_charge_state",
+      );
+      expect(chargeStateRefusal(state, "approve")).toBe(
+        "invalid_tool_charge_state",
+      );
     }
   });
 

@@ -32,11 +32,23 @@ import {
 import { updateOrder } from "./service/update.ts";
 import { readDesignFile, uploadDesignFile } from "./service/uploads.ts";
 
-export const gates: ApiGateEntry[] = [{ path: "/api/sales/*", handler: passwordGuard }];
+export const gates: ApiGateEntry[] = [
+  { path: "/api/sales/*", handler: passwordGuard },
+];
 
 export const routes: ApiRoute[] = [
-  { method: "GET", path: "/api/sales/options", access: "employee", handler: (c) => salesOptions(c.env, c.req.raw) },
-  { method: "POST", path: "/api/sales/uploads/design-file", access: "employee", handler: (c) => uploadDesignFile(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/sales/options",
+    access: "employee",
+    handler: (c) => salesOptions(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/sales/uploads/design-file",
+    access: "employee",
+    handler: (c) => uploadDesignFile(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/sales/designs/:key",
@@ -44,8 +56,18 @@ export const routes: ApiRoute[] = [
     handler: (c) => readDesignFile(c.env, c.req.raw, routeParam(c, "key")),
   },
 
-  { method: "GET", path: "/api/sales/quotations", access: "employee", handler: (c) => listQuotations(c.env, c.req.raw) },
-  { method: "POST", path: "/api/sales/quotations", access: "employee", handler: (c) => createQuotation(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/sales/quotations",
+    access: "employee",
+    handler: (c) => listQuotations(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/sales/quotations",
+    access: "employee",
+    handler: (c) => createQuotation(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/sales/quotations/:id",
@@ -89,8 +111,18 @@ export const routes: ApiRoute[] = [
     handler: (c) => quotationHistory(c.env, c.req.raw, routeParam(c, "id")),
   },
 
-  { method: "GET", path: "/api/sales/orders", access: "employee", handler: (c) => listOrders(c.env, c.req.raw) },
-  { method: "POST", path: "/api/sales/orders", access: "employee", handler: (c) => createOrder(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/sales/orders",
+    access: "employee",
+    handler: (c) => listOrders(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/sales/orders",
+    access: "employee",
+    handler: (c) => createOrder(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/sales/orders/:id",
@@ -161,20 +193,36 @@ export const routes: ApiRoute[] = [
     method: "PATCH",
     path: "/api/sales/orders/:id/tool-charges/:chargeId",
     access: "employee",
-    handler: (c) => updateToolCharge(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "chargeId")),
+    handler: (c) =>
+      updateToolCharge(
+        c.env,
+        c.req.raw,
+        routeParam(c, "id"),
+        routeParam(c, "chargeId"),
+      ),
   },
   {
     method: "POST",
     path: "/api/sales/orders/:id/tool-charges/:chargeId/approve",
     access: "employee",
     handler: (c) =>
-      approveToolCharge(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "chargeId")),
+      approveToolCharge(
+        c.env,
+        c.req.raw,
+        routeParam(c, "id"),
+        routeParam(c, "chargeId"),
+      ),
   },
   {
     method: "POST",
     path: "/api/sales/orders/:id/tool-charges/:chargeId/cancel",
     access: "employee",
     handler: (c) =>
-      cancelToolCharge(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "chargeId")),
+      cancelToolCharge(
+        c.env,
+        c.req.raw,
+        routeParam(c, "id"),
+        routeParam(c, "chargeId"),
+      ),
   },
 ];

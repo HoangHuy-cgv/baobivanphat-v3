@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { Drawer, SmartDate, formatSmartDate } from "../../../platform/public.ts";
+import {
+  Drawer,
+  SmartDate,
+  formatSmartDate,
+} from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { LedgerAction } from "../../../cash/public.ts";
 import type { MoneyCommand } from "../commands.ts";
@@ -26,11 +30,17 @@ export function LedgerDrawer({
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const postAction = focus.actions.find((action) => action.type === "post");
   const cancelAction = focus.actions.find((action) => action.type === "cancel");
-  const allocateAction = focus.actions.find((action) => action.type === "allocate");
+  const allocateAction = focus.actions.find(
+    (action) => action.type === "allocate",
+  );
   const title =
-    focus.subject !== "" ? focus.subject : categoryLabel(focus.row.category, focus.row.kind);
+    focus.subject !== ""
+      ? focus.subject
+      : categoryLabel(focus.row.category, focus.row.kind);
   const showNote =
-    focus.row.note !== null && focus.row.note.trim() !== "" && focus.row.note.trim() !== title;
+    focus.row.note !== null &&
+    focus.row.note.trim() !== "" &&
+    focus.row.note.trim() !== title;
 
   return (
     <Drawer
@@ -48,13 +58,17 @@ export function LedgerDrawer({
           <dl className="money-spec-grid">
             <div className="money-spec-item">
               <dt>{labelFor("field", "date")}</dt>
-              <dd className="num-tabular">{<SmartDate at={focus.row.createdAt} />}</dd>
+              <dd className="num-tabular">
+                {<SmartDate at={focus.row.createdAt} />}
+              </dd>
             </div>
             {focus.grid.map((field) => {
               const isMainAmount = field.label === AMOUNT_LABEL;
-              const isAmount = isMainAmount || field.label === UNALLOCATED_LABEL;
+              const isAmount =
+                isMainAmount || field.label === UNALLOCATED_LABEL;
               const isWarn =
-                field.label === UNALLOCATED_LABEL && focus.row.unallocatedAmount > 0;
+                field.label === UNALLOCATED_LABEL &&
+                focus.row.unallocatedAmount > 0;
               const amountTone = isMainAmount
                 ? focus.row.kind === "receive"
                   ? "money-spec-item__in"
@@ -131,7 +145,12 @@ export function LedgerDrawer({
                           voucherId: postAction.voucherId,
                         } satisfies MoneyCommand)}
                       />
-                      <button type="submit" className="button button--primary" disabled={submitting} data-testid="money-approve-voucher">
+                      <button
+                        type="submit"
+                        className="button button--primary"
+                        disabled={submitting}
+                        data-testid="money-approve-voucher"
+                      >
                         Ghi sổ
                       </button>
                     </Form>
@@ -160,9 +179,18 @@ function AllocateStrip({
     : (action.orders[0]?.id ?? "");
   const value = Number(amount);
   const allowed = selectedOrderId !== "";
-  const ready = allowed && Number.isInteger(value) && value > 0 && value <= action.remaining;
+  const ready =
+    allowed &&
+    Number.isInteger(value) &&
+    value > 0 &&
+    value <= action.remaining;
   const command: MoneyCommand | null = ready
-    ? { kind: "allocate", voucherId: action.voucherId, orderId: selectedOrderId, allocatedAmount: value }
+    ? {
+        kind: "allocate",
+        voucherId: action.voucherId,
+        orderId: selectedOrderId,
+        allocatedAmount: value,
+      }
     : null;
   return (
     <Form method="post" className="money-alloc-inline">

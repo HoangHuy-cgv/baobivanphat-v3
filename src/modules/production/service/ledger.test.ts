@@ -31,7 +31,12 @@ describe("production reporting the line ledger to sales", () => {
     const env = envFor(db);
     const at = 20;
 
-    const opened = await lineLedgerStatements(env, { salesOrderLineId: "line-1" }, { kind: "open" }, at);
+    const opened = await lineLedgerStatements(
+      env,
+      { salesOrderLineId: "line-1" },
+      { kind: "open" },
+      at,
+    );
     orderRow(db, "ready");
     await env.DB.batch(opened);
     expect((await readLineProduction(env, ["line-1"])).get("line-1")).toEqual({
@@ -41,7 +46,10 @@ describe("production reporting the line ledger to sales", () => {
 
     const before = await lineCountsOf(env, "line-1");
     expect(before).toEqual({ producedMicros: 0, openWorkOrders: 1 });
-    const reported = applyLineChange(before, { kind: "output", deltaMicros: 900_000_000 });
+    const reported = applyLineChange(before, {
+      kind: "output",
+      deltaMicros: 900_000_000,
+    });
     const reportedStatement = await lineLedgerStatements(
       env,
       { salesOrderLineId: "line-1" },
@@ -50,18 +58,32 @@ describe("production reporting the line ledger to sales", () => {
     );
     cutStage(db, 900_000_000);
     await env.DB.batch(reportedStatement);
-    expect((await readLineProduction(env, ["line-1"])).get("line-1")).toEqual(reported);
-    expect((await lineCountsOf(env, "line-1")).producedMicros).toBe(900_000_000);
+    expect((await readLineProduction(env, ["line-1"])).get("line-1")).toEqual(
+      reported,
+    );
+    expect((await lineCountsOf(env, "line-1")).producedMicros).toBe(
+      900_000_000,
+    );
 
     await env.DB.batch(
-      await lineLedgerStatements(env, { salesOrderLineId: "line-1" }, { kind: "close" }, at),
+      await lineLedgerStatements(
+        env,
+        { salesOrderLineId: "line-1" },
+        { kind: "close" },
+        at,
+      ),
     );
-    db.prepare("update work_order set state = 'done', done_at = 20 where id = 'wo-1'").run();
+    db.prepare(
+      "update work_order set state = 'done', done_at = 20 where id = 'wo-1'",
+    ).run();
     expect((await readLineProduction(env, ["line-1"])).get("line-1")).toEqual({
       producedMicros: 900_000_000,
       openWorkOrders: 0,
     });
-    expect(await lineCountsOf(env, "line-1")).toEqual({ producedMicros: 900_000_000, openWorkOrders: 0 });
+    expect(await lineCountsOf(env, "line-1")).toEqual({
+      producedMicros: 900_000_000,
+      openWorkOrders: 0,
+    });
   });
 
   it("writes nothing for a stock work order", async () => {
@@ -69,7 +91,12 @@ describe("production reporting the line ledger to sales", () => {
     applyMigrations(db);
     const env = envFor(db);
     expect(
-      await lineLedgerStatements(env, { salesOrderLineId: null }, { kind: "open" }, 20),
+      await lineLedgerStatements(
+        env,
+        { salesOrderLineId: null },
+        { kind: "open" },
+        20,
+      ),
     ).toEqual([]);
     expect((await readLineProduction(env, ["line-1"])).size).toBe(0);
   });

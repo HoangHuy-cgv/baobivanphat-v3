@@ -12,17 +12,28 @@ const me = {
 
 function stubFetch(handler: (request: Request) => Response) {
   const calls: Request[] = [];
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(new URL(String(input), "http://localhost:5173").href, init);
-    calls.push(request);
-    return handler(request);
-  });
+  vi.stubGlobal(
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(
+        new URL(String(input), "http://localhost:5173").href,
+        init,
+      );
+      calls.push(request);
+      return handler(request);
+    },
+  );
   return calls;
 }
 
 describe("route data functions", () => {
   it("sends an unauthorized home load to sign-in", async () => {
-    stubFetch(() => new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 }));
+    stubFetch(
+      () =>
+        new Response(JSON.stringify({ error: "unauthorized" }), {
+          status: 401,
+        }),
+    );
     const thrown = await shellLoader().catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(Response);
     expect((thrown as Response).headers.get("location")).toBe("/sign-in");
@@ -37,28 +48,40 @@ describe("route data functions", () => {
 
   it("sends a first sign-in to change-password", async () => {
     stubFetch(
-      () => new Response(JSON.stringify({ error: "must_change_password" }), { status: 409 }),
+      () =>
+        new Response(JSON.stringify({ error: "must_change_password" }), {
+          status: 409,
+        }),
     );
     const thrown = await shellLoader().catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(Response);
-    expect((thrown as Response).headers.get("location")).toBe("/change-password");
+    expect((thrown as Response).headers.get("location")).toBe(
+      "/change-password",
+    );
     vi.unstubAllGlobals();
   });
 
   it("posts the password change and redirects home on 200", async () => {
-    const calls = stubFetch(() => new Response(JSON.stringify({ status: true }), { status: 200 }));
+    const calls = stubFetch(
+      () => new Response(JSON.stringify({ status: true }), { status: 200 }),
+    );
     const form = new FormData();
     form.set("currentPassword", "VanPhat!2026");
     form.set("newPassword", "VanPhat!2026-doi");
     form.set("confirmPassword", "VanPhat!2026-doi");
     const result = await changePasswordAction({
-      request: new Request("http://localhost:5173/change-password", { method: "POST", body: form }),
+      request: new Request("http://localhost:5173/change-password", {
+        method: "POST",
+        body: form,
+      }),
       params: {},
       context: {},
     } as never);
     expect(result).toBeInstanceOf(Response);
     expect((result as Response).headers.get("location")).toBe("/");
-    expect(calls[0]?.url).toBe("http://localhost:5173/api/auth/change-password");
+    expect(calls[0]?.url).toBe(
+      "http://localhost:5173/api/auth/change-password",
+    );
     expect(await calls[0]?.clone().json()).toEqual({
       currentPassword: "VanPhat!2026",
       newPassword: "VanPhat!2026-doi",
@@ -75,7 +98,10 @@ describe("route data functions", () => {
     form.set("confirmPassword", "khac");
     await expect(
       changePasswordAction({
-        request: new Request("http://localhost:5173/change-password", { method: "POST", body: form }),
+        request: new Request("http://localhost:5173/change-password", {
+          method: "POST",
+          body: form,
+        }),
         params: {},
         context: {},
       } as never),
@@ -90,13 +116,18 @@ describe("route data functions", () => {
     form.set("phoneNumber", "0901000001");
     form.set("password", "VanPhat!2026");
     const result = await signInAction({
-      request: new Request("http://localhost:5173/sign-in", { method: "POST", body: form }),
+      request: new Request("http://localhost:5173/sign-in", {
+        method: "POST",
+        body: form,
+      }),
       params: {},
       context: {},
     } as never);
     expect(result).toBeInstanceOf(Response);
     expect((result as Response).headers.get("location")).toBe("/");
-    expect(calls[0]?.url).toBe("http://localhost:5173/api/auth/sign-in/phone-number");
+    expect(calls[0]?.url).toBe(
+      "http://localhost:5173/api/auth/sign-in/phone-number",
+    );
     expect(await calls[0]?.clone().json()).toEqual({
       phoneNumber: "0901000001",
       password: "VanPhat!2026",
@@ -105,12 +136,20 @@ describe("route data functions", () => {
   });
 
   it("maps a locked sign-in to the account_locked label key", async () => {
-    stubFetch(() => new Response(JSON.stringify({ error: "account_locked" }), { status: 423 }));
+    stubFetch(
+      () =>
+        new Response(JSON.stringify({ error: "account_locked" }), {
+          status: 423,
+        }),
+    );
     const form = new FormData();
     form.set("phoneNumber", "0901000001");
     form.set("password", "x");
     const result = await signInAction({
-      request: new Request("http://localhost:5173/sign-in", { method: "POST", body: form }),
+      request: new Request("http://localhost:5173/sign-in", {
+        method: "POST",
+        body: form,
+      }),
       params: {},
       context: {},
     } as never);
@@ -119,12 +158,20 @@ describe("route data functions", () => {
   });
 
   it("maps a factory-role refusal to the no_permission label key", async () => {
-    stubFetch(() => new Response(JSON.stringify({ error: "no_permission" }), { status: 403 }));
+    stubFetch(
+      () =>
+        new Response(JSON.stringify({ error: "no_permission" }), {
+          status: 403,
+        }),
+    );
     const form = new FormData();
     form.set("phoneNumber", "0901000011");
     form.set("password", "VanPhat!2026");
     const result = await signInAction({
-      request: new Request("http://localhost:5173/sign-in", { method: "POST", body: form }),
+      request: new Request("http://localhost:5173/sign-in", {
+        method: "POST",
+        body: form,
+      }),
       params: {},
       context: {},
     } as never);
@@ -133,7 +180,9 @@ describe("route data functions", () => {
   });
 
   it("signs out through the API then returns to sign-in", async () => {
-    const calls = stubFetch(() => new Response(JSON.stringify({ success: true }), { status: 200 }));
+    const calls = stubFetch(
+      () => new Response(JSON.stringify({ success: true }), { status: 200 }),
+    );
     const result = await signOutAction();
     expect(result).toBeInstanceOf(Response);
     expect((result as Response).headers.get("location")).toBe("/sign-in");

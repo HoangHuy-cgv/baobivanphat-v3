@@ -43,7 +43,9 @@ describe("purchase-url", () => {
 
   it("changing tab or query drops page from URL search params", () => {
     const paged = new URLSearchParams("tab=order&page=3");
-    expect(nextPurchaseParams(paged, { tab: "silk", query: "" }).get("page")).toBeNull();
+    expect(
+      nextPurchaseParams(paged, { tab: "silk", query: "" }).get("page"),
+    ).toBeNull();
     expect(nextPurchaseParams(paged, { query: "bao" }).get("page")).toBeNull();
   });
 });

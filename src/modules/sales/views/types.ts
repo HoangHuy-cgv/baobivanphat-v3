@@ -1,6 +1,11 @@
 import type { ChangeRecord } from "../../platform/public.ts";
 
-import type { OrderView, PaymentMode, PrintType, ProductGroup } from "../model/order.ts";
+import type {
+  OrderView,
+  PaymentMode,
+  PrintType,
+  ProductGroup,
+} from "../model/order.ts";
 import type { QuotationView } from "../model/quotation.ts";
 
 export type OptionCustomer = {
@@ -26,7 +31,10 @@ export type OptionProduct = {
 
 export type OrdersBody = { orders: OrderView[] };
 
-export type OptionsBody = { customers: OptionCustomer[]; products: OptionProduct[] };
+export type OptionsBody = {
+  customers: OptionCustomer[];
+  products: OptionProduct[];
+};
 
 export type QuotationsBody = { quotations: QuotationView[] };
 

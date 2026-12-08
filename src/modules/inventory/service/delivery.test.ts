@@ -15,7 +15,9 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("../../access/public.ts", async () => {
-  const actual = await vi.importActual<typeof import("../../access/public.ts")>("../../access/public.ts");
+  const actual = await vi.importActual<typeof import("../../access/public.ts")>(
+    "../../access/public.ts",
+  );
   return { ...actual, resolveEmployeeSession: async () => holders.session };
 });
 
@@ -25,7 +27,12 @@ import {
   readDeliveryBoard,
   replaceDeliveryPhoto as replaceDeliveryPhotoRecord,
 } from "../../sales/public.ts";
-import { cancelDelivery, confirmDelivery, createDelivery, replaceDeliveryPhoto } from "./deliveries.ts";
+import {
+  cancelDelivery,
+  confirmDelivery,
+  createDelivery,
+  replaceDeliveryPhoto,
+} from "./deliveries.ts";
 import { readDeliveryPhoto, uploadDeliveryPhoto } from "./uploads.ts";
 
 const CUSTOMER = "customer-1";
@@ -55,10 +62,17 @@ type Delivery = {
 
 let db: DatabaseSync;
 let env: Env;
-const media = new Map<string, { bytes: Uint8Array; type: string; uploadedBy: string | null }>();
+const media = new Map<
+  string,
+  { bytes: Uint8Array; type: string; uploadedBy: string | null }
+>();
 
 function signIn(role: Role): void {
-  holders.session = { actor: { userId: `user-${role}`, phone: null, name: role }, role, employeeId: `employee-${role}` };
+  holders.session = {
+    actor: { userId: `user-${role}`, phone: null, name: role },
+    role,
+    employeeId: `employee-${role}`,
+  };
 }
 
 function req(body?: unknown): Request {
@@ -69,9 +83,14 @@ function req(body?: unknown): Request {
   });
 }
 
-function rawReq(bytes: Uint8Array, type: string, contentLength?: number): Request {
+function rawReq(
+  bytes: Uint8Array,
+  type: string,
+  contentLength?: number,
+): Request {
   const headers: Record<string, string> = { "content-type": type };
-  if (contentLength !== undefined) headers["content-length"] = String(contentLength);
+  if (contentLength !== undefined)
+    headers["content-length"] = String(contentLength);
   return new Request("http://local/api/inventory", {
     method: "POST",
     headers,
@@ -80,7 +99,10 @@ function rawReq(bytes: Uint8Array, type: string, contentLength?: number): Reques
 }
 
 async function answered(response: Response): Promise<Answer> {
-  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const body = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   return { status: response.status, ...body };
 }
 
@@ -90,7 +112,11 @@ function deliveryOf(answer: Answer): Delivery {
 }
 
 function seedPhoto(key: string): void {
-  media.set(key, { bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]), type: "image/png", uploadedBy: null });
+  media.set(key, {
+    bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+    type: "image/png",
+    uploadedBy: null,
+  });
 }
 
 function seedProduct(
@@ -100,7 +126,8 @@ function seedProduct(
   printType: string,
   options: { closure?: string } = {},
 ): void {
-  const closure = options.closure === undefined ? "null" : `'${options.closure}'`;
+  const closure =
+    options.closure === undefined ? "null" : `'${options.closure}'`;
   db.exec(
     "insert into product (id, code, name, name_key, product_group, print_type, pouch_style, seal_type, closure, features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, selling_price, silk_print_price, customer_id, pending_plate_fee, status, created_at, updated_at) values " +
       `('${id}', '${code}', '${code}', '${code}', '${productGroup}', '${printType}', null, null, ${closure}, '[]', 'none', null, null, null, null, null, 60, null, null, null, null, 10000, null, null, 0, 'active', 1, 1)`,
@@ -122,14 +149,21 @@ function seedOrder(input: {
   db.exec(
     `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ('${input.id}', '${input.code}', '${CUSTOMER}', '${input.paymentMode}', 8, 'sale', 1, 1)`,
   );
-  const route = input.route === null || input.route === undefined ? "null" : `'${input.route}'`;
+  const route =
+    input.route === null || input.route === undefined
+      ? "null"
+      : `'${input.route}'`;
   db.exec(
     "insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values " +
       `('${input.lineId}', '${input.id}', '${input.productId}', '${input.productId}', '${input.productGroup}', '${input.printType}', ${route}, ${input.quantityMicros / PIECE}, ${input.quantityMicros}, ${input.unitPrice}, '{}', 1, 1)`,
   );
 }
 
-function seedStock(productId: string, unit: string, quantityMicros: number): void {
+function seedStock(
+  productId: string,
+  unit: string,
+  quantityMicros: number,
+): void {
   db.exec(
     "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values " +
       `('stock-${productId}', 'adjustment', null, '${productId}', 'van_phat', '${unit}', ${quantityMicros}, 'adjustment', 'seed', 'director', 1)`,
@@ -153,7 +187,11 @@ function seedPayment(orderId: string, amount: number): void {
   );
 }
 
-function seedAccessoryStage(orderId: string, lineId: string, productId: string): void {
+function seedAccessoryStage(
+  orderId: string,
+  lineId: string,
+  productId: string,
+): void {
   db.exec(
     "insert into work_order (id, code, origin, sales_order_id, sales_order_line_id, product_id, product_name, product_group, print_type, route, quantity_micros, state, created_by, created_at, updated_at) values " +
       `('wo-1', 'SX-2611-001', 'sales', '${orderId}', '${lineId}', '${productId}', 'Pouch', 'laminated_pouch', 'rotogravure', 'in_house', ${600 * PIECE}, 'in_progress', 'workshop_manager', 1, 1)`,
@@ -175,7 +213,10 @@ function seedSilkJobs(): void {
   );
 }
 
-function seedStockOrder(paymentMode: "prepaid" | "postpaid" | "credit", quantityMicros = 600 * PIECE): void {
+function seedStockOrder(
+  paymentMode: "prepaid" | "postpaid" | "credit",
+  quantityMicros = 600 * PIECE,
+): void {
   seedProduct(STOCK_PRODUCT, "SP-00001", "single_film_pouch", "no_print");
   seedOrder({
     id: STOCK_ORDER,
@@ -204,13 +245,23 @@ async function draft(
   );
 }
 
-function ledgerRows(): { move: string; quantity_micros: number; reference_type: string }[] {
+function ledgerRows(): {
+  move: string;
+  quantity_micros: number;
+  reference_type: string;
+}[] {
   return db
-    .prepare("select move, quantity_micros, reference_type from stock_ledger_entry order by rowid")
+    .prepare(
+      "select move, quantity_micros, reference_type from stock_ledger_entry order by rowid",
+    )
     .all() as never;
 }
 
-function deliveryRows(): { move: string; quantity_micros: number; reference_type: string }[] {
+function deliveryRows(): {
+  move: string;
+  quantity_micros: number;
+  reference_type: string;
+}[] {
   return db
     .prepare(
       "select move, quantity_micros, reference_type from stock_ledger_entry where move = 'delivery' order by rowid",
@@ -220,7 +271,9 @@ function deliveryRows(): { move: string; quantity_micros: number; reference_type
 
 function balance(productId: string): number {
   const row = db
-    .prepare("select coalesce(sum(quantity_micros), 0) as total from stock_ledger_entry where product_id = ?")
+    .prepare(
+      "select coalesce(sum(quantity_micros), 0) as total from stock_ledger_entry where product_id = ?",
+    )
     .get(productId) as { total: number };
   return Number(row.total);
 }
@@ -236,7 +289,10 @@ beforeEach(() => {
       async put(
         key: string,
         bytes: Uint8Array,
-        options: { httpMetadata: { contentType: string }; customMetadata?: { uploadedBy: string } },
+        options: {
+          httpMetadata: { contentType: string };
+          customMetadata?: { uploadedBy: string };
+        },
       ) {
         media.set(key, {
           bytes,
@@ -248,7 +304,13 @@ beforeEach(() => {
         const stored = media.get(key);
         return stored === undefined
           ? null
-          : { key, customMetadata: stored.uploadedBy === null ? {} : { uploadedBy: stored.uploadedBy } };
+          : {
+              key,
+              customMetadata:
+                stored.uploadedBy === null
+                  ? {}
+                  : { uploadedBy: stored.uploadedBy },
+            };
       },
       async get(key: string) {
         const stored = media.get(key);
@@ -256,7 +318,8 @@ beforeEach(() => {
         return {
           body: stored.bytes,
           httpMetadata: { contentType: stored.type },
-          customMetadata: stored.uploadedBy === null ? {} : { uploadedBy: stored.uploadedBy },
+          customMetadata:
+            stored.uploadedBy === null ? {} : { uploadedBy: stored.uploadedBy },
         };
       },
     },
@@ -288,17 +351,25 @@ describe("delivery confirmation", () => {
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
     signIn("warehouse");
-    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
+    const created = deliveryOf(
+      await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
+    );
 
     signIn("accountant");
-    const answer = await answered(await confirmDelivery(env, req(), created.id));
+    const answer = await answered(
+      await confirmDelivery(env, req(), created.id),
+    );
     expect(answer.status).toBe(200);
     const confirmed = deliveryOf(answer);
     expect(confirmed.state).toBe("delivery_done");
     expect(confirmed.postedBy).toBe("employee-accountant");
     expect(confirmed.postedAt).not.toBeNull();
     expect(deliveryRows()).toEqual([
-      { move: "delivery", quantity_micros: -600 * PIECE, reference_type: "delivery" },
+      {
+        move: "delivery",
+        quantity_micros: -600 * PIECE,
+        reference_type: "delivery",
+      },
     ]);
     expect(balance(STOCK_PRODUCT)).toBe(400 * PIECE);
 
@@ -314,17 +385,25 @@ describe("delivery confirmation", () => {
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
     signIn("warehouse");
-    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
+    const created = deliveryOf(
+      await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
+    );
 
     signIn("director");
-    const answer = await answered(await confirmDelivery(env, req(), created.id));
+    const answer = await answered(
+      await confirmDelivery(env, req(), created.id),
+    );
     expect(answer.status).toBe(200);
     const confirmed = deliveryOf(answer);
     expect(confirmed.state).toBe("delivery_done");
     expect(confirmed.postedBy).toBe("employee-director");
     expect(confirmed.postedAt).not.toBeNull();
     expect(deliveryRows()).toEqual([
-      { move: "delivery", quantity_micros: -600 * PIECE, reference_type: "delivery" },
+      {
+        move: "delivery",
+        quantity_micros: -600 * PIECE,
+        reference_type: "delivery",
+      },
     ]);
   });
 
@@ -333,15 +412,21 @@ describe("delivery confirmation", () => {
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
     signIn("warehouse");
-    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
-    expect(await answered(await confirmDelivery(env, req(), created.id))).toEqual({
+    const created = deliveryOf(
+      await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
+    );
+    expect(
+      await answered(await confirmDelivery(env, req(), created.id)),
+    ).toEqual({
       status: 403,
       error: "no_permission",
     });
 
     const noPhoto = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, null));
     signIn("accountant");
-    expect(await answered(await confirmDelivery(env, req(), noPhoto.id))).toEqual({
+    expect(
+      await answered(await confirmDelivery(env, req(), noPhoto.id)),
+    ).toEqual({
       status: 400,
       error: "photo_required",
     });
@@ -352,10 +437,14 @@ describe("delivery confirmation", () => {
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
     signIn("warehouse");
-    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
+    const created = deliveryOf(
+      await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
+    );
 
     signIn("accountant");
-    expect(await answered(await confirmDelivery(env, req(), created.id))).toEqual({
+    expect(
+      await answered(await confirmDelivery(env, req(), created.id)),
+    ).toEqual({
       status: 400,
       error: "delivery_unpaid",
     });
@@ -377,10 +466,14 @@ describe("delivery confirmation", () => {
     seedSilkJobs();
     seedPhoto(PHOTO_A);
     signIn("warehouse");
-    const created = deliveryOf(await draft(SILK_ORDER, SILK_LINE, 500, PHOTO_A));
+    const created = deliveryOf(
+      await draft(SILK_ORDER, SILK_LINE, 500, PHOTO_A),
+    );
 
     signIn("accountant");
-    expect(await answered(await confirmDelivery(env, req(), created.id))).toEqual({
+    expect(
+      await answered(await confirmDelivery(env, req(), created.id)),
+    ).toEqual({
       status: 400,
       error: "silk_job_pending",
     });
@@ -390,7 +483,9 @@ describe("delivery confirmation", () => {
     const product = "product-accessory";
     const order = "order-accessory";
     const line = "sol-accessory";
-    seedProduct(product, "SP-00004", "laminated_pouch", "rotogravure", { closure: "spout" });
+    seedProduct(product, "SP-00004", "laminated_pouch", "rotogravure", {
+      closure: "spout",
+    });
     seedOrder({
       id: order,
       code: "DH-2611-004",
@@ -412,13 +507,19 @@ describe("delivery confirmation", () => {
     const created = deliveryOf(await draft(order, line, 600, PHOTO_A));
 
     signIn("accountant");
-    expect(await answered(await confirmDelivery(env, req(), created.id))).toEqual({
+    expect(
+      await answered(await confirmDelivery(env, req(), created.id)),
+    ).toEqual({
       status: 400,
       error: "invalid_voucher_state",
     });
 
-    db.exec("update work_order_stage set done_at = 2, scrap_micros = 0 where id = 'wos-1'");
-    const answer = await answered(await confirmDelivery(env, req(), created.id));
+    db.exec(
+      "update work_order_stage set done_at = 2, scrap_micros = 0 where id = 'wos-1'",
+    );
+    const answer = await answered(
+      await confirmDelivery(env, req(), created.id),
+    );
     expect(answer.status).toBe(200);
     expect(deliveryOf(answer).state).toBe("delivery_done");
     expect(balance(product)).toBe(400 * PIECE);
@@ -431,22 +532,34 @@ describe("delivery cancellation", () => {
     seedPhoto(PHOTO_A);
     seedPhoto(PHOTO_B);
     signIn("warehouse");
-    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
+    const created = deliveryOf(
+      await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
+    );
 
-    expect(await answered(await cancelDelivery(env, req(), created.id))).toEqual({
+    expect(
+      await answered(await cancelDelivery(env, req(), created.id)),
+    ).toEqual({
       status: 403,
       error: "no_permission",
     });
 
     signIn("accountant");
-    const cancelled = await answered(await cancelDelivery(env, req(), created.id));
+    const cancelled = await answered(
+      await cancelDelivery(env, req(), created.id),
+    );
     expect(cancelled.status).toBe(200);
     expect(deliveryOf(cancelled).state).toBe("cancel");
-    expect(await answered(await cancelDelivery(env, req(), created.id))).toEqual({
+    expect(
+      await answered(await cancelDelivery(env, req(), created.id)),
+    ).toEqual({
       status: 400,
       error: "invalid_voucher_state",
     });
-    expect(await answered(await replaceDeliveryPhoto(env, req({ photoKey: PHOTO_B }), created.id))).toEqual({
+    expect(
+      await answered(
+        await replaceDeliveryPhoto(env, req({ photoKey: PHOTO_B }), created.id),
+      ),
+    ).toEqual({
       status: 400,
       error: "invalid_voucher_state",
     });
@@ -456,10 +569,14 @@ describe("delivery cancellation", () => {
 describe("delivery photo upload", () => {
   it("stores a signed slip for the draft roles and binds its key to a draft", async () => {
     seedStockOrder("credit");
-    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
 
     signIn("warehouse");
-    const uploaded = await answered(await uploadDeliveryPhoto(env, rawReq(png, "image/png")));
+    const uploaded = await answered(
+      await uploadDeliveryPhoto(env, rawReq(png, "image/png")),
+    );
     expect(uploaded.status).toBe(201);
     const key = String(uploaded.key);
     expect(key).toMatch(/^delivery-photo-[0-9a-f-]{36}\.png$/);
@@ -468,14 +585,21 @@ describe("delivery photo upload", () => {
     expect(photo.headers.get("content-type")).toBe("image/png");
 
     signIn("sales");
-    expect(await answered(await uploadDeliveryPhoto(env, rawReq(png, "image/png")))).toEqual({
+    expect(
+      await answered(await uploadDeliveryPhoto(env, rawReq(png, "image/png"))),
+    ).toEqual({
       status: 403,
       error: "no_permission",
     });
 
     signIn("warehouse");
     expect(
-      await answered(await uploadDeliveryPhoto(env, rawReq(new Uint8Array([1, 2, 3]), "image/png"))),
+      await answered(
+        await uploadDeliveryPhoto(
+          env,
+          rawReq(new Uint8Array([1, 2, 3]), "image/png"),
+        ),
+      ),
     ).toEqual({ status: 400, error: "invalid_photo" });
 
     const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, key));
@@ -484,14 +608,20 @@ describe("delivery photo upload", () => {
 
   it("serves hardening headers and restricts orphan delivery photos to the uploader", async () => {
     seedStockOrder("credit");
-    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
     signIn("warehouse");
-    const uploaded = await answered(await uploadDeliveryPhoto(env, rawReq(png, "image/png")));
+    const uploaded = await answered(
+      await uploadDeliveryPhoto(env, rawReq(png, "image/png")),
+    );
     const key = String(uploaded.key);
     const own = await readDeliveryPhoto(env, req(), key);
     expect(own.status).toBe(200);
     expect(own.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(own.headers.get("content-disposition")).toBe(`inline; filename="${key}"`);
+    expect(own.headers.get("content-disposition")).toBe(
+      `inline; filename="${key}"`,
+    );
     expect(own.headers.get("cache-control")).toContain("private");
     signIn("accountant");
     expect((await readDeliveryPhoto(env, req(), key)).status).toBe(404);
@@ -501,9 +631,13 @@ describe("delivery photo upload", () => {
 
   it("lets a permitted non-uploader read a delivery photo linked to a draft", async () => {
     seedStockOrder("credit");
-    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
     signIn("warehouse");
-    const uploaded = await answered(await uploadDeliveryPhoto(env, rawReq(png, "image/png")));
+    const uploaded = await answered(
+      await uploadDeliveryPhoto(env, rawReq(png, "image/png")),
+    );
     const key = String(uploaded.key);
     const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, key));
     expect(created.photoKey).toBe(key);
@@ -515,11 +649,14 @@ describe("delivery photo upload", () => {
     signIn("warehouse");
     const big = new Uint8Array(6 * 1024 * 1024).fill(3);
     expect(
-      await answered(await uploadDeliveryPhoto(env, rawReq(big, "image/png", 12))),
+      await answered(
+        await uploadDeliveryPhoto(env, rawReq(big, "image/png", 12)),
+      ),
     ).toMatchObject({ status: 413, error: "photo_too_large" });
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        for (let at = 0; at < 12; at += 1) controller.enqueue(new Uint8Array(512 * 1024).fill(4));
+        for (let at = 0; at < 12; at += 1)
+          controller.enqueue(new Uint8Array(512 * 1024).fill(4));
         controller.close();
       },
     });
@@ -530,7 +667,9 @@ describe("delivery photo upload", () => {
       duplex: "half",
     };
     const streamed = new Request("http://local/api/inventory", init);
-    expect(await answered(await uploadDeliveryPhoto(env, streamed))).toMatchObject({
+    expect(
+      await answered(await uploadDeliveryPhoto(env, streamed)),
+    ).toMatchObject({
       status: 413,
       error: "photo_too_large",
     });
@@ -539,7 +678,12 @@ describe("delivery photo upload", () => {
   it("rejects truncated delivery photo bytes without indexing out of bounds", async () => {
     signIn("warehouse");
     expect(
-      await answered(await uploadDeliveryPhoto(env, rawReq(new Uint8Array([0xff, 0xd8]), "image/jpeg"))),
+      await answered(
+        await uploadDeliveryPhoto(
+          env,
+          rawReq(new Uint8Array([0xff, 0xd8]), "image/jpeg"),
+        ),
+      ),
     ).toMatchObject({ status: 400, error: "invalid_photo" });
   });
 });
@@ -550,16 +694,24 @@ describe("delivery photo ownership", () => {
     seedPhoto(PHOTO_A);
     seedPhoto(PHOTO_B);
     signIn("warehouse");
-    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
+    const created = deliveryOf(
+      await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
+    );
 
     signIn("accountant");
-    expect(await answered(await replaceDeliveryPhoto(env, req({ photoKey: PHOTO_B }), created.id))).toEqual({
+    expect(
+      await answered(
+        await replaceDeliveryPhoto(env, req({ photoKey: PHOTO_B }), created.id),
+      ),
+    ).toEqual({
       status: 403,
       error: "no_permission",
     });
 
     signIn("warehouse");
-    const replaced = await answered(await replaceDeliveryPhoto(env, req({ photoKey: PHOTO_B }), created.id));
+    const replaced = await answered(
+      await replaceDeliveryPhoto(env, req({ photoKey: PHOTO_B }), created.id),
+    );
     expect(replaced.status).toBe(200);
     expect(deliveryOf(replaced).photoKey).toBe(PHOTO_B);
   });
@@ -572,37 +724,55 @@ describe("posted delivery immutability", () => {
     seedPhoto(PHOTO_A);
     seedPhoto(PHOTO_B);
     signIn("warehouse");
-    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
+    const created = deliveryOf(
+      await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
+    );
     signIn("accountant");
     deliveryOf(await answered(await confirmDelivery(env, req(), created.id)));
 
     await expect(
-      replaceDeliveryPhotoRecord(env, "employee-accountant", created.id, PHOTO_B),
+      replaceDeliveryPhotoRecord(
+        env,
+        "employee-accountant",
+        created.id,
+        PHOTO_B,
+      ),
     ).rejects.toMatchObject({ code: "invalid_voucher_state" });
     await expect(cancelDeliveryDraft(env, created.id)).rejects.toMatchObject({
       code: "invalid_voucher_state",
     });
 
     expect(() =>
-      db.prepare("update delivery set photo_key = ? where id = ?").run(PHOTO_B, created.id),
+      db
+        .prepare("update delivery set photo_key = ? where id = ?")
+        .run(PHOTO_B, created.id),
     ).toThrow(/a posted delivery is immutable/);
     expect(() =>
       db
-        .prepare("update delivery_line set quantity_micros = ? where delivery_id = ?")
+        .prepare(
+          "update delivery_line set quantity_micros = ? where delivery_id = ?",
+        )
         .run(500 * PIECE, created.id),
     ).toThrow(/a posted delivery line is immutable/);
-    expect(() => db.prepare("delete from delivery_line where delivery_id = ?").run(created.id)).toThrow(
-      /a posted delivery line is immutable/,
-    );
-    expect(() => db.prepare("delete from delivery where id = ?").run(created.id)).toThrow(
-      /a posted delivery is immutable/,
-    );
+    expect(() =>
+      db
+        .prepare("delete from delivery_line where delivery_id = ?")
+        .run(created.id),
+    ).toThrow(/a posted delivery line is immutable/);
+    expect(() =>
+      db.prepare("delete from delivery where id = ?").run(created.id),
+    ).toThrow(/a posted delivery is immutable/);
   });
 });
 
 describe("delivery stock guard", () => {
   it("deducts the first note and refuses a second that would drive stock below zero", async () => {
-    seedProduct(PRODUCTION_PRODUCT, "SP-00002", "laminated_roll", "rotogravure");
+    seedProduct(
+      PRODUCTION_PRODUCT,
+      "SP-00002",
+      "laminated_roll",
+      "rotogravure",
+    );
     seedOrder({
       id: PRODUCTION_ORDER,
       code: "DH-2611-002",
@@ -619,25 +789,40 @@ describe("delivery stock guard", () => {
     seedPhoto(PHOTO_A);
     signIn("accountant");
 
-    const first = deliveryOf(await draft(PRODUCTION_ORDER, PRODUCTION_LINE, 600, PHOTO_A));
-    const firstConfirm = await answered(await confirmDelivery(env, req(), first.id));
+    const first = deliveryOf(
+      await draft(PRODUCTION_ORDER, PRODUCTION_LINE, 600, PHOTO_A),
+    );
+    const firstConfirm = await answered(
+      await confirmDelivery(env, req(), first.id),
+    );
     expect(firstConfirm.status).toBe(200);
     expect(deliveryRows()).toEqual([
-      { move: "delivery", quantity_micros: -600 * PIECE, reference_type: "delivery" },
+      {
+        move: "delivery",
+        quantity_micros: -600 * PIECE,
+        reference_type: "delivery",
+      },
     ]);
     expect(balance(PRODUCTION_PRODUCT)).toBe(400 * PIECE);
 
-    const second = deliveryOf(await draft(PRODUCTION_ORDER, PRODUCTION_LINE, 500, PHOTO_A));
-    expect(await answered(await confirmDelivery(env, req(), second.id))).toEqual({
+    const second = deliveryOf(
+      await draft(PRODUCTION_ORDER, PRODUCTION_LINE, 500, PHOTO_A),
+    );
+    expect(
+      await answered(await confirmDelivery(env, req(), second.id)),
+    ).toEqual({
       status: 400,
       error: "negative_stock",
     });
     expect(deliveryRows()).toHaveLength(1);
     expect(balance(PRODUCTION_PRODUCT)).toBe(400 * PIECE);
-    const states = db
-      .prepare("select state from delivery")
-      .all() as { state: string }[];
-    expect(states.map((row) => row.state).sort()).toEqual(["delivery_done", "delivery_draft"]);
+    const states = db.prepare("select state from delivery").all() as {
+      state: string;
+    }[];
+    expect(states.map((row) => row.state).sort()).toEqual([
+      "delivery_done",
+      "delivery_draft",
+    ]);
   });
 });
 
@@ -645,7 +830,9 @@ describe("delivery board", () => {
   it("lists a stock credit order once with its deliverable quantity and no blocker", async () => {
     seedStockOrder("credit");
     const board = await readDeliveryBoard(env);
-    const candidate = board.candidates.find((entry) => entry.orderId === STOCK_ORDER);
+    const candidate = board.candidates.find(
+      (entry) => entry.orderId === STOCK_ORDER,
+    );
     expect(candidate).toBeDefined();
     expect(candidate?.paymentMode).toBe("credit");
     expect(candidate?.blocked).toBeNull();
@@ -664,7 +851,9 @@ describe("delivery board", () => {
   it("blocks an unpaid postpaid order with delivery_unpaid", async () => {
     seedStockOrder("postpaid");
     const board = await readDeliveryBoard(env);
-    const candidate = board.candidates.find((entry) => entry.orderId === STOCK_ORDER);
+    const candidate = board.candidates.find(
+      (entry) => entry.orderId === STOCK_ORDER,
+    );
     expect(candidate?.paymentMode).toBe("postpaid");
     expect(candidate?.blocked).toBe("delivery_unpaid");
   });
@@ -684,7 +873,9 @@ describe("delivery board", () => {
     });
     seedSilkJobs();
     const board = await readDeliveryBoard(env);
-    const candidate = board.candidates.find((entry) => entry.orderId === SILK_ORDER);
+    const candidate = board.candidates.find(
+      (entry) => entry.orderId === SILK_ORDER,
+    );
     expect(candidate?.blocked).toBe("silk_job_pending");
     expect(candidate?.lines[0]).toMatchObject({
       source: "production",
@@ -699,7 +890,9 @@ describe("delivery board", () => {
     const product = "product-accessory";
     const order = "order-accessory";
     const line = "sol-accessory";
-    seedProduct(product, "SP-00004", "laminated_pouch", "rotogravure", { closure: "spout" });
+    seedProduct(product, "SP-00004", "laminated_pouch", "rotogravure", {
+      closure: "spout",
+    });
     seedOrder({
       id: order,
       code: "DH-2611-004",
@@ -723,7 +916,12 @@ describe("delivery board", () => {
   });
 
   it("keeps a production order on the board until its notes sum to produced output", async () => {
-    seedProduct(PRODUCTION_PRODUCT, "SP-00002", "laminated_roll", "rotogravure");
+    seedProduct(
+      PRODUCTION_PRODUCT,
+      "SP-00002",
+      "laminated_roll",
+      "rotogravure",
+    );
     seedOrder({
       id: PRODUCTION_ORDER,
       code: "DH-2611-002",
@@ -741,7 +939,9 @@ describe("delivery board", () => {
     signIn("accountant");
 
     const initial = await readDeliveryBoard(env);
-    const candidate = initial.candidates.find((entry) => entry.orderId === PRODUCTION_ORDER);
+    const candidate = initial.candidates.find(
+      (entry) => entry.orderId === PRODUCTION_ORDER,
+    );
     expect(candidate?.lines[0]).toMatchObject({
       source: "production",
       unit: "meter",
@@ -751,10 +951,18 @@ describe("delivery board", () => {
       deliverable: "1100",
     });
 
-    const first = deliveryOf(await draft(PRODUCTION_ORDER, PRODUCTION_LINE, 600, PHOTO_A));
-    expect((await answered(await confirmDelivery(env, req(), first.id))).status).toBe(200);
-    const second = deliveryOf(await draft(PRODUCTION_ORDER, PRODUCTION_LINE, 500, PHOTO_A));
-    expect((await answered(await confirmDelivery(env, req(), second.id))).status).toBe(200);
+    const first = deliveryOf(
+      await draft(PRODUCTION_ORDER, PRODUCTION_LINE, 600, PHOTO_A),
+    );
+    expect(
+      (await answered(await confirmDelivery(env, req(), first.id))).status,
+    ).toBe(200);
+    const second = deliveryOf(
+      await draft(PRODUCTION_ORDER, PRODUCTION_LINE, 500, PHOTO_A),
+    );
+    expect(
+      (await answered(await confirmDelivery(env, req(), second.id))).status,
+    ).toBe(200);
 
     const order = await loadOrderView(env, PRODUCTION_ORDER);
     expect(order?.full).toBe(true);
@@ -762,14 +970,17 @@ describe("delivery board", () => {
     expect(balance(PRODUCTION_PRODUCT)).toBe(100 * PIECE);
 
     const after = await readDeliveryBoard(env);
-    expect(after.candidates.find((entry) => entry.orderId === PRODUCTION_ORDER)).toBeUndefined();
-    const notes = after.notes.filter((note) => note.orderCode === "DH-2611-002");
+    expect(
+      after.candidates.find((entry) => entry.orderId === PRODUCTION_ORDER),
+    ).toBeUndefined();
+    const notes = after.notes.filter(
+      (note) => note.orderCode === "DH-2611-002",
+    );
     expect(notes).toHaveLength(2);
     expect(notes.every((note) => note.state === "delivery_done")).toBe(true);
-    expect(notes.flatMap((note) => note.lines.map((line) => line.quantity)).sort()).toEqual([
-      "500",
-      "600",
-    ]);
+    expect(
+      notes.flatMap((note) => note.lines.map((line) => line.quantity)).sort(),
+    ).toEqual(["500", "600"]);
   });
 });
 
@@ -786,7 +997,9 @@ describe("delivery double-confirm guard", () => {
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
     signIn("warehouse");
-    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
+    const created = deliveryOf(
+      await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
+    );
 
     signIn("accountant");
     const [first, second] = await Promise.all([
@@ -797,7 +1010,11 @@ describe("delivery double-confirm guard", () => {
     const refused = first.status === 200 ? second : first;
     expect(refused.error).toBe("invalid_voucher_state");
     expect(deliveryRows()).toEqual([
-      { move: "delivery", quantity_micros: -600 * PIECE, reference_type: "delivery" },
+      {
+        move: "delivery",
+        quantity_micros: -600 * PIECE,
+        reference_type: "delivery",
+      },
     ]);
     expect(balance(STOCK_PRODUCT)).toBe(400 * PIECE);
   });
@@ -807,12 +1024,18 @@ describe("delivery double-confirm guard", () => {
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
     signIn("warehouse");
-    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
+    const created = deliveryOf(
+      await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
+    );
 
     signIn("accountant");
-    const first = await answered(await confirmDelivery(env, keyedRequest("delivery-once"), created.id));
+    const first = await answered(
+      await confirmDelivery(env, keyedRequest("delivery-once"), created.id),
+    );
     expect(first.status).toBe(200);
-    const second = await answered(await confirmDelivery(env, keyedRequest("delivery-once"), created.id));
+    const second = await answered(
+      await confirmDelivery(env, keyedRequest("delivery-once"), created.id),
+    );
     expect(second.status).toBe(200);
     expect(deliveryOf(second).id).toBe(created.id);
     expect(deliveryRows()).toHaveLength(1);

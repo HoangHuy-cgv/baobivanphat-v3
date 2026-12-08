@@ -8,7 +8,10 @@ import { describe, expect, it } from "vitest";
 
 import { migrationFiles } from "../../scripts/control-v3/schema.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
 const scriptPath = path.join(root, "scripts/d1-migrate-production.mjs");
 const fakeCf = path.join(root, "tests/fixtures/d1-fake-cf.mjs");
 
@@ -51,9 +54,11 @@ const NEWEST = [
   "0062_blowing_film_sale_invoice.sql",
 ] as const;
 
-const QUERY_0030 = "select count(*) as n from sales_order_line where quantity_micros <= 0";
+const QUERY_0030 =
+  "select count(*) as n from sales_order_line where quantity_micros <= 0";
 const QUERY_0031 = "select count(*) as n from sales_quantity_lock";
-const QUERY_0032 = "select code from print_tool where location = 'at_customer' order by code";
+const QUERY_0032 =
+  "select code from print_tool where location = 'at_customer' order by code";
 const QUERY_0033 =
   "select count(*) as n from partner where supplier_kind = 'silk' and supplier_payment_mode = 'postpaid'";
 
@@ -124,7 +129,9 @@ async function run(overrides: Partial<Scenario>) {
 }
 
 function applied(calls: string[][]): string[][] {
-  return calls.filter((call) => call.slice(0, 3).join(" ") === "d1 migrations apply");
+  return calls.filter(
+    (call) => call.slice(0, 3).join(" ") === "d1 migrations apply",
+  );
 }
 
 describe("production migration step", () => {
@@ -139,11 +146,25 @@ describe("production migration step", () => {
     expect(result.stdout).toContain("report 0033 silk_postpaid: 0");
     expect(result.stdout).toContain(`apply: ${NEWEST.length} pending`);
     expect(result.stdout).toContain("pending after apply: none");
-    expect(result.stdout).toContain("backfill material_spec: scanned 0, full 0, partial 0, unparsed 0");
+    expect(result.stdout).toContain(
+      "backfill material_spec: scanned 0, full 0, partial 0, unparsed 0",
+    );
 
     expect(calls[0]).toEqual(["d1", "list", "--name", "baobivanphat-v3"]);
-    expect(calls).toContainEqual(["d1", "query", "uuid-1", "--sql", QUERY_0032]);
-    expect(calls).toContainEqual(["d1", "query", "uuid-1", "--sql", QUERY_0033]);
+    expect(calls).toContainEqual([
+      "d1",
+      "query",
+      "uuid-1",
+      "--sql",
+      QUERY_0032,
+    ]);
+    expect(calls).toContainEqual([
+      "d1",
+      "query",
+      "uuid-1",
+      "--sql",
+      QUERY_0033,
+    ]);
     expect(applied(calls)).toEqual([
       ["d1", "migrations", "apply", "uuid-1", "--dir", "drizzle"],
     ]);
@@ -179,7 +200,9 @@ describe("production migration step", () => {
     });
 
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain(`migrate: FAILED ${RISKY[1]}: sales_quantity_lock must hold 0 rows, found 2`);
+    expect(result.stdout).toContain(
+      `migrate: FAILED ${RISKY[1]}: sales_quantity_lock must hold 0 rows, found 2`,
+    );
     expect(applied(calls)).toEqual([]);
   });
 
@@ -194,7 +217,9 @@ describe("production migration step", () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("d1_migrations: absent");
-    expect(result.stdout).toContain("d1_migrations is missing but the database has 20 application tables");
+    expect(result.stdout).toContain(
+      "d1_migrations is missing but the database has 20 application tables",
+    );
     expect(applied(calls)).toEqual([]);
   });
 
@@ -209,7 +234,10 @@ describe("production migration step", () => {
       queries: [
         { contains: QUERY_0030, error: "no such table: sales_order_line" },
         { contains: QUERY_0031, error: "no such table: sales_quantity_lock" },
-        { contains: "location = 'at_customer'", error: "no such table: print_tool" },
+        {
+          contains: "location = 'at_customer'",
+          error: "no such table: print_tool",
+        },
         { contains: "supplier_kind = 'silk'", error: "no such table: partner" },
       ],
     });
@@ -246,7 +274,9 @@ describe("production migration step", () => {
     const { result } = await run({ applyExit: 1 });
 
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain("migrate: FAILED cf d1 migrations apply failed");
+    expect(result.stdout).toContain(
+      "migrate: FAILED cf d1 migrations apply failed",
+    );
     expect(result.stdout).not.toContain("pending after apply");
   });
 
@@ -255,6 +285,8 @@ describe("production migration step", () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain(`pending after apply: ${NEWEST[2]}`);
-    expect(result.stdout).toContain(`migrations remain after apply: ${NEWEST[2]}`);
+    expect(result.stdout).toContain(
+      `migrations remain after apply: ${NEWEST[2]}`,
+    );
   });
 });

@@ -12,7 +12,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -63,20 +64,51 @@ describe("GET /api/money/board", () => {
     signIn("accountant");
     const response = await moneyBoard(env, request());
     expect(response.status).toBe(200);
-    const body = (await response.json()) as MoneyBoard & { transfers: { id: string }[] };
+    const body = (await response.json()) as MoneyBoard & {
+      transfers: { id: string }[];
+    };
     expect(body.accounts.items).toEqual([
-      { account: "sacom", openingBalance: 0, inTotal: 900000, outTotal: 300000, balance: 600000 },
-      { account: "acb", openingBalance: 0, inTotal: 0, outTotal: 0, balance: 0 },
-      { account: "vietcom", openingBalance: 0, inTotal: 0, outTotal: 0, balance: 0 },
-      { account: "cash", openingBalance: 0, inTotal: 300000, outTotal: 200000, balance: 100000 },
+      {
+        account: "sacom",
+        openingBalance: 0,
+        inTotal: 900000,
+        outTotal: 300000,
+        balance: 600000,
+      },
+      {
+        account: "acb",
+        openingBalance: 0,
+        inTotal: 0,
+        outTotal: 0,
+        balance: 0,
+      },
+      {
+        account: "vietcom",
+        openingBalance: 0,
+        inTotal: 0,
+        outTotal: 0,
+        balance: 0,
+      },
+      {
+        account: "cash",
+        openingBalance: 0,
+        inTotal: 300000,
+        outTotal: 200000,
+        balance: 100000,
+      },
     ]);
     expect(body.accounts.total).toBe(700000);
-    expect(body.transfers.map((transfer) => transfer.id).sort()).toEqual(["t1", "t2"]);
+    expect(body.transfers.map((transfer) => transfer.id).sort()).toEqual([
+      "t1",
+      "t2",
+    ]);
   });
 
   it("returns an empty payable board until purchasing documents exist", async () => {
     signIn("director");
-    const body = (await (await moneyBoard(env, request())).json()) as MoneyBoard;
+    const body = (await (
+      await moneyBoard(env, request())
+    ).json()) as MoneyBoard;
     expect(body.payables).toEqual({ total: 0, partners: [] });
   });
 });

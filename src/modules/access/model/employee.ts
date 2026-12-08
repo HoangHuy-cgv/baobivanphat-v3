@@ -6,7 +6,9 @@ export type EmployeeStatus = (typeof EMPLOYEE_STATUSES)[number];
 
 export function parseEmployeeStatus(value: unknown): EmployeeStatus {
   if (value === "active" || value === "inactive") return value;
-  throw new Error(`an employee status is active or inactive, not ${String(value)}`);
+  throw new Error(
+    `an employee status is active or inactive, not ${String(value)}`,
+  );
 }
 
 export type EmployeeWithLockout = {

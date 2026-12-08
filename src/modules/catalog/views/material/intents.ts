@@ -10,7 +10,8 @@ function materialPayload(form: FormData): string {
     spec: String(form.get("spec") ?? ""),
     unit: String(form.get("unit") ?? ""),
   };
-  if (typeof updatedAt === "string" && updatedAt !== "") payload.updatedAt = updatedAt;
+  if (typeof updatedAt === "string" && updatedAt !== "")
+    payload.updatedAt = updatedAt;
   for (const key of MATERIAL_ATTRIBUTE_KEYS) {
     const raw = form.get(key);
     payload[key] = raw === null ? "" : String(raw);

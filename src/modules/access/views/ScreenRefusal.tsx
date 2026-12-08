@@ -10,7 +10,11 @@ export default function ScreenRefusal({ screen }: { screen: ScreenCode }) {
         <h1 className="page__title">{SCREEN_LABEL[screen]}</h1>
       </header>
       <section className="card">
-        <p className="strip strip--danger" role="alert" data-testid="screen-refusal-message">
+        <p
+          className="strip strip--danger"
+          role="alert"
+          data-testid="screen-refusal-message"
+        >
           {LABEL.no_permission}
         </p>
         <Link

@@ -12,8 +12,17 @@ import {
   updateVoucherDraftFields,
   updateVoucherLineAmount,
 } from "../../cash/public.ts";
-import { isInputError, recordChange, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
-import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
+import {
+  isInputError,
+  recordChange,
+  staleEditResponse,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
+import {
+  assertSupplierTargetsValid,
+  parseSupplierAllocations,
+} from "./payables.ts";
 import {
   assertFilmSaleTargetsValid,
   assertOrderTargetsValid,
@@ -22,7 +31,14 @@ import {
 } from "./voucher-allocations.ts";
 import { moneyFail, remainingRefundCredit } from "./voucher-common.ts";
 import { buildVoucherView } from "./voucher-view.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import {
+  forbidden,
+  json,
+  permissionLevel,
+  readJsonRecord,
+  sessionFor,
+  unauthorized,
+} from "./session.ts";
 
 export async function updateDraftVoucher(
   env: Env,
@@ -35,31 +51,54 @@ export async function updateDraftVoucher(
 
   try {
     const current = await readVoucherRow(env, voucherId);
-    if (!current) throw new MoneyError("voucher_not_found", `${voucherId} not found`);
+    if (!current)
+      throw new MoneyError("voucher_not_found", `${voucherId} not found`);
     if (current.state !== "draft") {
-      throw new MoneyError("voucher_not_editable", "only a draft voucher can be edited");
+      throw new MoneyError(
+        "voucher_not_editable",
+        "only a draft voucher can be edited",
+      );
     }
     if (current.settlementMonth !== null) {
-      throw new MoneyError("settled_month_locked", "settlement voucher is locked");
+      throw new MoneyError(
+        "settled_month_locked",
+        "settlement voucher is locked",
+      );
     }
-    await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
-    const action = current.kind === "receive" ? "record_money_in_voucher" : "record_payment_voucher";
+    await assertBlowingMonthOpen(
+      env,
+      parseAccountingUnit(current.unit),
+      current.createdAt,
+    );
+    const action =
+      current.kind === "receive"
+        ? "record_money_in_voucher"
+        : "record_payment_voucher";
     if (permissionLevel(session, action) !== "allow") return forbidden();
 
     const raw = await readJsonRecord(request);
     if (!raw || typeof raw !== "object") {
-      throw new MoneyError("invalid_voucher_amount", "edit payload must be an object");
+      throw new MoneyError(
+        "invalid_voucher_amount",
+        "edit payload must be an object",
+      );
     }
     const staleVoucher = staleEditResponse(raw.updatedAt, current.updatedAt);
     if (staleVoucher) return staleVoucher;
     const kind = current.kind === "receive" ? "receive" : "pay";
     const category = parseCategoryOf(kind, current.category);
-    const amount = Object.hasOwn(raw, "amount") ? parseVoucherAmount(raw.amount) : current.amount;
-    const account = Object.hasOwn(raw, "account") ? parseAccount(raw.account) : parseAccount(current.account);
+    const amount = Object.hasOwn(raw, "amount")
+      ? parseVoucherAmount(raw.amount)
+      : current.amount;
+    const account = Object.hasOwn(raw, "account")
+      ? parseAccount(raw.account)
+      : parseAccount(current.account);
     const unit = Object.hasOwn(raw, "unit")
       ? parseAccountingUnit(raw.unit)
       : parseAccountingUnit(current.unit);
-    const note = Object.hasOwn(raw, "note") ? textOrNull(raw.note) : current.note;
+    const note = Object.hasOwn(raw, "note")
+      ? textOrNull(raw.note)
+      : current.note;
     if (unit === "blowing_machine" && current.unit !== "blowing_machine") {
       await assertBlowingMonthOpen(env, unit, current.createdAt);
     }
@@ -71,12 +110,16 @@ export async function updateDraftVoucher(
       if (Object.hasOwn(raw, "allocations") || Object.hasOwn(raw, "orderId")) {
         const next = parseOrderAllocations(raw, amount);
         assertAllocationsWithinAmount(amount, next);
-        if (current.partnerId === null) throw new MoneyError("invalid_customer", "voucher needs a partner");
+        if (current.partnerId === null)
+          throw new MoneyError("invalid_customer", "voucher needs a partner");
         await assertOrderTargetsValid(env, current.partnerId, next);
         await replaceVoucherLines(env, current.id, next, now);
         linesChanged = true;
       } else {
-        const allocated = lines.reduce((sum, line) => sum + line.allocatedAmount, 0);
+        const allocated = lines.reduce(
+          (sum, line) => sum + line.allocatedAmount,
+          0,
+        );
         if (allocated > amount) {
           throw new MoneyError(
             "allocation_exceeds_amount",
@@ -88,12 +131,21 @@ export async function updateDraftVoucher(
       if (Object.hasOwn(raw, "allocations") || Object.hasOwn(raw, "orderId")) {
         const next = parseFilmSaleAllocations(raw);
         assertAllocationsWithinAmount(amount, next);
-        if (current.partnerId === null) throw new MoneyError("invalid_customer", "voucher needs a partner");
-        await assertFilmSaleTargetsValid(env, current.partnerId, next, current.id);
+        if (current.partnerId === null)
+          throw new MoneyError("invalid_customer", "voucher needs a partner");
+        await assertFilmSaleTargetsValid(
+          env,
+          current.partnerId,
+          next,
+          current.id,
+        );
         await replaceVoucherLines(env, current.id, next, now);
         linesChanged = true;
       } else {
-        const allocated = lines.reduce((sum, line) => sum + line.allocatedAmount, 0);
+        const allocated = lines.reduce(
+          (sum, line) => sum + line.allocatedAmount,
+          0,
+        );
         if (allocated > amount) {
           throw new MoneyError(
             "allocation_exceeds_amount",
@@ -105,14 +157,26 @@ export async function updateDraftVoucher(
       if (Object.hasOwn(raw, "allocations") || Object.hasOwn(raw, "orderId")) {
         const next = parseOrderAllocations(raw, amount);
         if (next.length > 0) {
-          throw new MoneyError("invalid_allocation", `${category} carries no allocation`);
+          throw new MoneyError(
+            "invalid_allocation",
+            `${category} carries no allocation`,
+          );
         }
       }
     } else if (category === "customer_refund") {
       const line = lines[0];
-      if (!line) throw new MoneyError("refund_target_missing", "the refund target is missing");
+      if (!line)
+        throw new MoneyError(
+          "refund_target_missing",
+          "the refund target is missing",
+        );
       if (amount !== current.amount) {
-        const credit = await remainingRefundCredit(env, current.partnerId, line, current.id);
+        const credit = await remainingRefundCredit(
+          env,
+          current.partnerId,
+          line,
+          current.id,
+        );
         if (amount > credit) {
           throw new MoneyError(
             "over_refund_exceeds_credit",
@@ -126,12 +190,21 @@ export async function updateDraftVoucher(
       if (Object.hasOwn(raw, "allocations")) {
         const next = parseSupplierAllocations(raw);
         assertAllocationsWithinAmount(amount, next);
-        if (current.partnerId === null) throw new MoneyError("invalid_partner", "voucher needs a supplier");
-        await assertSupplierTargetsValid(env, current.partnerId, next, current.id);
+        if (current.partnerId === null)
+          throw new MoneyError("invalid_partner", "voucher needs a supplier");
+        await assertSupplierTargetsValid(
+          env,
+          current.partnerId,
+          next,
+          current.id,
+        );
         await replaceVoucherLines(env, current.id, next, now);
         linesChanged = true;
       } else {
-        const allocated = lines.reduce((sum, line) => sum + line.allocatedAmount, 0);
+        const allocated = lines.reduce(
+          (sum, line) => sum + line.allocatedAmount,
+          0,
+        );
         if (allocated > amount) {
           throw new MoneyError(
             "allocation_exceeds_amount",
@@ -139,11 +212,22 @@ export async function updateDraftVoucher(
           );
         }
       }
-    } else if (Object.hasOwn(raw, "allocations") || Object.hasOwn(raw, "orderId")) {
-      throw new MoneyError("invalid_allocation", `${category} carries no allocation`);
+    } else if (
+      Object.hasOwn(raw, "allocations") ||
+      Object.hasOwn(raw, "orderId")
+    ) {
+      throw new MoneyError(
+        "invalid_allocation",
+        `${category} carries no allocation`,
+      );
     }
 
-    await updateVoucherDraftFields(env, current.id, { amount, account, unit, note }, now);
+    await updateVoucherDraftFields(
+      env,
+      current.id,
+      { amount, account, unit, note },
+      now,
+    );
 
     if (amount !== current.amount) {
       await recordChange(env, session.actor, {
@@ -200,4 +284,3 @@ export async function updateDraftVoucher(
     throw error;
   }
 }
-

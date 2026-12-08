@@ -36,7 +36,8 @@ export function percentile(samples, rank) {
   if (!Array.isArray(samples) || samples.length === 0) {
     throw new Error("percentile needs at least one sample");
   }
-  if (!(rank > 0 && rank <= 100)) throw new Error(`percentile rank ${rank} is outside 1-100`);
+  if (!(rank > 0 && rank <= 100))
+    throw new Error(`percentile rank ${rank} is outside 1-100`);
   const ordered = sortedCopy(samples);
   const at = Math.min(ordered.length, Math.ceil((rank / 100) * ordered.length));
   return ordered[at - 1];

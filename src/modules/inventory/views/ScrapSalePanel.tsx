@@ -47,14 +47,35 @@ export function ScrapSaleExport({ sales }: { sales: ScrapSaleView[] }) {
       rows={sales}
       columns={
         [
-          { header: labelFor("field", "date"), value: (row) => row.createdAt.slice(0, 10) },
-          { header: labelFor("field", "warehouse"), value: (row) => labelFor("accounting_unit", row.warehouse) },
-          { header: labelFor("field", "stock_item"), value: (row) => row.materialName },
-          { header: labelFor("field", "quantity"), value: (row) => row.quantity },
+          {
+            header: labelFor("field", "date"),
+            value: (row) => row.createdAt.slice(0, 10),
+          },
+          {
+            header: labelFor("field", "warehouse"),
+            value: (row) => labelFor("accounting_unit", row.warehouse),
+          },
+          {
+            header: labelFor("field", "stock_item"),
+            value: (row) => row.materialName,
+          },
+          {
+            header: labelFor("field", "quantity"),
+            value: (row) => row.quantity,
+          },
           { header: labelFor("field", "amount"), value: (row) => row.amount },
-          { header: labelFor("field", "scrap_stock_code"), value: (row) => row.stockCode },
-          { header: labelFor("field", "scrap_voucher_code"), value: (row) => row.voucherCode },
-          { header: labelFor("field", "status"), value: (row) => labelFor("cash_voucher_state", row.state) },
+          {
+            header: labelFor("field", "scrap_stock_code"),
+            value: (row) => row.stockCode,
+          },
+          {
+            header: labelFor("field", "scrap_voucher_code"),
+            value: (row) => row.voucherCode,
+          },
+          {
+            header: labelFor("field", "status"),
+            value: (row) => labelFor("cash_voucher_state", row.state),
+          },
         ] satisfies CsvColumn<ScrapSaleView>[]
       }
     />
@@ -79,7 +100,9 @@ export function ScrapSalePanel({
   const [open, setOpen] = useState(false);
   const [viewId, setViewId] = useState<string | null>(null);
   const [materials, setMaterials] = useState<ScrapMaterial[]>([]);
-  const [warehouse, setWarehouse] = useState<"van_phat" | "blowing_machine">(defaultWarehouse);
+  const [warehouse, setWarehouse] = useState<"van_phat" | "blowing_machine">(
+    defaultWarehouse,
+  );
   const [materialId, setMaterialId] = useState("");
   const [quantity, setQuantity] = useState("");
   const [amount, setAmount] = useState("");
@@ -105,10 +128,14 @@ export function ScrapSalePanel({
     const response = await apiFetch("/api/catalog/materials?active=true");
     const body = await tryReadJson<{ materials?: ScrapMaterial[] }>(response);
     const options = (body?.materials ?? []).filter(
-      (material) => material.group === "scrap" && material.unit === "kg" && material.status !== "inactive",
+      (material) =>
+        material.group === "scrap" &&
+        material.unit === "kg" &&
+        material.status !== "inactive",
     );
     setMaterials(options);
-    if (options.length > 0 && options[0] !== undefined) setMaterialId(options[0].id);
+    if (options.length > 0 && options[0] !== undefined)
+      setMaterialId(options[0].id);
     setWarehouse(defaultWarehouse);
     setQuantity("");
     setAmount("");
@@ -158,10 +185,13 @@ export function ScrapSalePanel({
     }
     setPending(true);
     setError(null);
-    const response = await apiFetch(`/api/inventory/scrap-sales/${view.id}/cancel`, {
-      method: "POST",
-      json: { reason: reason.trim() },
-    });
+    const response = await apiFetch(
+      `/api/inventory/scrap-sales/${view.id}/cancel`,
+      {
+        method: "POST",
+        json: { reason: reason.trim() },
+      },
+    );
     const body = await tryReadJson<{ error?: string }>(response);
     if (!response.ok) {
       setError(body?.error ?? "unknown_error");
@@ -174,17 +204,27 @@ export function ScrapSalePanel({
   }
 
   return (
-    <section className="catalog-section" aria-label={labelFor("field", "scrap_sale")}>
+    <section
+      className="catalog-section"
+      aria-label={labelFor("field", "scrap_sale")}
+    >
       {bare ? null : (
-      <div className="catalog-toolbar">
-        <h2 className="catalog-section__title">{labelFor("field", "scrap_sale")}</h2>
-        {canSell ? (
-          <button type="button" className="button button--primary" data-testid="inventory-scrap-open" onClick={() => void openCreate()}>
+        <div className="catalog-toolbar">
+          <h2 className="catalog-section__title">
             {labelFor("field", "scrap_sale")}
-          </button>
-        ) : null}
-        <ScrapSaleExport sales={sales} />
-      </div>
+          </h2>
+          {canSell ? (
+            <button
+              type="button"
+              className="button button--primary"
+              data-testid="inventory-scrap-open"
+              onClick={() => void openCreate()}
+            >
+              {labelFor("field", "scrap_sale")}
+            </button>
+          ) : null}
+          <ScrapSaleExport sales={sales} />
+        </div>
       )}
       <CatalogTable
         testId="inventory-scrap-table"
@@ -204,14 +244,30 @@ export function ScrapSalePanel({
           </colgroup>
         }
         headers={[
-          <th scope="col" key="date">{labelFor("field", "date")}</th>,
-          <th scope="col" key="warehouse">{labelFor("field", "warehouse")}</th>,
-          <th scope="col" key="stock-item">{labelFor("field", "stock_item")}</th>,
-          <th scope="col" key="quantity" className="num">{labelFor("field", "quantity")}</th>,
-          <th scope="col" key="amount" className="num">{labelFor("field", "amount")}</th>,
-          <th scope="col" key="scrap-stock-code">{labelFor("field", "scrap_stock_code")}</th>,
-          <th scope="col" key="scrap-voucher-code">{labelFor("field", "scrap_voucher_code")}</th>,
-          <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
+          <th scope="col" key="date">
+            {labelFor("field", "date")}
+          </th>,
+          <th scope="col" key="warehouse">
+            {labelFor("field", "warehouse")}
+          </th>,
+          <th scope="col" key="stock-item">
+            {labelFor("field", "stock_item")}
+          </th>,
+          <th scope="col" key="quantity" className="num">
+            {labelFor("field", "quantity")}
+          </th>,
+          <th scope="col" key="amount" className="num">
+            {labelFor("field", "amount")}
+          </th>,
+          <th scope="col" key="scrap-stock-code">
+            {labelFor("field", "scrap_stock_code")}
+          </th>,
+          <th scope="col" key="scrap-voucher-code">
+            {labelFor("field", "scrap_voucher_code")}
+          </th>,
+          <th scope="col" key="status" className="center">
+            {labelFor("field", "status")}
+          </th>,
         ]}
       >
         {visible.map((row) => (
@@ -230,9 +286,15 @@ export function ScrapSalePanel({
               <SmartDate at={row.createdAt} />
             </td>
             <td>{labelFor("accounting_unit", row.warehouse)}</td>
-            <td className="cell-primary" title={row.materialName}>{row.materialName}</td>
+            <td className="cell-primary" title={row.materialName}>
+              {row.materialName}
+            </td>
             <td className="num">{formatNumber(row.quantity)} kg</td>
-            <td className="num">{formatTableMoney(row.amount) ?? <span className="cell-faint">—</span>}</td>
+            <td className="num">
+              {formatTableMoney(row.amount) ?? (
+                <span className="cell-faint">—</span>
+              )}
+            </td>
             <td>{row.stockCode}</td>
             <td>{row.voucherCode}</td>
             <td className="center">
@@ -253,7 +315,9 @@ export function ScrapSalePanel({
       {open ? (
         <Drawer
           isOpen
-          title={view === null ? labelFor("field", "scrap_sale") : view.materialName}
+          title={
+            view === null ? labelFor("field", "scrap_sale") : view.materialName
+          }
           onClose={close}
         >
           <div className="drawer-view">
@@ -263,30 +327,47 @@ export function ScrapSalePanel({
               </p>
             )}
             {saved ? (
-              <p className="strip strip--success" role="status" data-testid="inventory-scrap-success">
+              <p
+                className="strip strip--success"
+                role="status"
+                data-testid="inventory-scrap-success"
+              >
                 {labelFor("refusal", "stock_count_saved")}
               </p>
             ) : null}
             {view === null ? (
-              <div className="drawer-form__body" data-testid="inventory-scrap-form">
+              <div
+                className="drawer-form__body"
+                data-testid="inventory-scrap-form"
+              >
                 <label className="field">
-                  <span className="field__label">{labelFor("field", "warehouse")}</span>
+                  <span className="field__label">
+                    {labelFor("field", "warehouse")}
+                  </span>
                   <select
                     className="field__input"
                     data-testid="inventory-scrap-warehouse"
                     value={warehouse}
                     onChange={(event) => {
                       const next = event.target.value;
-                      setWarehouse(isOneOf(STOCK_WAREHOUSES, next) ? next : "van_phat");
+                      setWarehouse(
+                        isOneOf(STOCK_WAREHOUSES, next) ? next : "van_phat",
+                      );
                     }}
                     disabled={pending}
                   >
-                    <option value="van_phat">{labelFor("accounting_unit", "van_phat")}</option>
-                    <option value="blowing_machine">{labelFor("accounting_unit", "blowing_machine")}</option>
+                    <option value="van_phat">
+                      {labelFor("accounting_unit", "van_phat")}
+                    </option>
+                    <option value="blowing_machine">
+                      {labelFor("accounting_unit", "blowing_machine")}
+                    </option>
                   </select>
                 </label>
                 <label className="field">
-                  <span className="field__label">{labelFor("field", "stock_item")}</span>
+                  <span className="field__label">
+                    {labelFor("field", "stock_item")}
+                  </span>
                   <select
                     className="field__input"
                     data-testid="inventory-scrap-material"
@@ -302,33 +383,43 @@ export function ScrapSalePanel({
                   </select>
                 </label>
                 <label className="field">
-                  <span className="field__label">{labelFor("field", "quantity")} (kg)</span>
+                  <span className="field__label">
+                    {labelFor("field", "quantity")} (kg)
+                  </span>
                   <InlineField>
                     <input
                       className="inline-field__input num"
                       inputMode="decimal"
                       data-testid="inventory-scrap-quantity"
                       value={formatGroupedInput(quantity, true)}
-                      onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
+                      onChange={(event) =>
+                        setQuantity(parseGroupedInput(event.target.value, true))
+                      }
                       disabled={pending}
                     />
                   </InlineField>
                 </label>
                 <label className="field">
-                  <span className="field__label">{labelFor("field", "amount")} (đ)</span>
+                  <span className="field__label">
+                    {labelFor("field", "amount")} (đ)
+                  </span>
                   <InlineField>
                     <input
                       className="inline-field__input num"
                       inputMode="numeric"
                       data-testid="inventory-scrap-amount"
                       value={formatGroupedInput(amount, false)}
-                      onChange={(event) => setAmount(parseGroupedInput(event.target.value, false))}
+                      onChange={(event) =>
+                        setAmount(parseGroupedInput(event.target.value, false))
+                      }
                       disabled={pending}
                     />
                   </InlineField>
                 </label>
                 <label className="field">
-                  <span className="field__label">{labelFor("field", "account")}</span>
+                  <span className="field__label">
+                    {labelFor("field", "account")}
+                  </span>
                   <select
                     className="field__input"
                     data-testid="inventory-scrap-account"
@@ -344,7 +435,9 @@ export function ScrapSalePanel({
                   </select>
                 </label>
                 <label className="field">
-                  <span className="field__label">{labelFor("field", "note")}</span>
+                  <span className="field__label">
+                    {labelFor("field", "note")}
+                  </span>
                   <input
                     className="field__input"
                     data-testid="inventory-scrap-note"
@@ -366,7 +459,10 @@ export function ScrapSalePanel({
                 </div>
               </div>
             ) : (
-              <div className="drawer-view__body" data-testid="inventory-scrap-view">
+              <div
+                className="drawer-view__body"
+                data-testid="inventory-scrap-view"
+              >
                 <dl className="money-spec-grid">
                   <div className="money-spec-item">
                     <dt>{labelFor("field", "scrap_stock_code")}</dt>
@@ -388,7 +484,11 @@ export function ScrapSalePanel({
                   </div>
                   <div className="money-spec-item">
                     <dt>{labelFor("field", "status")}</dt>
-                    <dd>{view.state === "posted" ? labelFor("cash_voucher_state", "posted") : labelFor("cash_voucher_state", "cancel")}</dd>
+                    <dd>
+                      {view.state === "posted"
+                        ? labelFor("cash_voucher_state", "posted")
+                        : labelFor("cash_voucher_state", "cancel")}
+                    </dd>
                   </div>
                   {view.cancelReason === null ? null : (
                     <div className="money-spec-item">
@@ -401,7 +501,9 @@ export function ScrapSalePanel({
                   confirmingCancel ? (
                     <div className="drawer-form__body">
                       <label className="field">
-                        <span className="field__label">{labelFor("field", "cancel_reason")}</span>
+                        <span className="field__label">
+                          {labelFor("field", "cancel_reason")}
+                        </span>
                         <input
                           className="field__input"
                           data-testid="inventory-scrap-cancel-reason"

@@ -22,8 +22,13 @@ export const INACTIVE_SUPPLIERS = [
   "ĐÔNG VÂN MIỀN NAM",
 ] as const;
 
-function inListedOrder(names: readonly string[], suppliers: SupplierOption[]): SupplierOption[] {
-  const byName = new Map(suppliers.map((supplier) => [supplier.name, supplier]));
+function inListedOrder(
+  names: readonly string[],
+  suppliers: SupplierOption[],
+): SupplierOption[] {
+  const byName = new Map(
+    suppliers.map((supplier) => [supplier.name, supplier]),
+  );
   return names.flatMap((name) => {
     const found = byName.get(name);
     return found === undefined ? [] : [found];
@@ -34,15 +39,22 @@ function activeMaterials(suppliers: SupplierOption[]): SupplierOption[] {
   return suppliers.filter((supplier) => supplier.supplierKind === "material");
 }
 
-export function orderFilmSuppliers(suppliers: SupplierOption[]): SupplierOption[] {
+export function orderFilmSuppliers(
+  suppliers: SupplierOption[],
+): SupplierOption[] {
   return inListedOrder(FILM_SUPPLIERS, activeMaterials(suppliers));
 }
 
-export function stockMaterialSuppliers(suppliers: SupplierOption[]): SupplierOption[] {
+export function stockMaterialSuppliers(
+  suppliers: SupplierOption[],
+): SupplierOption[] {
   return inListedOrder(STOCK_SUPPLIERS, activeMaterials(suppliers));
 }
 
-function scopedMaterials(supplierName: string, materials: MaterialOption[]): MaterialOption[] | null {
+function scopedMaterials(
+  supplierName: string,
+  materials: MaterialOption[],
+): MaterialOption[] | null {
   switch (supplierName) {
     case "SUNGDO":
       return materials.filter((material) => material.group === "chemical");
@@ -51,13 +63,18 @@ function scopedMaterials(supplierName: string, materials: MaterialOption[]): Mat
     case "VÒI ACCESS":
       return materials.filter((material) => material.group === "accessory");
     case "TẠ MINH":
-      return materials.filter((material) => material.group === "film" && material.unit === "kg");
+      return materials.filter(
+        (material) => material.group === "film" && material.unit === "kg",
+      );
     default:
       return null;
   }
 }
 
-export function materialsForSupplier(supplierName: string, materials: MaterialOption[]): MaterialOption[] {
+export function materialsForSupplier(
+  supplierName: string,
+  materials: MaterialOption[],
+): MaterialOption[] {
   const scoped = scopedMaterials(supplierName, materials);
   if (scoped === null || scoped.length === 0) return materials;
   return scoped;

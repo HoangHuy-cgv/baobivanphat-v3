@@ -1,6 +1,4 @@
-import type {
-  TypstCompiler,
-} from "@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs";
+import type { TypstCompiler } from "@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs";
 import type {
   RenderSession,
   TypstRenderer,
@@ -32,8 +30,10 @@ export type TypstAppendixAsset = {
   pageCount: number;
 };
 
-type CompilerModule = typeof import("@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs");
-type RendererModule = typeof import("@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer.mjs");
+type CompilerModule =
+  typeof import("@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs");
+type RendererModule =
+  typeof import("@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer.mjs");
 
 type TypstRuntime = {
   compilerMod: CompilerModule;
@@ -70,10 +70,15 @@ function toArrayBuffer(bytes: Uint8Array | ArrayBuffer): ArrayBuffer {
   return copy.buffer;
 }
 
-async function fetchAssetBytes(url: string, label: string): Promise<Uint8Array> {
+async function fetchAssetBytes(
+  url: string,
+  label: string,
+): Promise<Uint8Array> {
   const response = await apiFetch(url);
   if (!response.ok) {
-    throw new Error(`Không thể tải tài nguyên ${label} (HTTP ${String(response.status)})`);
+    throw new Error(
+      `Không thể tải tài nguyên ${label} (HTTP ${String(response.status)})`,
+    );
   }
   return new Uint8Array(await response.arrayBuffer());
 }
@@ -82,10 +87,13 @@ async function loadCompilerWasmBuffer(
   override?: Uint8Array | ArrayBuffer,
 ): Promise<ArrayBuffer> {
   if (override !== undefined) return toArrayBuffer(override);
-  const { default: compilerBinUrl } = await import("virtual:typst-compiler-wasm-bin");
+  const { default: compilerBinUrl } =
+    await import("virtual:typst-compiler-wasm-bin");
   const response = await apiFetch(compilerBinUrl);
   if (!response.ok) {
-    throw new Error(`Không thể tải Typst compiler (HTTP ${String(response.status)})`);
+    throw new Error(
+      `Không thể tải Typst compiler (HTTP ${String(response.status)})`,
+    );
   }
   const rawBytes = new Uint8Array(await response.arrayBuffer());
   const isWasm =
@@ -96,7 +104,8 @@ async function loadCompilerWasmBuffer(
     rawBytes[3] === 0x6d;
   if (isWasm) return toArrayBuffer(rawBytes);
 
-  const isGzip = rawBytes.byteLength >= 2 && rawBytes[0] === 0x1f && rawBytes[1] === 0x8b;
+  const isGzip =
+    rawBytes.byteLength >= 2 && rawBytes[0] === 0x1f && rawBytes[1] === 0x8b;
   if (!isGzip) {
     throw new Error("Dữ liệu Typst compiler WASM không hợp lệ");
   }
@@ -104,7 +113,9 @@ async function loadCompilerWasmBuffer(
     throw new Error("Trình duyệt không hỗ trợ DecompressionStream('gzip')");
   }
   const sourceStream = new Blob([toArrayBuffer(rawBytes)]).stream();
-  const decompressed = sourceStream.pipeThrough(new DecompressionStream("gzip"));
+  const decompressed = sourceStream.pipeThrough(
+    new DecompressionStream("gzip"),
+  );
   return await new Response(decompressed).arrayBuffer();
 }
 
@@ -112,27 +123,34 @@ async function loadRendererWasmBuffer(
   override?: Uint8Array | ArrayBuffer,
 ): Promise<ArrayBuffer> {
   if (override !== undefined) return toArrayBuffer(override);
-  const { default: rendererWasmUrl } = await import(
-    "@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm?url"
-  );
+  const { default: rendererWasmUrl } =
+    await import("@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm?url");
   const bytes = await fetchAssetBytes(rendererWasmUrl, "Typst renderer");
   return toArrayBuffer(bytes);
 }
 
-async function initializeRuntime(overrides?: TypstRuntimeOverrides): Promise<TypstRuntime> {
-  const [compilerMod, rendererMod, compilerWasmBuffer, rendererWasmBuffer, fonts, logoSvgBytes] =
-    await Promise.all([
-      import("@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs"),
-      import("@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer.mjs"),
-      loadCompilerWasmBuffer(overrides?.compilerWasmBytes),
-      loadRendererWasmBuffer(overrides?.rendererWasmBytes),
-      overrides?.fonts !== undefined
-        ? Promise.resolve(overrides.fonts)
-        : Promise.all(FONT_URLS.map((url) => fetchAssetBytes(url, url))),
-      overrides?.logoSvgBytes !== undefined
-        ? Promise.resolve(overrides.logoSvgBytes)
-        : fetchAssetBytes(LOGO_URL, LOGO_URL),
-    ]);
+async function initializeRuntime(
+  overrides?: TypstRuntimeOverrides,
+): Promise<TypstRuntime> {
+  const [
+    compilerMod,
+    rendererMod,
+    compilerWasmBuffer,
+    rendererWasmBuffer,
+    fonts,
+    logoSvgBytes,
+  ] = await Promise.all([
+    import("@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs"),
+    import("@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer.mjs"),
+    loadCompilerWasmBuffer(overrides?.compilerWasmBytes),
+    loadRendererWasmBuffer(overrides?.rendererWasmBytes),
+    overrides?.fonts !== undefined
+      ? Promise.resolve(overrides.fonts)
+      : Promise.all(FONT_URLS.map((url) => fetchAssetBytes(url, url))),
+    overrides?.logoSvgBytes !== undefined
+      ? Promise.resolve(overrides.logoSvgBytes)
+      : fetchAssetBytes(LOGO_URL, LOGO_URL),
+  ]);
 
   await Promise.all([
     compilerMod.default({ module_or_path: compilerWasmBuffer }),
@@ -170,10 +188,20 @@ function buildWatermarkSvgBytes(logoSvgBytes: Uint8Array): Uint8Array {
 
 function inferExtensionFromBytes(bytes: Uint8Array): string | null {
   if (bytes.byteLength >= 4) {
-    if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
+    if (
+      bytes[0] === 0x25 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x44 &&
+      bytes[3] === 0x46
+    ) {
       return "pdf";
     }
-    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    if (
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47
+    ) {
       return "png";
     }
     if (bytes[0] === 0xff && bytes[1] === 0xd8) {
@@ -210,10 +238,16 @@ function inferAppendixExtension(
   ) {
     return normalizedExplicit;
   }
-  if (normalizedExplicit === "jpg" || normalizedExplicit === "jpeg") return "jpg";
+  if (normalizedExplicit === "jpg" || normalizedExplicit === "jpeg")
+    return "jpg";
 
   const byMagic = inferExtensionFromBytes(bytes);
-  if (byMagic === "png" || byMagic === "jpg" || byMagic === "webp" || byMagic === "pdf") {
+  if (
+    byMagic === "png" ||
+    byMagic === "jpg" ||
+    byMagic === "webp" ||
+    byMagic === "pdf"
+  ) {
     return byMagic;
   }
 
@@ -223,7 +257,8 @@ function inferAppendixExtension(
   if (ct.includes("jpeg") || ct.includes("jpg")) return "jpg";
   if (ct.includes("webp")) return "webp";
 
-  const cleanUrl = (url ?? "").split("?")[0]?.split("#")[0]?.toLowerCase() ?? "";
+  const cleanUrl =
+    (url ?? "").split("?")[0]?.split("#")[0]?.toLowerCase() ?? "";
   if (cleanUrl.endsWith(".pdf")) return "pdf";
   if (cleanUrl.endsWith(".png")) return "png";
   if (cleanUrl.endsWith(".jpg") || cleanUrl.endsWith(".jpeg")) return "jpg";
@@ -231,13 +266,20 @@ function inferAppendixExtension(
   return null;
 }
 
-async function transcodeWebpToPng(bytes: Uint8Array): Promise<Uint8Array | null> {
-  if (typeof createImageBitmap !== "function" || typeof document === "undefined") {
+async function transcodeWebpToPng(
+  bytes: Uint8Array,
+): Promise<Uint8Array | null> {
+  if (
+    typeof createImageBitmap !== "function" ||
+    typeof document === "undefined"
+  ) {
     return null;
   }
   let bitmap: ImageBitmap | null = null;
   try {
-    bitmap = await createImageBitmap(new Blob([toArrayBuffer(bytes)], { type: "image/webp" }));
+    bitmap = await createImageBitmap(
+      new Blob([toArrayBuffer(bytes)], { type: "image/webp" }),
+    );
     const canvas = document.createElement("canvas");
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
@@ -256,10 +298,16 @@ async function transcodeWebpToPng(bytes: Uint8Array): Promise<Uint8Array | null>
   }
 }
 
-function probePdfPageCount(compiler: TypstCompiler, virtualPath: string): number {
+function probePdfPageCount(
+  compiler: TypstCompiler,
+  virtualPath: string,
+): number {
   let pageCount = 0;
   for (let page = 1; page <= 10; page += 1) {
-    compiler.add_source("/probe.typ", `#image("${virtualPath}", page: ${String(page)})`);
+    compiler.add_source(
+      "/probe.typ",
+      `#image("${virtualPath}", page: ${String(page)})`,
+    );
     const probeWorld = compiler.snapshot("/", "/probe.typ", []);
     try {
       const artifact = probeWorld.get_artifact(0, 2) as TypstArtifactResult;
@@ -278,7 +326,10 @@ function probePdfPageCount(compiler: TypstCompiler, virtualPath: string): number
   return pageCount;
 }
 
-function slotVirtualPath(ext: "png" | "jpg" | "webp" | "pdf", slot: number): string {
+function slotVirtualPath(
+  ext: "png" | "jpg" | "webp" | "pdf",
+  slot: number,
+): string {
   const suffix = slot === 0 ? "" : `-${String(slot + 1)}`;
   return `/appendix${suffix}.${ext}`;
 }
@@ -311,7 +362,12 @@ async function prepareAppendixAtSlot(
   }
 
   if (bytes.byteLength === 0) return null;
-  const ext = inferAppendixExtension(bytes, source.url, contentType, source.explicitExt);
+  const ext = inferAppendixExtension(
+    bytes,
+    source.url,
+    contentType,
+    source.explicitExt,
+  );
   if (ext === null) return null;
 
   const virtualPath = slotVirtualPath(ext, slot);
@@ -369,8 +425,14 @@ function readNumberAttr(tag: string, attrName: string): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-function splitViaDomParser(rawSvg: string, dimensions: PageDimension[]): string[] | null {
-  if (typeof DOMParser === "undefined" || typeof XMLSerializer === "undefined") {
+function splitViaDomParser(
+  rawSvg: string,
+  dimensions: PageDimension[],
+): string[] | null {
+  if (
+    typeof DOMParser === "undefined" ||
+    typeof XMLSerializer === "undefined"
+  ) {
     return null;
   }
   const doc = new DOMParser().parseFromString(rawSvg, "image/svg+xml");
@@ -425,7 +487,12 @@ function findMatchingGroupEnd(svg: string, groupStart: number): number {
     }
     if (svg.startsWith("<g", nextLt)) {
       const charAfter = svg[nextLt + 2];
-      if (charAfter === " " || charAfter === ">" || charAfter === "\t" || charAfter === "\n") {
+      if (
+        charAfter === " " ||
+        charAfter === ">" ||
+        charAfter === "\t" ||
+        charAfter === "\n"
+      ) {
         let tagEnd = nextLt + 2;
         let quote: string | null = null;
         while (tagEnd < svg.length) {
@@ -450,7 +517,10 @@ function findMatchingGroupEnd(svg: string, groupStart: number): number {
   return svg.length;
 }
 
-function splitViaTagScan(rawSvg: string, dimensions: PageDimension[]): string[] {
+function splitViaTagScan(
+  rawSvg: string,
+  dimensions: PageDimension[],
+): string[] {
   const svgTagClose = rawSvg.indexOf(">");
   if (svgTagClose === -1) return [];
   const firstPageIdx = rawSvg.indexOf('<g class="typst-page"');
@@ -470,11 +540,15 @@ function splitViaTagScan(rawSvg: string, dimensions: PageDimension[]): string[] 
     const openTag = openEnd === -1 ? "" : rawGroup.slice(0, openEnd + 1);
     const resetGroup = rawGroup.replace(
       /(<g\b[^>]*?\btransform=")[^"]*(")/,
-      '$1translate(0, 0)$2',
+      "$1translate(0, 0)$2",
     );
     const dim = dimensions[pageIndex];
-    const width = readNumberAttr(openTag, "data-page-width") ?? Math.ceil(dim?.widthPt ?? 595.28);
-    const height = readNumberAttr(openTag, "data-page-height") ?? Math.ceil(dim?.heightPt ?? 841.89);
+    const width =
+      readNumberAttr(openTag, "data-page-width") ??
+      Math.ceil(dim?.widthPt ?? 595.28);
+    const height =
+      readNumberAttr(openTag, "data-page-height") ??
+      Math.ceil(dim?.heightPt ?? 841.89);
     pages.push(
       `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" class="typst-doc" viewBox="0 0 ${String(width)} ${String(height)}" width="${String(width)}" height="${String(height)}">${preamble}${resetGroup}</svg>`,
     );
@@ -492,7 +566,10 @@ function containSelectionOverlayToTextFrame(preamble: string): string {
 }
 
 /** Split multi-page Typst SVG output into standalone per-page SVG strings. */
-export function splitTypstSvgPages(rawSvg: string, dimensions: PageDimension[]): string[] {
+export function splitTypstSvgPages(
+  rawSvg: string,
+  dimensions: PageDimension[],
+): string[] {
   const parsed = splitViaDomParser(rawSvg, dimensions);
   if (parsed !== null && parsed.length > 0) return parsed;
   return splitViaTagScan(rawSvg, dimensions);
@@ -528,7 +605,11 @@ export function compileTypstDocument(
     compiler.map_shadow("/logo.svg", logoBytes);
     compiler.map_shadow("/watermark.svg", buildWatermarkSvgBytes(logoBytes));
 
-    const appendix = await prepareAppendix(compiler, options.appendixUrl, overrides);
+    const appendix = await prepareAppendix(
+      compiler,
+      options.appendixUrl,
+      overrides,
+    );
     const extraByUrl = new Map<string, TypstAppendixAsset>();
     for (const [index, url] of (options.extraAppendixUrls ?? []).entries()) {
       if (extraByUrl.has(url)) continue;
@@ -552,7 +633,12 @@ export function compileTypstDocument(
         !(irArtifact.result instanceof Uint8Array) ||
         irArtifact.result.length === 0
       ) {
-        throw new Error(formatDiagnostics("Lỗi biên dịch bản xem trước Typst", irArtifact.diagnostics));
+        throw new Error(
+          formatDiagnostics(
+            "Lỗi biên dịch bản xem trước Typst",
+            irArtifact.diagnostics,
+          ),
+        );
       }
       const pdfArtifact = world.get_artifact(1, 2) as TypstArtifactResult;
       if (
@@ -560,7 +646,9 @@ export function compileTypstDocument(
         !(pdfArtifact.result instanceof Uint8Array) ||
         pdfArtifact.result.length === 0
       ) {
-        throw new Error(formatDiagnostics("Lỗi xuất PDF Typst", pdfArtifact.diagnostics));
+        throw new Error(
+          formatDiagnostics("Lỗi xuất PDF Typst", pdfArtifact.diagnostics),
+        );
       }
       vectorIr = new Uint8Array(irArtifact.result);
       pdfBytes = new Uint8Array(pdfArtifact.result);

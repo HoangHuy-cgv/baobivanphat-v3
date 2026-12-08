@@ -12,7 +12,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -84,11 +85,19 @@ function must<T>(value: T | undefined, label = "value"): T {
 }
 
 async function answered(response: Response): Promise<TestAnswer> {
-  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const body = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   return { status: response.status, ...body };
 }
 
-function seedPostedReceipt(orderId: string, customerId: string, amount: number, seq = 1): void {
+function seedPostedReceipt(
+  orderId: string,
+  customerId: string,
+  amount: number,
+  seq = 1,
+): void {
   const ptId = `pt-${orderId}-${seq}`;
   db.exec(
     `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, posted_by, posted_at, created_at, updated_at) values ` +
@@ -171,7 +180,10 @@ beforeEach(() => {
   seed();
 });
 
-async function draftOf(lines: unknown[], extra: Record<string, unknown> = {}): Promise<OrderView> {
+async function draftOf(
+  lines: unknown[],
+  extra: Record<string, unknown> = {},
+): Promise<OrderView> {
   signIn("sales", SELLER);
   const response = await answered(
     await createOrder(
@@ -218,7 +230,9 @@ async function confirmedSale(
   expect(created.status).toBe(201);
   const order = must(created.order, "order");
   seedPostedReceipt(order.id, customerId, paid, options.receiptSeq ?? 1);
-  const confirmed = await answered(await confirmOrder(env, request(undefined), order.id));
+  const confirmed = await answered(
+    await confirmOrder(env, request(undefined), order.id),
+  );
   expect(confirmed.status).toBe(200);
   return must(confirmed.order, "sale");
 }
@@ -251,12 +265,16 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
   it("blocks prepaid Confirm until Gate 1 PT clears, while opening postpaid receivable on Confirm", async () => {
     const prepaid = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     signIn("sales", SELLER);
-    const blocked = await answered(await confirmOrder(env, request(undefined), prepaid.id));
+    const blocked = await answered(
+      await confirmOrder(env, request(undefined), prepaid.id),
+    );
     expect(blocked.status).toBe(400);
     expect(blocked.error).toBe("gate1_prepaid_unpaid");
 
     seedPostedReceipt(prepaid.id, CUSTOMER_PREPAID, 5_076_000, 1);
-    const confirmedPre = await answered(await confirmOrder(env, request(undefined), prepaid.id));
+    const confirmedPre = await answered(
+      await confirmOrder(env, request(undefined), prepaid.id),
+    );
     expect(confirmedPre.status).toBe(200);
     const confirmedPreOrder = must(confirmedPre.order, "order");
     expect(confirmedPreOrder.state).toBe("sale");
@@ -277,11 +295,15 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     const postpaidOrder = must(postpaidRes.order, "order");
     expect(postpaidOrder.lines[0]?.quantity).toBe(12.5);
     expect(postpaidOrder.lines[0]?.quantityMicros).toBe(12_500_000);
-    const confirmedPost = await answered(await confirmOrder(env, request(undefined), postpaidOrder.id));
+    const confirmedPost = await answered(
+      await confirmOrder(env, request(undefined), postpaidOrder.id),
+    );
     expect(confirmedPost.status).toBe(200);
     const confirmedPostOrder = must(confirmedPost.order, "order");
     expect(confirmedPostOrder.state).toBe("sale");
-    expect(confirmedPostOrder.orderReceivable).toBe(confirmedPostOrder.amountToCollect);
+    expect(confirmedPostOrder.orderReceivable).toBe(
+      confirmedPostOrder.amountToCollect,
+    );
     expect(confirmedPostOrder.completed).toBe(false);
   });
 
@@ -303,17 +325,23 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(created.status).toBe(201);
     const order = must(created.order, "order");
     seedPostedReceipt(order.id, CUSTOMER_PREPAID, 5_000_000, 2);
-    const missingTool = await answered(await confirmOrder(env, request(undefined), order.id));
+    const missingTool = await answered(
+      await confirmOrder(env, request(undefined), order.id),
+    );
     expect(missingTool.status).toBe(400);
     expect(missingTool.error).toBe("print_tool_unpaid");
 
     seedPostedReceipt(order.id, CUSTOMER_PREPAID, 6_000_000, 3);
-    const missingDeposit = await answered(await confirmOrder(env, request(undefined), order.id));
+    const missingDeposit = await answered(
+      await confirmOrder(env, request(undefined), order.id),
+    );
     expect(missingDeposit.status).toBe(400);
     expect(missingDeposit.error).toBe("gate1_prepaid_unpaid");
 
     seedPostedReceipt(order.id, CUSTOMER_PREPAID, 3_000_000, 4);
-    const ok = await answered(await confirmOrder(env, request(undefined), order.id));
+    const ok = await answered(
+      await confirmOrder(env, request(undefined), order.id),
+    );
     expect(ok.status).toBe(200);
     expect(must(ok.order, "order").state).toBe("sale");
   });
@@ -339,12 +367,16 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(order.requiredDeposit).toBe(4_050_000);
 
     seedPostedReceipt(order.id, CUSTOMER_OTHER, 4_049_999, 1);
-    const short = await answered(await confirmOrder(env, request(undefined), order.id));
+    const short = await answered(
+      await confirmOrder(env, request(undefined), order.id),
+    );
     expect(short.status).toBe(400);
     expect(short.error).toBe("gate1_prepaid_unpaid");
 
     seedPostedReceipt(order.id, CUSTOMER_OTHER, 1, 2);
-    const confirmed = await answered(await confirmOrder(env, request(undefined), order.id));
+    const confirmed = await answered(
+      await confirmOrder(env, request(undefined), order.id),
+    );
     expect(confirmed.status).toBe(200);
     const sale = must(confirmed.order, "sale");
     expect(sale.state).toBe("sale");
@@ -419,7 +451,10 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       designFileKey: "design/p.png",
     });
     seedPostedReceipt(draft.id, CUSTOMER_PREPAID, 2_700_000, 1);
-    expect((await answered(await confirmOrder(env, request(undefined), draft.id))).status).toBe(200);
+    expect(
+      (await answered(await confirmOrder(env, request(undefined), draft.id)))
+        .status,
+    ).toBe(200);
 
     signIn("director");
     const mixed = await answered(
@@ -428,7 +463,11 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         request({
           reason: "them dong khac nhom",
           lines: [
-            { id: must(draft.lines[0], "line0").id, productId: POUCH_ROTO, quantity: 1000 },
+            {
+              id: must(draft.lines[0], "line0").id,
+              productId: POUCH_ROTO,
+              quantity: 1000,
+            },
             { productId: PRICED_NGCS, quantity: 100 },
           ],
         }),
@@ -454,7 +493,14 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         env,
         request({
           reason: "khach xin gia moi",
-          lines: [{ id: line.id, productId: PRICED_NGCS, quantity: 1000, unitPrice: 9500 }],
+          lines: [
+            {
+              id: line.id,
+              productId: PRICED_NGCS,
+              quantity: 1000,
+              unitPrice: 9500,
+            },
+          ],
         }),
         sale.id,
       ),
@@ -462,7 +508,9 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("price_locked_after_sale");
 
-    const read = await answered(await getOrder(env, request(undefined), sale.id));
+    const read = await answered(
+      await getOrder(env, request(undefined), sale.id),
+    );
     expect(read.order?.lines[0]?.unitPrice).toBe(9400);
   });
 
@@ -488,7 +536,9 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("price_locked_after_sale");
 
-    const read = await answered(await getOrder(env, request(undefined), sale.id));
+    const read = await answered(
+      await getOrder(env, request(undefined), sale.id),
+    );
     expect(read.order?.lines[0]?.unitPrice).toBe(9400);
   });
 
@@ -502,7 +552,14 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       await updateOrder(
         env,
         request({
-          lines: [{ id: line.id, productId: PRICED_NGCS, quantity: 1000, unitPrice: 9500 }],
+          lines: [
+            {
+              id: line.id,
+              productId: PRICED_NGCS,
+              quantity: 1000,
+              unitPrice: 9500,
+            },
+          ],
         }),
         draft.id,
       ),
@@ -526,7 +583,14 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         env,
         request({
           reason: "khach them 200 tui",
-          lines: [{ id: line.id, productId: PRICED_NGCS, quantity: 1200, unitPrice: 9400 }],
+          lines: [
+            {
+              id: line.id,
+              productId: PRICED_NGCS,
+              quantity: 1200,
+              unitPrice: 9400,
+            },
+          ],
         }),
         sale.id,
       ),
@@ -541,12 +605,19 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       CUSTOMER_PREPAID,
       [{ productId: POUCH_ROTO, quantity: 1000 }],
       7_020_000,
-      { role: "director", extra: { cylinderQuantity: 2, cylinderUnitPrice: 2_000_000 } },
+      {
+        role: "director",
+        extra: { cylinderQuantity: 2, cylinderUnitPrice: 2_000_000 },
+      },
     );
 
     signIn("director");
     const cylinderChange = await answered(
-      await updateOrder(env, request({ reason: "doi gia truc", cylinderUnitPrice: 2_500_000 }), roto.id),
+      await updateOrder(
+        env,
+        request({ reason: "doi gia truc", cylinderUnitPrice: 2_500_000 }),
+        roto.id,
+      ),
     );
     expect(cylinderChange.status).toBe(400);
     expect(cylinderChange.error).toBe("price_locked_after_sale");
@@ -559,7 +630,11 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     );
 
     const plateChange = await answered(
-      await updateOrder(env, request({ reason: "doi phi khuon", plateFee: 1_600_000 }), offset.id),
+      await updateOrder(
+        env,
+        request({ reason: "doi phi khuon", plateFee: 1_600_000 }),
+        offset.id,
+      ),
     );
     expect(plateChange.status).toBe(400);
     expect(plateChange.error).toBe("price_locked_after_sale");
@@ -581,27 +656,60 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(created.status).toBe(403);
 
     signIn("sales", SELLER);
-    const pouchDraft = await draftOf([{ productId: POUCH_ROTO, quantity: 1000 }], { brand: null });
+    const pouchDraft = await draftOf(
+      [{ productId: POUCH_ROTO, quantity: 1000 }],
+      { brand: null },
+    );
     seedPostedReceipt(pouchDraft.id, CUSTOMER_PREPAID, 2_700_000, 1);
 
     signIn("workshop_manager");
     expect(
       (
         await answered(
-          await updateOrder(env, request({ lines: [{ id: must(pouchDraft.lines[0], "line0").id, productId: POUCH_ROTO, quantity: 1100 }] }), pouchDraft.id),
+          await updateOrder(
+            env,
+            request({
+              lines: [
+                {
+                  id: must(pouchDraft.lines[0], "line0").id,
+                  productId: POUCH_ROTO,
+                  quantity: 1100,
+                },
+              ],
+            }),
+            pouchDraft.id,
+          ),
         )
       ).status,
     ).toBe(403);
-    expect((await answered(await cancelDraft(env, request(undefined), pouchDraft.id))).status).toBe(403);
+    expect(
+      (
+        await answered(
+          await cancelDraft(env, request(undefined), pouchDraft.id),
+        )
+      ).status,
+    ).toBe(403);
 
     signIn("sales", SELLER);
-    expect((await answered(await confirmOrder(env, request(undefined), pouchDraft.id))).status).toBe(200);
+    expect(
+      (
+        await answered(
+          await confirmOrder(env, request(undefined), pouchDraft.id),
+        )
+      ).status,
+    ).toBe(200);
 
     signIn("workshop_manager");
-    const ws = await answered(await getOrderWorkspace(env, request(undefined), pouchDraft.id));
+    const ws = await answered(
+      await getOrderWorkspace(env, request(undefined), pouchDraft.id),
+    );
     expect(ws.nextStep).toBe("select_route");
     const routed = await answered(
-      await selectOrderRoute(env, request({ route: "in_house" }), pouchDraft.id),
+      await selectOrderRoute(
+        env,
+        request({ route: "in_house" }),
+        pouchDraft.id,
+      ),
     );
     expect(routed.status).toBe(200);
     expect(routed.order?.route).toBe("in_house");
@@ -613,7 +721,11 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
 
     signIn("sales", SELLER);
     const custLock = await answered(
-      await updateOrder(env, request({ customerId: CUSTOMER_POSTPAID }), draft.id),
+      await updateOrder(
+        env,
+        request({ customerId: CUSTOMER_POSTPAID }),
+        draft.id,
+      ),
     );
     expect(custLock.status).toBe(400);
     expect(custLock.error).toBe("invalid_customer");
@@ -621,23 +733,40 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     const dropBelowPaid = await answered(
       await updateOrder(
         env,
-        request({ lines: [{ id: must(draft.lines[0], "line0").id, productId: PRICED_NGCS, quantity: 100 }] }),
+        request({
+          lines: [
+            {
+              id: must(draft.lines[0], "line0").id,
+              productId: PRICED_NGCS,
+              quantity: 100,
+            },
+          ],
+        }),
         draft.id,
       ),
     );
     expect(dropBelowPaid.status).toBe(400);
     expect(dropBelowPaid.error).toBe("amount_below_paid");
 
-    const cancelBlocked = await answered(await cancelDraft(env, request(undefined), draft.id));
+    const cancelBlocked = await answered(
+      await cancelDraft(env, request(undefined), draft.id),
+    );
     expect(cancelBlocked.status).toBe(400);
     expect(cancelBlocked.error).toBe("amount_below_paid");
 
-    expect((await answered(await confirmOrder(env, request(undefined), draft.id))).status).toBe(200);
+    expect(
+      (await answered(await confirmOrder(env, request(undefined), draft.id)))
+        .status,
+    ).toBe(200);
 
     expect(
       (
         await answered(
-          await updateOrder(env, request({ reason: "x", brand: "Y" }), draft.id),
+          await updateOrder(
+            env,
+            request({ reason: "x", brand: "Y" }),
+            draft.id,
+          ),
         )
       ).status,
     ).toBe(403);
@@ -646,7 +775,11 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(
       (
         await answered(
-          await updateOrder(env, request({ reason: "chuyen khach", customerId: CUSTOMER_POSTPAID }), draft.id),
+          await updateOrder(
+            env,
+            request({ reason: "chuyen khach", customerId: CUSTOMER_POSTPAID }),
+            draft.id,
+          ),
         )
       ).error,
     ).toBe("invalid_customer");
@@ -656,7 +789,13 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         env,
         request({
           reason: "khach them 200 tui",
-          lines: [{ id: must(draft.lines[0], "line0").id, productId: PRICED_NGCS, quantity: 1200 }],
+          lines: [
+            {
+              id: must(draft.lines[0], "line0").id,
+              productId: PRICED_NGCS,
+              quantity: 1200,
+            },
+          ],
         }),
         draft.id,
       ),
@@ -670,14 +809,22 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         env,
         request({
           reason: "khach them 50 tui",
-          lines: [{ id: must(draft.lines[0], "line0").id, productId: PRICED_NGCS, quantity: 1250 }],
+          lines: [
+            {
+              id: must(draft.lines[0], "line0").id,
+              productId: PRICED_NGCS,
+              quantity: 1250,
+            },
+          ],
         }),
         draft.id,
       ),
     );
     expect(editAgain.status).toBe(200);
 
-    const inv = await answered(await toggleOrderInvoiced(env, request({ invoiced: true }), draft.id));
+    const inv = await answered(
+      await toggleOrderInvoiced(env, request({ invoiced: true }), draft.id),
+    );
     expect(inv.status).toBe(200);
     expect(inv.order?.invoiced).toBe(true);
 
@@ -687,7 +834,13 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         env,
         request({
           reason: "sau PO",
-          lines: [{ id: must(draft.lines[0], "line0").id, productId: PRICED_NGCS, quantity: 1300 }],
+          lines: [
+            {
+              id: must(draft.lines[0], "line0").id,
+              productId: PRICED_NGCS,
+              quantity: 1300,
+            },
+          ],
         }),
         draft.id,
       ),
@@ -695,7 +848,9 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(lockedAfterPo.status).toBe(400);
     expect(lockedAfterPo.error).toBe("line_locked_by_child");
 
-    const history = await answered(await orderHistory(env, request(undefined), draft.id));
+    const history = await answered(
+      await orderHistory(env, request(undefined), draft.id),
+    );
     expect(history.lines?.[0]?.history.length).toBeGreaterThanOrEqual(2);
   });
 
@@ -703,30 +858,49 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     seedPostedReceipt(draft.id, CUSTOMER_PREPAID, 5_076_000, 1);
     signIn("sales", SELLER);
-    expect((await answered(await confirmOrder(env, request(undefined), draft.id))).status).toBe(200);
+    expect(
+      (await answered(await confirmOrder(env, request(undefined), draft.id)))
+        .status,
+    ).toBe(200);
 
     signIn("director");
     const marked = await answered(
-      await toggleOrderInvoiced(env, request({ invoiced: true, invoiceNumber: "  0001234  " }), draft.id),
+      await toggleOrderInvoiced(
+        env,
+        request({ invoiced: true, invoiceNumber: "  0001234  " }),
+        draft.id,
+      ),
     );
     expect(marked.status).toBe(200);
     expect(marked.order?.invoiced).toBe(true);
     expect(marked.order?.invoiceNumber).toBe("0001234");
 
-    const kept = await answered(await toggleOrderInvoiced(env, request({ invoiced: true }), draft.id));
+    const kept = await answered(
+      await toggleOrderInvoiced(env, request({ invoiced: true }), draft.id),
+    );
     expect(kept.status).toBe(200);
     expect(kept.order?.invoiceNumber).toBe("0001234");
 
-    const cleared = await answered(await toggleOrderInvoiced(env, request({ invoiced: false }), draft.id));
+    const cleared = await answered(
+      await toggleOrderInvoiced(env, request({ invoiced: false }), draft.id),
+    );
     expect(cleared.status).toBe(200);
     expect(cleared.order?.invoiced).toBe(false);
     expect(cleared.order?.invoiceNumber).toBeNull();
     expect(
-      db.prepare("select invoiced, invoice_number from sales_order where id = ?").get(draft.id),
+      db
+        .prepare(
+          "select invoiced, invoice_number from sales_order where id = ?",
+        )
+        .get(draft.id),
     ).toEqual({ invoiced: 0, invoice_number: null });
 
-    const history = await answered(await orderHistory(env, request(undefined), draft.id));
-    const fields = ((history.history ?? []) as { field: string }[]).map((entry) => entry.field);
+    const history = await answered(
+      await orderHistory(env, request(undefined), draft.id),
+    );
+    const fields = ((history.history ?? []) as { field: string }[]).map(
+      (entry) => entry.field,
+    );
     expect(fields).toContain("invoice_number");
   });
 
@@ -737,43 +911,72 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     seedPostedReceipt(first.id, CUSTOMER_PREPAID, 5_076_000, 1);
     await confirmOrder(env, request(undefined), first.id);
 
-    const reprintAuto = await draftOf([{ productId: PRICED_NGCS, quantity: 500 }], {
-      orderType: "reprint",
-      designFileKey: null,
-    });
+    const reprintAuto = await draftOf(
+      [{ productId: PRICED_NGCS, quantity: 500 }],
+      {
+        orderType: "reprint",
+        designFileKey: null,
+      },
+    );
     seedPostedReceipt(reprintAuto.id, CUSTOMER_PREPAID, 2_538_000, 2);
-    const confirmedAuto = await answered(await confirmOrder(env, request(undefined), reprintAuto.id));
+    const confirmedAuto = await answered(
+      await confirmOrder(env, request(undefined), reprintAuto.id),
+    );
     expect(confirmedAuto.status).toBe(200);
     expect(confirmedAuto.order?.designFileKey).toBe("design/old.png");
 
-    const directReprint = await draftOf([{ productId: POUCH_ROTO, quantity: 1000 }], {
-      brand: null,
-      orderType: "reprint",
-      designFileKey: null,
-    });
+    const directReprint = await draftOf(
+      [{ productId: POUCH_ROTO, quantity: 1000 }],
+      {
+        brand: null,
+        orderType: "reprint",
+        designFileKey: null,
+      },
+    );
     seedPostedReceipt(directReprint.id, CUSTOMER_PREPAID, 2_700_000, 3);
-    const blockedNoFile = await answered(await confirmOrder(env, request(undefined), directReprint.id));
+    const blockedNoFile = await answered(
+      await confirmOrder(env, request(undefined), directReprint.id),
+    );
     expect(blockedNoFile.status).toBe(400);
     expect(blockedNoFile.error).toBe("missing_design_file");
 
     const attached = await answered(
-      await attachDesignFile(env, request({ key: "design/v1-carried.png" }), directReprint.id),
+      await attachDesignFile(
+        env,
+        request({ key: "design/v1-carried.png" }),
+        directReprint.id,
+      ),
     );
     expect(attached.status).toBe(200);
-    const confirmedManual = await answered(await confirmOrder(env, request(undefined), directReprint.id));
+    const confirmedManual = await answered(
+      await confirmOrder(env, request(undefined), directReprint.id),
+    );
     expect(confirmedManual.status).toBe(200);
   });
 
   it("restricts visibility to own book for sales and keeps cancel working", async () => {
     const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     signIn("sales", OTHER_SELLER);
-    expect((await answered(await listOrders(env, request(undefined)))).orders).toEqual([]);
-    expect((await getOrder(env, request(undefined), draft.id)).status).toBe(403);
+    expect(
+      (await answered(await listOrders(env, request(undefined)))).orders,
+    ).toEqual([]);
+    expect((await getOrder(env, request(undefined), draft.id)).status).toBe(
+      403,
+    );
 
     signIn("director");
-    expect((await answered(await listOrders(env, request(undefined)))).orders?.length).toBe(1);
-    expect((await answered(await cancelDraft(env, request(undefined), draft.id))).order?.state).toBe("cancel");
-    expect((await answered(await cancelConfirmed(env, request(undefined), draft.id))).status).toBe(400);
+    expect(
+      (await answered(await listOrders(env, request(undefined)))).orders
+        ?.length,
+    ).toBe(1);
+    expect(
+      (await answered(await cancelDraft(env, request(undefined), draft.id)))
+        .order?.state,
+    ).toBe("cancel");
+    expect(
+      (await answered(await cancelConfirmed(env, request(undefined), draft.id)))
+        .status,
+    ).toBe(400);
   });
 
   it("enforces same physical spec across custom order lines while supporting per-line print designs", async () => {
@@ -802,15 +1005,25 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
 
     const variants = await draftOf(
       [
-        { productId: POUCH_ROTO, quantity: 500, designFileKey: "design/mau-1.png" },
-        { productId: "pouch-v2-same", quantity: 500, designFileKey: "design/mau-2.png" },
+        {
+          productId: POUCH_ROTO,
+          quantity: 500,
+          designFileKey: "design/mau-1.png",
+        },
+        {
+          productId: "pouch-v2-same",
+          quantity: 500,
+          designFileKey: "design/mau-2.png",
+        },
       ],
       { brand: null, designFileKey: null },
     );
     expect(variants.lines[0]?.designFileKey).toBe("design/mau-1.png");
     expect(variants.lines[1]?.designFileKey).toBe("design/mau-2.png");
     seedPostedReceipt(variants.id, CUSTOMER_PREPAID, 3_000_000, 1);
-    const confirmed = await answered(await confirmOrder(env, request(undefined), variants.id));
+    const confirmed = await answered(
+      await confirmOrder(env, request(undefined), variants.id),
+    );
     expect(confirmed.status).toBe(200);
   });
 
@@ -818,21 +1031,35 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     const noted = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     seedPostedReceipt(noted.id, CUSTOMER_PREPAID, 5_076_000, 1);
     signIn("sales", SELLER);
-    expect((await answered(await confirmOrder(env, request(undefined), noted.id))).status).toBe(200);
+    expect(
+      (await answered(await confirmOrder(env, request(undefined), noted.id)))
+        .status,
+    ).toBe(200);
     seedPurchaseOrder(noted.id);
 
     signIn("director");
-    const blocked = await answered(await cancelConfirmed(env, request(undefined), noted.id));
+    const blocked = await answered(
+      await cancelConfirmed(env, request(undefined), noted.id),
+    );
     expect(blocked.status).toBe(409);
     expect(blocked.error).toBe("live_children");
-    expect(blocked.children?.[0]).toMatchObject({ kind: "purchase_order", id: `po-${noted.id}-1`, code: "PO-2611-001" });
+    expect(blocked.children?.[0]).toMatchObject({
+      kind: "purchase_order",
+      id: `po-${noted.id}-1`,
+      code: "PO-2611-001",
+    });
 
     const clean = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     seedPostedReceipt(clean.id, CUSTOMER_PREPAID, 5_076_000, 2);
     signIn("sales", SELLER);
-    expect((await answered(await confirmOrder(env, request(undefined), clean.id))).status).toBe(200);
+    expect(
+      (await answered(await confirmOrder(env, request(undefined), clean.id)))
+        .status,
+    ).toBe(200);
     signIn("director");
-    const cancelled = await answered(await cancelConfirmed(env, request(undefined), clean.id));
+    const cancelled = await answered(
+      await cancelConfirmed(env, request(undefined), clean.id),
+    );
     expect(cancelled.status).toBe(200);
     expect(cancelled.order?.state).toBe("cancel");
   });
@@ -851,7 +1078,9 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       if (index === 0) seedPurchaseOrder(sale.id);
 
       signIn("director");
-      const blocked = await answered(await cancelConfirmed(env, request(undefined), sale.id));
+      const blocked = await answered(
+        await cancelConfirmed(env, request(undefined), sale.id),
+      );
       expect(blocked.status).toBe(409);
       expect(blocked.error).toBe("live_children");
       expect(blocked.children?.[0]).toMatchObject({
@@ -860,7 +1089,10 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         code: `SX-2611-${String(index + 1).padStart(3, "0")}`,
       });
       if (index === 0) {
-        expect(blocked.children?.map((child) => child.kind)).toEqual(["work_order", "purchase_order"]);
+        expect(blocked.children?.map((child) => child.kind)).toEqual([
+          "work_order",
+          "purchase_order",
+        ]);
       }
 
       const stillLive = db
@@ -872,13 +1104,17 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         .get(sale.id) as { state: string };
       expect(stillSale.state).toBe("sale");
 
-      db.prepare("update work_order set state = 'done', done_at = 20, updated_at = 20 where id = ?").run(
-        workOrderId,
-      );
+      db.prepare(
+        "update work_order set state = 'done', done_at = 20, updated_at = 20 where id = ?",
+      ).run(workOrderId);
       if (index === 0) {
-        db.prepare("update purchase_order set cancelled_at = 20 where id = ?").run(`po-${sale.id}-1`);
+        db.prepare(
+          "update purchase_order set cancelled_at = 20 where id = ?",
+        ).run(`po-${sale.id}-1`);
       }
-      const cancelled = await answered(await cancelConfirmed(env, request(undefined), sale.id));
+      const cancelled = await answered(
+        await cancelConfirmed(env, request(undefined), sale.id),
+      );
       expect(cancelled.status).toBe(200);
       expect(cancelled.order?.state).toBe("cancel");
     }
@@ -895,7 +1131,9 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     seedWorkOrder(sale.id, lineId, "cancel", 1);
 
     signIn("director");
-    const cancelled = await answered(await cancelConfirmed(env, request(undefined), sale.id));
+    const cancelled = await answered(
+      await cancelConfirmed(env, request(undefined), sale.id),
+    );
     expect(cancelled.status).toBe(200);
     expect(cancelled.order?.state).toBe("cancel");
   });
@@ -903,15 +1141,25 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
   it("refuses saving an order edit while a stored line has no price", async () => {
     const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     const lineId = must(draft.lines[0], "line0").id;
-    db.exec("update product set selling_price = null where id = 'product-priced'");
+    db.exec(
+      "update product set selling_price = null where id = 'product-priced'",
+    );
     signIn("sales", SELLER);
     const lineKeepsPrice = await answered(
-      await updateOrder(env, request({ note: "catalog price cleared" }), draft.id),
+      await updateOrder(
+        env,
+        request({ note: "catalog price cleared" }),
+        draft.id,
+      ),
     );
     expect(lineKeepsPrice.status).toBe(200);
 
-    db.exec(`update sales_order_line set unit_price = null where id = '${lineId}'`);
-    const refused = await answered(await updateOrder(env, request({ note: "recheck" }), draft.id));
+    db.exec(
+      `update sales_order_line set unit_price = null where id = '${lineId}'`,
+    );
+    const refused = await answered(
+      await updateOrder(env, request({ note: "recheck" }), draft.id),
+    );
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("line_missing_price");
   });
@@ -932,29 +1180,50 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     );
     expect(empty).toMatchObject({ status: 400, error: "empty_order" });
 
-    const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 10, unitPrice: 9400 }]);
-    const cleared = await answered(await updateOrder(env, request({ lines: [] }), draft.id));
+    const draft = await draftOf([
+      { productId: PRICED_NGCS, quantity: 10, unitPrice: 9400 },
+    ]);
+    const cleared = await answered(
+      await updateOrder(env, request({ lines: [] }), draft.id),
+    );
     expect(cleared).toMatchObject({ status: 400, error: "empty_order" });
-    expect(db.prepare("select count(*) as total from sales_order_line where order_id = ?").get(draft.id)).toEqual({
+    expect(
+      db
+        .prepare(
+          "select count(*) as total from sales_order_line where order_id = ?",
+        )
+        .get(draft.id),
+    ).toEqual({
       total: 1,
     });
   });
 
   it("refuses an order id that names no order", async () => {
     signIn("sales", SELLER);
-    const read = await answered(await getOrder(env, request({}), "order-missing"));
+    const read = await answered(
+      await getOrder(env, request({}), "order-missing"),
+    );
     expect(read).toMatchObject({ status: 404, error: "order_not_found" });
     signIn("director");
     const route = await answered(
-      await selectOrderRoute(env, request({ route: "in_house" }), "order-missing"),
+      await selectOrderRoute(
+        env,
+        request({ route: "in_house" }),
+        "order-missing",
+      ),
     );
     expect(route).toMatchObject({ status: 404, error: "order_not_found" });
   });
 
   it("refuses to save a route when none is chosen", async () => {
-    const draft = await draftOf([{ productId: POUCH_ROTO, quantity: 100, unitPrice: 5000 }]);
+    const draft = await draftOf([
+      { productId: POUCH_ROTO, quantity: 100, unitPrice: 5000 },
+    ]);
     seedPostedReceipt(draft.id, CUSTOMER_PREPAID, 2_700_000, 1);
-    expect((await answered(await confirmOrder(env, request(undefined), draft.id))).status).toBe(200);
+    expect(
+      (await answered(await confirmOrder(env, request(undefined), draft.id)))
+        .status,
+    ).toBe(200);
     signIn("director");
     const refused = await answered(
       await selectOrderRoute(env, request({ route: "" }), draft.id),
@@ -972,13 +1241,24 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       lines: [{ productId, quantity: 10, unitPrice: 9400 }],
     });
 
-    const ghost = await answered(await createOrder(env, request(orderBody("product-ghost"))));
+    const ghost = await answered(
+      await createOrder(env, request(orderBody("product-ghost"))),
+    );
     expect(ghost).toMatchObject({ status: 404, error: "product_not_found" });
 
-    db.prepare("update product set status = 'inactive' where id = ?").run(PRICED_NGCS);
-    const retired = await answered(await createOrder(env, request(orderBody(PRICED_NGCS))));
-    expect(retired).toMatchObject({ status: 400, error: "product_not_saleable" });
-    expect(db.prepare("select count(*) as total from sales_order").get()).toEqual({ total: 0 });
+    db.prepare("update product set status = 'inactive' where id = ?").run(
+      PRICED_NGCS,
+    );
+    const retired = await answered(
+      await createOrder(env, request(orderBody(PRICED_NGCS))),
+    );
+    expect(retired).toMatchObject({
+      status: 400,
+      error: "product_not_saleable",
+    });
+    expect(
+      db.prepare("select count(*) as total from sales_order").get(),
+    ).toEqual({ total: 0 });
   });
 });
 
@@ -996,7 +1276,11 @@ describe("optimistic locking on sales order edits", () => {
 
     signIn("sales", SELLER);
     const saved = await answered(
-      await updateOrder(env, request({ note: "ghi chu moi", updatedAt: fresh }), draft.id),
+      await updateOrder(
+        env,
+        request({ note: "ghi chu moi", updatedAt: fresh }),
+        draft.id,
+      ),
     );
     expect(saved).toMatchObject({ status: 200 });
 
@@ -1005,12 +1289,20 @@ describe("optimistic locking on sales order edits", () => {
       draft.id,
     );
     const stale = await answered(
-      await updateOrder(env, request({ note: "ghi chu cu", updatedAt: fresh }), draft.id),
+      await updateOrder(
+        env,
+        request({ note: "ghi chu cu", updatedAt: fresh }),
+        draft.id,
+      ),
     );
     expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
 
     const legacy = await answered(
-      await updateOrder(env, request({ note: "ghi chu khong token" }), draft.id),
+      await updateOrder(
+        env,
+        request({ note: "ghi chu khong token" }),
+        draft.id,
+      ),
     );
     expect(legacy).toMatchObject({ status: 200 });
   });

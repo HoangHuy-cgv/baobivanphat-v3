@@ -21,7 +21,10 @@ import {
 } from "../model/roles.ts";
 import { maySeeEmployees } from "./employee-master.ts";
 import { employee } from "../schema.ts";
-import { parseEmployeeStatus, type EmployeeWithLockout } from "../model/employee.ts";
+import {
+  parseEmployeeStatus,
+  type EmployeeWithLockout,
+} from "../model/employee.ts";
 import { isPhoneLocked } from "./attempt.ts";
 import { resolveEmployeeSession } from "./session.ts";
 
@@ -104,7 +107,9 @@ export async function readEmployeeById(
   return { ...row, role: parseEmployeeRoleCode(row.role) };
 }
 
-export async function listSalespeople(env: Env): Promise<{ id: string; name: string }[]> {
+export async function listSalespeople(
+  env: Env,
+): Promise<{ id: string; name: string }[]> {
   return dbFor(env)
     .select({ id: employee.id, name: employee.name })
     .from(employee)
@@ -112,14 +117,24 @@ export async function listSalespeople(env: Env): Promise<{ id: string; name: str
     .orderBy(employee.name);
 }
 
-export async function listEmployeeNames(env: Env): Promise<{ id: string; name: string }[]> {
-  return dbFor(env).select({ id: employee.id, name: employee.name }).from(employee).orderBy(employee.name);
+export async function listEmployeeNames(
+  env: Env,
+): Promise<{ id: string; name: string }[]> {
+  return dbFor(env)
+    .select({ id: employee.id, name: employee.name })
+    .from(employee)
+    .orderBy(employee.name);
 }
 
-export async function checkAction(env: Env, request: Request): Promise<Response> {
+export async function checkAction(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const body = await readRequestJson(request);
   const action =
-    body !== null && typeof body === "object" && "action" in body ? body.action : null;
+    body !== null && typeof body === "object" && "action" in body
+      ? body.action
+      : null;
   if (typeof action !== "string" || !(action in ACTION_MATRIX)) {
     return json({ error: "unknown_intent" }, 400);
   }
@@ -131,7 +146,9 @@ export async function checkAction(env: Env, request: Request): Promise<Response>
   return json({ error: "no_permission", action }, 403);
 }
 
-async function listEmployeesWithLockout(env: Env): Promise<EmployeeWithLockout[]> {
+async function listEmployeesWithLockout(
+  env: Env,
+): Promise<EmployeeWithLockout[]> {
   const rows = await dbFor(env)
     .select({
       id: employee.id,
@@ -155,7 +172,10 @@ async function listEmployeesWithLockout(env: Env): Promise<EmployeeWithLockout[]
   );
 }
 
-export async function listEmployees(env: Env, request: Request): Promise<Response> {
+export async function listEmployees(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await resolveEmployeeSession(env, request);
   if (!session) return unauthorized();
   if (!maySeeEmployees(session.role)) {

@@ -27,11 +27,16 @@ import { TransferFields } from "./TransferFields.tsx";
 const CHIPS = [
   { id: "receive", label: kindLabel("receive"), tone: "receive" as const },
   { id: "pay", label: kindLabel("pay"), tone: "pay" as const },
-  { id: "transfer", label: labelFor("action", "transfer_voucher"), tone: "transfer" as const },
+  {
+    id: "transfer",
+    label: labelFor("action", "transfer_voucher"),
+    tone: "transfer" as const,
+  },
 ] as const;
 
 function titleOf(document: ComposeDocument): string {
-  if (document === "receive") return labelFor("action", "create_receive_voucher");
+  if (document === "receive")
+    return labelFor("action", "create_receive_voucher");
   if (document === "transfer") return labelFor("action", "transfer_voucher");
   return labelFor("action", "create_pay_voucher");
 }
@@ -41,8 +46,14 @@ function routeFor(
   state: LedgerFilter,
   document: ComposeDocument,
 ): MoneyRoute {
-  const nextKind = document === "receive" ? "receive" : document === "transfer" ? kind : "pay";
-  return { surface: "cashbook", kind: nextKind, state, focus: { mode: "compose", document } };
+  const nextKind =
+    document === "receive" ? "receive" : document === "transfer" ? kind : "pay";
+  return {
+    surface: "cashbook",
+    kind: nextKind,
+    state,
+    focus: { mode: "compose", document },
+  };
 }
 
 function isPayCategory(value: string): value is PayCategory {
@@ -75,8 +86,10 @@ export function ComposeForm({
   onRoute?: (route: MoneyRoute) => void;
   onDocumentChange?: (doc: ComposeDocument) => void;
 }) {
-  const [receiveCategory, setReceiveCategory] = useState<ReceiveCategory>("customer_receipt");
-  const [payCategory, setPayCategory] = useState<PayCategory>("supplier_payment");
+  const [receiveCategory, setReceiveCategory] =
+    useState<ReceiveCategory>("customer_receipt");
+  const [payCategory, setPayCategory] =
+    useState<PayCategory>("supplier_payment");
   const payChoice = document === "refund" ? "refund" : payCategory;
 
   function switchDoc(next: ComposeDocument) {
@@ -140,7 +153,8 @@ export function ComposeForm({
     >
       {PAY_CHOICE_ORDER.map((item) => {
         const value = item.document === "refund" ? "refund" : item.category;
-        const catCode = item.document === "refund" ? "customer_refund" : item.category;
+        const catCode =
+          item.document === "refund" ? "customer_refund" : item.category;
         const text =
           item.document === "refund"
             ? labelFor("cash_category", "customer_refund")

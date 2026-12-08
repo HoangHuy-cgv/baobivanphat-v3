@@ -28,6 +28,8 @@ export function jsonRecord(value: unknown): Record<string, unknown> | null {
   return { ...value };
 }
 
-export async function readJsonRecord(request: Request): Promise<Record<string, unknown> | null> {
+export async function readJsonRecord(
+  request: Request,
+): Promise<Record<string, unknown> | null> {
   return jsonRecord(await readJson(request));
 }

@@ -22,12 +22,15 @@ function run(files: Record<string, string>) {
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, source);
   }
-  return spawnSync(process.execPath, [script, fixtureRoot], { encoding: "utf8" });
+  return spawnSync(process.execPath, [script, fixtureRoot], {
+    encoding: "utf8",
+  });
 }
 
 const cleanFiles: Record<string, string> = {
   "src/modules/platform/public.ts": "export const a = 1;\n",
-  "src/modules/b/public.ts": 'import { a } from "../platform/public";\nexport const b = a;\n',
+  "src/modules/b/public.ts":
+    'import { a } from "../platform/public";\nexport const b = a;\n',
   "app/main.tsx":
     'import { a } from "../src/modules/platform/public.ts";\nconst entries = import.meta.glob("../src/modules/*/entry.tsx");\nexport const main = [a, entries];\n',
   "api/index.ts":
@@ -46,7 +49,8 @@ describe("check-boundaries", () => {
     const planted = run({
       ...cleanFiles,
       "api/app.ts": "export const app = 1;\n",
-      "app/screen.tsx": 'import { app } from "../api/app.ts";\nexport const screen = app;\n',
+      "app/screen.tsx":
+        'import { app } from "../api/app.ts";\nexport const screen = app;\n',
     });
     expect(planted.status, planted.stderr).toBe(1);
     expect(planted.stderr).toContain('forbidden boundary edge "app -> api"');
@@ -60,7 +64,8 @@ describe("check-boundaries", () => {
     const result = run({
       ...cleanFiles,
       "api/app.ts": "export const app = 1;\n",
-      "scripts/tool.mjs": 'import { app } from "../api/app.ts";\nexport const tool = app;\n',
+      "scripts/tool.mjs":
+        'import { app } from "../api/app.ts";\nexport const tool = app;\n',
     });
     expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain('forbidden boundary edge "scripts -> api"');
@@ -71,9 +76,12 @@ describe("check-boundaries", () => {
       ...cleanFiles,
       "api/app.ts": "export const app = 1;\n",
       "src/modules/a/public.ts":
-        'import { app } from "../../../api/app.ts";\nexport const a = app;\n',    });
+        'import { app } from "../../../api/app.ts";\nexport const a = app;\n',
+    });
     expect(result.status, result.stderr).toBe(1);
-    expect(result.stderr).toContain('forbidden boundary edge "src/modules -> api"');
+    expect(result.stderr).toContain(
+      'forbidden boundary edge "src/modules -> api"',
+    );
   });
 
   it("refuses server code importing client UI values but allows import type", () => {

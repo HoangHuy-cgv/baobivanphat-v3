@@ -18,14 +18,25 @@ export const PRODUCT_GROUPS = [
 ] as const;
 export type ProductGroup = (typeof PRODUCT_GROUPS)[number];
 
-export const PRINT_TYPES = ["no_print", "silk_screen", "rotogravure", "offset"] as const;
+export const PRINT_TYPES = [
+  "no_print",
+  "silk_screen",
+  "rotogravure",
+  "offset",
+] as const;
 export type PrintType = (typeof PRINT_TYPES)[number];
 
 export const ROUTES = ["in_house", "combine", "trading"] as const;
 export type Route = (typeof ROUTES)[number];
 
-export const STOCK_BULK_GROUPS: readonly ProductGroup[] = ["tui_ngcs", "single_film_pouch"];
-export const CUSTOM_OWNED_GROUPS: readonly ProductGroup[] = ["laminated_pouch", "laminated_roll"];
+export const STOCK_BULK_GROUPS: readonly ProductGroup[] = [
+  "tui_ngcs",
+  "single_film_pouch",
+];
+export const CUSTOM_OWNED_GROUPS: readonly ProductGroup[] = [
+  "laminated_pouch",
+  "laminated_roll",
+];
 
 export function isCustomOwnedGroup(group: ProductGroup): boolean {
   return CUSTOM_OWNED_GROUPS.includes(group);
@@ -104,7 +115,11 @@ type PricedLine = {
   unitPrice: number | null;
 };
 
-type ToolCharge = { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
+type ToolCharge = {
+  cylinderQuantity: number;
+  cylinderUnitPrice: number;
+  plateFee: number;
+};
 
 type RoutedLine = {
   productGroup: ProductGroup;
@@ -120,18 +135,33 @@ export function microsToQuantity(micros: number): number {
   return micros / QUANTITY_MICROS_SCALE;
 }
 
-export function parseQuantityMicros(value: unknown, productGroup: ProductGroup): number {
+export function parseQuantityMicros(
+  value: unknown,
+  productGroup: ProductGroup,
+): number {
   const num = typeof value === "string" ? Number(value.trim()) : value;
   if (typeof num !== "number" || !Number.isFinite(num) || num <= 0) {
-    throw new SalesError("invalid_quantity", "quantity must be a finite number above zero");
+    throw new SalesError(
+      "invalid_quantity",
+      "quantity must be a finite number above zero",
+    );
   }
   const scaled = num * QUANTITY_MICROS_SCALE;
   const micros = Math.round(scaled);
   if (micros <= 0 || Math.abs(scaled - micros) > 1e-4) {
-    throw new SalesError("invalid_quantity", "quantity supports at most 6 decimal places above zero");
+    throw new SalesError(
+      "invalid_quantity",
+      "quantity supports at most 6 decimal places above zero",
+    );
   }
-  if (!allowsDecimalQuantity(productGroup) && micros % QUANTITY_MICROS_SCALE !== 0) {
-    throw new SalesError("invalid_quantity", `${productGroup} requires a whole-integer piece quantity`);
+  if (
+    !allowsDecimalQuantity(productGroup) &&
+    micros % QUANTITY_MICROS_SCALE !== 0
+  ) {
+    throw new SalesError(
+      "invalid_quantity",
+      `${productGroup} requires a whole-integer piece quantity`,
+    );
   }
   return micros;
 }
@@ -143,11 +173,17 @@ export function formatMicrosQuantity(micros: number): string {
   return `${whole}.${String(rem).padStart(6, "0").replace(/0+$/, "")}`;
 }
 
-export function parseQuantity(value: unknown, productGroup: ProductGroup = "tui_ngcs"): number {
+export function parseQuantity(
+  value: unknown,
+  productGroup: ProductGroup = "tui_ngcs",
+): number {
   return microsToQuantity(parseQuantityMicros(value, productGroup));
 }
 
-export function lineGoodsFromMicros(quantityMicros: number, unitPrice: number): number {
+export function lineGoodsFromMicros(
+  quantityMicros: number,
+  unitPrice: number,
+): number {
   return Math.round((quantityMicros * unitPrice) / QUANTITY_MICROS_SCALE);
 }
 
@@ -168,7 +204,11 @@ export function orderTotal(goods: number, tool: number): number {
 }
 
 export function linesGoodsTotal(
-  lines: readonly { quantity: number; quantityMicros?: number; unitPrice: number }[],
+  lines: readonly {
+    quantity: number;
+    quantityMicros?: number;
+    unitPrice: number;
+  }[],
 ): number {
   return lines.reduce(
     (sum, line) =>
@@ -181,7 +221,11 @@ export function linesGoodsTotal(
 }
 
 export function settlementTotal(
-  lines: readonly { quantity: number; quantityMicros?: number; unitPrice: number }[],
+  lines: readonly {
+    quantity: number;
+    quantityMicros?: number;
+    unitPrice: number;
+  }[],
   tool: number,
 ): number {
   return orderTotal(linesGoodsTotal(lines), tool);
@@ -222,7 +266,10 @@ export function gate1Refusal(
   return null;
 }
 
-export function gate2Refusal(paymentMode: PaymentMode, orderReceivable: number): SalesErrorCode | null {
+export function gate2Refusal(
+  paymentMode: PaymentMode,
+  orderReceivable: number,
+): SalesErrorCode | null {
   if (paymentMode === "credit") return null;
   if (orderReceivable !== 0) return "gate2_receivable_unpaid";
   return null;
@@ -234,9 +281,7 @@ type CanDeliverInput = {
   totalMicros: number;
 };
 
-type CanDeliverResult =
-  | { ok: true }
-  | { ok: false; code: "delivery_unpaid" };
+type CanDeliverResult = { ok: true } | { ok: false; code: "delivery_unpaid" };
 
 export function canDeliver(input: CanDeliverInput): CanDeliverResult {
   if (input.paymentMode === "credit") return { ok: true };
@@ -244,18 +289,24 @@ export function canDeliver(input: CanDeliverInput): CanDeliverResult {
   return { ok: false, code: "delivery_unpaid" };
 }
 
-export function orderProductGroup(lines: Pick<RoutedLine, "productGroup">[]): ProductGroup | null {
+export function orderProductGroup(
+  lines: Pick<RoutedLine, "productGroup">[],
+): ProductGroup | null {
   const groups = [...new Set(lines.map((line) => line.productGroup))];
   return groups.length === 1 ? (groups[0] ?? null) : null;
 }
 
-export function orderPrintType(lines: Pick<RoutedLine, "printType">[]): PrintType | null {
+export function orderPrintType(
+  lines: Pick<RoutedLine, "printType">[],
+): PrintType | null {
   const kinds = [...new Set(lines.map((line) => line.printType))];
   return kinds.length === 1 ? (kinds[0] ?? null) : null;
 }
 
 export function resolveRoute(line: RoutedLine): string {
-  return line.productGroup === "laminated_pouch" ? (line.route ?? "") : line.productGroup;
+  return line.productGroup === "laminated_pouch"
+    ? (line.route ?? "")
+    : line.productGroup;
 }
 
 export function isSingleRoute(lines: RoutedLine[]): boolean {
@@ -279,14 +330,22 @@ export function validateToolCharge(
 ): SalesErrorCode | null {
   if (printType === "no_print") {
     if (orderType !== null) return "invalid_order_type";
-    if (tool.cylinderQuantity !== 0 || tool.cylinderUnitPrice !== 0 || tool.plateFee !== 0) {
+    if (
+      tool.cylinderQuantity !== 0 ||
+      tool.cylinderUnitPrice !== 0 ||
+      tool.plateFee !== 0
+    ) {
       return "invalid_tool_charge";
     }
     return null;
   }
   if (orderType === null) return "invalid_order_type";
   if (printType === "silk_screen") {
-    if (tool.cylinderQuantity !== 0 || tool.cylinderUnitPrice !== 0 || tool.plateFee !== 0) {
+    if (
+      tool.cylinderQuantity !== 0 ||
+      tool.cylinderUnitPrice !== 0 ||
+      tool.plateFee !== 0
+    ) {
       return "invalid_tool_charge";
     }
     return null;
@@ -294,17 +353,27 @@ export function validateToolCharge(
   if (printType === "rotogravure") {
     if (tool.plateFee !== 0) return "invalid_tool_charge";
     if (orderType !== "new_print") {
-      if (tool.cylinderQuantity !== 0 || tool.cylinderUnitPrice !== 0) return "invalid_tool_charge";
+      if (tool.cylinderQuantity !== 0 || tool.cylinderUnitPrice !== 0)
+        return "invalid_tool_charge";
       return null;
     }
-    if (tool.cylinderQuantity < 0 || tool.cylinderUnitPrice < 0) return "invalid_tool_charge";
-    if (tool.cylinderQuantity === 0 && tool.cylinderUnitPrice > 0) return "invalid_tool_charge";
+    if (tool.cylinderQuantity < 0 || tool.cylinderUnitPrice < 0)
+      return "invalid_tool_charge";
+    if (tool.cylinderQuantity === 0 && tool.cylinderUnitPrice > 0)
+      return "invalid_tool_charge";
     return null;
   }
-  if (tool.cylinderQuantity !== 0 || tool.cylinderUnitPrice !== 0 || tool.plateFee < 0) {
+  if (
+    tool.cylinderQuantity !== 0 ||
+    tool.cylinderUnitPrice !== 0 ||
+    tool.plateFee < 0
+  ) {
     return "invalid_tool_charge";
   }
-  if (tool.plateFee > 0 && (!allowOffsetPlateFee || orderType !== "new_print")) {
+  if (
+    tool.plateFee > 0 &&
+    (!allowOffsetPlateFee || orderType !== "new_print")
+  ) {
     return "invalid_tool_charge";
   }
   return null;
@@ -334,11 +403,17 @@ function sum(values: number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }
 
-export function settledQuantityMicros(orderedMicros: number, producedMicros: number): number {
+export function settledQuantityMicros(
+  orderedMicros: number,
+  producedMicros: number,
+): number {
   return producedMicros > 0 ? producedMicros : orderedMicros;
 }
 
-export function lineLedger(ordered: number, children: ChildQuantities): LineLedger {
+export function lineLedger(
+  ordered: number,
+  children: ChildQuantities,
+): LineLedger {
   const received = sum(children.received);
   const produced = sum(children.produced);
   const delivered = sum(children.delivered);
@@ -357,7 +432,9 @@ export function lineLedger(ordered: number, children: ChildQuantities): LineLedg
   };
 }
 
-export function isLineFull(ledger: Pick<LineLedger, "delivered" | "settled">): boolean {
+export function isLineFull(
+  ledger: Pick<LineLedger, "delivered" | "settled">,
+): boolean {
   return ledger.delivered >= ledger.settled;
 }
 
@@ -408,28 +485,46 @@ export function validateOrderCohesion(
 }
 
 export function confirmGate(
-  lines: (RoutedLine & PricedLine & { productId: string; designFileKey?: string | null })[],
+  lines: (RoutedLine &
+    PricedLine & { productId: string; designFileKey?: string | null })[],
   context: ConfirmContext,
 ): SalesErrorCode | null {
-  const cohesion = validateOrderCohesion(lines, context.customerId, context.products);
+  const cohesion = validateOrderCohesion(
+    lines,
+    context.customerId,
+    context.products,
+  );
   if (cohesion) return cohesion;
-  if (lines.some((line) => line.unitPrice === null || line.unitPrice <= 0)) return "line_missing_price";
+  if (lines.some((line) => line.unitPrice === null || line.unitPrice <= 0))
+    return "line_missing_price";
   let allowOffsetPlateFee = false;
   for (const line of lines) {
     const product = context.products.get(line.productId);
     if (product === undefined || !product.active) return "product_not_saleable";
-    if (line.productGroup === "tui_ngcs" && !product.hasBom) return "product_not_saleable";
+    if (line.productGroup === "tui_ngcs" && !product.hasBom)
+      return "product_not_saleable";
     if (product.pendingPlateFee > 0) allowOffsetPlateFee = true;
   }
-  if (needsBrand(lines) && (context.brand ?? "").trim() === "") return "missing_brand";
+  if (needsBrand(lines) && (context.brand ?? "").trim() === "")
+    return "missing_brand";
   const printType = orderPrintType(lines);
   if (printType === null) return "mixed_print_type";
-  const toolError = validateToolCharge(printType, context.orderType, context.tool, allowOffsetPlateFee);
+  const toolError = validateToolCharge(
+    printType,
+    context.orderType,
+    context.tool,
+    allowOffsetPlateFee,
+  );
   if (toolError) return toolError;
   if (isPrinted(lines)) {
-    const resolvedDesign = (context.designFileKey ?? "").trim() || (context.lockFileKey ?? "").trim();
-    const everyLineHasDesign = lines.every((line) => (line.designFileKey ?? "").trim() !== "");
-    if (resolvedDesign === "" && !everyLineHasDesign) return "missing_design_file";
+    const resolvedDesign =
+      (context.designFileKey ?? "").trim() ||
+      (context.lockFileKey ?? "").trim();
+    const everyLineHasDesign = lines.every(
+      (line) => (line.designFileKey ?? "").trim() !== "",
+    );
+    if (resolvedDesign === "" && !everyLineHasDesign)
+      return "missing_design_file";
   }
   const goods = lines.reduce(
     (sum, line) =>
@@ -440,14 +535,23 @@ export function confirmGate(
     0,
   );
   const tool = toolTotal(context.tool);
-  return gate1Refusal(context.paymentMode, printType, goods, tool, context.orderPaid);
+  return gate1Refusal(
+    context.paymentMode,
+    printType,
+    goods,
+    tool,
+    context.orderPaid,
+  );
 }
 
 export function parseUnitPrice(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const price: unknown = typeof value === "string" ? Number(value) : value;
   if (typeof price !== "number" || !Number.isInteger(price) || price <= 0) {
-    throw new SalesError("invalid_unit_price", "a unit price is empty or a whole number above zero");
+    throw new SalesError(
+      "invalid_unit_price",
+      "a unit price is empty or a whole number above zero",
+    );
   }
   return price;
 }
@@ -457,7 +561,8 @@ export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
 export function parsePaymentMode(value: unknown): PaymentMode {
   const found = PAYMENT_MODES.find((mode) => mode === value);
-  if (found === undefined) throw new Error(`${String(value)} is not a payment mode`);
+  if (found === undefined)
+    throw new Error(`${String(value)} is not a payment mode`);
   return found;
 }
 
@@ -466,7 +571,10 @@ export function parseRoute(value: unknown): Route | null {
   for (const route of ROUTES) {
     if (value === route) return route;
   }
-  throw new SalesError("invalid_route", "a route is in_house, combine, or trading");
+  throw new SalesError(
+    "invalid_route",
+    "a route is in_house, combine, or trading",
+  );
 }
 
 export function parseOrderType(value: unknown): OrderType | null {
@@ -474,28 +582,40 @@ export function parseOrderType(value: unknown): OrderType | null {
   for (const orderType of ORDER_TYPES) {
     if (value === orderType) return orderType;
   }
-  throw new SalesError("invalid_order_type", "an order type is new_print, reprint, or reprint_edit");
+  throw new SalesError(
+    "invalid_order_type",
+    "an order type is new_print, reprint, or reprint_edit",
+  );
 }
 
 export function parseOrderState(value: unknown): OrderState {
   for (const state of ORDER_STATES) {
     if (value === state) return state;
   }
-  throw new SalesError("invalid_order_state", `${String(value)} is not a draft, sale, or cancel state`);
+  throw new SalesError(
+    "invalid_order_state",
+    `${String(value)} is not a draft, sale, or cancel state`,
+  );
 }
 
 export function parseProductGroup(value: unknown): ProductGroup {
   for (const group of PRODUCT_GROUPS) {
     if (value === group) return group;
   }
-  throw new SalesError("product_not_found", `${String(value)} is no known product group`);
+  throw new SalesError(
+    "product_not_found",
+    `${String(value)} is no known product group`,
+  );
 }
 
 export function parsePrintType(value: unknown): PrintType {
   for (const printType of PRINT_TYPES) {
     if (value === printType) return printType;
   }
-  throw new SalesError("product_not_found", `${String(value)} is no known print type`);
+  throw new SalesError(
+    "product_not_found",
+    `${String(value)} is no known print type`,
+  );
 }
 
 export const LIVE_CHILD_KINDS = [
@@ -508,7 +628,12 @@ export const LIVE_CHILD_KINDS = [
 
 type LiveChildKind = (typeof LIVE_CHILD_KINDS)[number];
 
-export type LiveChild = { kind: LiveChildKind; id: string | null; code: string | null; at: number };
+export type LiveChild = {
+  kind: LiveChildKind;
+  id: string | null;
+  code: string | null;
+  at: number;
+};
 
 export type OrderLineView = {
   id: string;
@@ -566,7 +691,11 @@ export type OrderView = {
   invoiceNumber: string | null;
   note: string | null;
   hasPendingPlateFee: boolean;
-  tool: { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
+  tool: {
+    cylinderQuantity: number;
+    cylinderUnitPrice: number;
+    plateFee: number;
+  };
   lines: OrderLineView[];
   goods: number;
   toolAmount: number;
@@ -587,12 +716,16 @@ export type OrderView = {
   completed: boolean;
 };
 
-export function orderSummary(order: Pick<OrderView, "brand" | "needsBrand" | "lines">): string {
+export function orderSummary(
+  order: Pick<OrderView, "brand" | "needsBrand" | "lines">,
+): string {
   const cleanBrand = (order.brand ?? "").trim();
   if (order.needsBrand || cleanBrand !== "") {
     return cleanBrand || "—";
   }
   const primary = order.lines[0]?.productName ?? "";
   if (primary === "") return "—";
-  return order.lines.length > 1 ? `${primary} (+${order.lines.length - 1})` : primary;
+  return order.lines.length > 1
+    ? `${primary} (+${order.lines.length - 1})`
+    : primary;
 }

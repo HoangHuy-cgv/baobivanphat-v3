@@ -9,12 +9,20 @@ import {
   type StockWarehouse,
 } from "../../supply/public.ts";
 import { InventoryError } from "../model/inventory.ts";
-import { identityOf, loadItemCatalog, resolveItem, type ItemCatalog } from "./items.ts";
+import {
+  identityOf,
+  loadItemCatalog,
+  resolveItem,
+  type ItemCatalog,
+} from "./items.ts";
 import { json, withSession } from "./session.ts";
 
 function parseWarehouse(value: string | null): StockWarehouse {
   if (!member(STOCK_WAREHOUSES, value)) {
-    throw new InventoryError("invalid_warehouse", `${String(value)} is not a stock warehouse`);
+    throw new InventoryError(
+      "invalid_warehouse",
+      `${String(value)} is not a stock warehouse`,
+    );
   }
   return value;
 }
@@ -22,11 +30,15 @@ function parseWarehouse(value: string | null): StockWarehouse {
 function parseInstant(value: string | null): Date | null {
   if (value === null || value.trim() === "") return null;
   const at = new Date(value);
-  if (Number.isNaN(at.getTime())) throw new InventoryError("invalid_window", `${value} is not an instant`);
+  if (Number.isNaN(at.getTime()))
+    throw new InventoryError("invalid_window", `${value} is not an instant`);
   return at;
 }
 
-async function referenceCodes(env: Env, rows: readonly StockLedgerRecord[]): Promise<Map<string, string>> {
+async function referenceCodes(
+  env: Env,
+  rows: readonly StockLedgerRecord[],
+): Promise<Map<string, string>> {
   const receiptIds: string[] = [];
   const printJobIds: string[] = [];
   const adjustmentIds: string[] = [];
@@ -37,22 +49,32 @@ async function referenceCodes(env: Env, rows: readonly StockLedgerRecord[]): Pro
     if (row.referenceType === "adjustment") adjustmentIds.push(row.referenceId);
     if (row.referenceType === "blowing_output") outputIds.push(row.referenceId);
   }
-  const codes = await readSupplyCodes(env, [...new Set(receiptIds)], [...new Set(printJobIds)]);
+  const codes = await readSupplyCodes(
+    env,
+    [...new Set(receiptIds)],
+    [...new Set(printJobIds)],
+  );
   const uniqueAdjustments = [...new Set(adjustmentIds)];
   if (uniqueAdjustments.length > 0) {
     const marks = uniqueAdjustments.map(() => "?").join(",");
-    const result = await env.DB.prepare(`select id, code from stock_adjustment where id in (${marks})`)
+    const result = await env.DB.prepare(
+      `select id, code from stock_adjustment where id in (${marks})`,
+    )
       .bind(...uniqueAdjustments)
       .all<{ id: string; code: string }>();
-    for (const row of result.results ?? []) codes.set(`adjustment:${row.id}`, row.code);
+    for (const row of result.results ?? [])
+      codes.set(`adjustment:${row.id}`, row.code);
   }
   const uniqueOutputs = [...new Set(outputIds)];
   if (uniqueOutputs.length > 0) {
     const marks = uniqueOutputs.map(() => "?").join(",");
-    const result = await env.DB.prepare(`select id, code from blowing_output where id in (${marks})`)
+    const result = await env.DB.prepare(
+      `select id, code from blowing_output where id in (${marks})`,
+    )
       .bind(...uniqueOutputs)
       .all<{ id: string; code: string }>();
-    for (const row of result.results ?? []) codes.set(`blowing_output:${row.id}`, row.code);
+    for (const row of result.results ?? [])
+      codes.set(`blowing_output:${row.id}`, row.code);
   }
   return codes;
 }
@@ -70,45 +92,63 @@ export function cardDataOf(
   codes: ReadonlyMap<string, string>,
   query: CardQuery,
 ) {
-    const { warehouse, from, to } = query;
-    let running = 0;
-    const balances = history.map((row) => {
-      running += row.quantityMicros;
-      return { row, running };
-    });
-    const rows = balances
-      .filter(({ row }) => (from === null || row.createdAt >= from) && (to === null || row.createdAt < to))
-      .reverse()
-      .map(({ row, running: balance }) => ({
-        createdAt: row.createdAt.toISOString(),
-        move: row.move,
-        referenceCode: codes.get(`${row.referenceType}:${row.referenceId}`) ?? row.referenceId,
-        quantity: toQuantity(row.quantityMicros),
-        runningBalance: toQuantity(balance),
-      }));
+  const { warehouse, from, to } = query;
+  let running = 0;
+  const balances = history.map((row) => {
+    running += row.quantityMicros;
+    return { row, running };
+  });
+  const rows = balances
+    .filter(
+      ({ row }) =>
+        (from === null || row.createdAt >= from) &&
+        (to === null || row.createdAt < to),
+    )
+    .reverse()
+    .map(({ row, running: balance }) => ({
+      createdAt: row.createdAt.toISOString(),
+      move: row.move,
+      referenceCode:
+        codes.get(`${row.referenceType}:${row.referenceId}`) ?? row.referenceId,
+      quantity: toQuantity(row.quantityMicros),
+      runningBalance: toQuantity(balance),
+    }));
 
-    const latest = history.length === 0 ? null : (history[history.length - 1]?.unit ?? null);
-    const identity = identityOf(catalog, item.materialId, item.productId, warehouse, latest);
-    const material = item.materialId === null ? undefined : catalog.materials.get(item.materialId);
-    const product = item.productId === null ? undefined : catalog.products.get(item.productId);
-    const active = (material?.active ?? true) && (product?.active ?? true);
+  const latest =
+    history.length === 0 ? null : (history[history.length - 1]?.unit ?? null);
+  const identity = identityOf(
+    catalog,
+    item.materialId,
+    item.productId,
+    warehouse,
+    latest,
+  );
+  const material =
+    item.materialId === null
+      ? undefined
+      : catalog.materials.get(item.materialId);
+  const product =
+    item.productId === null ? undefined : catalog.products.get(item.productId);
+  const active = (material?.active ?? true) && (product?.active ?? true);
 
-    return {
-        item: {
-          id: identity.id,
-          name: identity.name === "" ? identity.id : identity.name,
-          unit: identity.unit,
-          group: identity.group,
-          active,
-        },
-        warehouse,
-        from: from === null ? null : from.toISOString(),
-        to: to === null ? null : to.toISOString(),
-        rows,
-      };
+  return {
+    item: {
+      id: identity.id,
+      name: identity.name === "" ? identity.id : identity.name,
+      unit: identity.unit,
+      group: identity.group,
+      active,
+    },
+    warehouse,
+    from: from === null ? null : from.toISOString(),
+    to: to === null ? null : to.toISOString(),
+    rows,
+  };
 }
 
-export type CardResult = { card: ReturnType<typeof cardDataOf>; cardError: null } | { card: null; cardError: string };
+export type CardResult =
+  | { card: ReturnType<typeof cardDataOf>; cardError: null }
+  | { card: null; cardError: string };
 
 export async function loadCardData(
   env: Env,
@@ -132,14 +172,23 @@ export async function loadCardData(
       to: null,
     });
     const codes = await referenceCodes(env, history);
-    return { card: cardDataOf(catalog, item, history, codes, { warehouse, from, to }), cardError: null };
+    return {
+      card: cardDataOf(catalog, item, history, codes, { warehouse, from, to }),
+      cardError: null,
+    };
   } catch (error) {
-    if (error instanceof InventoryError) return { card: null, cardError: error.code };
+    if (error instanceof InventoryError)
+      return { card: null, cardError: error.code };
     throw error;
   }
 }
 
-export async function stockCard(env: Env, request: Request, itemId: string, catalog?: ItemCatalog): Promise<Response> {
+export async function stockCard(
+  env: Env,
+  request: Request,
+  itemId: string,
+  catalog?: ItemCatalog,
+): Promise<Response> {
   return withSession(env, request, { screen: true }, async () => {
     const url = new URL(request.url);
     const warehouse = parseWarehouse(url.searchParams.get("warehouse"));
@@ -156,6 +205,9 @@ export async function stockCard(env: Env, request: Request, itemId: string, cata
       to: null,
     });
     const codes = await referenceCodes(env, history);
-    return json(cardDataOf(loaded, item, history, codes, { warehouse, from, to }), 200);
+    return json(
+      cardDataOf(loaded, item, history, codes, { warehouse, from, to }),
+      200,
+    );
   });
 }

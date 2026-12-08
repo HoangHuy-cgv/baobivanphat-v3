@@ -32,11 +32,23 @@ import {
   updateProductMaster,
 } from "./service/products.ts";
 
-export const gates: ApiGateEntry[] = [{ path: "/api/catalog/*", handler: passwordGuard }];
+export const gates: ApiGateEntry[] = [
+  { path: "/api/catalog/*", handler: passwordGuard },
+];
 
 export const routes: ApiRoute[] = [
-  { method: "GET", path: "/api/catalog/partners", access: "employee", handler: (c) => listPartnerMaster(c.env, c.req.raw) },
-  { method: "POST", path: "/api/catalog/partners", access: "employee", handler: (c) => createPartnerMaster(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/catalog/partners",
+    access: "employee",
+    handler: (c) => listPartnerMaster(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/catalog/partners",
+    access: "employee",
+    handler: (c) => createPartnerMaster(c.env, c.req.raw),
+  },
   {
     method: "PATCH",
     path: "/api/catalog/partners/:id",
@@ -47,7 +59,8 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/catalog/partners/:id/deactivate",
     access: "employee",
-    handler: (c) => deactivatePartnerMaster(c.env, c.req.raw, routeParam(c, "id")),
+    handler: (c) =>
+      deactivatePartnerMaster(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",
@@ -55,8 +68,18 @@ export const routes: ApiRoute[] = [
     access: "employee",
     handler: (c) => partnerHistory(c.env, c.req.raw, routeParam(c, "id")),
   },
-  { method: "GET", path: "/api/catalog/materials", access: "employee", handler: (c) => listMaterialMaster(c.env, c.req.raw) },
-  { method: "POST", path: "/api/catalog/materials", access: "employee", handler: (c) => createMaterialMaster(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/catalog/materials",
+    access: "employee",
+    handler: (c) => listMaterialMaster(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/catalog/materials",
+    access: "employee",
+    handler: (c) => createMaterialMaster(c.env, c.req.raw),
+  },
   {
     method: "PATCH",
     path: "/api/catalog/materials/:id",
@@ -67,7 +90,8 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/catalog/materials/:id/deactivate",
     access: "employee",
-    handler: (c) => deactivateMaterialMaster(c.env, c.req.raw, routeParam(c, "id")),
+    handler: (c) =>
+      deactivateMaterialMaster(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",
@@ -75,8 +99,18 @@ export const routes: ApiRoute[] = [
     access: "employee",
     handler: (c) => materialHistory(c.env, c.req.raw, routeParam(c, "id")),
   },
-  { method: "GET", path: "/api/catalog/products", access: "employee", handler: (c) => listProductMaster(c.env, c.req.raw) },
-  { method: "POST", path: "/api/catalog/products", access: "employee", handler: (c) => createProductMaster(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/catalog/products",
+    access: "employee",
+    handler: (c) => listProductMaster(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/catalog/products",
+    access: "employee",
+    handler: (c) => createProductMaster(c.env, c.req.raw),
+  },
   {
     method: "PATCH",
     path: "/api/catalog/products/:id",
@@ -87,7 +121,8 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/catalog/products/:id/deactivate",
     access: "employee",
-    handler: (c) => deactivateProductMaster(c.env, c.req.raw, routeParam(c, "id")),
+    handler: (c) =>
+      deactivateProductMaster(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",
@@ -107,19 +142,35 @@ export const routes: ApiRoute[] = [
     access: "employee",
     handler: (c) => saveProductBom(c.env, c.req.raw, routeParam(c, "id")),
   },
-  { method: "GET", path: "/api/catalog/print-tools", access: "employee", handler: (c) => listPrintToolMaster(c.env, c.req.raw) },
-  { method: "POST", path: "/api/catalog/print-tools", access: "employee", handler: (c) => createPrintToolMaster(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/catalog/print-tools",
+    access: "employee",
+    handler: (c) => listPrintToolMaster(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/catalog/print-tools",
+    access: "employee",
+    handler: (c) => createPrintToolMaster(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/catalog/print-tools/:id/history",
     access: "employee",
     handler: (c) => printToolHistory(c.env, c.req.raw, routeParam(c, "id")),
   },
-  { method: "POST", path: "/api/catalog/print-tools/stock", access: "employee", handler: (c) => postPrintToolStock(c.env, c.req.raw) },
+  {
+    method: "POST",
+    path: "/api/catalog/print-tools/stock",
+    access: "employee",
+    handler: (c) => postPrintToolStock(c.env, c.req.raw),
+  },
   {
     method: "PATCH",
     path: "/api/catalog/print-tools/:id",
     access: "employee",
-    handler: (c) => updatePrintToolMaster(c.env, c.req.raw, routeParam(c, "id")),
+    handler: (c) =>
+      updatePrintToolMaster(c.env, c.req.raw, routeParam(c, "id")),
   },
 ];

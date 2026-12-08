@@ -35,7 +35,9 @@ export function isPortFree(port) {
 export async function stopProcessTree(child, graceMs = 8000) {
   if (!child || child.pid === undefined) return;
   if (process.platform === "win32") {
-    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+      stdio: "ignore",
+    });
     return;
   }
   const groupAlive = () => {
@@ -46,7 +48,8 @@ export async function stopProcessTree(child, graceMs = 8000) {
       return false;
     }
   };
-  const childExited = () => child.exitCode !== null || child.signalCode !== null;
+  const childExited = () =>
+    child.exitCode !== null || child.signalCode !== null;
   if (childExited() && !groupAlive()) return;
   const signalGroup = (sig) => {
     try {
@@ -68,9 +71,12 @@ export async function stopProcessTree(child, graceMs = 8000) {
 
 export async function dbInfo(baseUrl, name = "DB") {
   try {
-    const response = await fetch(`${baseUrl}/cdn-cgi/local/explorer/api/d1/database`, {
-      signal: AbortSignal.timeout(2000),
-    });
+    const response = await fetch(
+      `${baseUrl}/cdn-cgi/local/explorer/api/d1/database`,
+      {
+        signal: AbortSignal.timeout(2000),
+      },
+    );
     if (!response.ok) return null;
     const payload = await response.json();
     const db = (payload.result ?? []).find((entry) => entry.name === name);
@@ -81,7 +87,12 @@ export async function dbInfo(baseUrl, name = "DB") {
   }
 }
 
-export async function waitForDatabase(baseUrl, child, name = "DB", options = {}) {
+export async function waitForDatabase(
+  baseUrl,
+  child,
+  name = "DB",
+  options = {},
+) {
   const timeoutMs = options.timeoutMs ?? 120000;
   const isShuttingDown = options.isShuttingDown ?? (() => false);
   const label = options.label ?? "local";
@@ -91,12 +102,16 @@ export async function waitForDatabase(baseUrl, child, name = "DB", options = {})
       throw new Error(`${label} interrupted`);
     }
     if (child && child.exitCode !== null) {
-      throw new Error(`${label} server exited with code ${child.exitCode} before database ${name} appeared`);
+      throw new Error(
+        `${label} server exited with code ${child.exitCode} before database ${name} appeared`,
+      );
     }
     const info = await dbInfo(baseUrl, name);
     if (info?.name === name) return info;
     if (Date.now() > deadline) {
-      throw new Error(`${label} database ${name} did not appear at ${baseUrl} within ${timeoutMs / 1000}s`);
+      throw new Error(
+        `${label} database ${name} did not appear at ${baseUrl} within ${timeoutMs / 1000}s`,
+      );
     }
     await sleep(1000);
   }
@@ -120,8 +135,10 @@ export async function runDbMigrate(root, baseUrl, options = {}) {
     }),
   );
   if (stdio === "pipe" || Array.isArray(stdio)) {
-    if (child.stdout && options.onStdout) child.stdout.on("data", options.onStdout);
-    if (child.stderr && options.onStderr) child.stderr.on("data", options.onStderr);
+    if (child.stdout && options.onStdout)
+      child.stdout.on("data", options.onStdout);
+    if (child.stderr && options.onStderr)
+      child.stderr.on("data", options.onStderr);
   }
   const code = await new Promise((resolve, reject) => {
     child.once("error", reject);
@@ -148,19 +165,31 @@ export async function startViteServer({
     throw new Error(`${label} interrupted`);
   }
   const child = trackChild(
-    spawn("pnpm", ["exec", "vite", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
-      cwd: root,
-      shell,
-      detached: process.platform !== "win32",
-      stdio: ["ignore", "pipe", "pipe"],
-      env: {
-        ...process.env,
-        CF_STATE_DIR: stateDir,
-        E2E_BASE_URL: baseUrl,
-        VERIFY_BASE_URL: baseUrl,
-        DB_BASE_URL: baseUrl,
+    spawn(
+      "pnpm",
+      [
+        "exec",
+        "vite",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        String(port),
+        "--strictPort",
+      ],
+      {
+        cwd: root,
+        shell,
+        detached: process.platform !== "win32",
+        stdio: ["ignore", "pipe", "pipe"],
+        env: {
+          ...process.env,
+          CF_STATE_DIR: stateDir,
+          E2E_BASE_URL: baseUrl,
+          VERIFY_BASE_URL: baseUrl,
+          DB_BASE_URL: baseUrl,
+        },
       },
-    }),
+    ),
   );
   let taken = false;
   child.stdout.on("data", (chunk) => {
@@ -183,14 +212,20 @@ export async function startViteServer({
     }
     if (child.exitCode !== null) {
       await stopProcessTree(child);
-      throw new Error(`${label} server exited early with code ${child.exitCode}`);
+      throw new Error(
+        `${label} server exited early with code ${child.exitCode}`,
+      );
     }
     if (Date.now() > deadline) {
       await stopProcessTree(child);
-      throw new Error(`${label} server did not answer at ${baseUrl} within ${timeoutMs / 1000}s`);
+      throw new Error(
+        `${label} server did not answer at ${baseUrl} within ${timeoutMs / 1000}s`,
+      );
     }
     try {
-      const response = await fetch(`${baseUrl}/api/access/me`, { signal: AbortSignal.timeout(2000) });
+      const response = await fetch(`${baseUrl}/api/access/me`, {
+        signal: AbortSignal.timeout(2000),
+      });
       if (response) break;
     } catch {}
     await sleep(1000);
@@ -220,7 +255,8 @@ export async function bootIsolatedServer({
   label = "local",
   timeoutMs = 120000,
 }) {
-  let attemptPort = Number.isInteger(startPort) && startPort > 0 ? startPort : 5175;
+  let attemptPort =
+    Number.isInteger(startPort) && startPort > 0 ? startPort : 5175;
   if (attemptPort === 5173) {
     throw new Error(`${label} refuses port 5173: dev server port is reserved`);
   }
@@ -255,7 +291,9 @@ export async function bootIsolatedServer({
     } catch (error) {
       if (!(error instanceof PortTakenError) || attempt === 4) {
         if (error instanceof PortTakenError) {
-          throw new Error(`${label} could not bind a free port after 5 attempts`);
+          throw new Error(
+            `${label} could not bind a free port after 5 attempts`,
+          );
         }
         throw error;
       }
@@ -292,7 +330,8 @@ export async function bootIsolatedServer({
 }
 
 export function readDevSeedKey(root, env = process.env) {
-  const fromEnv = typeof env.DEV_SEED_KEY === "string" ? env.DEV_SEED_KEY.trim() : "";
+  const fromEnv =
+    typeof env.DEV_SEED_KEY === "string" ? env.DEV_SEED_KEY.trim() : "";
   if (fromEnv !== "") return fromEnv;
   const devVarsPath = path.join(root, ".dev.vars");
   if (!existsSync(devVarsPath)) return "";
@@ -302,7 +341,10 @@ export function readDevSeedKey(root, env = process.env) {
   return raw ? raw.trim().replace(/^["']|["']$/g, "") : "";
 }
 
-export async function ensureDevSeeded(baseUrl, { root, phone = "0901000003", env = process.env } = {}) {
+export async function ensureDevSeeded(
+  baseUrl,
+  { root, phone = "0901000003", env = process.env } = {},
+) {
   const sessionUrl = `${baseUrl}/api/dev/session`;
   const check = await fetch(sessionUrl, {
     method: "POST",
@@ -314,12 +356,19 @@ export async function ensureDevSeeded(baseUrl, { root, phone = "0901000003", env
     return { seeded: true, alreadySeeded: true };
   }
   const checkBody = await check.json().catch(() => null);
-  const checkCode = checkBody !== null && typeof checkBody.error === "string" ? checkBody.error : "";
+  const checkCode =
+    checkBody !== null && typeof checkBody.error === "string"
+      ? checkBody.error
+      : "";
   if (check.status === 404 || checkCode === "not_dev") {
-    throw new Error(`dev sign-in is disabled at ${baseUrl} — run vite dev, not a production build`);
+    throw new Error(
+      `dev sign-in is disabled at ${baseUrl} — run vite dev, not a production build`,
+    );
   }
   if (check.status !== 409 && checkCode !== "dev_seed_missing") {
-    throw new Error(`dev session check answered ${check.status}${checkCode ? ` ${checkCode}` : ""}`);
+    throw new Error(
+      `dev session check answered ${check.status}${checkCode ? ` ${checkCode}` : ""}`,
+    );
   }
 
   const seedKey = readDevSeedKey(root, env);
@@ -335,8 +384,13 @@ export async function ensureDevSeeded(baseUrl, { root, phone = "0901000003", env
   });
   if (!seedResponse.ok) {
     const seedBody = await seedResponse.json().catch(() => null);
-    const seedCode = seedBody !== null && typeof seedBody.error === "string" ? seedBody.error : "";
-    throw new Error(`auto-seed failed with HTTP ${seedResponse.status}${seedCode ? ` ${seedCode}` : ""}`);
+    const seedCode =
+      seedBody !== null && typeof seedBody.error === "string"
+        ? seedBody.error
+        : "";
+    throw new Error(
+      `auto-seed failed with HTTP ${seedResponse.status}${seedCode ? ` ${seedCode}` : ""}`,
+    );
   }
   const recheck = await fetch(sessionUrl, {
     method: "POST",
@@ -345,7 +399,9 @@ export async function ensureDevSeeded(baseUrl, { root, phone = "0901000003", env
     signal: AbortSignal.timeout(10000),
   });
   if (!recheck.ok) {
-    throw new Error(`employee ${phone} is still unavailable after auto-seed (HTTP ${recheck.status})`);
+    throw new Error(
+      `employee ${phone} is still unavailable after auto-seed (HTTP ${recheck.status})`,
+    );
   }
   return { seeded: true, alreadySeeded: false };
 }

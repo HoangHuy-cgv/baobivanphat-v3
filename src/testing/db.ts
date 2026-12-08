@@ -1,4 +1,10 @@
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -54,7 +60,8 @@ export function freshDatabase(prefix: string): { db: DatabaseSync; env: Env } {
 
 export function removeTemporaryDatabases(): void {
   for (const db of openDatabases.splice(0)) if (db.isOpen) db.close();
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true });
+  for (const directory of temporaryDirectories.splice(0))
+    rmSync(directory, { recursive: true, force: true });
   template = null;
 }
 
@@ -65,7 +72,8 @@ export function envFor(db: DatabaseSync): Env {
         db.exec("begin");
         try {
           const results: unknown[] = [];
-          for (const statement of statements) results.push(await statement.run());
+          for (const statement of statements)
+            results.push(await statement.run());
           db.exec("commit");
           return results;
         } catch (error) {

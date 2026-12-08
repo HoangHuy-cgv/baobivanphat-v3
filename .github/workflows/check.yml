@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
+      - "docs/**"
+      - "**/*.md"
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
           dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 24
           cache: pnpm
       # Markdown cannot break the compiler, the linter, the build or vitest, so a
       # docs-only pull request runs the three doc checks that can catch it.
@@ -91,7 +91,7 @@ jobs:
           dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Restore the Playwright browser cache
@@ -331,4 +331,3 @@ jobs:
         run: |
           echo "::error::a push to main changed files outside docs/ and *.md, and no merged pull request records this SHA. Open a pull request instead." >&2
           exit 1
-

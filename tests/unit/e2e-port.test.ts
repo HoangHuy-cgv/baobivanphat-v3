@@ -12,7 +12,9 @@ const modulePath = path.resolve(
 function run(body: string) {
   const href = pathToFileURL(modulePath).href;
   const source = `const m = await import(${JSON.stringify(href)});\n${body}`;
-  return spawnSync(process.execPath, ["--input-type=module", "-e", source], { encoding: "utf8" });
+  return spawnSync(process.execPath, ["--input-type=module", "-e", source], {
+    encoding: "utf8",
+  });
 }
 
 describe("e2e port selection", () => {

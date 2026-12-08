@@ -7,13 +7,13 @@ Per-feature status is owned by the user-POV map in `.agents/skills/verify-baobiv
 
 ## What this repo is
 
-| | |
-| :--- | :--- |
-| Business | Bao Bì Vạn Phát, flexible packaging: laminated pouches and rolls, single-film pouches, stocked laundry pouches |
-| Devices | desktop web for all five roles (`1920×1080` primary, scales down to `1024px`) |
-| Baseline studied | `frappe/erpnext` v16 + `frappe/frappe` v16, vocabulary and document shape only |
-| Policy | Dune: one directory per feature, rules enforced by checks where a check exists; review holds judgment |
-| Accounting | statutory books stay outside; the data is shaped so they can be produced later |
+|                  |                                                                                                                |
+| :--------------- | :------------------------------------------------------------------------------------------------------------- |
+| Business         | Bao Bì Vạn Phát, flexible packaging: laminated pouches and rolls, single-film pouches, stocked laundry pouches |
+| Devices          | desktop web for all five roles (`1920×1080` primary, scales down to `1024px`)                                  |
+| Baseline studied | `frappe/erpnext` v16 + `frappe/frappe` v16, vocabulary and document shape only                                 |
+| Policy           | Dune: one directory per feature, rules enforced by checks where a check exists; review holds judgment          |
+| Accounting       | statutory books stay outside; the data is shaped so they can be produced later                                 |
 
 ## First read, in this order
 

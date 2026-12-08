@@ -1,11 +1,17 @@
 import type { QuotationTab } from "./quotation-frame.ts";
 
-export const QUOTATION_TAB_IDS: readonly QuotationTab[] = ["pending_price", "priced", "history"];
+export const QUOTATION_TAB_IDS: readonly QuotationTab[] = [
+  "pending_price",
+  "priced",
+  "history",
+];
 
 export const DEFAULT_QUOTATION_TAB: QuotationTab = "pending_price";
 
 function isQuotationTab(value: string | null): value is QuotationTab {
-  return value !== null && (QUOTATION_TAB_IDS as readonly string[]).includes(value);
+  return (
+    value !== null && (QUOTATION_TAB_IDS as readonly string[]).includes(value)
+  );
 }
 
 export function readQuotationTab(params: URLSearchParams): QuotationTab {

@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { formatGroupedInput, InlineField, parseGroupedInput } from "../../../platform/public.ts";
+import {
+  formatGroupedInput,
+  InlineField,
+  parseGroupedInput,
+} from "../../../platform/public.ts";
 import type { MaterialRow } from "../../model/material.ts";
 import { bomUnits, type BomLineRow } from "../../model/bom.ts";
 import type { ProductRow } from "../../model/product.ts";
@@ -18,7 +22,9 @@ function bomDraft(lines: readonly BomLineRow[]): BomDraft[] {
 }
 
 function bomSignature(lines: readonly BomLineRow[]): string {
-  return lines.map((line) => `${line.materialId}:${line.quantityMicros}`).join("|");
+  return lines
+    .map((line) => `${line.materialId}:${line.quantityMicros}`)
+    .join("|");
 }
 
 function bomUnitText(group: ProductRow["productGroup"]): string {
@@ -84,7 +90,9 @@ function BomEditor({
             name={`material-${index}`}
             value={line.materialId}
             aria-label={LABEL.material}
-            onChange={(event) => update(index, { materialId: event.target.value })}
+            onChange={(event) =>
+              update(index, { materialId: event.target.value })
+            }
             data-testid={`bom-material-${index}`}
           >
             <option value="">Chọn vật tư…</option>
@@ -103,7 +111,9 @@ function BomEditor({
               placeholder="0"
               aria-label={TERM.bom_quantity}
               onChange={(event) =>
-                update(index, { quantity: parseGroupedInput(event.target.value, true) })
+                update(index, {
+                  quantity: parseGroupedInput(event.target.value, true),
+                })
               }
               data-testid={`bom-quantity-${index}`}
             />
@@ -131,13 +141,20 @@ function BomEditor({
           className="button button--ghost"
           type="button"
           onClick={() =>
-            setLines((current) => [...current, { materialId: "", quantity: "" }])
+            setLines((current) => [
+              ...current,
+              { materialId: "", quantity: "" },
+            ])
           }
           data-testid="bom-add-line"
         >
           + {TERM.bom_add_line}
         </button>
-        <button className="button button--secondary" type="submit" data-testid="bom-save">
+        <button
+          className="button button--secondary"
+          type="submit"
+          data-testid="bom-save"
+        >
           {TERM.bom_save}
         </button>
       </div>

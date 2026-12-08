@@ -4,13 +4,13 @@ Employees, credentials, and route aliases. Read this when a phone, a password, o
 the procedure is in [../SKILL.md](../SKILL.md). Seed contents and preconditions are in the body of
 that file — this page does not repeat them.
 
-| Phone | Role code | Vietnamese label |
-| :--- | :--- | :--- |
-| `0901000001` | `warehouse` | Thủ kho |
-| `0901000002` | `accountant` | Kế toán |
-| `0901000003` | `director` | Giám đốc |
-| `0901000004` | `sales` | Kinh doanh |
-| `0901000005` | `workshop_manager` | Quản lý xưởng |
+| Phone        | Role code          | Vietnamese label |
+| :----------- | :----------------- | :--------------- |
+| `0901000001` | `warehouse`        | Thủ kho          |
+| `0901000002` | `accountant`       | Kế toán          |
+| `0901000003` | `director`         | Giám đốc         |
+| `0901000004` | `sales`            | Kinh doanh       |
+| `0901000005` | `workshop_manager` | Quản lý xưởng    |
 
 Temporary password `VanPhat!2026` until changed.
 

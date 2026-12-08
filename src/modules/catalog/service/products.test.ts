@@ -15,7 +15,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return { ...actual, sessionFor: async () => holders.session };
 });
 
@@ -43,7 +44,9 @@ let db: DatabaseSync;
 let env: Env;
 
 function stored(): { name: string; selling_price: number | null } {
-  return db.prepare("select name, selling_price from product where id = ?").get(PRODUCT) as {
+  return db
+    .prepare("select name, selling_price from product where id = ?")
+    .get(PRODUCT) as {
     name: string;
     selling_price: number | null;
   };
@@ -77,14 +80,22 @@ describe("product price guard on save", () => {
 
   it("saves a price change for a role that holds the price action", async () => {
     signIn("director");
-    const response = await updateProductMaster(env, patch({ sellingPrice: "12000" }), PRODUCT);
+    const response = await updateProductMaster(
+      env,
+      patch({ sellingPrice: "12000" }),
+      PRODUCT,
+    );
     expect(response.status).toBe(200);
     expect(stored()).toEqual({ name: "Tui mot lop", selling_price: 12000 });
   });
 
   it("lets a role without price rights save other fields while the price is untouched", async () => {
     signIn("workshop_manager");
-    const response = await updateProductMaster(env, patch({ name: "Tên mới" }), PRODUCT);
+    const response = await updateProductMaster(
+      env,
+      patch({ name: "Tên mới" }),
+      PRODUCT,
+    );
     expect(response.status).toBe(200);
     expect(stored()).toEqual({ name: "Tên mới", selling_price: 9500 });
   });
@@ -92,7 +103,9 @@ describe("product price guard on save", () => {
 
 describe("optimistic locking on product edits", () => {
   function storedUpdatedAt(): string {
-    const row = db.prepare("select updated_at as updatedAt from product where id = ?").get(PRODUCT) as {
+    const row = db
+      .prepare("select updated_at as updatedAt from product where id = ?")
+      .get(PRODUCT) as {
       updatedAt: number;
     };
     return new Date(row.updatedAt * 1000).toISOString();
@@ -102,15 +115,32 @@ describe("optimistic locking on product edits", () => {
     const fresh = storedUpdatedAt();
 
     signIn("workshop_manager");
-    const saved = await updateProductMaster(env, patch({ name: "Tên mới", updatedAt: fresh }), PRODUCT);
+    const saved = await updateProductMaster(
+      env,
+      patch({ name: "Tên mới", updatedAt: fresh }),
+      PRODUCT,
+    );
     expect(saved.status).toBe(200);
 
-    db.prepare("update product set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, PRODUCT);
-    const stale = await updateProductMaster(env, patch({ name: "Tên cũ", updatedAt: fresh }), PRODUCT);
+    db.prepare("update product set updated_at = ? where id = ?").run(
+      Date.parse(fresh) / 1000 + 60,
+      PRODUCT,
+    );
+    const stale = await updateProductMaster(
+      env,
+      patch({ name: "Tên cũ", updatedAt: fresh }),
+      PRODUCT,
+    );
     expect(stale.status).toBe(409);
-    expect(((await stale.json()) as { error?: string }).error).toBe("concurrent_edit");
+    expect(((await stale.json()) as { error?: string }).error).toBe(
+      "concurrent_edit",
+    );
 
-    const legacy = await updateProductMaster(env, patch({ name: "Tên không token" }), PRODUCT);
+    const legacy = await updateProductMaster(
+      env,
+      patch({ name: "Tên không token" }),
+      PRODUCT,
+    );
     expect(legacy.status).toBe(200);
   });
 });

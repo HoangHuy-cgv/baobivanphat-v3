@@ -19,11 +19,15 @@ describe("isLocked", () => {
   });
 
   it("stays locked after a refusal row is written", () => {
-    expect(isLocked(["account_locked", wrong, wrong, wrong, wrong, wrong])).toBe(true);
+    expect(
+      isLocked(["account_locked", wrong, wrong, wrong, wrong, wrong]),
+    ).toBe(true);
   });
 
   it("leaves the account open after an unlock row on top of five wrong passwords", () => {
     expect(isLocked(["unlock", wrong, wrong, wrong, wrong, wrong])).toBe(false);
-    expect(isLocked(["success", "unlock", wrong, wrong, wrong, wrong, wrong])).toBe(false);
+    expect(
+      isLocked(["success", "unlock", wrong, wrong, wrong, wrong, wrong]),
+    ).toBe(false);
   });
 });

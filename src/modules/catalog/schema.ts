@@ -1,8 +1,19 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 import type { MaterialGroup, MaterialUnit } from "./model/material.ts";
-import type { PartnerStatus, PaymentMode, SupplierKind } from "./model/partner.ts";
+import type {
+  PartnerStatus,
+  PaymentMode,
+  SupplierKind,
+} from "./model/partner.ts";
 import type { PrintToolLocation } from "./model/print-tool.ts";
 import type {
   Closure,
@@ -34,7 +45,10 @@ export const partner = sqliteTable(
     isSupplier: integer("is_supplier", { mode: "boolean" }).notNull(),
     supplierKind: text("supplier_kind").$type<SupplierKind>(),
     supplierPaymentMode: text("supplier_payment_mode").$type<PaymentMode>(),
-    brandsJson: text("brands_json", { mode: "json" }).$type<string[]>().notNull().default([]),
+    brandsJson: text("brands_json", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     status: text("status").$type<PartnerStatus>().notNull().default("active"),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
@@ -42,7 +56,10 @@ export const partner = sqliteTable(
   (table) => [
     index("partner_status_code").on(table.status, table.code),
     uniqueIndex("partner_name_key_unique").on(table.nameKey),
-    check("partner_has_role", sql`${table.isCustomer} = 1 or ${table.isSupplier} = 1`),
+    check(
+      "partner_has_role",
+      sql`${table.isCustomer} = 1 or ${table.isSupplier} = 1`,
+    ),
     check(
       "partner_customer_payment_mode",
       sql`(${table.isCustomer} = 1) = (${table.customerPaymentMode} is not null)`,
@@ -59,7 +76,10 @@ export const partner = sqliteTable(
       "partner_supplier_kind",
       sql`(${table.isSupplier} = 1) = (${table.supplierKind} is not null)`,
     ),
-    check("partner_kind_allowed", sql`${table.supplierKind} in ('material', 'silk')`),
+    check(
+      "partner_kind_allowed",
+      sql`${table.supplierKind} in ('material', 'silk')`,
+    ),
     check(
       "partner_supplier_payment_mode",
       sql`(${table.isSupplier} = 1) = (${table.supplierPaymentMode} is not null)`,
@@ -76,7 +96,10 @@ export const partner = sqliteTable(
       "partner_shipping_customer_only",
       sql`${table.isCustomer} = 1 or ${table.shippingAddress} is null`,
     ),
-    check("partner_status_allowed", sql`${table.status} in ('active', 'inactive')`),
+    check(
+      "partner_status_allowed",
+      sql`${table.status} in ('active', 'inactive')`,
+    ),
   ],
 );
 
@@ -118,8 +141,14 @@ export const productComponent = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   },
   (table) => [
-    uniqueIndex("product_component_line_unique").on(table.productId, table.materialId),
-    check("product_component_quantity_positive", sql`${table.quantityMicros} > 0`),
+    uniqueIndex("product_component_line_unique").on(
+      table.productId,
+      table.materialId,
+    ),
+    check(
+      "product_component_quantity_positive",
+      sql`${table.quantityMicros} > 0`,
+    ),
   ],
 );
 
@@ -136,7 +165,10 @@ export const product = sqliteTable(
     sealType: text("seal_type").$type<SealType>(),
     closure: text("closure").$type<Closure>(),
     features: text("features", { mode: "json" }).$type<Feature[]>().notNull(),
-    handleType: text("handle_type").$type<HandleType>().notNull().default("none"),
+    handleType: text("handle_type")
+      .$type<HandleType>()
+      .notNull()
+      .default("none"),
     cutPitchMm: integer("cut_pitch_mm"),
     webWidthMm: integer("web_width_mm"),
     finishedWidthMm: integer("finished_width_mm"),
@@ -251,10 +283,7 @@ export const product = sqliteTable(
       "product_silk_print_price",
       sql`${table.silkPrintPrice} is null or (${table.silkPrintPrice} >= 0 and ${table.productGroup} = 'tui_ngcs')`,
     ),
-    check(
-      "product_pending_plate_fee",
-      sql`${table.pendingPlateFee} >= 0`,
-    ),
+    check("product_pending_plate_fee", sql`${table.pendingPlateFee} >= 0`),
   ],
 );
 
@@ -271,7 +300,10 @@ export const printTool = sqliteTable(
   },
   (table) => [
     index("print_tool_partner").on(table.partnerId),
-    check("print_tool_product", sql`length(${table.product}) between 1 and 200`),
+    check(
+      "print_tool_product",
+      sql`length(${table.product}) between 1 and 200`,
+    ),
     check(
       "print_tool_location_allowed",
       sql`${table.location} in ('vanphat', 'trang_tin', 'kien_tam', 'tue_nhi')`,

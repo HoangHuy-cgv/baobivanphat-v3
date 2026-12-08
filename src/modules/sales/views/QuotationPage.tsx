@@ -5,7 +5,12 @@ import { apiFetch, readJson } from "../../platform/public.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { QuotationFrame } from "./QuotationFrame.tsx";
 import { salesAction, type SalesActionData } from "./sales-action.ts";
-import type { OptionCustomer, OptionProduct, OptionsBody, QuotationsBody } from "./types.ts";
+import type {
+  OptionCustomer,
+  OptionProduct,
+  OptionsBody,
+  QuotationsBody,
+} from "./types.ts";
 
 export { salesAction as quotationAction };
 

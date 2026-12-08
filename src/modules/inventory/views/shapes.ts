@@ -47,7 +47,13 @@ export type StockCardRow = {
 };
 
 export type StockCardView = {
-  item: { id: string; name: string; unit: StockUnit; group: StockGroup; active: boolean };
+  item: {
+    id: string;
+    name: string;
+    unit: StockUnit;
+    group: StockGroup;
+    active: boolean;
+  };
   warehouse: StockWarehouse;
   from: string | null;
   to: string | null;
@@ -78,4 +84,3 @@ export type {
   DeliveryNoteView,
   DeliveryUnit,
 } from "../../sales/public.ts";
-

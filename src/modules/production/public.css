@@ -64,8 +64,9 @@
   font-size: var(--text-sm);
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--duration-fast) var(--easing),
-              background-color var(--duration-fast) var(--easing);
+  transition:
+    border-color var(--duration-fast) var(--easing),
+    background-color var(--duration-fast) var(--easing);
 }
 
 .production-card.is-paused {
@@ -206,9 +207,10 @@
   height: 28px;
   padding: 0 10px;
   font-size: var(--text-xs);
-  transition: background-color var(--duration-fast) var(--easing),
-              border-color var(--duration-fast) var(--easing),
-              color var(--duration-fast) var(--easing);
+  transition:
+    background-color var(--duration-fast) var(--easing),
+    border-color var(--duration-fast) var(--easing),
+    color var(--duration-fast) var(--easing);
 }
 
 .production-card__actions .button--primary {

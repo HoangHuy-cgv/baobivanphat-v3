@@ -29,17 +29,25 @@ export function chargeTotals(amount: number): {
   total: number;
 } {
   const vatAmount = Math.round((amount * TOOL_CHARGE_VAT_RATE) / 100);
-  return { vatRate: TOOL_CHARGE_VAT_RATE, vatAmount, total: amount + vatAmount };
+  return {
+    vatRate: TOOL_CHARGE_VAT_RATE,
+    vatAmount,
+    total: amount + vatAmount,
+  };
 }
 
-export function chargeOrderRefusal(
-  order: { state: string; completed: boolean },
-): "invalid_order_state" | null {
+export function chargeOrderRefusal(order: {
+  state: string;
+  completed: boolean;
+}): "invalid_order_state" | null {
   if (order.state !== "sale" || order.completed) return "invalid_order_state";
   return null;
 }
 
-export function selfApprovalRefusal(createdBy: string, approverId: string): "self_approval" | null {
+export function selfApprovalRefusal(
+  createdBy: string,
+  approverId: string,
+): "self_approval" | null {
   return createdBy === approverId ? "self_approval" : null;
 }
 
@@ -57,12 +65,18 @@ export function chargeStateRefusal(
   return state === "draft" ? null : "invalid_tool_charge_state";
 }
 
-export function approvedChargeBase(charges: readonly Pick<ToolChargeView, "state" | "amount">[]): number {
-  return charges.reduce((sum, charge) => (charge.state === "approved" ? sum + charge.amount : sum), 0);
+export function approvedChargeBase(
+  charges: readonly Pick<ToolChargeView, "state" | "amount">[],
+): number {
+  return charges.reduce(
+    (sum, charge) => (charge.state === "approved" ? sum + charge.amount : sum),
+    0,
+  );
 }
 
 export function parseChargeAmount(value: unknown): number {
-  const amount: unknown = typeof value === "string" ? Number(value.trim()) : value;
+  const amount: unknown =
+    typeof value === "string" ? Number(value.trim()) : value;
   if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
     throw new Error("invalid_tool_charge");
   }

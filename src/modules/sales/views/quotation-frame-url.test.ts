@@ -16,7 +16,9 @@ describe("quotation-frame-url", () => {
   });
 
   it("falls back to pending_price tab, empty query and page 1 on bad values", () => {
-    expect(readQuotationTab(new URLSearchParams("tab=nope"))).toBe("pending_price");
+    expect(readQuotationTab(new URLSearchParams("tab=nope"))).toBe(
+      "pending_price",
+    );
     expect(readQuotationQuery(new URLSearchParams(""))).toBe("");
     expect(readQuotationPage(new URLSearchParams("page=nope"))).toBe(1);
     expect(readQuotationPage(new URLSearchParams("page=-3"))).toBe(1);

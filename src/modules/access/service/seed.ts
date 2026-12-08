@@ -19,11 +19,41 @@ const SEED_EMPLOYEES: readonly {
   phone: string;
   role: Role;
 }[] = [
-  { code: "NV-00001", name: "Hùng", fullName: "Trần Văn Hùng", phone: "0901000001", role: "warehouse" },
-  { code: "NV-00002", name: "Lan", fullName: "Nguyễn Thị Lan", phone: "0901000002", role: "accountant" },
-  { code: "NV-00003", name: "Bảo", fullName: "Lê Quốc Bảo", phone: "0901000003", role: "director" },
-  { code: "NV-00004", name: "Hồng", fullName: "Đỗ Thị Hồng", phone: "0901000004", role: "sales" },
-  { code: "NV-00005", name: "Nam", fullName: "Vũ Văn Nam", phone: "0901000005", role: "workshop_manager" },
+  {
+    code: "NV-00001",
+    name: "Hùng",
+    fullName: "Trần Văn Hùng",
+    phone: "0901000001",
+    role: "warehouse",
+  },
+  {
+    code: "NV-00002",
+    name: "Lan",
+    fullName: "Nguyễn Thị Lan",
+    phone: "0901000002",
+    role: "accountant",
+  },
+  {
+    code: "NV-00003",
+    name: "Bảo",
+    fullName: "Lê Quốc Bảo",
+    phone: "0901000003",
+    role: "director",
+  },
+  {
+    code: "NV-00004",
+    name: "Hồng",
+    fullName: "Đỗ Thị Hồng",
+    phone: "0901000004",
+    role: "sales",
+  },
+  {
+    code: "NV-00005",
+    name: "Nam",
+    fullName: "Vũ Văn Nam",
+    phone: "0901000005",
+    role: "workshop_manager",
+  },
 ];
 
 export async function seedEmployees(env: Env): Promise<Response> {
@@ -82,9 +112,12 @@ export async function seedEmployees(env: Env): Promise<Response> {
     });
     created += 1;
   }
-  await db
-    .delete(signInAttempt)
-    .where(inArray(signInAttempt.phone, SEED_EMPLOYEES.map((seed) => seed.phone)));
+  await db.delete(signInAttempt).where(
+    inArray(
+      signInAttempt.phone,
+      SEED_EMPLOYEES.map((seed) => seed.phone),
+    ),
+  );
   await reserveSeriesValues(env, {
     series: "NV",
     values: SEED_EMPLOYEES.map((_, index) => index + 1),

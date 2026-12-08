@@ -12,11 +12,19 @@ type ApiContext = Context<{ Bindings: Env }>;
 
 type ApiHandler = (context: ApiContext) => Response | Promise<Response>;
 
-export type ApiGate = (context: ApiContext, next: Next) => Promise<Response | void>;
+export type ApiGate = (
+  context: ApiContext,
+  next: Next,
+) => Promise<Response | void>;
 
 type RouteAccess = "public" | "authenticated" | "employee";
 
-export type ApiRoute = { method: ApiMethod; path: string; access: RouteAccess; handler: ApiHandler };
+export type ApiRoute = {
+  method: ApiMethod;
+  path: string;
+  access: RouteAccess;
+  handler: ApiHandler;
+};
 
 export type ApiGateEntry = { path: string; handler: ApiGate };
 
@@ -43,7 +51,9 @@ export async function readRequestJson(request: Request): Promise<unknown> {
   }
 }
 
-export async function readBody(request: Request): Promise<Record<string, unknown>> {
+export async function readBody(
+  request: Request,
+): Promise<Record<string, unknown>> {
   let text: string;
   try {
     text = await request.text();
@@ -58,7 +68,10 @@ export async function readBody(request: Request): Promise<Record<string, unknown
     throw new InputError("invalid_body", "the request body is not valid JSON");
   }
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new InputError("invalid_body", "the request body must be a JSON object");
+    throw new InputError(
+      "invalid_body",
+      "the request body must be a JSON object",
+    );
   }
   return parsed as Record<string, unknown>;
 }
@@ -68,18 +81,35 @@ const MAX_PARAM_LENGTH = 200;
 export function routeParam(context: ApiContext, name: string): string {
   const value = context.req.param(name);
   if (value === undefined) {
-    throw new InputError("invalid_id", `route ${context.req.path} carries no "${name}" parameter`);
+    throw new InputError(
+      "invalid_id",
+      `route ${context.req.path} carries no "${name}" parameter`,
+    );
   }
-  if (value.trim() === "") throw new InputError("invalid_id", `route parameter "${name}" is empty`);
-  if (value !== value.trim()) throw new InputError("invalid_id", `route parameter "${name}" carries surrounding whitespace`);
+  if (value.trim() === "")
+    throw new InputError("invalid_id", `route parameter "${name}" is empty`);
+  if (value !== value.trim())
+    throw new InputError(
+      "invalid_id",
+      `route parameter "${name}" carries surrounding whitespace`,
+    );
   if (value.length > MAX_PARAM_LENGTH) {
-    throw new InputError("invalid_id", `route parameter "${name}" is longer than ${MAX_PARAM_LENGTH} characters`);
+    throw new InputError(
+      "invalid_id",
+      `route parameter "${name}" is longer than ${MAX_PARAM_LENGTH} characters`,
+    );
   }
   if (/[\0-\x1f\x7f]/.test(value)) {
-    throw new InputError("invalid_id", `route parameter "${name}" carries control characters`);
+    throw new InputError(
+      "invalid_id",
+      `route parameter "${name}" carries control characters`,
+    );
   }
   if (value.includes("..") || value.includes("/") || value.includes("\\")) {
-    throw new InputError("invalid_id", `route parameter "${name}" carries a path shape`);
+    throw new InputError(
+      "invalid_id",
+      `route parameter "${name}" carries a path shape`,
+    );
   }
   return value;
 }

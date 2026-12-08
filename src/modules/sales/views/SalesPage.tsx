@@ -1,7 +1,16 @@
-import { redirect, useActionData, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import {
+  redirect,
+  useActionData,
+  useLoaderData,
+  type LoaderFunctionArgs,
+} from "react-router";
 
 import { readScreenMe, ScreenRefusal, type Role } from "../../access/public.ts";
-import { apiFetch, readJson, type ChangeRecord } from "../../platform/public.ts";
+import {
+  apiFetch,
+  readJson,
+  type ChangeRecord,
+} from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
 import { SalesFrame } from "./SalesFrame.tsx";
 import { salesAction, type SalesActionData } from "./sales-action.ts";
@@ -30,7 +39,9 @@ type SalesData =
       initialHistory: ChangeRecord[] | null;
     };
 
-export async function salesLoader({ request }: LoaderFunctionArgs): Promise<SalesData | Response> {
+export async function salesLoader({
+  request,
+}: LoaderFunctionArgs): Promise<SalesData | Response> {
   const me = await readScreenMe("sales");
   if (me === null) return { allowed: false };
   const [ordersResponse, optionsResponse] = await Promise.all([
@@ -51,7 +62,8 @@ export async function salesLoader({ request }: LoaderFunctionArgs): Promise<Sale
   const requestedOrderId = new URL(request.url).searchParams.get("open");
   const matchedOrder =
     requestedOrderId !== null
-      ? ordersBody.orders.find((entry) => entry.id === requestedOrderId) ?? null
+      ? (ordersBody.orders.find((entry) => entry.id === requestedOrderId) ??
+        null)
       : null;
 
   let initialWorkspace: OrderWorkspaceBody | null = null;
@@ -62,7 +74,8 @@ export async function salesLoader({ request }: LoaderFunctionArgs): Promise<Sale
       apiFetch(`/api/sales/orders/${matchedOrder.id}/history`),
     ]);
     if (wsRes.ok) initialWorkspace = await readJson<OrderWorkspaceBody>(wsRes);
-    if (histRes.ok) initialHistory = (await readJson<OrderHistoryBody>(histRes)).history;
+    if (histRes.ok)
+      initialHistory = (await readJson<OrderHistoryBody>(histRes)).history;
   }
 
   return {

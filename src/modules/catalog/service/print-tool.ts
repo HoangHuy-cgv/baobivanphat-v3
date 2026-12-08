@@ -1,7 +1,15 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import { InputError, isInputError, listChanges, recordFields, staleEditResponse, type ChangeRecord, type Env,  } from "../../platform/public.ts";
+import {
+  InputError,
+  isInputError,
+  listChanges,
+  recordFields,
+  staleEditResponse,
+  type ChangeRecord,
+  type Env,
+} from "../../platform/public.ts";
 import {
   parsePrintToolCreateInput,
   parsePrintToolEditInput,
@@ -11,7 +19,14 @@ import {
   type PrintToolRow,
 } from "../model/print-tool.ts";
 import { partner, printTool } from "../schema.ts";
-import { forbidden, json, mayManageCatalog, readJson, sessionFor, unauthorized } from "./session.ts";
+import {
+  forbidden,
+  json,
+  mayManageCatalog,
+  readJson,
+  sessionFor,
+  unauthorized,
+} from "./session.ts";
 
 const ENTITY = "print_tool";
 
@@ -35,7 +50,10 @@ function failed(error: PrintToolError | InputError): Response {
   return json({ error: error.code }, 400);
 }
 
-async function customerHoldsRole(env: Env, partnerId: string): Promise<boolean> {
+async function customerHoldsRole(
+  env: Env,
+  partnerId: string,
+): Promise<boolean> {
   const row = await dbFor(env)
     .select({ isCustomer: partner.isCustomer })
     .from(partner)
@@ -44,22 +62,34 @@ async function customerHoldsRole(env: Env, partnerId: string): Promise<boolean> 
   return row?.isCustomer === true;
 }
 
-export async function listPrintToolMaster(env: Env, request: Request): Promise<Response> {
+export async function listPrintToolMaster(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!mayManageCatalog(session.role)) return forbidden();
-  const rows = await dbFor(env).select().from(printTool).orderBy(asc(printTool.code));
+  const rows = await dbFor(env)
+    .select()
+    .from(printTool)
+    .orderBy(asc(printTool.code));
   return json({ printTools: rows.map(toRow) }, 200);
 }
 
-export async function createPrintToolMaster(env: Env, request: Request): Promise<Response> {
+export async function createPrintToolMaster(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!mayManageCatalog(session.role)) return forbidden();
   try {
     const input = parsePrintToolCreateInput(await readJson(request));
     if (!(await customerHoldsRole(env, input.partnerId))) {
-      throw new PrintToolError("invalid_print_tool_customer", "a print tool needs a customer");
+      throw new PrintToolError(
+        "invalid_print_tool_customer",
+        "a print tool needs a customer",
+      );
     }
     const db = dbFor(env);
     const existing = await db
@@ -94,7 +124,11 @@ export async function createPrintToolMaster(env: Env, request: Request): Promise
       }
       throw error;
     }
-    const row = await db.select().from(printTool).where(eq(printTool.id, id)).get();
+    const row = await db
+      .select()
+      .from(printTool)
+      .where(eq(printTool.id, id))
+      .get();
     return json({ printTool: row ? toRow(row) : null }, 201);
   } catch (error) {
     if (error instanceof PrintToolError) return failed(error);
@@ -112,7 +146,11 @@ export async function updatePrintToolMaster(
   if (!session) return unauthorized();
   if (!mayManageCatalog(session.role)) return forbidden();
   const db = dbFor(env);
-  const current = await db.select().from(printTool).where(eq(printTool.id, printToolId)).get();
+  const current = await db
+    .select()
+    .from(printTool)
+    .where(eq(printTool.id, printToolId))
+    .get();
   if (!current) return json({ error: "print_tool_not_found" }, 404);
   try {
     const raw = await readJson(request);
@@ -129,7 +167,10 @@ export async function updatePrintToolMaster(
       input.partnerId !== current.partnerId &&
       !(await customerHoldsRole(env, input.partnerId))
     ) {
-      throw new PrintToolError("invalid_print_tool_customer", "a print tool needs a customer");
+      throw new PrintToolError(
+        "invalid_print_tool_customer",
+        "a print tool needs a customer",
+      );
     }
     const clash = await db
       .select({ id: printTool.id })
@@ -143,7 +184,8 @@ export async function updatePrintToolMaster(
       );
     }
     const changes = printToolChanges(toRow(current), input);
-    if (changes.length === 0) return json({ printTool: toRow(current), changed: 0 }, 200);
+    if (changes.length === 0)
+      return json({ printTool: toRow(current), changed: 0 }, 200);
     await db
       .update(printTool)
       .set({
@@ -155,8 +197,15 @@ export async function updatePrintToolMaster(
       })
       .where(eq(printTool.id, printToolId));
     await recordFields(env, session.actor, ENTITY, printToolId, changes);
-    const updated = await db.select().from(printTool).where(eq(printTool.id, printToolId)).get();
-    return json({ printTool: updated ? toRow(updated) : null, changed: changes.length }, 200);
+    const updated = await db
+      .select()
+      .from(printTool)
+      .where(eq(printTool.id, printToolId))
+      .get();
+    return json(
+      { printTool: updated ? toRow(updated) : null, changed: changes.length },
+      200,
+    );
   } catch (error) {
     if (error instanceof PrintToolError) return failed(error);
     if (isInputError(error)) return failed(error);
@@ -176,7 +225,10 @@ export async function printToolHistory(
   return json({ history }, 200);
 }
 
-export async function postPrintToolStock(env: Env, request: Request): Promise<Response> {
+export async function postPrintToolStock(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   try {

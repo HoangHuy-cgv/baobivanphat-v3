@@ -15,8 +15,21 @@ export const MATERIAL_UNITS = ["meter", "kg", "piece", "roll"] as const;
 
 export type MaterialUnit = (typeof MATERIAL_UNITS)[number];
 
-const CHEMICAL_KINDS = ["adhesive", "hardener", "solvent", "resin", "additive"] as const;
-const ACCESSORY_KINDS = ["spout", "zipper", "fit_handle", "tape", "valve", "label"] as const;
+const CHEMICAL_KINDS = [
+  "adhesive",
+  "hardener",
+  "solvent",
+  "resin",
+  "additive",
+] as const;
+const ACCESSORY_KINDS = [
+  "spout",
+  "zipper",
+  "fit_handle",
+  "tape",
+  "valve",
+  "label",
+] as const;
 const PACKAGING_KINDS = ["carton", "core", "pp_sack", "carton_tape"] as const;
 const SCRAP_KINDS = ["laminated_film", "mono_film", "blown_plastic"] as const;
 export const PLY_VALUES = [3, 5] as const;
@@ -238,8 +251,13 @@ function structuredValue(input: MaterialInput, key: StructuredKey): unknown {
   return input.ply ?? null;
 }
 
-function assertGroupAttrs(group: MaterialGroup | null, input: MaterialInput): void {
-  const setKeys = MATERIAL_ATTRIBUTE_KEYS.filter((key) => structuredValue(input, key) !== null);
+function assertGroupAttrs(
+  group: MaterialGroup | null,
+  input: MaterialInput,
+): void {
+  const setKeys = MATERIAL_ATTRIBUTE_KEYS.filter(
+    (key) => structuredValue(input, key) !== null,
+  );
   if (group === null) {
     if (setKeys.length > 0) {
       attrError("structured attributes need a material group");
@@ -253,7 +271,12 @@ function assertGroupAttrs(group: MaterialGroup | null, input: MaterialInput): vo
     }
   }
   const kinds = GROUP_KINDS[group];
-  if (kinds !== null && input.kind !== undefined && input.kind !== null && !kinds.includes(input.kind)) {
+  if (
+    kinds !== null &&
+    input.kind !== undefined &&
+    input.kind !== null &&
+    !kinds.includes(input.kind)
+  ) {
     attrError(`${input.kind} is not a kind for material group ${group}`);
   }
 }
@@ -274,7 +297,10 @@ export function parseMaterialInput(raw: unknown): MaterialInput {
   const record = raw;
   const name = typeof record.name === "string" ? displayName(record.name) : "";
   if (name === "" || name.length > NAME_LIMIT) {
-    throw new MaterialError("invalid_name", `a material name is 1 to ${NAME_LIMIT} characters`);
+    throw new MaterialError(
+      "invalid_name",
+      `a material name is 1 to ${NAME_LIMIT} characters`,
+    );
   }
 
   const group = "group" in record ? parseGroup(record.group) : undefined;

@@ -34,11 +34,17 @@ function loadTestOverrides(): TypstRuntimeOverrides {
       ),
     ),
     fonts: [
-      new Uint8Array(readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-400.ttf"))),
       new Uint8Array(
-        readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-400-italic.ttf")),
+        readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-400.ttf")),
       ),
-      new Uint8Array(readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-700.ttf"))),
+      new Uint8Array(
+        readFileSync(
+          path.join(rootDir, "public/fonts/be-vietnam-pro-400-italic.ttf"),
+        ),
+      ),
+      new Uint8Array(
+        readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-700.ttf")),
+      ),
     ],
     logoSvgBytes: new Uint8Array(
       readFileSync(path.join(rootDir, "public/brand/logo-vanphat-mark.svg")),
@@ -91,7 +97,11 @@ const BASE_SPEC: PdfSheetSpec = {
     tfootRows: [
       { label: "Tổng Chưa VAT", value: "27.000.000" },
       { label: "VAT 8%", value: "2.160.000" },
-      { label: "Tổng Cộng Thanh Toán", value: "29.160.000", highlightGrand: true },
+      {
+        label: "Tổng Cộng Thanh Toán",
+        value: "29.160.000",
+        highlightGrand: true,
+      },
     ],
   },
   wordsLine: { text: "Hai mươi chín triệu một trăm sáu mươi nghìn đồng." },
@@ -124,14 +134,18 @@ describe("pdfFilenameFor", () => {
     expect(pdfFilenameFor("silk_job", "IN-2612-001")).toBe(
       "IN-2612-001-phieu-giao-hang-gia-cong.pdf",
     );
-    expect(pdfFilenameFor("quotation", "BG-2612-001")).toBe("BG-2612-001-bao-gia.pdf");
+    expect(pdfFilenameFor("quotation", "BG-2612-001")).toBe(
+      "BG-2612-001-bao-gia.pdf",
+    );
   });
 });
 
 describe("compilePdfSheet", () => {
   it("compiles A4 portrait quotation PDF and script-free SVG pages", async () => {
     const result = await compilePdfSheet(BASE_SPEC, loadTestOverrides());
-    expect(Buffer.from(result.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    expect(Buffer.from(result.pdfBytes.subarray(0, 5)).toString("latin1")).toBe(
+      "%PDF-",
+    );
     const loaded = await PDFDocument.load(result.pdfBytes);
     expect(loaded.getPageCount()).toBeGreaterThanOrEqual(1);
     expect(loaded.getTitle()).toBe("BẢNG BÁO GIÁ");
@@ -212,7 +226,9 @@ describe("compilePdfSheet", () => {
   });
 
   it("emits the receipt filename slug for PN sheets", () => {
-    expect(pdfFilenameFor("receipt", "PN-2612-001")).toBe("PN-2612-001-phieu-nhap-kho.pdf");
+    expect(pdfFilenameFor("receipt", "PN-2612-001")).toBe(
+      "PN-2612-001-phieu-nhap-kho.pdf",
+    );
   });
 
   it("renders plain tfoot rows without bold while other sheets keep bold totals", () => {
@@ -222,7 +238,11 @@ describe("compilePdfSheet", () => {
         ...BASE_SPEC.table,
         tfootRows: [
           { label: "Giá trị hàng thực tế:", value: "33.000.000", plain: true },
-          { label: "SỐ TIỀN CẦN THANH TOÁN:", value: "17.098.000", highlightGrand: true },
+          {
+            label: "SỐ TIỀN CẦN THANH TOÁN:",
+            value: "17.098.000",
+            highlightGrand: true,
+          },
         ],
       },
     };

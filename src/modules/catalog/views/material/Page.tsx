@@ -1,13 +1,26 @@
 import { useState } from "react";
 
 import type { MaterialRow } from "../../model/material.ts";
-import { Drawer, Pagination, matchesQuery, useTablePage } from "../../../platform/public.ts";
+import {
+  Drawer,
+  Pagination,
+  matchesQuery,
+  useTablePage,
+} from "../../../platform/public.ts";
 import { MaterialForm, MaterialViewDrawer } from "./Drawers.tsx";
 import { MaterialTable } from "./Table.tsx";
 
-function filterMaterials(materials: MaterialRow[], query: string): MaterialRow[] {
+function filterMaterials(
+  materials: MaterialRow[],
+  query: string,
+): MaterialRow[] {
   return materials.filter((material) =>
-    matchesQuery(query, [material.name, material.fullName, material.code, material.spec]),
+    matchesQuery(query, [
+      material.name,
+      material.fullName,
+      material.code,
+      material.spec,
+    ]),
   );
 }
 
@@ -41,11 +54,25 @@ export function MaterialPage({
   query: string;
   canEdit: boolean;
 }) {
-  const [drawer, setDrawer] = useState<{ mode: "view" | "edit"; id: string } | null>(null);
-  const current = drawer === null ? null : (materials.find((entry) => entry.id === drawer.id) ?? null);
+  const [drawer, setDrawer] = useState<{
+    mode: "view" | "edit";
+    id: string;
+  } | null>(null);
+  const current =
+    drawer === null
+      ? null
+      : (materials.find((entry) => entry.id === drawer.id) ?? null);
   const visible = filterMaterials(materials, query);
-  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
-    useTablePage(visible.length, query);
+  const {
+    wrapRef,
+    padY,
+    pageSize,
+    safePage,
+    pageCount,
+    start,
+    setPage,
+    pageItems,
+  } = useTablePage(visible.length, query);
 
   return (
     <>

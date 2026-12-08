@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const workOrder = sqliteTable(
   "work_order",
@@ -28,8 +35,14 @@ export const workOrder = sqliteTable(
   (table) => [
     uniqueIndex("work_order_code_unique").on(table.code),
     index("work_order_state").on(table.state),
-    index("work_order_sales_line").on(table.salesOrderId, table.salesOrderLineId),
-    check("work_order_origin_allowed", sql`${table.origin} in ('sales', 'stock')`),
+    index("work_order_sales_line").on(
+      table.salesOrderId,
+      table.salesOrderLineId,
+    ),
+    check(
+      "work_order_origin_allowed",
+      sql`${table.origin} in ('sales', 'stock')`,
+    ),
     check(
       "work_order_state_allowed",
       sql`${table.state} in ('draft', 'ready', 'in_progress', 'done', 'cancel')`,
@@ -55,7 +68,10 @@ export const workOrder = sqliteTable(
       "work_order_stock_scope",
       sql`${table.origin} <> 'stock' or (${table.productGroup} = 'tui_ngcs' and ${table.salesOrderId} is null and ${table.salesOrderLineId} is null)`,
     ),
-    check("work_order_done_at", sql`${table.state} <> 'done' or ${table.doneAt} is not null`),
+    check(
+      "work_order_done_at",
+      sql`${table.state} <> 'done' or ${table.doneAt} is not null`,
+    ),
   ],
 );
 
@@ -72,10 +88,22 @@ export const workOrderMaterial = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   },
   (table) => [
-    uniqueIndex("work_order_material_line").on(table.workOrderId, table.materialId),
-    check("work_order_material_quantity_positive", sql`${table.quantityMicros} > 0`),
-    check("work_order_material_unit_allowed", sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`),
-    check("work_order_material_warehouse_allowed", sql`${table.warehouse} = 'van_phat'`),
+    uniqueIndex("work_order_material_line").on(
+      table.workOrderId,
+      table.materialId,
+    ),
+    check(
+      "work_order_material_quantity_positive",
+      sql`${table.quantityMicros} > 0`,
+    ),
+    check(
+      "work_order_material_unit_allowed",
+      sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`,
+    ),
+    check(
+      "work_order_material_warehouse_allowed",
+      sql`${table.warehouse} = 'van_phat'`,
+    ),
   ],
 );
 
@@ -95,12 +123,18 @@ export const workOrderIssue = sqliteTable(
   },
   (table) => [
     index("work_order_issue_order").on(table.workOrderId, table.createdAt),
-    check("work_order_issue_kind_allowed", sql`${table.kind} in ('issue', 'issue_return')`),
+    check(
+      "work_order_issue_kind_allowed",
+      sql`${table.kind} in ('issue', 'issue_return')`,
+    ),
     check(
       "work_order_issue_signed",
       sql`(${table.kind} = 'issue' and ${table.quantityMicros} > 0) or (${table.kind} = 'issue_return' and ${table.quantityMicros} < 0)`,
     ),
-    check("work_order_issue_unit_allowed", sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`),
+    check(
+      "work_order_issue_unit_allowed",
+      sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`,
+    ),
   ],
 );
 
@@ -120,11 +154,20 @@ export const workOrderStep = sqliteTable(
     reportedAt: integer("reported_at", { mode: "timestamp" }),
   },
   (table) => [
-    uniqueIndex("work_order_step_sequence").on(table.workOrderId, table.sequence),
+    uniqueIndex("work_order_step_sequence").on(
+      table.workOrderId,
+      table.sequence,
+    ),
     uniqueIndex("work_order_step_step").on(table.workOrderId, table.step),
-    check("work_order_step_allowed", sql`${table.step} in ('laminate', 'cut', 'fit_spout', 'fit_handle', 'fit_tag')`),
+    check(
+      "work_order_step_allowed",
+      sql`${table.step} in ('laminate', 'cut', 'fit_spout', 'fit_handle', 'fit_tag')`,
+    ),
     check("work_order_step_sequence", sql`${table.sequence} >= 1`),
-    check("work_order_step_state_allowed", sql`${table.state} in ('open', 'done')`),
+    check(
+      "work_order_step_state_allowed",
+      sql`${table.state} in ('open', 'done')`,
+    ),
     check("work_order_step_good", sql`${table.goodMicros} >= 0`),
     check(
       "work_order_step_scrap_recorded",
@@ -151,9 +194,15 @@ export const workOrderStage = sqliteTable(
   },
   (table) => [
     uniqueIndex("work_order_stage_step").on(table.workOrderId, table.stage),
-    uniqueIndex("work_order_stage_sequence").on(table.workOrderId, table.sequence),
+    uniqueIndex("work_order_stage_sequence").on(
+      table.workOrderId,
+      table.sequence,
+    ),
     index("work_order_stage_stage").on(table.stage),
-    check("work_order_stage_allowed", sql`${table.stage} in ('laminate', 'cut', 'accessories')`),
+    check(
+      "work_order_stage_allowed",
+      sql`${table.stage} in ('laminate', 'cut', 'accessories')`,
+    ),
     check("work_order_stage_sequence", sql`${table.sequence} >= 1`),
     check("work_order_stage_output", sql`${table.outputMicros} >= 0`),
     check(

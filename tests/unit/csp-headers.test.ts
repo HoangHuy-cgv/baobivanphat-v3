@@ -3,7 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
 const headersFile = path.join(repoRoot, "public/_headers");
 
 function headersText(): string {
@@ -37,7 +40,10 @@ describe("static Content-Security-Policy", () => {
 
   it("is copied verbatim into the build output", () => {
     const builtCandidates = [
-      path.join(repoRoot, ".cloudflare/output/v0/workers/default/assets/_headers"),
+      path.join(
+        repoRoot,
+        ".cloudflare/output/v0/workers/default/assets/_headers",
+      ),
       path.join(repoRoot, "dist/_headers"),
     ];
     const built = builtCandidates.find((file) => existsSync(file));
@@ -45,6 +51,8 @@ describe("static Content-Security-Policy", () => {
       expect(headersText()).toContain("Content-Security-Policy:");
       return;
     }
-    expect(readFileSync(built, "utf8").replace(/\r\n/g, "\n")).toBe(headersText());
+    expect(readFileSync(built, "utf8").replace(/\r\n/g, "\n")).toBe(
+      headersText(),
+    );
   });
 });

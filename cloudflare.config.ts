@@ -25,7 +25,10 @@ export default defineConfig(({ mode }) => {
         BETTER_AUTH_SECRET: bindings.secret(),
         ...(production
           ? {}
-          : { DEV_SEED_KEY: bindings.secret(), DEV_AUTH_BYPASS: bindings.text("1") }),
+          : {
+              DEV_SEED_KEY: bindings.secret(),
+              DEV_AUTH_BYPASS: bindings.text("1"),
+            }),
       },
     },
   };

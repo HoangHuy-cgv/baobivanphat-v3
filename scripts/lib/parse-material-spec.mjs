@@ -56,7 +56,8 @@ function toSnake(field) {
 }
 
 function rowNeedsParse(row) {
-  const spec = typeof row.material_spec === "string" ? row.material_spec.trim() : "";
+  const spec =
+    typeof row.material_spec === "string" ? row.material_spec.trim() : "";
   if (spec === "") return false;
   const targets = groupTargets(row.material_group);
   if (targets.length === 0) return false;
@@ -85,8 +86,12 @@ export function planMaterialSpecBackfill(rows) {
     }
     if (filled.length === targets.length) full += 1;
     else partial += 1;
-    const sets = filled.map((field) => `${toSnake(field)} = ${Number(parsed[field])}`);
-    updates.push(`update material set ${sets.join(", ")} where id = '${escapeSql(row.id)}'`);
+    const sets = filled.map(
+      (field) => `${toSnake(field)} = ${Number(parsed[field])}`,
+    );
+    updates.push(
+      `update material set ${sets.join(", ")} where id = '${escapeSql(row.id)}'`,
+    );
   }
   return {
     updates,

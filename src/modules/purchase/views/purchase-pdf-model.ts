@@ -9,16 +9,26 @@ import {
 } from "../../platform/public.ts";
 import { designFileUrl } from "../../sales/public.ts";
 import { formatMoney, formatNumber } from "./format.ts";
-import type { PrintJobLineView, PrintJobView, PurchaseOrderView, ReceiptView } from "./types.ts";
+import type {
+  PrintJobLineView,
+  PrintJobView,
+  PurchaseOrderView,
+  ReceiptView,
+} from "./types.ts";
 
 /** Determine whether a purchase order PDF should append a design artwork appendix page. */
-export const shouldIncludePurchaseImagePage = (order: PurchaseOrderView): boolean =>
+export const shouldIncludePurchaseImagePage = (
+  order: PurchaseOrderView,
+): boolean =>
   order.origin === "order" &&
   order.lines.some((l) => l.kind === "printed_film" || l.kind === "pouch") &&
   order.designFileKey !== null;
 
 function silkUnitOf(line: PrintJobLineView): string {
-  return labelFor("product_group_unit", line.unit === "kg" ? "single_film_pouch" : "tui_ngcs");
+  return labelFor(
+    "product_group_unit",
+    line.unit === "kg" ? "single_film_pouch" : "tui_ngcs",
+  );
 }
 
 function vnd(amount: number): string {
@@ -26,12 +36,17 @@ function vnd(amount: number): string {
 }
 
 /** Build the Typst sheet spec for Sheet 8 (Đơn mua hàng). */
-export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => {
+export const purchaseOrderPdfSpec = (
+  order: PurchaseOrderView,
+): PdfSheetSpec => {
   const date = formatDocumentDate(order.createdAt);
   const lineAppendices =
     order.origin === "order"
       ? order.lines
-          .filter((line) => line.designFileKey !== null && line.designFileKey.trim() !== "")
+          .filter(
+            (line) =>
+              line.designFileKey !== null && line.designFileKey.trim() !== "",
+          )
           .map((line) => ({
             name: line.fullName ?? line.name,
             detail: `${formatNumber(line.quantity)} ${labelFor("unit", line.unit)}`,
@@ -105,7 +120,11 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
         vnd(line.lineAmount),
       ]),
       tfootRows: [
-        { label: "Tiền hàng chưa VAT:", value: vnd(order.subtotal), plain: true },
+        {
+          label: "Tiền hàng chưa VAT:",
+          value: vnd(order.subtotal),
+          plain: true,
+        },
         { label: "Thuế GTGT (8%):", value: vnd(order.vat), plain: true },
         {
           label: "TỔNG GIÁ TRỊ ĐƠN MUA:",
@@ -126,7 +145,9 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
           {
             text: "Giao đúng quy cách, số lượng theo đơn mua.",
           },
-          { text: "Kèm phiếu giao hàng khi giao nhận và hóa đơn GTGT hợp lệ (nếu có)." },
+          {
+            text: "Kèm phiếu giao hàng khi giao nhận và hóa đơn GTGT hợp lệ (nếu có).",
+          },
         ],
       },
     ],
@@ -135,7 +156,10 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
       gapMm: 28,
       items: [
         { role: "ĐẠI DIỆN BÊN MUA", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
-        { role: "ĐẠI DIỆN NHÀ CUNG CẤP", hint: "(Ký, ghi rõ họ tên và đóng dấu)" },
+        {
+          role: "ĐẠI DIỆN NHÀ CUNG CẤP",
+          hint: "(Ký, ghi rõ họ tên và đóng dấu)",
+        },
       ],
     },
     appendix: singleAppendix,
@@ -147,7 +171,9 @@ export const purchaseOrderPdfSpec = (order: PurchaseOrderView): PdfSheetSpec => 
 export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
   const date = formatDocumentDate(job.sentAt ?? job.createdAt);
   const lineAppendices = job.lines
-    .filter((line) => line.designFileKey !== null && line.designFileKey.trim() !== "")
+    .filter(
+      (line) => line.designFileKey !== null && line.designFileKey.trim() !== "",
+    )
     .map((line) => ({
       name: line.name,
       detail:
@@ -186,7 +212,11 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
     ],
     table: {
       columns: [
-        { header: labelFor("entity", "sales_order"), widthPct: 18, align: "left" },
+        {
+          header: labelFor("entity", "sales_order"),
+          widthPct: 18,
+          align: "left",
+        },
         { header: labelFor("entity", "customer"), widthPct: 24, align: "left" },
         { header: labelFor("entity", "product"), widthPct: 32, align: "left" },
         { header: labelFor("field", "unit"), widthPct: 10, align: "center" },
@@ -242,7 +272,11 @@ export const purchaseReceiptPdfSpec = (
       {
         kind: "kv",
         rows: [
-          { label: "Nhà cung cấp:", value: order.supplier.name, boldValue: true },
+          {
+            label: "Nhà cung cấp:",
+            value: order.supplier.name,
+            boldValue: true,
+          },
           { label: "Số đơn mua:", value: order.code },
           ...(receipt.note !== null && receipt.note.trim() !== ""
             ? [{ label: "Ghi chú:", value: receipt.note }]

@@ -21,7 +21,8 @@ export const BANK = {
 
 export const VAT_RATE_PERCENT = 8;
 
-export const fmtVND = (n: number): string => Math.round(n).toLocaleString("vi-VN");
+export const fmtVND = (n: number): string =>
+  Math.round(n).toLocaleString("vi-VN");
 
 export const vatLabel = (ratePercent: number): string => `VAT ${ratePercent}%`;
 
@@ -64,7 +65,10 @@ export const CONTRACT_TERMS_READY_MADE: readonly string[] = [
 const withVat = (subtotal: number, ratePercent: number): number =>
   Math.round(subtotal * (1 + ratePercent / 100));
 
-export const readyMadePayments = (subtotal: number, ratePercent: number): PaymentLine[] => {
+export const readyMadePayments = (
+  subtotal: number,
+  ratePercent: number,
+): PaymentLine[] => {
   const half = withVat(subtotal, ratePercent) / 2;
   return [
     {
@@ -90,7 +94,9 @@ export const customPayments = (
       label: "Đợt 1 (Đặt cọc)",
       detail:
         `Thanh toán 50% tiền hàng (${fmtVND(halfBag)} VNĐ)` +
-        (shaftSubtotal > 0 ? ` và 100% tiền trục (${fmtVND(fullShaft)} VNĐ)` : "") +
+        (shaftSubtotal > 0
+          ? ` và 100% tiền trục (${fmtVND(fullShaft)} VNĐ)`
+          : "") +
         " ngay sau khi duyệt file để làm trục và sản xuất.",
     },
     {
@@ -100,7 +106,18 @@ export const customPayments = (
   ];
 };
 
-const VN_DIGITS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
+const VN_DIGITS = [
+  "không",
+  "một",
+  "hai",
+  "ba",
+  "bốn",
+  "năm",
+  "sáu",
+  "bảy",
+  "tám",
+  "chín",
+];
 
 const readTens = (t: number, u: number): string => {
   if (t === 0) return VN_DIGITS[u] ?? "";
@@ -156,13 +173,14 @@ export const numberToVietnameseWords = (amount: number): string => {
   for (let i = groups.length - 1; i >= 0; i--) {
     const g = groups[i];
     if (g === 0 || g === undefined) continue;
-    let chunk = parts.length === 0 || i === 0 ? readHundreds(g) : readFullGroup(g);
+    let chunk =
+      parts.length === 0 || i === 0 ? readHundreds(g) : readFullGroup(g);
     if (i === 0 && parts.length > 0 && g < 10) chunk = `lẻ ${chunk}`;
     const scale = VN_SCALES[i] ?? "";
     parts.push(scale ? `${chunk} ${scale}` : chunk);
   }
   return parts.join(" ");
-}
+};
 
 export const capitalizeWords = (amount: number): string => {
   const w = numberToVietnameseWords(amount);

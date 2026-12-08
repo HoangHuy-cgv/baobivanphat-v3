@@ -15,7 +15,10 @@ import { signIn } from "./sign-in.ts";
 
 const DEV_PHONE = "0901000003";
 
-export async function openDevSession(env: Env, request: Request): Promise<Response> {
+export async function openDevSession(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   if (env.DEV_AUTH_BYPASS !== "1") return json({ error: "not_dev" }, 404);
   let phone: string | null = null;
   try {
@@ -57,7 +60,10 @@ export async function openDevSession(env: Env, request: Request): Promise<Respon
     );
   let signed = await attempt(DEV_SEED_PASSWORD);
   if (!signed.ok) {
-    await resetCredentialPassword(env, { userId: row.userId, password: DEV_SEED_PASSWORD });
+    await resetCredentialPassword(env, {
+      userId: row.userId,
+      password: DEV_SEED_PASSWORD,
+    });
     signed = await attempt(DEV_SEED_PASSWORD);
   }
   await clearPasswordChangeRequired(env, row.userId);
@@ -66,9 +72,16 @@ export async function openDevSession(env: Env, request: Request): Promise<Respon
     .getSetCookie()
     .map((value) => value.split(";")[0])
     .join("; ");
-  const me = await readMe(env, new Request(`${origin}/api/access/me`, { headers: { cookie: cookies } }));
+  const me = await readMe(
+    env,
+    new Request(`${origin}/api/access/me`, { headers: { cookie: cookies } }),
+  );
   const meBody = me.ok ? await me.json() : null;
   const headers = new Headers({ "content-type": "application/json" });
-  for (const cookie of signed.headers.getSetCookie()) headers.append("set-cookie", cookie);
-  return new Response(JSON.stringify({ ok: true, me: meBody }), { status: 200, headers });
+  for (const cookie of signed.headers.getSetCookie())
+    headers.append("set-cookie", cookie);
+  return new Response(JSON.stringify({ ok: true, me: meBody }), {
+    status: 200,
+    headers,
+  });
 }

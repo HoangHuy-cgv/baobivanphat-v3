@@ -1,13 +1,26 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
-import { formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
+import {
+  formatGroupedInput,
+  parseGroupedInput,
+} from "../../../platform/public.ts";
 import { Drawer, InlineField } from "../../../platform/public.ts";
-import type { FinancialAccount, FilmBuyer, PayCategory } from "../../../cash/public.ts";
+import type {
+  FinancialAccount,
+  FilmBuyer,
+  PayCategory,
+} from "../../../cash/public.ts";
 import type { MaterialOption, PartyOption, PersonOption } from "../types.ts";
 import type { MoneyCommand } from "../commands.ts";
 import { ACCOUNT_CHOICES, accountLabel, formatDong } from "../labels.ts";
-import { AmountBox, ChoiceButtons, ComposeShell, NoteInput, Picker } from "../compose/choices.tsx";
+import {
+  AmountBox,
+  ChoiceButtons,
+  ComposeShell,
+  NoteInput,
+  Picker,
+} from "../compose/choices.tsx";
 import { FilmPurchaseBody, ErrorStrip } from "./FilmTradeForms.tsx";
 
 type FormProps = {
@@ -28,41 +41,57 @@ export function OutputBody({
   const command: MoneyCommand | null =
     materialId === "" || quantity.trim() === ""
       ? null
-      : { kind: "record-blowing-output", materialId, quantity: quantity.trim(), note: note.trim() || null };
+      : {
+          kind: "record-blowing-output",
+          materialId,
+          quantity: quantity.trim(),
+          note: note.trim() || null,
+        };
   return (
-      <ComposeShell
-        command={command}
-        disabled={submitting}
-        label={labelFor("action", "record_blowing_output")}
-        onClose={onClose}
-      >
-        <ErrorStrip error={error} />
-        <Picker
-          label={labelFor("entity", "material")}
-          testId="blowing-output-material"
-          value={materialId}
-          options={materials.map((material) => ({ id: material.id, label: `${material.code} · ${material.name}` }))}
-          onChange={setMaterialId}
+    <ComposeShell
+      command={command}
+      disabled={submitting}
+      label={labelFor("action", "record_blowing_output")}
+      onClose={onClose}
+    >
+      <ErrorStrip error={error} />
+      <Picker
+        label={labelFor("entity", "material")}
+        testId="blowing-output-material"
+        value={materialId}
+        options={materials.map((material) => ({
+          id: material.id,
+          label: `${material.code} · ${material.name}`,
+        }))}
+        onChange={setMaterialId}
+      />
+      <InlineField>
+        <input
+          className="inline-field__input num"
+          inputMode="decimal"
+          aria-label={labelFor("field", "blowing_output")}
+          data-testid="blowing-output-quantity"
+          placeholder="0"
+          value={formatGroupedInput(quantity, true)}
+          onChange={(event) =>
+            setQuantity(parseGroupedInput(event.target.value, true))
+          }
         />
-        <InlineField>
-          <input
-            className="inline-field__input num"
-            inputMode="decimal"
-            aria-label={labelFor("field", "blowing_output")}
-            data-testid="blowing-output-quantity"
-            placeholder="0"
-            value={formatGroupedInput(quantity, true)}
-            onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
-          />
-        </InlineField>
-        <NoteInput value={note} onChange={setNote} testId="blowing-output-note" />
-      </ComposeShell>
+      </InlineField>
+      <NoteInput value={note} onChange={setNote} testId="blowing-output-note" />
+    </ComposeShell>
   );
 }
 
-export function OutputForm(props: FormProps & { materials: readonly MaterialOption[] }) {
+export function OutputForm(
+  props: FormProps & { materials: readonly MaterialOption[] },
+) {
   return (
-    <Drawer isOpen title={labelFor("action", "record_blowing_output")} onClose={props.onClose}>
+    <Drawer
+      isOpen
+      title={labelFor("action", "record_blowing_output")}
+      onClose={props.onClose}
+    >
       <OutputBody {...props} />
     </Drawer>
   );
@@ -74,7 +103,10 @@ export function FilmSaleBody({
   submitting,
   error,
   onClose,
-}: FormProps & { materials: readonly MaterialOption[]; parties: readonly PartyOption[] }) {
+}: FormProps & {
+  materials: readonly MaterialOption[];
+  parties: readonly PartyOption[];
+}) {
   const [seller, setSeller] = useState<FilmBuyer>("van_phat");
   const [customerId, setCustomerId] = useState("");
   const [materialId, setMaterialId] = useState(materials[0]?.id ?? "");
@@ -83,7 +115,11 @@ export function FilmSaleBody({
   const [note, setNote] = useState("");
   const price = Number(unitPrice);
   const command: MoneyCommand | null =
-    materialId === "" || quantity.trim() === "" || !Number.isInteger(price) || price <= 0 || (seller === "tue_nhi" && customerId === "")
+    materialId === "" ||
+    quantity.trim() === "" ||
+    !Number.isInteger(price) ||
+    price <= 0 ||
+    (seller === "tue_nhi" && customerId === "")
       ? null
       : {
           kind: "create-film-sale",
@@ -97,67 +133,86 @@ export function FilmSaleBody({
           note: note.trim() || null,
         };
   return (
-      <ComposeShell
-        command={command}
-        disabled={submitting}
-        label={labelFor("action", "create_film_sale")}
-        onClose={onClose}
-      >
-        <ErrorStrip error={error} />
-        <ChoiceButtons
-          label={labelFor("field", "film_seller")}
-          testId="blowing-sale-buyer"
-          value={seller}
-          options={[
-            { id: "van_phat", label: labelFor("film_sale_buyer", "van_phat") },
-            { id: "tue_nhi", label: labelFor("film_sale_buyer", "tue_nhi") },
-          ]}
-          onChange={(next) => {
-            setSeller(next);
-          }}
+    <ComposeShell
+      command={command}
+      disabled={submitting}
+      label={labelFor("action", "create_film_sale")}
+      onClose={onClose}
+    >
+      <ErrorStrip error={error} />
+      <ChoiceButtons
+        label={labelFor("field", "film_seller")}
+        testId="blowing-sale-buyer"
+        value={seller}
+        options={[
+          { id: "van_phat", label: labelFor("film_sale_buyer", "van_phat") },
+          { id: "tue_nhi", label: labelFor("film_sale_buyer", "tue_nhi") },
+        ]}
+        onChange={(next) => {
+          setSeller(next);
+        }}
+      />
+      <Picker
+        label={labelFor("entity", "partner")}
+        testId="blowing-sale-partner"
+        value={customerId}
+        options={[
+          ...(seller === "van_phat"
+            ? [{ id: "", label: "Vạn Phát (nội bộ)" }]
+            : []),
+          ...parties.map((party) => ({
+            id: party.id,
+            label: `${party.code} · ${party.name}`,
+          })),
+        ]}
+        onChange={setCustomerId}
+      />
+      <Picker
+        label={labelFor("entity", "material")}
+        testId="blowing-sale-material"
+        value={materialId}
+        options={materials.map((material) => ({
+          id: material.id,
+          label: `${material.code} · ${material.name}`,
+        }))}
+        onChange={setMaterialId}
+      />
+      <InlineField>
+        <input
+          className="inline-field__input num"
+          inputMode="decimal"
+          aria-label={labelFor("field", "quantity")}
+          data-testid="blowing-sale-quantity"
+          placeholder="0"
+          value={formatGroupedInput(quantity, true)}
+          onChange={(event) =>
+            setQuantity(parseGroupedInput(event.target.value, true))
+          }
         />
-        <Picker
-          label={labelFor("entity", "partner")}
-          testId="blowing-sale-partner"
-          value={customerId}
-          options={[
-            ...(seller === "van_phat" ? [{ id: "", label: "Vạn Phát (nội bộ)" }] : []),
-            ...parties.map((party) => ({ id: party.id, label: `${party.code} · ${party.name}` })),
-          ]}
-          onChange={setCustomerId}
-        />
-        <Picker
-          label={labelFor("entity", "material")}
-          testId="blowing-sale-material"
-          value={materialId}
-          options={materials.map((material) => ({ id: material.id, label: `${material.code} · ${material.name}` }))}
-          onChange={setMaterialId}
-        />
-        <InlineField>
-          <input
-            className="inline-field__input num"
-            inputMode="decimal"
-            aria-label={labelFor("field", "quantity")}
-            data-testid="blowing-sale-quantity"
-            placeholder="0"
-            value={formatGroupedInput(quantity, true)}
-            onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
-          />
-        </InlineField>
-        <AmountBox
-          label={labelFor("field", "unit_price")}
-          value={unitPrice}
-          onChange={setUnitPrice}
-          testId="blowing-sale-price"
-        />
-        <NoteInput value={note} onChange={setNote} testId="blowing-sale-note" />
-      </ComposeShell>
+      </InlineField>
+      <AmountBox
+        label={labelFor("field", "unit_price")}
+        value={unitPrice}
+        onChange={setUnitPrice}
+        testId="blowing-sale-price"
+      />
+      <NoteInput value={note} onChange={setNote} testId="blowing-sale-note" />
+    </ComposeShell>
   );
 }
 
-export function FilmSaleForm(props: FormProps & { materials: readonly MaterialOption[]; parties: readonly PartyOption[] }) {
+export function FilmSaleForm(
+  props: FormProps & {
+    materials: readonly MaterialOption[];
+    parties: readonly PartyOption[];
+  },
+) {
   return (
-    <Drawer isOpen title={labelFor("action", "create_film_sale")} onClose={props.onClose}>
+    <Drawer
+      isOpen
+      title={labelFor("action", "create_film_sale")}
+      onClose={props.onClose}
+    >
       <FilmSaleBody {...props} />
     </Drawer>
   );
@@ -214,22 +269,47 @@ export function BlowingDocumentDrawer({
         </button>
       </div>
       {kind === "sale" ? (
-        <FilmSaleBody materials={materials} parties={parties} submitting={submitting} error={error} onClose={onClose} />
+        <FilmSaleBody
+          materials={materials}
+          parties={parties}
+          submitting={submitting}
+          error={error}
+          onClose={onClose}
+        />
       ) : kind === "purchase" ? (
-        <FilmPurchaseBody materials={materials} parties={parties} submitting={submitting} error={error} onClose={onClose} />
+        <FilmPurchaseBody
+          materials={materials}
+          parties={parties}
+          submitting={submitting}
+          error={error}
+          onClose={onClose}
+        />
       ) : (
-        <OutputBody materials={materials} submitting={submitting} error={error} onClose={onClose} />
+        <OutputBody
+          materials={materials}
+          submitting={submitting}
+          error={error}
+          onClose={onClose}
+        />
       )}
     </Drawer>
   );
 }
 
 const EXPENSE_KINDS = [
-  { id: "plastic", category: "raw_material_purchase", note: "Chi nhựa Máy thổi" },
+  {
+    id: "plastic",
+    category: "raw_material_purchase",
+    note: "Chi nhựa Máy thổi",
+  },
   { id: "electricity", category: "operations", note: "Chi điện Máy thổi" },
   { id: "water", category: "operations", note: "Chi nước Máy thổi" },
   { id: "salary", category: "salary", note: "Chi lương Máy thổi" },
-] as const satisfies readonly { id: string; category: PayCategory; note: string }[];
+] as const satisfies readonly {
+  id: string;
+  category: PayCategory;
+  note: string;
+}[];
 
 type ExpenseKind = (typeof EXPENSE_KINDS)[number]["id"];
 
@@ -243,11 +323,14 @@ export function ExpenseForm({
   const [account, setAccount] = useState<FinancialAccount>("sacom");
   const [amount, setAmount] = useState("");
   const [employeeId, setEmployeeId] = useState(people[0]?.id ?? "");
-  const selected = EXPENSE_KINDS.find((item) => item.id === kind) ?? EXPENSE_KINDS[0];
+  const selected =
+    EXPENSE_KINDS.find((item) => item.id === kind) ?? EXPENSE_KINDS[0];
   const [note, setNote] = useState<string>(selected.note);
   const value = Number(amount);
   const command: MoneyCommand | null =
-    !Number.isInteger(value) || value <= 0 || (kind === "salary" && employeeId === "")
+    !Number.isInteger(value) ||
+    value <= 0 ||
+    (kind === "salary" && employeeId === "")
       ? null
       : {
           kind: "create-payment",
@@ -260,7 +343,11 @@ export function ExpenseForm({
           employeeId: kind === "salary" ? employeeId : null,
         };
   return (
-    <Drawer isOpen title={labelFor("action", "create_blowing_expense")} onClose={onClose}>
+    <Drawer
+      isOpen
+      title={labelFor("action", "create_blowing_expense")}
+      onClose={onClose}
+    >
       <ComposeShell
         command={command}
         disabled={submitting}
@@ -272,9 +359,14 @@ export function ExpenseForm({
           label={labelFor("field", "expense_kind")}
           testId="blowing-expense-kind"
           value={kind}
-          options={EXPENSE_KINDS.map((item) => ({ id: item.id, label: labelFor("expense_kind", item.id) }))}
+          options={EXPENSE_KINDS.map((item) => ({
+            id: item.id,
+            label: labelFor("expense_kind", item.id),
+          }))}
           onChange={(next) => {
-            const nextKind = EXPENSE_KINDS.find((item) => item.id === next) ?? EXPENSE_KINDS[0];
+            const nextKind =
+              EXPENSE_KINDS.find((item) => item.id === next) ??
+              EXPENSE_KINDS[0];
             setKind(next);
             setNote(nextKind.note);
           }}
@@ -284,7 +376,10 @@ export function ExpenseForm({
             label={labelFor("entity", "employee")}
             testId="blowing-expense-employee"
             value={employeeId}
-            options={people.map((person) => ({ id: person.id, label: person.name }))}
+            options={people.map((person) => ({
+              id: person.id,
+              label: person.name,
+            }))}
             onChange={setEmployeeId}
           />
         ) : null}
@@ -292,7 +387,10 @@ export function ExpenseForm({
           label={labelFor("field", "account")}
           testId="blowing-expense-account"
           value={account}
-          options={ACCOUNT_CHOICES.map((id) => ({ id, label: accountLabel(id) }))}
+          options={ACCOUNT_CHOICES.map((id) => ({
+            id,
+            label: accountLabel(id),
+          }))}
           onChange={setAccount}
         />
         <AmountBox
@@ -301,7 +399,11 @@ export function ExpenseForm({
           onChange={setAmount}
           testId="blowing-expense-amount"
         />
-        <NoteInput value={note} onChange={setNote} testId="blowing-expense-note" />
+        <NoteInput
+          value={note}
+          onChange={setNote}
+          testId="blowing-expense-note"
+        />
       </ComposeShell>
     </Drawer>
   );
@@ -317,7 +419,11 @@ export function CloseMonthForm({
 }: FormProps & { month: string; revenue: number; cost: number }) {
   const command: MoneyCommand = { kind: "close-blowing-month", month };
   return (
-    <Drawer isOpen title={labelFor("action", "close_blowing_month")} onClose={onClose}>
+    <Drawer
+      isOpen
+      title={labelFor("action", "close_blowing_month")}
+      onClose={onClose}
+    >
       <ComposeShell
         command={command}
         disabled={submitting}
@@ -339,7 +445,9 @@ export function CloseMonthForm({
             <dd className="num-tabular">{formatDong(revenue - cost)}</dd>
           </div>
         </dl>
-        <p className="strip">Kết sổ sẽ khóa chứng từ Máy thổi trong tháng {month}.</p>
+        <p className="strip">
+          Kết sổ sẽ khóa chứng từ Máy thổi trong tháng {month}.
+        </p>
       </ComposeShell>
     </Drawer>
   );

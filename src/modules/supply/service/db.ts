@@ -13,6 +13,14 @@ import {
 
 export function dbFor(env: Env) {
   return drizzle(env.DB, {
-    schema: { purchaseOrder, purchaseOrderLine, receipt, receiptLine, printJob, printJobLine, stockLedgerEntry },
+    schema: {
+      purchaseOrder,
+      purchaseOrderLine,
+      receipt,
+      receiptLine,
+      printJob,
+      printJobLine,
+      stockLedgerEntry,
+    },
   });
 }

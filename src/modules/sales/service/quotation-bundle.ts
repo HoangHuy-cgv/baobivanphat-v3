@@ -43,12 +43,20 @@ async function expireIfNeeded(
 
 export async function loadQuotationBundle(env: Env, quotationId: string) {
   const db = dbFor(env);
-  const row = await db.select().from(quotation).where(eq(quotation.id, quotationId)).get();
+  const row = await db
+    .select()
+    .from(quotation)
+    .where(eq(quotation.id, quotationId))
+    .get();
   if (!row) return null;
   const effectiveState = await expireIfNeeded(env, row);
   const fresh =
     effectiveState !== row.state
-      ? ((await db.select().from(quotation).where(eq(quotation.id, quotationId)).get()) ?? row)
+      ? ((await db
+          .select()
+          .from(quotation)
+          .where(eq(quotation.id, quotationId))
+          .get()) ?? row)
       : row;
   const lines = await db
     .select()
@@ -76,11 +84,12 @@ export async function buildQuotationView(
       : (await listCustomers(env)).find((entry) => entry.id === row.customerId);
   const salesperson =
     lookups !== undefined
-      ? (customer?.salespersonId != null
-          ? (lookups.salespersonNameById.get(customer.salespersonId) ?? null)
-          : null)
-      : ((await listSalespeople(env)).find((entry) => entry.id === customer?.salespersonId)?.name ??
-        null);
+      ? customer?.salespersonId != null
+        ? (lookups.salespersonNameById.get(customer.salespersonId) ?? null)
+        : null
+      : ((await listSalespeople(env)).find(
+          (entry) => entry.id === customer?.salespersonId,
+        )?.name ?? null);
   let convertedOrderCode: string | null = null;
   if (row.convertedOrderId) {
     convertedOrderCode =
@@ -89,7 +98,9 @@ export async function buildQuotationView(
         : ((await readOrderSnapshot(env, row.convertedOrderId))?.code ?? null);
   }
   const state = parseQuotationState(row.state);
-  const effectiveState = isQuotationExpired(state, row.expiresAt) ? "expired" : state;
+  const effectiveState = isQuotationExpired(state, row.expiresAt)
+    ? "expired"
+    : state;
   const lineViews: QuotationLineView[] = lines.map((line) => ({
     id: line.id,
     productId: line.productId,

@@ -47,7 +47,10 @@ function countPayload(rows: unknown[], envelope: "array" | "object"): string {
 }
 
 function applyThrough(db: DatabaseSync, file: string) {
-  const source = readFileSync(new URL(`../../drizzle/${file}`, import.meta.url), "utf8");
+  const source = readFileSync(
+    new URL(`../../drizzle/${file}`, import.meta.url),
+    "utf8",
+  );
   for (const statement of source.split("--> statement-breakpoint")) {
     const sql = statement.trim();
     if (sql !== "") db.exec(sql);
@@ -60,18 +63,28 @@ function scalar(db: DatabaseSync, sql: string): number {
   return row.n;
 }
 
-function codesPayload(rows: { code: string }[], envelope: "array" | "object"): string {
+function codesPayload(
+  rows: { code: string }[],
+  envelope: "array" | "object",
+): string {
   const result = { success: true, results: rows, meta: {} };
   return JSON.stringify(envelope === "array" ? [result] : { result: [result] });
 }
 
 function materialColumns(db: DatabaseSync): Set<string> {
-  const rows = db.prepare("pragma table_info(material)").all() as { name: string }[];
+  const rows = db.prepare("pragma table_info(material)").all() as {
+    name: string;
+  }[];
   return new Set(rows.map((row) => row.name));
 }
 
 function assertMaterialStructureMigrations(db: DatabaseSync) {
-  expect(scalar(db, "select count(*) as n from print_tool where location = 'at_customer'")).toBe(0);
+  expect(
+    scalar(
+      db,
+      "select count(*) as n from print_tool where location = 'at_customer'",
+    ),
+  ).toBe(0);
   expect(
     scalar(
       db,
@@ -99,20 +112,32 @@ function assertMaterialStructureMigrations(db: DatabaseSync) {
 describe("d1 migration parsers", () => {
   it("reads the production database uuid from an array or an envelope", () => {
     const entry = { uuid: "6f2a", name: "baobivanphat-v3" };
-    expect(parseDatabaseId(JSON.stringify([entry]), "baobivanphat-v3")).toBe("6f2a");
-    expect(parseDatabaseId(JSON.stringify({ result: [entry], result_info: {} }), "baobivanphat-v3")).toBe(
+    expect(parseDatabaseId(JSON.stringify([entry]), "baobivanphat-v3")).toBe(
       "6f2a",
     );
+    expect(
+      parseDatabaseId(
+        JSON.stringify({ result: [entry], result_info: {} }),
+        "baobivanphat-v3",
+      ),
+    ).toBe("6f2a");
   });
 
   it("refuses a malformed list, zero matches, and two matches", () => {
     expect(() => parseDatabaseId("not json", "baobivanphat-v3")).toThrow();
-    expect(() => parseDatabaseId(JSON.stringify([{ uuid: "a", name: "other" }]), "baobivanphat-v3")).toThrow();
+    expect(() =>
+      parseDatabaseId(
+        JSON.stringify([{ uuid: "a", name: "other" }]),
+        "baobivanphat-v3",
+      ),
+    ).toThrow();
     const twice = [
       { uuid: "a", name: "baobivanphat-v3" },
       { uuid: "b", name: "baobivanphat-v3" },
     ];
-    expect(() => parseDatabaseId(JSON.stringify(twice), "baobivanphat-v3")).toThrow();
+    expect(() =>
+      parseDatabaseId(JSON.stringify(twice), "baobivanphat-v3"),
+    ).toThrow();
   });
 
   it("reads one numeric cell from a count query in either envelope", () => {
@@ -128,40 +153,66 @@ describe("d1 migration parsers", () => {
   });
 
   it("reads applied names in either envelope", () => {
-    expect(parseNames(countPayload([{ name: "0000_a.sql" }, { name: "0001_b.sql" }], "array"))).toEqual([
-      "0000_a.sql",
-      "0001_b.sql",
-    ]);
-    expect(parseNames(countPayload([{ name: "0000_a.sql" }], "object"))).toEqual(["0000_a.sql"]);
+    expect(
+      parseNames(
+        countPayload([{ name: "0000_a.sql" }, { name: "0001_b.sql" }], "array"),
+      ),
+    ).toEqual(["0000_a.sql", "0001_b.sql"]);
+    expect(
+      parseNames(countPayload([{ name: "0000_a.sql" }], "object")),
+    ).toEqual(["0000_a.sql"]);
     expect(() => parseNames(countPayload([{ id: 1 }], "array"))).toThrow();
   });
 
   it("reads code cells from a d1 query", () => {
-    expect(parseCodes(codesPayload([{ code: "PT-001" }, { code: "PT-002" }], "array"))).toEqual([
-      "PT-001",
-      "PT-002",
-    ]);
+    expect(
+      parseCodes(
+        codesPayload([{ code: "PT-001" }, { code: "PT-002" }], "array"),
+      ),
+    ).toEqual(["PT-001", "PT-002"]);
     expect(() => parseCodes(countPayload([{ code: 1 }], "array"))).toThrow();
   });
 
   it("formats migration report lines for codes and counts", () => {
-    const atCustomer = REPORTS.find((entry) => entry.file === MATERIAL_STRUCTURE[0]);
+    const atCustomer = REPORTS.find(
+      (entry) => entry.file === MATERIAL_STRUCTURE[0],
+    );
     const silk = REPORTS.find((entry) => entry.file === MATERIAL_STRUCTURE[1]);
     expect(atCustomer).toBeDefined();
     expect(silk).toBeDefined();
-    expect(formatReportLine(atCustomer!, [])).toBe("report 0032 at_customer: 0");
-    expect(formatReportLine(atCustomer!, ["A", "B"])).toBe("report 0032 at_customer: 2 A,B");
+    expect(formatReportLine(atCustomer!, [])).toBe(
+      "report 0032 at_customer: 0",
+    );
+    expect(formatReportLine(atCustomer!, ["A", "B"])).toBe(
+      "report 0032 at_customer: 2 A,B",
+    );
     expect(formatReportLine(silk!, 0)).toBe("report 0033 silk_postpaid: 0");
-    expect(reportsFor(MATERIAL_STRUCTURE[0]).map((entry) => entry.id)).toEqual(["0032 at_customer"]);
-    expect(reportsFor(MATERIAL_STRUCTURE[1]).map((entry) => entry.id)).toEqual(["0033 silk_postpaid"]);
+    expect(reportsFor(MATERIAL_STRUCTURE[0]).map((entry) => entry.id)).toEqual([
+      "0032 at_customer",
+    ]);
+    expect(reportsFor(MATERIAL_STRUCTURE[1]).map((entry) => entry.id)).toEqual([
+      "0033 silk_postpaid",
+    ]);
   });
 
   it("reads cf migration names from objects, strings, or an envelope", () => {
-    expect(parseMigrationNames(JSON.stringify([{ Name: "0030_a.sql" }]))).toEqual(["0030_a.sql"]);
-    expect(parseMigrationNames(JSON.stringify(["0030_a.sql"]))).toEqual(["0030_a.sql"]);
-    expect(parseMigrationNames(JSON.stringify({ result: [{ Name: "0030_a.sql" }] }))).toEqual(["0030_a.sql"]);
-    expect(() => parseMigrationNames(JSON.stringify({ result: [{ Other: "0030_a.sql" }] }))).toThrow();
-    expect(() => parseMigrationNames(JSON.stringify({ result: { Name: "0030_a.sql" } }))).toThrow();
+    expect(
+      parseMigrationNames(JSON.stringify([{ Name: "0030_a.sql" }])),
+    ).toEqual(["0030_a.sql"]);
+    expect(parseMigrationNames(JSON.stringify(["0030_a.sql"]))).toEqual([
+      "0030_a.sql",
+    ]);
+    expect(
+      parseMigrationNames(JSON.stringify({ result: [{ Name: "0030_a.sql" }] })),
+    ).toEqual(["0030_a.sql"]);
+    expect(() =>
+      parseMigrationNames(
+        JSON.stringify({ result: [{ Other: "0030_a.sql" }] }),
+      ),
+    ).toThrow();
+    expect(() =>
+      parseMigrationNames(JSON.stringify({ result: { Name: "0030_a.sql" } })),
+    ).toThrow();
   });
 });
 
@@ -228,7 +279,9 @@ describe("production migration preflight", () => {
         { file: LAST_TWO[1], count: 2 },
       ],
     });
-    const failure = result.failures.find((entry) => entry.includes(LAST_TWO[1]));
+    const failure = result.failures.find((entry) =>
+      entry.includes(LAST_TWO[1]),
+    );
     expect(failure).toContain("found 2");
   });
 
@@ -247,7 +300,9 @@ describe("production migration preflight", () => {
         { file: LAST_TWO[1], error: "no such table: sales_quantity_lock" },
       ],
     });
-    const failure = result.failures.find((entry) => entry.includes(LAST_TWO[1]));
+    const failure = result.failures.find((entry) =>
+      entry.includes(LAST_TWO[1]),
+    );
     expect(failure).toContain("no such table");
   });
 
@@ -318,7 +373,9 @@ describe("production migration preflight", () => {
 
   it("accepts 0031 as newer than an applied 0030", async () => {
     const files = await migrationFiles();
-    const pendingAfter30 = files.filter((file) => Number(file.slice(0, 4)) > 30);
+    const pendingAfter30 = files.filter(
+      (file) => Number(file.slice(0, 4)) > 30,
+    );
     const result = preflight({
       files,
       bookkeepingExists: true,
@@ -352,7 +409,9 @@ describe("production migration preflight", () => {
 
   it("keeps the precondition table pinned to the two risky migrations", async () => {
     const files = await migrationFiles();
-    expect(PRECONDITIONS.map((entry) => entry.file).sort()).toEqual([...LAST_TWO].sort());
+    expect(PRECONDITIONS.map((entry) => entry.file).sort()).toEqual(
+      [...LAST_TWO].sort(),
+    );
     for (const precondition of PRECONDITIONS) {
       expect(files).toContain(precondition.file);
       expect(precondition.missingTableIsZero).toBe(true);
@@ -413,7 +472,19 @@ describe("d1 migration preconditions on sqlite", () => {
 
     db.prepare(
       "insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, spec_json, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    ).run("line-1", "order-1", "product-1", "Pouch", "laminated_pouch", "no_print", 5, 0, "{}", 1, 1);
+    ).run(
+      "line-1",
+      "order-1",
+      "product-1",
+      "Pouch",
+      "laminated_pouch",
+      "no_print",
+      5,
+      0,
+      "{}",
+      1,
+      1,
+    );
     db.prepare(
       "insert into sales_quantity_lock (id, line_id, quantity, actor_id, at) values (?, ?, ?, ?, ?)",
     ).run("lock-1", "line-1", 5, "actor-1", 1);
@@ -422,7 +493,9 @@ describe("d1 migration preconditions on sqlite", () => {
     expect(scalar(db, PRECONDITIONS[1]?.sql ?? "")).toBe(1);
 
     db.exec("drop table sales_quantity_lock");
-    expect(() => scalar(db, PRECONDITIONS[1]?.sql ?? "")).toThrow(/no such table/);
+    expect(() => scalar(db, PRECONDITIONS[1]?.sql ?? "")).toThrow(
+      /no such table/,
+    );
     db.close();
   });
 });

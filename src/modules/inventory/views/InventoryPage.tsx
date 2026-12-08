@@ -35,7 +35,12 @@ import {
 } from "../model/inventory.ts";
 import { ScrapSaleExport, ScrapSalePanel } from "./ScrapSalePanel.tsx";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
-import type { ScrapSaleView, StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
+import type {
+  ScrapSaleView,
+  StockBalanceRow,
+  StockBalanceView,
+  StockCardView,
+} from "./shapes.ts";
 
 export type { InventoryScope, InventoryView };
 
@@ -59,15 +64,32 @@ function readPeriod(params: URLSearchParams): InventoryPeriod {
   return resolveInventoryPeriod(params);
 }
 
-function resolveGroup(params: URLSearchParams, scope: InventoryScope, view: InventoryView): StockGroup {
+function resolveGroup(
+  params: URLSearchParams,
+  scope: InventoryScope,
+  view: InventoryView,
+): StockGroup {
   return resolveInventoryGroup(params, scope, view);
 }
 
-async function loadInventory(request: Request, scope: InventoryScope): Promise<InventoryLoaderData> {
-  const screenPath = scope === "blowing_machine" ? "/api/inventory/blowing-screen" : "/api/inventory/screen";
+async function loadInventory(
+  request: Request,
+  scope: InventoryScope,
+): Promise<InventoryLoaderData> {
+  const screenPath =
+    scope === "blowing_machine"
+      ? "/api/inventory/blowing-screen"
+      : "/api/inventory/screen";
   const url = new URL(request.url);
   const query = new URLSearchParams();
-  for (const key of ["view", "period", "group", "search", "card", "warehouse"]) {
+  for (const key of [
+    "view",
+    "period",
+    "group",
+    "search",
+    "card",
+    "warehouse",
+  ]) {
     const value = url.searchParams.get(key);
     if (value !== null) query.set(key, value);
   }
@@ -93,16 +115,21 @@ async function loadInventory(request: Request, scope: InventoryScope): Promise<I
   };
 }
 
-export function inventoryLoader({ request }: LoaderFunctionArgs): Promise<InventoryLoaderData> {
+export function inventoryLoader({
+  request,
+}: LoaderFunctionArgs): Promise<InventoryLoaderData> {
   return loadInventory(request, "van_phat");
 }
 
-export function blowingInventoryLoader({ request }: LoaderFunctionArgs): Promise<InventoryLoaderData> {
+export function blowingInventoryLoader({
+  request,
+}: LoaderFunctionArgs): Promise<InventoryLoaderData> {
   return loadInventory(request, "blowing_machine");
 }
 
 function groupLabel(group: StockGroup): string {
-  if (group === "blowing_machine") return labelFor("accounting_unit", "blowing_machine");
+  if (group === "blowing_machine")
+    return labelFor("accounting_unit", "blowing_machine");
   if (group === "pouch_ngcs") return labelFor("product_group", "tui_ngcs");
   if (group === "material") return labelFor("accounting_unit", "van_phat");
   return labelFor("stock_group", group);
@@ -132,8 +159,12 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const revalidator = useRevalidator();
   const navigation = useNavigation();
   const [params, setParams] = useSearchParams();
-  const [card, setCard] = useState<StockCardView | null>(data.allowed ? data.card : null);
-  const [cardError, setCardError] = useState<string | null>(data.allowed ? data.cardError : null);
+  const [card, setCard] = useState<StockCardView | null>(
+    data.allowed ? data.card : null,
+  );
+  const [cardError, setCardError] = useState<string | null>(
+    data.allowed ? data.cardError : null,
+  );
   const [openingCardId, setOpeningCardId] = useState<string | null>(null);
   const scrapOpener = useRef<(() => void) | null>(null);
 
@@ -141,16 +172,24 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const period = readPeriod(params);
   const rawView = readView(params);
   const canSell = data.allowed ? data.canSellScrap : false;
-  const view: InventoryView = rawView === "scrap" && !canSell ? "stock" : rawView;
+  const view: InventoryView =
+    rawView === "scrap" && !canSell ? "stock" : rawView;
   const group = resolveGroup(params, scope, view);
   const search = params.get("search") ?? "";
   const balance = data.allowed ? data.balance : null;
   const rows = balance?.rows ?? [];
-  const scopedScrapSales = data.allowed ? data.scrapSales.filter((entry) => entry.warehouse === scope) : [];
+  const scopedScrapSales = data.allowed
+    ? data.scrapSales.filter((entry) => entry.warehouse === scope)
+    : [];
   const showsTable = view === "stock";
   const busy = navigation.state === "loading" || openingCardId !== null;
 
-  function setView(next: { view?: InventoryView; period?: InventoryPeriod; group?: StockGroup; search?: string }) {
+  function setView(next: {
+    view?: InventoryView;
+    period?: InventoryPeriod;
+    group?: StockGroup;
+    search?: string;
+  }) {
     const query = new URLSearchParams(params);
     query.delete("page");
     const nextView = next.view ?? view;
@@ -173,7 +212,9 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
     setOpeningCardId(`${row.id}|${row.warehouse}`);
     setCardError(null);
     const query = new URLSearchParams({ warehouse: row.warehouse });
-    const response = await apiFetch(`/api/inventory/stock-card/${encodeURIComponent(row.id)}?${query.toString()}`);
+    const response = await apiFetch(
+      `/api/inventory/stock-card/${encodeURIComponent(row.id)}?${query.toString()}`,
+    );
     if (!response.ok) {
       const body = await tryReadJson<{ error?: string }>(response);
       setCardError(body?.error ?? "unknown_error");
@@ -192,7 +233,9 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   async function refreshAfterAdjust(current: StockCardView) {
     revalidator.revalidate();
     const query = new URLSearchParams({ warehouse: current.warehouse });
-    const response = await apiFetch(`/api/inventory/stock-card/${encodeURIComponent(current.item.id)}?${query.toString()}`);
+    const response = await apiFetch(
+      `/api/inventory/stock-card/${encodeURIComponent(current.item.id)}?${query.toString()}`,
+    );
     if (response.ok) setCard(await readJson<StockCardView>(response));
     setOpeningCardId(null);
   }
@@ -204,7 +247,11 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
           {isBlowing ? "Kho máy thổi" : labelFor("screen", "inventory")}
         </h1>
         {isBlowing ? (
-          <div className="tabs" role="tablist" aria-label={labelFor("screen", "inventory")}>
+          <div
+            className="tabs"
+            role="tablist"
+            aria-label={labelFor("screen", "inventory")}
+          >
             <button
               type="button"
               role="tab"
@@ -229,7 +276,11 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
             ) : null}
           </div>
         ) : (
-          <div className="tabs" role="tablist" aria-label={labelFor("screen", "inventory")}>
+          <div
+            className="tabs"
+            role="tablist"
+            aria-label={labelFor("screen", "inventory")}
+          >
             {VAN_PHAT_STOCK_TABS.map((id) => (
               <button
                 key={id}
@@ -270,37 +321,47 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
               </button>
             ) : null}
             {showsTable ? (
-            <>
-            <div className="seg-group" role="group" aria-label={labelFor("field", "stock_period")}>
-              {INVENTORY_PERIODS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="seg-btn"
-                  aria-pressed={period === id}
-                  data-testid={`inventory-period-${id}`}
-                  onClick={() => setView({ period: id })}
+              <>
+                <div
+                  className="seg-group"
+                  role="group"
+                  aria-label={labelFor("field", "stock_period")}
                 >
-                  {labelFor("time_span", id)}
-                </button>
-              ))}
-            </div>
-            <SearchField
-              testId="inventory-search"
-              searchLabel={labelFor("field", "stock_search")}
-              placeholder={labelFor("field", "stock_search")}
-              query={search}
-              onQuery={(value) => setView({ search: value })}
-            />
-            </>
+                  {INVENTORY_PERIODS.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="seg-btn"
+                      aria-pressed={period === id}
+                      data-testid={`inventory-period-${id}`}
+                      onClick={() => setView({ period: id })}
+                    >
+                      {labelFor("time_span", id)}
+                    </button>
+                  ))}
+                </div>
+                <SearchField
+                  testId="inventory-search"
+                  searchLabel={labelFor("field", "stock_search")}
+                  placeholder={labelFor("field", "stock_search")}
+                  query={search}
+                  onQuery={(value) => setView({ search: value })}
+                />
+              </>
             ) : null}
             {showsTable ? <StockBalanceExport rows={rows} /> : null}
-            {view === "scrap" && data.canSellScrap ? <ScrapSaleExport sales={scopedScrapSales} /> : null}
+            {view === "scrap" && data.canSellScrap ? (
+              <ScrapSaleExport sales={scopedScrapSales} />
+            ) : null}
           </div>
         ) : null}
       </div>
       {cardError === null ? null : (
-        <p className="strip strip--danger" role="alert" data-testid="inventory-card-error">
+        <p
+          className="strip strip--danger"
+          role="alert"
+          data-testid="inventory-card-error"
+        >
           {stockErrorLabel(cardError)}
         </p>
       )}
@@ -331,7 +392,10 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
           key={`${card.item.id}|${card.warehouse}`}
           card={card}
           bookQuantity={
-            rows.find((row) => row.id === card.item.id && row.warehouse === card.warehouse)?.closingQuantity ??
+            rows.find(
+              (row) =>
+                row.id === card.item.id && row.warehouse === card.warehouse,
+            )?.closingQuantity ??
             card.rows[0]?.runningBalance ??
             0
           }
@@ -356,15 +420,42 @@ export function StockBalanceExport({ rows }: { rows: StockBalanceRow[] }) {
       columns={
         [
           { header: labelFor("field", "stock_item"), value: (row) => row.name },
-          { header: labelFor("field", "unit"), value: (row) => labelFor("unit", row.unit) },
-          { header: labelFor("field", "opening_quantity"), value: (row) => row.openingQuantity },
-          { header: labelFor("field", "in_quantity"), value: (row) => row.inQuantity },
-          { header: labelFor("field", "out_quantity"), value: (row) => row.outQuantity },
-          { header: labelFor("field", "closing_quantity"), value: (row) => row.closingQuantity },
-          { header: labelFor("field", "incoming_quantity"), value: (row) => row.incomingQuantity },
-          { header: labelFor("field", "unit_price"), value: (row) => row.unitPrice },
-          { header: labelFor("field", "closing_value"), value: (row) => row.closingValue },
-          { header: labelFor("field", "status"), value: (row) => labelFor("stock_status", row.status) },
+          {
+            header: labelFor("field", "unit"),
+            value: (row) => labelFor("unit", row.unit),
+          },
+          {
+            header: labelFor("field", "opening_quantity"),
+            value: (row) => row.openingQuantity,
+          },
+          {
+            header: labelFor("field", "in_quantity"),
+            value: (row) => row.inQuantity,
+          },
+          {
+            header: labelFor("field", "out_quantity"),
+            value: (row) => row.outQuantity,
+          },
+          {
+            header: labelFor("field", "closing_quantity"),
+            value: (row) => row.closingQuantity,
+          },
+          {
+            header: labelFor("field", "incoming_quantity"),
+            value: (row) => row.incomingQuantity,
+          },
+          {
+            header: labelFor("field", "unit_price"),
+            value: (row) => row.unitPrice,
+          },
+          {
+            header: labelFor("field", "closing_value"),
+            value: (row) => row.closingValue,
+          },
+          {
+            header: labelFor("field", "status"),
+            value: (row) => labelFor("stock_status", row.status),
+          },
         ] satisfies CsvColumn<StockBalanceRow>[]
       }
     />
@@ -393,16 +484,36 @@ function StockBalanceTable({
         padY={page.padY}
         total={rows.length}
         headers={[
-          <th scope="col" key="stock-item">{labelFor("field", "stock_item")}</th>,
-          <th scope="col" key="unit">{labelFor("field", "unit")}</th>,
-          <th scope="col" key="opening-quantity" className="num">{labelFor("field", "opening_quantity")}</th>,
-          <th scope="col" key="in-quantity" className="num">{labelFor("field", "in_quantity")}</th>,
-          <th scope="col" key="out-quantity" className="num">{labelFor("field", "out_quantity")}</th>,
-          <th scope="col" key="closing-quantity" className="num">{labelFor("field", "closing_quantity")}</th>,
-          <th scope="col" key="incoming-quantity" className="num">{labelFor("field", "incoming_quantity")}</th>,
-          <th scope="col" key="unit-price" className="num">{labelFor("field", "unit_price")}</th>,
-          <th scope="col" key="closing-value" className="num">{labelFor("field", "closing_value")}</th>,
-          <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
+          <th scope="col" key="stock-item">
+            {labelFor("field", "stock_item")}
+          </th>,
+          <th scope="col" key="unit">
+            {labelFor("field", "unit")}
+          </th>,
+          <th scope="col" key="opening-quantity" className="num">
+            {labelFor("field", "opening_quantity")}
+          </th>,
+          <th scope="col" key="in-quantity" className="num">
+            {labelFor("field", "in_quantity")}
+          </th>,
+          <th scope="col" key="out-quantity" className="num">
+            {labelFor("field", "out_quantity")}
+          </th>,
+          <th scope="col" key="closing-quantity" className="num">
+            {labelFor("field", "closing_quantity")}
+          </th>,
+          <th scope="col" key="incoming-quantity" className="num">
+            {labelFor("field", "incoming_quantity")}
+          </th>,
+          <th scope="col" key="unit-price" className="num">
+            {labelFor("field", "unit_price")}
+          </th>,
+          <th scope="col" key="closing-value" className="num">
+            {labelFor("field", "closing_value")}
+          </th>,
+          <th scope="col" key="status" className="center">
+            {labelFor("field", "status")}
+          </th>,
         ]}
         colgroup={
           <colgroup>
@@ -427,17 +538,33 @@ function StockBalanceTable({
             data-warehouse={row.warehouse}
             onClick={() => onSelectRow(row)}
           >
-            <td className="cell-primary" title={row.name}>{row.name}</td>
+            <td className="cell-primary" title={row.name}>
+              {row.name}
+            </td>
             <td>{labelFor("unit", row.unit)}</td>
             <td className="num">{formatNumber(row.openingQuantity)}</td>
             <td className="num">{formatNumber(row.inQuantity)}</td>
             <td className="num">{formatNumber(row.outQuantity)}</td>
             <td className="num">{formatNumber(row.closingQuantity)}</td>
-            <td className="num">{row.incomingQuantity === 0 ? "—" : formatNumber(row.incomingQuantity)}</td>
-            <td className="num">{formatTableMoney(row.unitPrice) ?? <span className="cell-faint">—</span>}</td>
-            <td className="num">{formatTableMoney(row.closingValue) ?? <span className="cell-faint">—</span>}</td>
+            <td className="num">
+              {row.incomingQuantity === 0
+                ? "—"
+                : formatNumber(row.incomingQuantity)}
+            </td>
+            <td className="num">
+              {formatTableMoney(row.unitPrice) ?? (
+                <span className="cell-faint">—</span>
+              )}
+            </td>
+            <td className="num">
+              {formatTableMoney(row.closingValue) ?? (
+                <span className="cell-faint">—</span>
+              )}
+            </td>
             <td className="center">
-              <span className={`inventory-pill inventory-pill--${statusTone(row.status)}`}>
+              <span
+                className={`inventory-pill inventory-pill--${statusTone(row.status)}`}
+              >
                 {labelFor("stock_status", row.status)}
               </span>
             </td>

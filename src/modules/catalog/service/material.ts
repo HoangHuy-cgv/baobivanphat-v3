@@ -2,7 +2,16 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ActionCode } from "../../access/public.ts";
-import { isInputError, allocateCode, listChanges, recordChange, recordFields, staleEditResponse, type ChangeRecord, type Env,  } from "../../platform/public.ts";
+import {
+  isInputError,
+  allocateCode,
+  listChanges,
+  recordChange,
+  recordFields,
+  staleEditResponse,
+  type ChangeRecord,
+  type Env,
+} from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import { isRecord } from "../model/record.ts";
 import {
@@ -25,7 +34,8 @@ import {
 } from "./session.ts";
 
 const ENTITY = "material";
-const CREATE_ACTION: ActionCode = "create_or_edit_partner_supplier_role_or_material";
+const CREATE_ACTION: ActionCode =
+  "create_or_edit_partner_supplier_role_or_material";
 
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { material } });
@@ -106,16 +116,32 @@ function toValues(input: MaterialInput) {
   };
 }
 
-export async function listMaterialMaster(env: Env, request: Request): Promise<Response> {
+export async function listMaterialMaster(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!mayManageCatalog(session.role)) return forbidden();
-  const rows = await dbFor(env).select().from(material).orderBy(asc(material.code));
+  const rows = await dbFor(env)
+    .select()
+    .from(material)
+    .orderBy(asc(material.code));
   const activeOnly = new URL(request.url).searchParams.get("active") === "true";
-  return json({ materials: rows.filter((row) => !activeOnly || row.status === "active").map(toRow) }, 200);
+  return json(
+    {
+      materials: rows
+        .filter((row) => !activeOnly || row.status === "active")
+        .map(toRow),
+    },
+    200,
+  );
 }
 
-export async function createMaterialMaster(env: Env, request: Request): Promise<Response> {
+export async function createMaterialMaster(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!allowed(session, CREATE_ACTION)) return forbidden();
@@ -127,14 +153,20 @@ export async function createMaterialMaster(env: Env, request: Request): Promise<
       requestId: `material:${id}`,
     });
     const now = new Date();
-    await dbFor(env).insert(material).values({
-      id,
-      code: allocated.code,
-      ...toValues(input),
-      createdAt: now,
-      updatedAt: now,
-    });
-    const row = await dbFor(env).select().from(material).where(eq(material.id, id)).get();
+    await dbFor(env)
+      .insert(material)
+      .values({
+        id,
+        code: allocated.code,
+        ...toValues(input),
+        createdAt: now,
+        updatedAt: now,
+      });
+    const row = await dbFor(env)
+      .select()
+      .from(material)
+      .where(eq(material.id, id))
+      .get();
     return json({ material: row ? toRow(row) : null }, 201);
   } catch (error) {
     if (error instanceof MaterialError) return json({ error: error.code }, 400);
@@ -153,7 +185,11 @@ export async function updateMaterialMaster(
   if (!session) return unauthorized();
   if (!allowed(session, CREATE_ACTION)) return forbidden();
   const db = dbFor(env);
-  const current = await db.select().from(material).where(eq(material.id, materialId)).get();
+  const current = await db
+    .select()
+    .from(material)
+    .where(eq(material.id, materialId))
+    .get();
   if (!current) return json({ error: "material_not_found" }, 404);
   try {
     const raw = await readJson(request);
@@ -166,14 +202,22 @@ export async function updateMaterialMaster(
     if (stale) return stale;
     const input = parseMaterialInput(patchOver(current, raw));
     const changes = materialChanges(inputOf(current), input);
-    if (changes.length === 0) return json({ material: toRow(current), changed: 0 }, 200);
+    if (changes.length === 0)
+      return json({ material: toRow(current), changed: 0 }, 200);
     await db
       .update(material)
       .set({ ...toValues(input), updatedAt: new Date() })
       .where(eq(material.id, materialId));
     await recordFields(env, session.actor, ENTITY, materialId, changes);
-    const updated = await db.select().from(material).where(eq(material.id, materialId)).get();
-    return json({ material: updated ? toRow(updated) : null, changed: changes.length }, 200);
+    const updated = await db
+      .select()
+      .from(material)
+      .where(eq(material.id, materialId))
+      .get();
+    return json(
+      { material: updated ? toRow(updated) : null, changed: changes.length },
+      200,
+    );
   } catch (error) {
     if (error instanceof MaterialError) return json({ error: error.code }, 400);
     if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
@@ -203,9 +247,14 @@ export async function deactivateMaterialMaster(
   if (!session) return unauthorized();
   if (!allowed(session, "deactivate_material")) return forbidden();
   const db = dbFor(env);
-  const current = await db.select().from(material).where(eq(material.id, materialId)).get();
+  const current = await db
+    .select()
+    .from(material)
+    .where(eq(material.id, materialId))
+    .get();
   if (!current) return json({ error: "material_not_found" }, 404);
-  if (current.status === "inactive") return json({ material: toRow(current), changed: 0 }, 200);
+  if (current.status === "inactive")
+    return json({ material: toRow(current), changed: 0 }, 200);
   await db
     .update(material)
     .set({ status: "inactive", updatedAt: new Date() })
@@ -217,6 +266,10 @@ export async function deactivateMaterialMaster(
     before: current.status,
     after: "inactive",
   });
-  const updated = await db.select().from(material).where(eq(material.id, materialId)).get();
+  const updated = await db
+    .select()
+    .from(material)
+    .where(eq(material.id, materialId))
+    .get();
   return json({ material: updated ? toRow(updated) : null, changed: 1 }, 200);
 }

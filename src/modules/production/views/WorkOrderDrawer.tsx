@@ -1,8 +1,19 @@
 import { useState } from "react";
 import { labelFor, labelMap } from "../../../labels/index.ts";
-import { Drawer, formatGroupedInput, InlineField, parseGroupedInput, SmartDate } from "../../platform/public.ts";
+import {
+  Drawer,
+  formatGroupedInput,
+  InlineField,
+  parseGroupedInput,
+  SmartDate,
+} from "../../platform/public.ts";
 import { formatQuantity } from "./format.ts";
-import type { MaterialOption, ProductionRights, WorkOrderHistoryView, WorkOrderView } from "./types.ts";
+import type {
+  MaterialOption,
+  ProductionRights,
+  WorkOrderHistoryView,
+  WorkOrderView,
+} from "./types.ts";
 
 function stateTone(state: WorkOrderView["state"]): string {
   if (state === "done") return "is-success";
@@ -21,7 +32,9 @@ function historyLabel(field: string): string {
 function historyValue(entry: WorkOrderHistoryView): string {
   if (entry.reason !== null && entry.reason !== "") return entry.reason;
   if (entry.field === "priority") {
-    return entry.after === "1" ? labelFor("production_badge", "on") : labelFor("production_badge", "off");
+    return entry.after === "1"
+      ? labelFor("production_badge", "on")
+      : labelFor("production_badge", "off");
   }
   if (entry.field === "claim" && entry.after !== null) {
     const table: Readonly<Record<string, string>> = labelMap("work_step");
@@ -57,7 +70,11 @@ export function WorkOrderDrawer({
   onSaveMaterials: (lines: { materialId: string; quantity: number }[]) => void;
   onSaveLaminateTarget: (target: number | null) => void;
   onCorrectOutput: (stage: string, quantity: number) => void;
-  onIssue: (payload: { materialId: string; quantity: number; note?: string }) => void;
+  onIssue: (payload: {
+    materialId: string;
+    quantity: number;
+    note?: string;
+  }) => void;
   onSetPriority: (priority: boolean) => void;
   onPause: (reason: string) => void;
   onResume: () => void;
@@ -76,18 +93,26 @@ export function WorkOrderDrawer({
     order.state !== "cancel" &&
     !order.paused &&
     order.stages.length > 0;
-  const [correctStage, setCorrectStage] = useState(order.stages[0]?.stage ?? "");
+  const [correctStage, setCorrectStage] = useState(
+    order.stages[0]?.stage ?? "",
+  );
   const [correctQty, setCorrectQty] = useState("");
   const [issueMaterialId, setIssueMaterialId] = useState("");
   const [issueQty, setIssueQty] = useState("");
   const [materialQtys, setMaterialQtys] = useState<Record<string, string>>(() =>
-    Object.fromEntries(order.materials.map((line) => [line.materialId, String(line.plannedQuantity)])),
+    Object.fromEntries(
+      order.materials.map((line) => [
+        line.materialId,
+        String(line.plannedQuantity),
+      ]),
+    ),
   );
   const running = order.state === "ready" || order.state === "in_progress";
   const showCancel = order.canCancel && rights.cancel;
   const showApprove = order.canApprove && rights.create;
   const showClose = order.canClose && rights.create;
-  const showRework = order.state === "done" && order.salesOrderLineId !== null && rights.create;
+  const showRework =
+    order.state === "done" && order.salesOrderLineId !== null && rights.create;
   const hasFooterAction = showCancel || showApprove || showClose || showRework;
 
   return (
@@ -95,7 +120,10 @@ export function WorkOrderDrawer({
       isOpen
       title={order.productName}
       status={
-        <span className={`production-pill ${stateTone(order.state)}`} data-testid="production-view-pill">
+        <span
+          className={`production-pill ${stateTone(order.state)}`}
+          data-testid="production-view-pill"
+        >
           {labelFor("work_order_state", order.state)}
         </span>
       }
@@ -111,7 +139,9 @@ export function WorkOrderDrawer({
               </div>
               <div className="property-item">
                 <dt>{labelFor("entity", "product")}</dt>
-                <dd data-testid="production-view-product">{order.productName}</dd>
+                <dd data-testid="production-view-product">
+                  {order.productName}
+                </dd>
               </div>
               <div className="property-item">
                 <dt>{labelFor("entity", "sales_order")}</dt>
@@ -127,7 +157,9 @@ export function WorkOrderDrawer({
               </div>
               <div className="property-item">
                 <dt>{labelFor("field", "produced_quantity")}</dt>
-                <dd data-testid="production-view-produced">{formatQuantity(order.producedQuantity, order.unit)}</dd>
+                <dd data-testid="production-view-produced">
+                  {formatQuantity(order.producedQuantity, order.unit)}
+                </dd>
               </div>
               <div className="property-item">
                 <dt>{labelFor("field", "created_date")}</dt>
@@ -143,12 +175,18 @@ export function WorkOrderDrawer({
               )}
             </dl>
             {order.awaitingSettlement ? (
-              <p className="production-badge is-warning" data-testid="production-settlement-notice">
+              <p
+                className="production-badge is-warning"
+                data-testid="production-settlement-notice"
+              >
                 {labelFor("production_badge", "awaiting_settlement")}
               </p>
             ) : null}
             {order.paused ? (
-              <p className="production-badge is-danger" data-testid="production-paused-notice">
+              <p
+                className="production-badge is-danger"
+                data-testid="production-paused-notice"
+              >
                 {labelFor("job_card_state", "paused")}
                 {order.pauseReason === null ? null : ` · ${order.pauseReason}`}
               </p>
@@ -160,22 +198,39 @@ export function WorkOrderDrawer({
               <thead>
                 <tr>
                   <th scope="col">{labelFor("entity", "job_card")}</th>
-                  <th scope="col" className="num">{labelFor("field", "stage_total")}</th>
-                  <th scope="col" className="num">{labelFor("field", "quantity")}</th>
-                  <th scope="col" className="center">{labelFor("field", "status")}</th>
-                  <th scope="col" className="num">{labelFor("field", "scrap_kg")}</th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "stage_total")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "quantity")}
+                  </th>
+                  <th scope="col" className="center">
+                    {labelFor("field", "status")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "scrap_kg")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {order.stages.map((stage) => (
-                  <tr key={stage.id} data-testid={`production-stage-${stage.stage}`}>
+                  <tr
+                    key={stage.id}
+                    data-testid={`production-stage-${stage.stage}`}
+                  >
                     <td>{labelFor("work_step", stage.stage)}</td>
-                    <td className="num">{formatQuantity(stage.outputQuantity, order.unit)}</td>
                     <td className="num">
-                      {stage.targetQuantity === null ? "—" : formatQuantity(stage.targetQuantity, order.unit)}
+                      {formatQuantity(stage.outputQuantity, order.unit)}
+                    </td>
+                    <td className="num">
+                      {stage.targetQuantity === null
+                        ? "—"
+                        : formatQuantity(stage.targetQuantity, order.unit)}
                     </td>
                     <td className="center">
-                      <span className={`production-pill ${stage.done ? "is-success" : stage.claimed ? "is-active" : "is-muted"}`}>
+                      <span
+                        className={`production-pill ${stage.done ? "is-success" : stage.claimed ? "is-active" : "is-muted"}`}
+                      >
                         {stage.done
                           ? labelFor("job_card_state", "finished")
                           : stage.claimed
@@ -183,8 +238,13 @@ export function WorkOrderDrawer({
                             : labelFor("job_card_state", "open")}
                       </span>
                     </td>
-                    <td className="num" data-testid={`production-stage-scrap-${stage.stage}`}>
-                      {stage.scrapQuantity === null ? "—" : formatQuantity(stage.scrapQuantity, "kg")}
+                    <td
+                      className="num"
+                      data-testid={`production-stage-scrap-${stage.stage}`}
+                    >
+                      {stage.scrapQuantity === null
+                        ? "—"
+                        : formatQuantity(stage.scrapQuantity, "kg")}
                     </td>
                   </tr>
                 ))}
@@ -197,7 +257,10 @@ export function WorkOrderDrawer({
                 data-testid="production-correct-form"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  onCorrectOutput(correctStage, Number(parseGroupedInput(correctQty, true)));
+                  onCorrectOutput(
+                    correctStage,
+                    Number(parseGroupedInput(correctQty, true)),
+                  );
                 }}
               >
                 <select
@@ -222,10 +285,16 @@ export function WorkOrderDrawer({
                     placeholder={labelFor("field", "stage_total")}
                     inputMode="decimal"
                     value={formatGroupedInput(correctQty, true)}
-                    onChange={(event) => setCorrectQty(parseGroupedInput(event.target.value, true))}
+                    onChange={(event) =>
+                      setCorrectQty(parseGroupedInput(event.target.value, true))
+                    }
                   />
                 </InlineField>
-                <button type="submit" className="button button--secondary" data-testid="production-correct-submit">
+                <button
+                  type="submit"
+                  className="button button--secondary"
+                  data-testid="production-correct-submit"
+                >
                   {labelFor("action", "correct_step")}
                 </button>
               </form>
@@ -240,7 +309,9 @@ export function WorkOrderDrawer({
                   onSaveLaminateTarget(text === "" ? null : Number(text));
                 }}
               >
-                <span className="production-form__label">{labelFor("field", "laminate_target")}</span>
+                <span className="production-form__label">
+                  {labelFor("field", "laminate_target")}
+                </span>
                 <InlineField>
                   <input
                     className="inline-field__input num"
@@ -249,11 +320,19 @@ export function WorkOrderDrawer({
                     inputMode="decimal"
                     value={formatGroupedInput(laminateTarget, true)}
                     disabled={!order.canApprove}
-                    onChange={(event) => setLaminateTarget(parseGroupedInput(event.target.value, true))}
+                    onChange={(event) =>
+                      setLaminateTarget(
+                        parseGroupedInput(event.target.value, true),
+                      )
+                    }
                   />
                 </InlineField>
                 {order.canApprove ? (
-                  <button type="submit" className="button button--secondary" data-testid="production-laminate-save">
+                  <button
+                    type="submit"
+                    className="button button--secondary"
+                    data-testid="production-laminate-save"
+                  >
                     {labelFor("action", "save")}
                   </button>
                 ) : null}
@@ -304,7 +383,11 @@ export function WorkOrderDrawer({
                         aria-label={labelFor("field", "pause_reason")}
                         placeholder={labelFor("field", "pause_reason")}
                       />
-                      <button type="submit" className="button button--secondary" data-testid="production-pause-submit">
+                      <button
+                        type="submit"
+                        className="button button--secondary"
+                        data-testid="production-pause-submit"
+                      >
                         {labelFor("action", "pause_work_order")}
                       </button>
                     </form>
@@ -315,18 +398,30 @@ export function WorkOrderDrawer({
           ) : null}
 
           <div className="production-group">
-            <table className="production-table" data-testid="production-materials">
+            <table
+              className="production-table"
+              data-testid="production-materials"
+            >
               <thead>
                 <tr>
                   <th scope="col">{labelFor("field", "material_name")}</th>
-                  <th scope="col" className="num">{labelFor("field", "planned_quantity")}</th>
-                  <th scope="col" className="num">{labelFor("field", "issued_quantity")}</th>
-                  <th scope="col" className="num">{labelFor("field", "returned_quantity")}</th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "planned_quantity")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "issued_quantity")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "returned_quantity")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {order.materials.map((line) => (
-                  <tr key={line.id} data-testid={`production-material-${line.materialId}`}>
+                  <tr
+                    key={line.id}
+                    data-testid={`production-material-${line.materialId}`}
+                  >
                     <td>{line.name}</td>
                     <td className="num">
                       {order.canApprove ? (
@@ -336,20 +431,24 @@ export function WorkOrderDrawer({
                             data-testid={`production-material-qty-${line.materialId}`}
                             aria-label={labelFor("field", "planned_quantity")}
                             placeholder={labelFor("field", "planned_quantity")}
-                            value={formatGroupedInput(materialQtys[line.materialId] ?? "", true)}
+                            value={formatGroupedInput(
+                              materialQtys[line.materialId] ?? "",
+                              true,
+                            )}
                             onChange={(event) =>
                               setMaterialQtys((current) => ({
                                 ...current,
-                                [line.materialId]: parseGroupedInput(event.target.value, true),
+                                [line.materialId]: parseGroupedInput(
+                                  event.target.value,
+                                  true,
+                                ),
                               }))
                             }
                             inputMode="decimal"
                           />
                         </InlineField>
                       ) : (
-                        <>
-                          {formatQuantity(line.plannedQuantity, line.unit)}
-                        </>
+                        <>{formatQuantity(line.plannedQuantity, line.unit)}</>
                       )}
                     </td>
                     <td className="num">
@@ -371,12 +470,21 @@ export function WorkOrderDrawer({
                   onSaveMaterials(
                     order.materials.map((line) => ({
                       materialId: line.materialId,
-                      quantity: Number(parseGroupedInput(materialQtys[line.materialId] ?? "", true)),
+                      quantity: Number(
+                        parseGroupedInput(
+                          materialQtys[line.materialId] ?? "",
+                          true,
+                        ),
+                      ),
                     })),
                   );
                 }}
               >
-                <button type="submit" className="button button--secondary" data-testid="production-material-save">
+                <button
+                  type="submit"
+                  className="button button--secondary"
+                  data-testid="production-material-save"
+                >
                   {labelFor("action", "save_materials")}
                 </button>
               </form>
@@ -403,7 +511,9 @@ export function WorkOrderDrawer({
                   value={issueMaterialId}
                   onChange={(event) => setIssueMaterialId(event.target.value)}
                 >
-                  <option value="">{labelFor("action", "pick_material")}</option>
+                  <option value="">
+                    {labelFor("action", "pick_material")}
+                  </option>
                   {materials.map((material) => (
                     <option key={material.id} value={material.id}>
                       {`${material.name} (${material.unit})`}
@@ -419,10 +529,16 @@ export function WorkOrderDrawer({
                     placeholder={labelFor("field", "quantity")}
                     inputMode="decimal"
                     value={formatGroupedInput(issueQty, true)}
-                    onChange={(event) => setIssueQty(parseGroupedInput(event.target.value, true))}
+                    onChange={(event) =>
+                      setIssueQty(parseGroupedInput(event.target.value, true))
+                    }
                   />
                 </InlineField>
-                <button type="submit" className="button button--secondary" data-testid="production-issue-submit">
+                <button
+                  type="submit"
+                  className="button button--secondary"
+                  data-testid="production-issue-submit"
+                >
                   {labelFor("action", "issue_material")}
                 </button>
               </form>
@@ -436,7 +552,9 @@ export function WorkOrderDrawer({
                   <th scope="col">{labelFor("field", "date")}</th>
                   <th scope="col">{labelFor("field", "status")}</th>
                   <th scope="col">{labelFor("field", "material_name")}</th>
-                  <th scope="col" className="num">{labelFor("field", "quantity")}</th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "quantity")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -450,9 +568,16 @@ export function WorkOrderDrawer({
                       <td>
                         <SmartDate at={issue.createdAt} />
                       </td>
-                      <td>{labelFor("stock_move", issue.kind === "issue" ? "issue" : "issue_return")}</td>
+                      <td>
+                        {labelFor(
+                          "stock_move",
+                          issue.kind === "issue" ? "issue" : "issue_return",
+                        )}
+                      </td>
                       <td>{issue.name}</td>
-                      <td className="num">{formatQuantity(issue.quantity, issue.unit)}</td>
+                      <td className="num">
+                        {formatQuantity(issue.quantity, issue.unit)}
+                      </td>
                     </tr>
                   ))
                 )}
@@ -462,7 +587,10 @@ export function WorkOrderDrawer({
 
           {order.history.length === 0 ? null : (
             <div className="production-group">
-              <table className="production-table" data-testid="production-history">
+              <table
+                className="production-table"
+                data-testid="production-history"
+              >
                 <thead>
                   <tr>
                     <th scope="col">{labelFor("field", "date")}</th>
@@ -472,7 +600,10 @@ export function WorkOrderDrawer({
                 </thead>
                 <tbody>
                   {order.history.map((entry, index) => (
-                    <tr key={`${entry.field}-${String(index)}`} data-testid="production-history-row">
+                    <tr
+                      key={`${entry.field}-${String(index)}`}
+                      data-testid="production-history-row"
+                    >
                       <td>
                         <SmartDate at={entry.at} />
                       </td>
@@ -486,7 +617,11 @@ export function WorkOrderDrawer({
           )}
 
           {error === "" ? null : (
-            <p role="alert" className="production-alert" data-testid="production-alert">
+            <p
+              role="alert"
+              className="production-alert"
+              data-testid="production-alert"
+            >
               {error}
             </p>
           )}

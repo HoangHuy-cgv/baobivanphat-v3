@@ -13,10 +13,10 @@ touched, no new dependency.
 - `pnpm check:fast` — exit `0` (comments, architecture, labels, refusal
   codes, features, binding types, typecheck, lint, build all pass).
 - `pnpm exec vitest run tests/unit/ui-page-titles.test.ts
-  tests/unit/shell-responsive-nav.test.ts tests/unit/ui-con-tgt-txt.test.ts
-  --maxWorkers=2` — 31 passed (view suites covering the touched screens).
+tests/unit/shell-responsive-nav.test.ts tests/unit/ui-con-tgt-txt.test.ts
+--maxWorkers=2` — 31 passed (view suites covering the touched screens).
 - `ALLOW_LOCAL_E2E=1 pnpm test:e2e tests/e2e/film-trades.spec.ts
-  tests/e2e/blowing-month-close.spec.ts` — exit `0`, 3 passed: Y11 blowing
+tests/e2e/blowing-month-close.spec.ts` — exit `0`, 3 passed: Y11 blowing
   documents derive and lock the month close, Y12 film trades copy the sale /
   stock Vạn Phát / refuse a closed month, Y13 film sale reload re-reads the
   stored row and amount.

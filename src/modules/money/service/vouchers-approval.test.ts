@@ -11,7 +11,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -51,7 +52,10 @@ function req(body?: unknown, method = "POST"): Request {
 }
 
 async function readJson(response: Response) {
-  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const data = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   return { status: response.status, ...(data as object) } as {
     status: number;
     error?: string;
@@ -88,7 +92,12 @@ describe("PC approval gate (Chờ duyệt)", () => {
     const created = await readJson(
       await createCashPaymentVoucher(
         env,
-        req({ category: "operations", account: "cash", unit: "van_phat", amount: 250_000 }),
+        req({
+          category: "operations",
+          account: "cash",
+          unit: "van_phat",
+          amount: 250_000,
+        }),
       ),
     );
     expect(created.status).toBe(201);
@@ -100,7 +109,12 @@ describe("PC approval gate (Chờ duyệt)", () => {
     const direct = await readJson(
       await createCashPaymentVoucher(
         env,
-        req({ category: "operations", account: "cash", unit: "van_phat", amount: 100_000 }),
+        req({
+          category: "operations",
+          account: "cash",
+          unit: "van_phat",
+          amount: 100_000,
+        }),
       ),
     );
     expect(direct.status).toBe(201);
@@ -113,12 +127,19 @@ describe("PC approval gate (Chờ duyệt)", () => {
     const created = await readJson(
       await createCashPaymentVoucher(
         env,
-        req({ category: "operations", account: "cash", unit: "van_phat", amount: 250_000 }),
+        req({
+          category: "operations",
+          account: "cash",
+          unit: "van_phat",
+          amount: 250_000,
+        }),
       ),
     );
     const id = created.voucher!.id;
 
-    const edited = await readJson(await updateDraftVoucher(env, req({ amount: 200_000 }, "PATCH"), id));
+    const edited = await readJson(
+      await updateDraftVoucher(env, req({ amount: 200_000 }, "PATCH"), id),
+    );
     expect(edited.status).toBe(400);
     expect(edited.error).toBe("voucher_not_editable");
 
@@ -126,11 +147,16 @@ describe("PC approval gate (Chờ duyệt)", () => {
       `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) ` +
         `values ('direct-line', '${id}', 'sales_order', '${ORDER_1}', 250000, 1, 1)`,
     );
-    const { allocateVoucherToOrder, unlinkVoucherLine } = await import("./vouchers.ts");
-    const allocated = await readJson(await allocateVoucherToOrder(env, req({}), id));
+    const { allocateVoucherToOrder, unlinkVoucherLine } =
+      await import("./vouchers.ts");
+    const allocated = await readJson(
+      await allocateVoucherToOrder(env, req({}), id),
+    );
     expect(allocated.status).toBe(400);
     expect(allocated.error).toBe("invalid_voucher_state");
-    const unlinked = await readJson(await unlinkVoucherLine(env, req({ reason: "sua" }), "direct-line"));
+    const unlinked = await readJson(
+      await unlinkVoucherLine(env, req({ reason: "sua" }), "direct-line"),
+    );
     expect(unlinked.status).toBe(400);
     expect(unlinked.error).toBe("invalid_voucher_state");
   });
@@ -140,23 +166,26 @@ describe("PC approval gate (Chờ duyệt)", () => {
     const created = await readJson(
       await createCashPaymentVoucher(
         env,
-        req({ category: "operations", account: "cash", unit: "blowing_machine", amount: 50_000 }),
+        req({
+          category: "operations",
+          account: "cash",
+          unit: "blowing_machine",
+          amount: 50_000,
+        }),
         SEPTEMBER,
       ),
     );
     expect(created.voucher?.state).toBe("unapproved");
 
     const blocked = (await (
-      await closeBlowingMonth(
-        env,
-        req({ month: "2026-09" }),
-        OCTOBER,
-      )
+      await closeBlowingMonth(env, req({ month: "2026-09" }), OCTOBER)
     ).json()) as { error?: string };
     expect(blocked.error).toBe("draft_voucher_exists");
 
     signIn("director");
-    const approved = await readJson(await approveVoucher(env, req(), created.voucher!.id, OCTOBER));
+    const approved = await readJson(
+      await approveVoucher(env, req(), created.voucher!.id, OCTOBER),
+    );
     expect(approved.status).toBe(200);
     expect(approved.voucher?.state).toBe("posted");
     const closed = (await (
@@ -170,7 +199,12 @@ describe("PC approval gate (Chờ duyệt)", () => {
     const created = await readJson(
       await createCashPaymentVoucher(
         env,
-        req({ category: "operations", account: "cash", unit: "van_phat", amount: 250_000 }),
+        req({
+          category: "operations",
+          account: "cash",
+          unit: "van_phat",
+          amount: 250_000,
+        }),
       ),
     );
     const id = created.voucher!.id;
@@ -195,12 +229,19 @@ describe("PC approval gate (Chờ duyệt)", () => {
     const created = await readJson(
       await createCashPaymentVoucher(
         env,
-        req({ category: "operations", account: "cash", unit: "van_phat", amount: 250_000 }),
+        req({
+          category: "operations",
+          account: "cash",
+          unit: "van_phat",
+          amount: 250_000,
+        }),
       ),
     );
     const id = created.voucher!.id;
 
-    const byAccountant = await readJson(await cancelVoucher(env, req({ reason: "sai" }), id));
+    const byAccountant = await readJson(
+      await cancelVoucher(env, req({ reason: "sai" }), id),
+    );
     expect(byAccountant.status).toBe(403);
 
     signIn("director");
@@ -208,7 +249,9 @@ describe("PC approval gate (Chờ duyệt)", () => {
     expect(noReason.status).toBe(400);
     expect(noReason.error).toBe("missing_reason");
 
-    const cancelled = await readJson(await cancelVoucher(env, req({ reason: "chi sai" }), id));
+    const cancelled = await readJson(
+      await cancelVoucher(env, req({ reason: "chi sai" }), id),
+    );
     expect(cancelled.status).toBe(200);
     expect(cancelled.voucher?.state).toBe("cancel");
     expect(await boardTotal(env)).toBe(0);
@@ -221,7 +264,12 @@ describe("PC approval gate (Chờ duyệt)", () => {
         await import("./vouchers.ts")
       ).createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "sacom", amount: 1_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "sacom",
+          amount: 1_000_000,
+        }),
       ),
     );
     expect(receipt.voucher?.state).toBe("posted");
@@ -234,11 +282,10 @@ describe("PC approval gate (Chờ duyệt)", () => {
         `values ('refund-line', 'refund-waiting', 'sales_order', '${ORDER_1}', 400000, 2, 2), ` +
         `('refund-line-gone', 'refund-gone', 'sales_order', '${ORDER_1}', 100000, 3, 3);`,
     );
-    const credit = await remainingRefundCredit(
-      env,
-      CUSTOMER,
-      { referenceType: "sales_order", referenceId: ORDER_1 },
-    );
+    const credit = await remainingRefundCredit(env, CUSTOMER, {
+      referenceType: "sales_order",
+      referenceId: ORDER_1,
+    });
     expect(credit).toBe(600_000);
   });
 });

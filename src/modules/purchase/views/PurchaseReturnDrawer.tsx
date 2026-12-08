@@ -1,6 +1,16 @@
 import { useState, type ChangeEvent } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, Drawer, formatGroupedInput, formatSmartDate, InlineField, parseGroupedInput, readJson, SmartDate, tryReadJson } from "../../platform/public.ts";
+import {
+  apiFetch,
+  Drawer,
+  formatGroupedInput,
+  formatSmartDate,
+  InlineField,
+  parseGroupedInput,
+  readJson,
+  SmartDate,
+  tryReadJson,
+} from "../../platform/public.ts";
 import { formatNumber } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
 
@@ -31,9 +41,9 @@ export function PurchaseReturnDrawer({
   const [receiptId, setReceiptId] = useState(
     initialReceiptId ?? availableReceipts[0]?.id ?? "",
   );
-  const [reason, setReason] = useState<"wrong_spec" | "damaged" | "print_error">(
-    "wrong_spec",
-  );
+  const [reason, setReason] = useState<
+    "wrong_spec" | "damaged" | "print_error"
+  >("wrong_spec");
   const [photoKey, setPhotoKey] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
   const [note, setNote] = useState("");
@@ -41,7 +51,8 @@ export function PurchaseReturnDrawer({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const activeReceipt = availableReceipts.find((r) => r.id === receiptId) ?? availableReceipts[0];
+  const activeReceipt =
+    availableReceipts.find((r) => r.id === receiptId) ?? availableReceipts[0];
 
   const [quantities, setQuantities] = useState<Record<string, string>>(() => {
     if (!activeReceipt) return {};
@@ -82,14 +93,20 @@ export function PurchaseReturnDrawer({
 
       if (!response.ok) {
         const data = await tryReadJson<{ error?: string }>(response);
-        throw new Error(data?.error ?? labelFor("error", "photo_upload_failed"));
+        throw new Error(
+          data?.error ?? labelFor("error", "photo_upload_failed"),
+        );
       }
 
       const body = await readJson<{ key: string; url: string }>(response);
       setPhotoKey(body.key);
       setPhotoUrl(body.url);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : labelFor("error", "photo_upload_failed"));
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : labelFor("error", "photo_upload_failed"),
+      );
     } finally {
       setUploading(false);
     }
@@ -108,7 +125,8 @@ export function PurchaseReturnDrawer({
 
       const lines = order.lines
         .map((line) => {
-          const qty = Number(parseGroupedInput(quantities[line.id] ?? "", true)) || 0;
+          const qty =
+            Number(parseGroupedInput(quantities[line.id] ?? "", true)) || 0;
           return { lineId: line.id, quantity: qty };
         })
         .filter((l) => l.quantity > 0);
@@ -128,13 +146,19 @@ export function PurchaseReturnDrawer({
       });
       onClose();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : labelFor("refusal", "unknown_error"));
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : labelFor("refusal", "unknown_error"),
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const totalReceiptQty = activeReceipt ? activeReceipt.lines.reduce((acc, l) => acc + l.quantity, 0) : 0;
+  const totalReceiptQty = activeReceipt
+    ? activeReceipt.lines.reduce((acc, l) => acc + l.quantity, 0)
+    : 0;
 
   return (
     <Drawer
@@ -145,7 +169,10 @@ export function PurchaseReturnDrawer({
       <div className="purchase-drawer-body">
         {activeReceipt ? (
           <div className="purchase-return-context">
-            <span>Đợt nhận: <SmartDate at={activeReceipt.createdAt} /> ({formatNumber(totalReceiptQty)})</span>
+            <span>
+              Đợt nhận: <SmartDate at={activeReceipt.createdAt} /> (
+              {formatNumber(totalReceiptQty)})
+            </span>
           </div>
         ) : null}
 
@@ -165,7 +192,11 @@ export function PurchaseReturnDrawer({
           </select>
         ) : null}
 
-        <div className="purchase-chips" role="group" aria-label={labelFor("field", "return_reason")}>
+        <div
+          className="purchase-chips"
+          role="group"
+          aria-label={labelFor("field", "return_reason")}
+        >
           <button
             type="button"
             className={`purchase-chip${reason === "wrong_spec" ? " purchase-chip--active" : ""}`}
@@ -196,8 +227,12 @@ export function PurchaseReturnDrawer({
           <thead>
             <tr>
               <th scope="col">{labelFor("entity", "material")}</th>
-              <th scope="col" className="num">{labelFor("receipt_state", "receipt_done")}</th>
-              <th scope="col" className="num">Số lượng trả</th>
+              <th scope="col" className="num">
+                {labelFor("receipt_state", "receipt_done")}
+              </th>
+              <th scope="col" className="num">
+                Số lượng trả
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -216,7 +251,10 @@ export function PurchaseReturnDrawer({
                         type="text"
                         className="inline-field__input num"
                         inputMode="decimal"
-                        value={formatGroupedInput(quantities[line.id] ?? "", true)}
+                        value={formatGroupedInput(
+                          quantities[line.id] ?? "",
+                          true,
+                        )}
                         onChange={(e) =>
                           setQuantities((prev) => ({
                             ...prev,

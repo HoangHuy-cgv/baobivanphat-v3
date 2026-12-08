@@ -4,7 +4,11 @@ import { rolesOf, type PartnerRow } from "../../model/partner.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { CatalogTable } from "../../../platform/public.ts";
 import { LABEL } from "../labels.ts";
-import { PARTNER_LIST_LABEL, partnerListClass, partnerTermsLabel } from "./list.ts";
+import {
+  PARTNER_LIST_LABEL,
+  partnerListClass,
+  partnerTermsLabel,
+} from "./list.ts";
 
 export function PartnerTable({
   partners,
@@ -31,8 +35,12 @@ export function PartnerTable({
       total={total}
       label="Danh sách đối tác"
       headers={[
-        <th scope="col" key="partner">{LABEL.partner}</th>,
-        <th scope="col" key="partner-class">{labelFor("field", "partner_class")}</th>,
+        <th scope="col" key="partner">
+          {LABEL.partner}
+        </th>,
+        <th scope="col" key="partner-class">
+          {labelFor("field", "partner_class")}
+        </th>,
         <th scope="col" key="terms">
           Điều khoản
         </th>,
@@ -78,10 +86,18 @@ export function PartnerTable({
               )}
             </td>
             <td title={termsLabel === "—" ? undefined : termsLabel}>
-              {termsLabel === "—" ? <span className="cell-faint">—</span> : termsLabel}
+              {termsLabel === "—" ? (
+                <span className="cell-faint">—</span>
+              ) : (
+                termsLabel
+              )}
             </td>
             <td title={salesperson?.name}>
-              {salesperson ? salesperson.name : <span className="cell-faint">—</span>}
+              {salesperson ? (
+                salesperson.name
+              ) : (
+                <span className="cell-faint">—</span>
+              )}
             </td>
           </tr>
         );

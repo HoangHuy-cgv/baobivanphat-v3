@@ -7,12 +7,16 @@ export function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
   if (actionData.unlock !== undefined) {
     return (
       <p
-        className={actionData.unlock === "done" ? "strip strip--success" : "strip"}
+        className={
+          actionData.unlock === "done" ? "strip strip--success" : "strip"
+        }
         role="status"
         data-testid="unlock-result"
       >
         <code className="code">
-          {actionData.unlock === "done" ? EMPLOYEE_LABEL.unlock_done : EMPLOYEE_LABEL.unlock_not_locked}
+          {actionData.unlock === "done"
+            ? EMPLOYEE_LABEL.unlock_done
+            : EMPLOYEE_LABEL.unlock_not_locked}
         </code>
       </p>
     );
@@ -20,13 +24,24 @@ export function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
   if (actionData.status >= 200 && actionData.status < 300) {
     return (
       <>
-        <p className="strip strip--success" role="status" data-testid="action-strip">
+        <p
+          className="strip strip--success"
+          role="status"
+          data-testid="action-strip"
+        >
           <code className="code">{actionData.code ?? actionData.status}</code>
-          {actionData.partnerStatus === "inactive" ? <span>{STATUS_LABEL.inactive}</span> : null}
+          {actionData.partnerStatus === "inactive" ? (
+            <span>{STATUS_LABEL.inactive}</span>
+          ) : null}
         </p>
         {actionData.tempPassword !== undefined ? (
-          <p className="strip strip--success" role="status" data-testid="temp-password">
-            {EMPLOYEE_LABEL.temp_password}: <code className="code">{actionData.tempPassword}</code>
+          <p
+            className="strip strip--success"
+            role="status"
+            data-testid="temp-password"
+          >
+            {EMPLOYEE_LABEL.temp_password}:{" "}
+            <code className="code">{actionData.tempPassword}</code>
           </p>
         ) : null}
         {actionData.priceRefused ? (
@@ -39,22 +54,35 @@ export function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
   }
   if (actionData.error === "concurrent_edit") {
     return (
-      <p className="strip strip--danger" role="alert" data-testid="conflict-notice">
+      <p
+        className="strip strip--danger"
+        role="alert"
+        data-testid="conflict-notice"
+      >
         {labelFor("refusal", "concurrent_edit")}
       </p>
     );
   }
   if (actionData.error === "price_refused") {
     return (
-      <p className="strip strip--danger" role="status" data-testid="price-refused">
+      <p
+        className="strip strip--danger"
+        role="status"
+        data-testid="price-refused"
+      >
         {TERM.price_refused}
       </p>
     );
   }
   if (actionData.status === 403) {
     return (
-      <p className="strip strip--danger" role="status" data-testid="action-strip">
-        {ACCESS_LABEL.no_permission} <code className="code">{actionData.status}</code>
+      <p
+        className="strip strip--danger"
+        role="status"
+        data-testid="action-strip"
+      >
+        {ACCESS_LABEL.no_permission}{" "}
+        <code className="code">{actionData.status}</code>
       </p>
     );
   }

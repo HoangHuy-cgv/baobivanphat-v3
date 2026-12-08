@@ -1,5 +1,10 @@
 import type { Env } from "../../platform/public.ts";
-import { SupplyError, type StockMove, type StockUnit, type StockWarehouse } from "../model/supply.ts";
+import {
+  SupplyError,
+  type StockMove,
+  type StockUnit,
+  type StockWarehouse,
+} from "../model/supply.ts";
 import { stockLedgerEntry } from "../schema.ts";
 import { dbFor } from "./db.ts";
 
@@ -70,14 +75,24 @@ export async function stockBalanceMicros(
   return Number(row?.total ?? 0);
 }
 
-function keyOf(movement: Pick<StockMovement, "materialId" | "productId" | "warehouse">): string {
+function keyOf(
+  movement: Pick<StockMovement, "materialId" | "productId" | "warehouse">,
+): string {
   return `${movement.materialId ?? ""}|${movement.productId ?? ""}|${movement.warehouse}`;
 }
 
-export async function assertStockCovers(env: Env, movements: readonly StockMovement[]): Promise<void> {
+export async function assertStockCovers(
+  env: Env,
+  movements: readonly StockMovement[],
+): Promise<void> {
   const deltas = new Map<
     string,
-    { materialId: string | null; productId: string | null; warehouse: StockWarehouse; delta: number }
+    {
+      materialId: string | null;
+      productId: string | null;
+      warehouse: StockWarehouse;
+      delta: number;
+    }
   >();
   for (const movement of movements) {
     const key = keyOf(movement);
@@ -92,14 +107,27 @@ export async function assertStockCovers(env: Env, movements: readonly StockMovem
   }
   for (const entry of deltas.values()) {
     if (entry.delta >= 0) continue;
-    const balance = await stockBalanceMicros(env, entry.warehouse, entry.materialId, entry.productId);
+    const balance = await stockBalanceMicros(
+      env,
+      entry.warehouse,
+      entry.materialId,
+      entry.productId,
+    );
     if (balance + entry.delta < 0) {
-      throw new SupplyError("negative_stock", "the movement would drive the stock balance below zero");
+      throw new SupplyError(
+        "negative_stock",
+        "the movement would drive the stock balance below zero",
+      );
     }
   }
 }
 
-export function stockLedgerStatement(env: Env, createdBy: string, movement: StockMovement, now: Date) {
+export function stockLedgerStatement(
+  env: Env,
+  createdBy: string,
+  movement: StockMovement,
+  now: Date,
+) {
   return env.DB.prepare(
     "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   ).bind(
@@ -188,7 +216,11 @@ export async function readStockLedgerRows(
   },
 ): Promise<StockLedgerRecord[]> {
   const clauses = ["material_id is ?", "product_id is ?", "warehouse = ?"];
-  const params: (string | number | null)[] = [filter.materialId, filter.productId, filter.warehouse];
+  const params: (string | number | null)[] = [
+    filter.materialId,
+    filter.productId,
+    filter.warehouse,
+  ];
   if (filter.from !== undefined && filter.from !== null) {
     clauses.push("created_at >= ?");
     params.push(Math.floor(filter.from.getTime() / 1000));
@@ -230,7 +262,9 @@ export async function readStockLedgerRows(
   }));
 }
 
-export async function readStockAverageCosts(env: Env): Promise<StockAverageCost[]> {
+export async function readStockAverageCosts(
+  env: Env,
+): Promise<StockAverageCost[]> {
   const result = await env.DB.prepare(
     "select e.material_id, e.product_id, e.warehouse, " +
       "sum(e.quantity_micros * l.unit_price) as cost, sum(e.quantity_micros) as qty " +
@@ -262,17 +296,23 @@ export async function readSupplyCodes(
   const codes = new Map<string, string>();
   if (receiptIds.length > 0) {
     const marks = receiptIds.map(() => "?").join(",");
-    const result = await env.DB.prepare(`select id, code from receipt where id in (${marks})`)
+    const result = await env.DB.prepare(
+      `select id, code from receipt where id in (${marks})`,
+    )
       .bind(...receiptIds)
       .all<{ id: string; code: string }>();
-    for (const row of result.results ?? []) codes.set(`receipt:${row.id}`, row.code);
+    for (const row of result.results ?? [])
+      codes.set(`receipt:${row.id}`, row.code);
   }
   if (printJobIds.length > 0) {
     const marks = printJobIds.map(() => "?").join(",");
-    const result = await env.DB.prepare(`select id, code from print_job where id in (${marks})`)
+    const result = await env.DB.prepare(
+      `select id, code from print_job where id in (${marks})`,
+    )
       .bind(...printJobIds)
       .all<{ id: string; code: string }>();
-    for (const row of result.results ?? []) codes.set(`print_job:${row.id}`, row.code);
+    for (const row of result.results ?? [])
+      codes.set(`print_job:${row.id}`, row.code);
   }
   return codes;
 }

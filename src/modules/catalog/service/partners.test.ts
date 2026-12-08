@@ -11,7 +11,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -49,7 +50,9 @@ function request(body: unknown): Request {
 }
 
 function partnerCount(db: DatabaseSync): number {
-  const row = db.prepare("select count(*) as total from partner").get() as { total: number };
+  const row = db.prepare("select count(*) as total from partner").get() as {
+    total: number;
+  };
   return Number(row.total);
 }
 
@@ -86,14 +89,20 @@ describe("partner create spends no DT code on a refusal", () => {
     };
     for (const role of ["accountant", "sales"] as const) {
       signIn(role);
-      const refused = await createPartnerMaster(env, request({ ...both, name: `Hai vai ${role}` }));
+      const refused = await createPartnerMaster(
+        env,
+        request({ ...both, name: `Hai vai ${role}` }),
+      );
       expect(refused.status).toBe(403);
       expect(await readError(refused)).toBe("no_permission");
     }
     expect(partnerCount(db)).toBe(0);
 
     signIn("director");
-    const created = await createPartnerMaster(env, request({ ...both, name: "Tuệ Nhi" }));
+    const created = await createPartnerMaster(
+      env,
+      request({ ...both, name: "Tuệ Nhi" }),
+    );
     expect(created.status).toBe(201);
     expect(partnerCount(db)).toBe(1);
   });
@@ -106,8 +115,18 @@ describe("partner create spends no DT code on a refusal", () => {
     expect(createdBody.partner.code).toBe("DT-00001");
     expect(partnerCount(db)).toBe(1);
 
-    const refused: { role: Role; body: unknown; status: number; error: string }[] = [
-      { role: "director", body: { name: "Không vai", roles: [] }, status: 400, error: "no_role" },
+    const refused: {
+      role: Role;
+      body: unknown;
+      status: number;
+      error: string;
+    }[] = [
+      {
+        role: "director",
+        body: { name: "Không vai", roles: [] },
+        status: 400,
+        error: "no_role",
+      },
       { role: "sales", body: supplier, status: 403, error: "no_permission" },
       {
         role: "accountant",
@@ -134,7 +153,11 @@ describe("partner create spends no DT code on a refusal", () => {
       },
       {
         role: "accountant",
-        body: { ...supplier, supplierKind: "silk", supplierPaymentMode: "prepaid" },
+        body: {
+          ...supplier,
+          supplierKind: "silk",
+          supplierPaymentMode: "prepaid",
+        },
         status: 400,
         error: "supplier_silk_needs_credit",
       },
@@ -149,7 +172,10 @@ describe("partner create spends no DT code on a refusal", () => {
     }
 
     signIn("director");
-    const next = await createPartnerMaster(env, request({ ...customer, name: "Công ty kế tiếp" }));
+    const next = await createPartnerMaster(
+      env,
+      request({ ...customer, name: "Công ty kế tiếp" }),
+    );
     expect(next.status).toBe(201);
     const nextBody = (await next.json()) as { partner: { code: string } };
     expect(nextBody.partner.code).toBe("DT-00002");
@@ -158,23 +184,39 @@ describe("partner create spends no DT code on a refusal", () => {
 
   it("refuses a second partner whose name differs only in case or spacing", async () => {
     signIn("director");
-    const first = await createPartnerMaster(env, request({ ...customer, name: "Công ty  An Phát" }));
+    const first = await createPartnerMaster(
+      env,
+      request({ ...customer, name: "Công ty  An Phát" }),
+    );
     expect(first.status).toBe(201);
-    const body = (await first.json()) as { partner: { name: string; code: string } };
+    const body = (await first.json()) as {
+      partner: { name: string; code: string };
+    };
     expect(body.partner.name).toBe("Công ty An Phát");
     expect(body.partner.code).toBe("DT-00001");
 
-    const clash = await createPartnerMaster(env, request({ ...customer, name: "công ty an phát" }));
+    const clash = await createPartnerMaster(
+      env,
+      request({ ...customer, name: "công ty an phát" }),
+    );
     expect(clash.status).toBe(409);
     expect(await readError(clash)).toBe("duplicate_name");
     expect(partnerCount(db)).toBe(1);
 
-    const stored = db.prepare("select name_key from partner").get() as { name_key: string };
+    const stored = db.prepare("select name_key from partner").get() as {
+      name_key: string;
+    };
     expect(stored.name_key).toBe("công ty an phát");
   });
 });
 
-function seedSalesperson(db: DatabaseSync, id: string, code: string, phone: string, name: string): void {
+function seedSalesperson(
+  db: DatabaseSync,
+  id: string,
+  code: string,
+  phone: string,
+  name: string,
+): void {
   db.exec(
     `insert into "user" (id, name, email, email_verified, created_at, updated_at) values ('user-${id}', '${name}', '${id}@x.invalid', 0, 0, 0);` +
       `insert into employee (id, code, name, full_name, phone, role, must_change_password, user_id, status, created_at) values ('${id}', '${code}', '${name}', '${name}', '${phone}', 'sales', 0, 'user-${id}', 'active', 0);`,
@@ -209,7 +251,9 @@ describe("sales partner scoping and partial PATCH preservation", () => {
       }),
     );
     expect(createdOwnRes.status).toBe(201);
-    const createdOwn = (await createdOwnRes.json()) as { partner: { id: string } };
+    const createdOwn = (await createdOwnRes.json()) as {
+      partner: { id: string };
+    };
 
     const createdOtherRes = await createPartnerMaster(
       env,
@@ -221,53 +265,66 @@ describe("sales partner scoping and partial PATCH preservation", () => {
       }),
     );
     expect(createdOtherRes.status).toBe(201);
-    const createdOther = (await createdOtherRes.json()) as { partner: { id: string } };
+    const createdOther = (await createdOtherRes.json()) as {
+      partner: { id: string };
+    };
 
     signIn("accountant");
     const dirSupplierEdit = await updatePartnerMaster(
       env,
-      new Request(`http://local/api/catalog/partners/${createdOwn.partner.id}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          name: "Cong ty Hai Vai",
-          brands: ["Thuong hieu A"],
-          roles: ["customer", "supplier"],
-          customerPaymentMode: "prepaid",
-          salespersonId: "seller-1",
-          supplierKind: "silk",
-          supplierPaymentMode: "postpaid",
-        }),
-      }),
+      new Request(
+        `http://local/api/catalog/partners/${createdOwn.partner.id}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "Cong ty Hai Vai",
+            brands: ["Thuong hieu A"],
+            roles: ["customer", "supplier"],
+            customerPaymentMode: "prepaid",
+            salespersonId: "seller-1",
+            supplierKind: "silk",
+            supplierPaymentMode: "postpaid",
+          }),
+        },
+      ),
       createdOwn.partner.id,
     );
     expect(dirSupplierEdit.status).toBe(200);
 
     signIn("sales", "seller-1");
-    const listedRes = await listPartnerMaster(env, new Request("http://local/api/catalog/partners"));
+    const listedRes = await listPartnerMaster(
+      env,
+      new Request("http://local/api/catalog/partners"),
+    );
     expect(listedRes.status).toBe(200);
     const listed = (await listedRes.json()) as {
       partners: { id: string; brands: string[]; supplier: unknown }[];
       salespeople: { id: string }[];
     };
-    expect(listed.partners.map((row) => row.id)).toEqual([createdOwn.partner.id]);
+    expect(listed.partners.map((row) => row.id)).toEqual([
+      createdOwn.partner.id,
+    ]);
     expect(listed.partners[0]?.supplier).toBeNull();
     expect(listed.partners[0]?.brands).toEqual(["Thuong hieu A"]);
     expect(listed.salespeople.map((person) => person.id)).toEqual(["seller-1"]);
 
     const partialPatch = await updatePartnerMaster(
       env,
-      new Request(`http://local/api/catalog/partners/${createdOwn.partner.id}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          name: "Cong ty Hai Vai Moi",
-          brands: ["Thuong hieu A", "Thuong hieu B"],
-          roles: ["customer"],
-          customerPaymentMode: "prepaid",
-          salespersonId: "seller-1",
-        }),
-      }),
+      new Request(
+        `http://local/api/catalog/partners/${createdOwn.partner.id}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "Cong ty Hai Vai Moi",
+            brands: ["Thuong hieu A", "Thuong hieu B"],
+            roles: ["customer"],
+            customerPaymentMode: "prepaid",
+            salespersonId: "seller-1",
+          }),
+        },
+      ),
       createdOwn.partner.id,
     );
     expect(partialPatch.status).toBe(200);
@@ -275,11 +332,16 @@ describe("sales partner scoping and partial PATCH preservation", () => {
       partner: { name: string; brands: string[]; supplier: unknown };
     };
     expect(patchedBody.partner.name).toBe("Cong ty Hai Vai Moi");
-    expect(patchedBody.partner.brands).toEqual(["Thuong hieu A", "Thuong hieu B"]);
+    expect(patchedBody.partner.brands).toEqual([
+      "Thuong hieu A",
+      "Thuong hieu B",
+    ]);
     expect(patchedBody.partner.supplier).toBeNull();
 
     const stored = db
-      .prepare("select is_supplier, supplier_kind, supplier_payment_mode from partner where id = ?")
+      .prepare(
+        "select is_supplier, supplier_kind, supplier_payment_mode from partner where id = ?",
+      )
       .get(createdOwn.partner.id) as {
       is_supplier: number;
       supplier_kind: string | null;
@@ -291,33 +353,46 @@ describe("sales partner scoping and partial PATCH preservation", () => {
 
     const salesHistoryRes = await partnerHistory(
       env,
-      new Request(`http://local/api/catalog/partners/${createdOwn.partner.id}/history`),
+      new Request(
+        `http://local/api/catalog/partners/${createdOwn.partner.id}/history`,
+      ),
       createdOwn.partner.id,
     );
     expect(salesHistoryRes.status).toBe(200);
-    const salesHistory = (await salesHistoryRes.json()) as { history: { field: string }[] };
-    expect(salesHistory.history.map((entry) => entry.field)).toContain("brands");
-    expect(salesHistory.history.some((entry) => entry.field.startsWith("supplier"))).toBe(false);
+    const salesHistory = (await salesHistoryRes.json()) as {
+      history: { field: string }[];
+    };
+    expect(salesHistory.history.map((entry) => entry.field)).toContain(
+      "brands",
+    );
+    expect(
+      salesHistory.history.some((entry) => entry.field.startsWith("supplier")),
+    ).toBe(false);
 
     const otherHistory = await partnerHistory(
       env,
-      new Request(`http://local/api/catalog/partners/${createdOther.partner.id}/history`),
+      new Request(
+        `http://local/api/catalog/partners/${createdOther.partner.id}/history`,
+      ),
       createdOther.partner.id,
     );
     expect(otherHistory.status).toBe(403);
 
     const reassignRefused = await updatePartnerMaster(
       env,
-      new Request(`http://local/api/catalog/partners/${createdOwn.partner.id}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          name: "Cong ty Hai Vai Moi",
-          roles: ["customer"],
-          customerPaymentMode: "prepaid",
-          salespersonId: "seller-2",
-        }),
-      }),
+      new Request(
+        `http://local/api/catalog/partners/${createdOwn.partner.id}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "Cong ty Hai Vai Moi",
+            roles: ["customer"],
+            customerPaymentMode: "prepaid",
+            salespersonId: "seller-2",
+          }),
+        },
+      ),
       createdOwn.partner.id,
     );
     expect(reassignRefused.status).toBe(403);
@@ -326,10 +401,18 @@ describe("sales partner scoping and partial PATCH preservation", () => {
   it("refuses an id that names no active partner", async () => {
     const { env } = openDatabase();
     signIn("director");
-    const edited = await updatePartnerMaster(env, request({ name: "Không có" }), "partner-missing");
+    const edited = await updatePartnerMaster(
+      env,
+      request({ name: "Không có" }),
+      "partner-missing",
+    );
     expect(edited.status).toBe(404);
     expect(await readError(edited)).toBe("partner_not_found");
-    const deactivated = await deactivatePartnerMaster(env, request({}), "partner-missing");
+    const deactivated = await deactivatePartnerMaster(
+      env,
+      request({}),
+      "partner-missing",
+    );
     expect(deactivated.status).toBe(404);
     expect(await readError(deactivated)).toBe("partner_not_found");
   });
@@ -347,7 +430,9 @@ describe("optimistic locking on partner edits", () => {
   });
 
   function storedUpdatedAt(partnerId: string): string {
-    const row = db.prepare("select updated_at as updatedAt from partner where id = ?").get(partnerId) as {
+    const row = db
+      .prepare("select updated_at as updatedAt from partner where id = ?")
+      .get(partnerId) as {
       updatedAt: number;
     };
     return new Date(row.updatedAt * 1000).toISOString();
@@ -363,21 +448,56 @@ describe("optimistic locking on partner edits", () => {
 
   it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
     signIn("director");
-    const created = await createPartnerMaster(env, request({ ...supplier, name: "Xưởng Minh Long" }));
+    const created = await createPartnerMaster(
+      env,
+      request({ ...supplier, name: "Xưởng Minh Long" }),
+    );
     expect(created.status).toBe(201);
     const createdBody = (await created.json()) as { partner: { id: string } };
     const partnerId = createdBody.partner.id;
     const fresh = storedUpdatedAt(partnerId);
 
-    const saved = await updatePartnerMaster(env, patchRequest(partnerId, { name: "Xưởng Minh Long Mới", roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid", updatedAt: fresh }), partnerId);
+    const saved = await updatePartnerMaster(
+      env,
+      patchRequest(partnerId, {
+        name: "Xưởng Minh Long Mới",
+        roles: ["supplier"],
+        supplierKind: "material",
+        supplierPaymentMode: "postpaid",
+        updatedAt: fresh,
+      }),
+      partnerId,
+    );
     expect(saved.status).toBe(200);
 
-    db.prepare("update partner set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, partnerId);
-    const stale = await updatePartnerMaster(env, patchRequest(partnerId, { name: "Tên cũ", roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid", updatedAt: fresh }), partnerId);
+    db.prepare("update partner set updated_at = ? where id = ?").run(
+      Date.parse(fresh) / 1000 + 60,
+      partnerId,
+    );
+    const stale = await updatePartnerMaster(
+      env,
+      patchRequest(partnerId, {
+        name: "Tên cũ",
+        roles: ["supplier"],
+        supplierKind: "material",
+        supplierPaymentMode: "postpaid",
+        updatedAt: fresh,
+      }),
+      partnerId,
+    );
     expect(stale.status).toBe(409);
     expect(await readError(stale)).toBe("concurrent_edit");
 
-    const legacy = await updatePartnerMaster(env, patchRequest(partnerId, { name: "Tên không token", roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid" }), partnerId);
+    const legacy = await updatePartnerMaster(
+      env,
+      patchRequest(partnerId, {
+        name: "Tên không token",
+        roles: ["supplier"],
+        supplierKind: "material",
+        supplierPaymentMode: "postpaid",
+      }),
+      partnerId,
+    );
     expect(legacy.status).toBe(200);
   });
 });

@@ -19,7 +19,8 @@ export type DrawerState =
         quantity: string;
         unitPrice: string;
         name?: string | undefined;
-        kind?: "printed_film" | "plain_film" | "accessory" | "pouch" | undefined;
+        kind?:
+          "printed_film" | "plain_film" | "accessory" | "pouch" | undefined;
         salesOrderLineId?: string | undefined;
         productId?: string | undefined;
       }>;

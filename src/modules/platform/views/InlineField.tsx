@@ -31,7 +31,10 @@ export function InlineField({
   const sizeClass = size === "md" ? "" : ` inline-field--${size}`;
   const extra = className ? ` ${className}` : "";
   return (
-    <Tag className={`inline-field${sizeClass}${extra}`} data-invalid={invalid ? "true" : undefined}>
+    <Tag
+      className={`inline-field${sizeClass}${extra}`}
+      data-invalid={invalid ? "true" : undefined}
+    >
       {prefix ? <span className="inline-field__affix">{prefix}</span> : null}
       {children}
       {suffix ? <span className="inline-field__affix">{suffix}</span> : null}

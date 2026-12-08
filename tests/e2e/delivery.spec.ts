@@ -30,13 +30,16 @@ async function signedSlip(
       `<tr><td style="padding:6px 0;color:#666">Khách hàng</td><td style="padding:6px 0">${input.customer}</td></tr>` +
       '<tr><td style="padding:6px 0;color:#666">Sản phẩm</td><td style="padding:6px 0">Túi màng đơn</td></tr>' +
       `<tr><td style="padding:6px 0;color:#666">Số lượng</td><td style="padding:6px 0">${input.quantity}</td></tr>` +
-      '</table>' +
+      "</table>" +
       '<div style="display:flex;justify-content:space-between;margin-top:56px;font-size:13px">' +
       '<div>Người giao<svg width="150" height="48" viewBox="0 0 150 48"><path d="M6 32c16-18 24-18 32-4s18 14 30 0 22-14 34-2 18 8 42-10" fill="none" stroke="#1a3a6b" stroke-width="2"/></svg></div>' +
       '<div>Người nhận<svg width="150" height="48" viewBox="0 0 150 48"><path d="M8 34c20-20 28-6 40 0s20 6 30-6 22-10 34 2 20 6 28-4" fill="none" stroke="#1a3a6b" stroke-width="2"/></svg></div>' +
-      '</div></div></body>',
+      "</div></div></body>",
   );
-  const image = await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: 640, height: 420 } });
+  const image = await page.screenshot({
+    type: "png",
+    clip: { x: 0, y: 0, width: 640, height: 420 },
+  });
   await context.close();
   return image;
 }
@@ -59,12 +62,16 @@ async function api(
     method,
     ...(data === undefined ? {} : { data }),
   });
-  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const body = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   return { status: response.status(), ...body };
 }
 
 function must<T>(value: T | null | undefined, label = "value"): T {
-  if (value === null || value === undefined) throw new Error(`missing ${label}`);
+  if (value === null || value === undefined)
+    throw new Error(`missing ${label}`);
   return value;
 }
 
@@ -80,240 +87,318 @@ async function captureEvidence(page: Page, name: string): Promise<void> {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: path.join(dir, `${name}.png`) });
   const aria = await page.locator("body").ariaSnapshot();
-  writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({ name, url: page.url(), aria }, null, 2));
+  writeFileSync(
+    path.join(dir, `${name}.json`),
+    JSON.stringify({ name, url: page.url(), aria }, null, 2),
+  );
 }
 
-test("D1-PX delivery note draft, photo, confirm, and refusal", { tag: ["@D1"] }, async ({
-  browser,
-  request,
-}) => {
-  test.setTimeout(240_000);
-  await resetFixture(request);
-  const stamp = Date.now();
+test(
+  "D1-PX delivery note draft, photo, confirm, and refusal",
+  { tag: ["@D1"] },
+  async ({ browser, request }) => {
+    test.setTimeout(240_000);
+    await resetFixture(request);
+    const stamp = Date.now();
 
-  const director = await newPage(browser, DIRECTOR_PHONE);
-  const employees = await api(director.request, "GET", "/api/access/employees");
-  const sellerId = must(
-    (employees.employees as { id: string; phone: string }[]).find(
-      (entry) => entry.phone === SALES_PHONE,
-    ),
-  ).id;
+    const director = await newPage(browser, DIRECTOR_PHONE);
+    const employees = await api(
+      director.request,
+      "GET",
+      "/api/access/employees",
+    );
+    const sellerId = must(
+      (employees.employees as { id: string; phone: string }[]).find(
+        (entry) => entry.phone === SALES_PHONE,
+      ),
+    ).id;
 
-  const creditCustomer = await api(director.request, "POST", "/api/catalog/partners", {
-    name: `Công nợ ${stamp}`,
-    brands: [`Công nợ ${stamp}`],
-    roles: ["customer"],
-    customerPaymentMode: "credit",
-    salespersonId: sellerId,
-  });
-  expect(creditCustomer.status).toBe(201);
-  const creditCustomerId = must(
-    (creditCustomer.partner as { id: string } | undefined),
-    "credit customer",
-  ).id;
+    const creditCustomer = await api(
+      director.request,
+      "POST",
+      "/api/catalog/partners",
+      {
+        name: `Công nợ ${stamp}`,
+        brands: [`Công nợ ${stamp}`],
+        roles: ["customer"],
+        customerPaymentMode: "credit",
+        salespersonId: sellerId,
+      },
+    );
+    expect(creditCustomer.status).toBe(201);
+    const creditCustomerId = must(
+      creditCustomer.partner as { id: string } | undefined,
+      "credit customer",
+    ).id;
 
-  const postpaidCustomer = await api(director.request, "POST", "/api/catalog/partners", {
-    name: `Trả sau ${stamp}`,
-    brands: [`Trả sau ${stamp}`],
-    roles: ["customer"],
-    customerPaymentMode: "postpaid",
-    salespersonId: sellerId,
-  });
-  expect(postpaidCustomer.status).toBe(201);
-  const postpaidCustomerId = must(
-    (postpaidCustomer.partner as { id: string } | undefined),
-    "postpaid customer",
-  ).id;
+    const postpaidCustomer = await api(
+      director.request,
+      "POST",
+      "/api/catalog/partners",
+      {
+        name: `Trả sau ${stamp}`,
+        brands: [`Trả sau ${stamp}`],
+        roles: ["customer"],
+        customerPaymentMode: "postpaid",
+        salespersonId: sellerId,
+      },
+    );
+    expect(postpaidCustomer.status).toBe(201);
+    const postpaidCustomerId = must(
+      postpaidCustomer.partner as { id: string } | undefined,
+      "postpaid customer",
+    ).id;
 
-  const productName = `Túi màng đơn ${stamp}`;
-  const product = await api(director.request, "POST", "/api/catalog/products", {
-    name: productName,
-    productGroup: "single_film_pouch",
-    printType: "no_print",
-    pouchStyle: "flat_open_bag",
-    sealType: "back_center",
-    closure: "open",
-    features: [],
-    handleType: "none",
-    lengthMm: "240",
-    widthMm: "160",
-    thicknessMic: "60",
-    sellingPrice: "10000",
-  });
-  expect(product.status).toBe(201);
-  const productId = must((product.product as { id: string } | undefined), "product").id;
+    const productName = `Túi màng đơn ${stamp}`;
+    const product = await api(
+      director.request,
+      "POST",
+      "/api/catalog/products",
+      {
+        name: productName,
+        productGroup: "single_film_pouch",
+        printType: "no_print",
+        pouchStyle: "flat_open_bag",
+        sealType: "back_center",
+        closure: "open",
+        features: [],
+        handleType: "none",
+        lengthMm: "240",
+        widthMm: "160",
+        thicknessMic: "60",
+        sellingPrice: "10000",
+      },
+    );
+    expect(product.status).toBe(201);
+    const productId = must(
+      product.product as { id: string } | undefined,
+      "product",
+    ).id;
 
-  const stock = await api(director.request, "POST", "/api/inventory/adjust", {
-    itemId: productId,
-    warehouse: "van_phat",
-    actualQuantity: 1000,
-    note: "Seed for the delivery spec",
-  });
-  expect(stock.status).toBe(201);
+    const stock = await api(director.request, "POST", "/api/inventory/adjust", {
+      itemId: productId,
+      warehouse: "van_phat",
+      actualQuantity: 1000,
+      note: "Seed for the delivery spec",
+    });
+    expect(stock.status).toBe(201);
 
-  const creditOrder = await api(director.request, "POST", "/api/sales/orders", {
-    customerId: creditCustomerId,
-    brand: `Công nợ ${stamp}`,
-    lines: [{ productId, quantity: 600, unitPrice: 10000 }],
-  });
-  expect(creditOrder.status).toBe(201);
-  const credit = must((creditOrder.order as OrderView | undefined), "credit order");
-  const creditLineId = must(credit.lines[0], "credit line").id;
-  expect(
-    (await api(director.request, "POST", `/api/sales/orders/${credit.id}/confirm`)).status,
-  ).toBe(200);
+    const creditOrder = await api(
+      director.request,
+      "POST",
+      "/api/sales/orders",
+      {
+        customerId: creditCustomerId,
+        brand: `Công nợ ${stamp}`,
+        lines: [{ productId, quantity: 600, unitPrice: 10000 }],
+      },
+    );
+    expect(creditOrder.status).toBe(201);
+    const credit = must(
+      creditOrder.order as OrderView | undefined,
+      "credit order",
+    );
+    const creditLineId = must(credit.lines[0], "credit line").id;
+    expect(
+      (
+        await api(
+          director.request,
+          "POST",
+          `/api/sales/orders/${credit.id}/confirm`,
+        )
+      ).status,
+    ).toBe(200);
 
-  const unpaidOrder = await api(director.request, "POST", "/api/sales/orders", {
-    customerId: postpaidCustomerId,
-    brand: `Trả sau ${stamp}`,
-    lines: [{ productId, quantity: 200, unitPrice: 10000 }],
-  });
-  expect(unpaidOrder.status).toBe(201);
-  const unpaid = must((unpaidOrder.order as OrderView | undefined), "unpaid order");
-  expect(
-    (await api(director.request, "POST", `/api/sales/orders/${unpaid.id}/confirm`)).status,
-  ).toBe(200);
+    const unpaidOrder = await api(
+      director.request,
+      "POST",
+      "/api/sales/orders",
+      {
+        customerId: postpaidCustomerId,
+        brand: `Trả sau ${stamp}`,
+        lines: [{ productId, quantity: 200, unitPrice: 10000 }],
+      },
+    );
+    expect(unpaidOrder.status).toBe(201);
+    const unpaid = must(
+      unpaidOrder.order as OrderView | undefined,
+      "unpaid order",
+    );
+    expect(
+      (
+        await api(
+          director.request,
+          "POST",
+          `/api/sales/orders/${unpaid.id}/confirm`,
+        )
+      ).status,
+    ).toBe(200);
 
-  await director.context().close();
+    await director.context().close();
 
-  const slip = await signedSlip(browser, {
-    customer: `Công nợ ${stamp}`,
-    orderCode: credit.code,
-    quantity: "600 kg",
-  });
-  const unpaidSlip = await signedSlip(browser, {
-    customer: `Trả sau ${stamp}`,
-    orderCode: unpaid.code,
-    quantity: "200 kg",
-  });
-  const accountant = await newPage(browser, ACCOUNTANT_PHONE);
-  await accountant.goto("/delivery");
-  await expect(accountant.getByTestId("delivery-page")).toBeVisible();
+    const slip = await signedSlip(browser, {
+      customer: `Công nợ ${stamp}`,
+      orderCode: credit.code,
+      quantity: "600 kg",
+    });
+    const unpaidSlip = await signedSlip(browser, {
+      customer: `Trả sau ${stamp}`,
+      orderCode: unpaid.code,
+      quantity: "200 kg",
+    });
+    const accountant = await newPage(browser, ACCOUNTANT_PHONE);
+    await accountant.goto("/delivery");
+    await expect(accountant.getByTestId("delivery-page")).toBeVisible();
 
-  const candidate = accountant.getByTestId(`delivery-candidate-${credit.id}`);
-  await expect(candidate).toBeVisible();
-  await expect(candidate).toContainText(productName);
-  await expect(candidate).toContainText("600");
-  await expect(candidate).toContainText("Sẵn sàng giao");
-  await candidate.click();
+    const candidate = accountant.getByTestId(`delivery-candidate-${credit.id}`);
+    await expect(candidate).toBeVisible();
+    await expect(candidate).toContainText(productName);
+    await expect(candidate).toContainText("600");
+    await expect(candidate).toContainText("Sẵn sàng giao");
+    await candidate.click();
 
-  await expect(accountant.getByTestId("delivery-draft-drawer")).toBeVisible();
-  await expect(accountant.getByTestId(`delivery-line-qty-${creditLineId}`)).toHaveValue("600");
-  await accountant
-    .getByTestId("delivery-photo-input")
-    .setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: slip });
+    await expect(accountant.getByTestId("delivery-draft-drawer")).toBeVisible();
+    await expect(
+      accountant.getByTestId(`delivery-line-qty-${creditLineId}`),
+    ).toHaveValue("600");
+    await accountant
+      .getByTestId("delivery-photo-input")
+      .setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: slip });
 
-  const [createdResponse] = await Promise.all([
-    accountant.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === "/api/inventory/deliveries" &&
-        response.request().method() === "POST",
-    ),
-    accountant.getByTestId("delivery-save").click(),
-  ]);
-  expect(createdResponse.status()).toBe(201);
-  const created = (
-    (await createdResponse.json()) as {
-      delivery: { id: string; code: string; photoKey: string };
-    }
-  ).delivery;
-  expect(created.code).toMatch(/^PX-\d{4}-\d{3}$/);
-  expect(created.photoKey).toMatch(/^delivery-photo-[0-9a-f-]{36}\.png$/);
+    const [createdResponse] = await Promise.all([
+      accountant.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/inventory/deliveries" &&
+          response.request().method() === "POST",
+      ),
+      accountant.getByTestId("delivery-save").click(),
+    ]);
+    expect(createdResponse.status()).toBe(201);
+    const created = (
+      (await createdResponse.json()) as {
+        delivery: { id: string; code: string; photoKey: string };
+      }
+    ).delivery;
+    expect(created.code).toMatch(/^PX-\d{4}-\d{3}$/);
+    expect(created.photoKey).toMatch(/^delivery-photo-[0-9a-f-]{36}\.png$/);
 
-  const noteRow = accountant.getByTestId(`delivery-note-${created.id}`);
-  await expect(noteRow).toBeVisible();
-  await expect(noteRow).toContainText(created.code);
-  await expect(noteRow).toContainText("Nháp phiếu giao");
-  await noteRow.click();
+    const noteRow = accountant.getByTestId(`delivery-note-${created.id}`);
+    await expect(noteRow).toBeVisible();
+    await expect(noteRow).toContainText(created.code);
+    await expect(noteRow).toContainText("Nháp phiếu giao");
+    await noteRow.click();
 
-  await expect(accountant.getByTestId("delivery-note-drawer")).toBeVisible();
-  const photo = accountant.getByTestId("delivery-photo");
-  await expect(photo).toBeVisible();
-  const photoSrc = must(await photo.getAttribute("src"), "photo src");
-  expect(photoSrc).toBe(`/api/inventory/photos/${encodeURIComponent(created.photoKey)}`);
-  const photoResponse = await accountant.request.get(photoSrc);
-  expect(photoResponse.status()).toBe(200);
-  expect(photoResponse.headers()["content-type"]).toContain("image/png");
+    await expect(accountant.getByTestId("delivery-note-drawer")).toBeVisible();
+    const photo = accountant.getByTestId("delivery-photo");
+    await expect(photo).toBeVisible();
+    const photoSrc = must(await photo.getAttribute("src"), "photo src");
+    expect(photoSrc).toBe(
+      `/api/inventory/photos/${encodeURIComponent(created.photoKey)}`,
+    );
+    const photoResponse = await accountant.request.get(photoSrc);
+    expect(photoResponse.status()).toBe(200);
+    expect(photoResponse.headers()["content-type"]).toContain("image/png");
 
-  const [confirmResponse] = await Promise.all([
-    accountant.waitForResponse((response) =>
-      response.url().endsWith(`/api/inventory/deliveries/${created.id}/confirm`),
-    ),
-    accountant.getByTestId("delivery-confirm").click(),
-  ]);
-  expect(confirmResponse.status()).toBe(200);
-  await expect(accountant.getByTestId("delivery-note-drawer")).toContainText("Đã giao");
+    const [confirmResponse] = await Promise.all([
+      accountant.waitForResponse((response) =>
+        response
+          .url()
+          .endsWith(`/api/inventory/deliveries/${created.id}/confirm`),
+      ),
+      accountant.getByTestId("delivery-confirm").click(),
+    ]);
+    expect(confirmResponse.status()).toBe(200);
+    await expect(accountant.getByTestId("delivery-note-drawer")).toContainText(
+      "Đã giao",
+    );
 
-  await accountant.reload();
-  await expect(accountant.getByTestId("delivery-page")).toBeVisible();
-  await accountant.getByTestId("delivery-tab-notes").click();
-  const reopened = accountant.getByTestId(`delivery-note-${created.id}`);
-  await expect(reopened).toContainText("Đã giao");
-  await reopened.click();
-  await expect(accountant.getByTestId("delivery-photo")).toBeVisible();
-  const reopenedSrc = must(
-    await accountant.getByTestId("delivery-photo").getAttribute("src"),
-    "reopened photo src",
-  );
-  const reopenedPhoto = await accountant.request.get(reopenedSrc);
-  expect(reopenedPhoto.status()).toBe(200);
-  expect(reopenedPhoto.headers()["content-type"]).toContain("image/png");
+    await accountant.reload();
+    await expect(accountant.getByTestId("delivery-page")).toBeVisible();
+    await accountant.getByTestId("delivery-tab-notes").click();
+    const reopened = accountant.getByTestId(`delivery-note-${created.id}`);
+    await expect(reopened).toContainText("Đã giao");
+    await reopened.click();
+    await expect(accountant.getByTestId("delivery-photo")).toBeVisible();
+    const reopenedSrc = must(
+      await accountant.getByTestId("delivery-photo").getAttribute("src"),
+      "reopened photo src",
+    );
+    const reopenedPhoto = await accountant.request.get(reopenedSrc);
+    expect(reopenedPhoto.status()).toBe(200);
+    expect(reopenedPhoto.headers()["content-type"]).toContain("image/png");
 
-  await captureEvidence(accountant, "d1-px-delivery-drawer");
-  await accountant.getByRole("button", { name: "Đóng" }).click();
-  await captureEvidence(accountant, "d1-px-delivery-board");
-  await accountant.getByTestId("delivery-tab-candidates").click();
-  await expect(accountant.getByTestId(`delivery-candidate-${credit.id}`)).toHaveCount(0);
+    await captureEvidence(accountant, "d1-px-delivery-drawer");
+    await accountant.getByRole("button", { name: "Đóng" }).click();
+    await captureEvidence(accountant, "d1-px-delivery-board");
+    await accountant.getByTestId("delivery-tab-candidates").click();
+    await expect(
+      accountant.getByTestId(`delivery-candidate-${credit.id}`),
+    ).toHaveCount(0);
 
-  const card = await api(
-    accountant.request,
-    "GET",
-    `/api/inventory/stock-card/${productId}?warehouse=van_phat`,
-  );
-  expect(card.status).toBe(200);
-  const rows = card.rows as { move: string; quantity: number; runningBalance: number }[];
-  expect(rows[0]).toMatchObject({ move: "delivery", quantity: -600, runningBalance: 400 });
+    const card = await api(
+      accountant.request,
+      "GET",
+      `/api/inventory/stock-card/${productId}?warehouse=van_phat`,
+    );
+    expect(card.status).toBe(200);
+    const rows = card.rows as {
+      move: string;
+      quantity: number;
+      runningBalance: number;
+    }[];
+    expect(rows[0]).toMatchObject({
+      move: "delivery",
+      quantity: -600,
+      runningBalance: 400,
+    });
 
-  const unpaidCandidate = accountant.getByTestId(`delivery-candidate-${unpaid.id}`);
-  await expect(unpaidCandidate).toBeVisible();
-  await expect(unpaidCandidate).toContainText("Chặn giao · Chưa thu đủ");
-  await unpaidCandidate.click();
+    const unpaidCandidate = accountant.getByTestId(
+      `delivery-candidate-${unpaid.id}`,
+    );
+    await expect(unpaidCandidate).toBeVisible();
+    await expect(unpaidCandidate).toContainText("Chặn giao · Chưa thu đủ");
+    await unpaidCandidate.click();
 
-  await expect(accountant.getByTestId("delivery-draft-drawer")).toBeVisible();
-  await accountant
-    .getByTestId("delivery-photo-input")
-    .setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: unpaidSlip });
-  const [unpaidResponse] = await Promise.all([
-    accountant.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === "/api/inventory/deliveries" &&
-        response.request().method() === "POST",
-    ),
-    accountant.getByTestId("delivery-save").click(),
-  ]);
-  expect(unpaidResponse.status()).toBe(201);
-  const unpaidNote = (
-    (await unpaidResponse.json()) as { delivery: { id: string } }
-  ).delivery;
+    await expect(accountant.getByTestId("delivery-draft-drawer")).toBeVisible();
+    await accountant.getByTestId("delivery-photo-input").setInputFiles({
+      name: "slip.png",
+      mimeType: "image/png",
+      buffer: unpaidSlip,
+    });
+    const [unpaidResponse] = await Promise.all([
+      accountant.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/inventory/deliveries" &&
+          response.request().method() === "POST",
+      ),
+      accountant.getByTestId("delivery-save").click(),
+    ]);
+    expect(unpaidResponse.status()).toBe(201);
+    const unpaidNote = (
+      (await unpaidResponse.json()) as { delivery: { id: string } }
+    ).delivery;
 
-  const unpaidRow = accountant.getByTestId(`delivery-note-${unpaidNote.id}`);
-  await expect(unpaidRow).toBeVisible();
-  await unpaidRow.click();
-  const [refusedResponse] = await Promise.all([
-    accountant.waitForResponse((response) =>
-      response.url().endsWith(`/api/inventory/deliveries/${unpaidNote.id}/confirm`),
-    ),
-    accountant.getByTestId("delivery-confirm").click(),
-  ]);
-  expect(refusedResponse.status()).toBe(400);
-  const refused = (await refusedResponse.json()) as { error?: string };
-  expect(refused.error).toBe("delivery_unpaid");
-  await expect(accountant.getByTestId("delivery-error")).toContainText(
-    "Phải thu đủ trước khi giao hàng",
-  );
+    const unpaidRow = accountant.getByTestId(`delivery-note-${unpaidNote.id}`);
+    await expect(unpaidRow).toBeVisible();
+    await unpaidRow.click();
+    const [refusedResponse] = await Promise.all([
+      accountant.waitForResponse((response) =>
+        response
+          .url()
+          .endsWith(`/api/inventory/deliveries/${unpaidNote.id}/confirm`),
+      ),
+      accountant.getByTestId("delivery-confirm").click(),
+    ]);
+    expect(refusedResponse.status()).toBe(400);
+    const refused = (await refusedResponse.json()) as { error?: string };
+    expect(refused.error).toBe("delivery_unpaid");
+    await expect(accountant.getByTestId("delivery-error")).toContainText(
+      "Phải thu đủ trước khi giao hàng",
+    );
 
-  await captureEvidence(accountant, "d1-px-delivery-refusal");
-  await accountant.getByRole("button", { name: "Đóng" }).click();
+    await captureEvidence(accountant, "d1-px-delivery-refusal");
+    await accountant.getByRole("button", { name: "Đóng" }).click();
 
-  await accountant.context().close();
-});
+    await accountant.context().close();
+  },
+);

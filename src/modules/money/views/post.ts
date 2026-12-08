@@ -1,4 +1,8 @@
-import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
+import {
+  redirect,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from "react-router";
 
 import { loadEmployees, readScreenMe } from "../../access/public.ts";
 import type { MaterialRow } from "../../catalog/public.ts";
@@ -10,7 +14,14 @@ import {
   type VoucherKind,
   type VoucherState,
 } from "../../cash/public.ts";
-import { toMaterialOptions, toPartyOptions, type BlowingDesk, type MoneyBoardBody, type MoneyDesk, type PartyWire } from "./types.ts";
+import {
+  toMaterialOptions,
+  toPartyOptions,
+  type BlowingDesk,
+  type MoneyBoardBody,
+  type MoneyDesk,
+  type PartyWire,
+} from "./types.ts";
 import { decodeLens, href } from "./lens.ts";
 import {
   routeAfter,
@@ -83,15 +94,29 @@ function parseCommand(raw: FormDataEntryValue | null): MoneyCommand | null {
   }
 }
 
-function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" | "toggle-payable-invoiced" | "toggle-film-sale-invoiced" }>): { path: string; body: unknown; method?: "POST" | "PATCH" | "PUT" } {
+function commandPath(
+  command: Exclude<
+    MoneyCommand,
+    {
+      kind:
+        | "toggle-invoiced"
+        | "toggle-payable-invoiced"
+        | "toggle-film-sale-invoiced";
+    }
+  >,
+): { path: string; body: unknown; method?: "POST" | "PATCH" | "PUT" } {
   switch (command.kind) {
     case "create-receipt":
       return {
         path: "/api/money/vouchers",
         body: {
           category: command.category,
-          ...(command.partnerId === null ? {} : { partnerId: command.partnerId }),
-          ...(command.employeeId === null ? {} : { employeeId: command.employeeId }),
+          ...(command.partnerId === null
+            ? {}
+            : { partnerId: command.partnerId }),
+          ...(command.employeeId === null
+            ? {}
+            : { employeeId: command.employeeId }),
           account: command.account,
           unit: command.unit,
           amount: command.amount,
@@ -116,8 +141,12 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" | 
           unit: command.unit,
           amount: command.amount,
           note: command.note,
-          ...(command.employeeId === null ? {} : { employeeId: command.employeeId }),
-          ...(command.partnerId === null ? {} : { partnerId: command.partnerId }),
+          ...(command.employeeId === null
+            ? {}
+            : { employeeId: command.employeeId }),
+          ...(command.partnerId === null
+            ? {}
+            : { partnerId: command.partnerId }),
         },
       };
     case "create-refund":
@@ -153,18 +182,31 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" | 
         method: "PUT",
       };
     case "post":
-      return { path: `/api/money/vouchers/${command.voucherId}/approve`, body: {} };
+      return {
+        path: `/api/money/vouchers/${command.voucherId}/approve`,
+        body: {},
+      };
     case "cancel":
-      return { path: `/api/money/vouchers/${command.voucherId}/cancel`, body: { reason: command.reason } };
+      return {
+        path: `/api/money/vouchers/${command.voucherId}/cancel`,
+        body: { reason: command.reason },
+      };
     case "allocate":
       return {
         path: `/api/money/vouchers/${command.voucherId}/allocate`,
-        body: { orderId: command.orderId, allocatedAmount: command.allocatedAmount },
+        body: {
+          orderId: command.orderId,
+          allocatedAmount: command.allocatedAmount,
+        },
       };
     case "record-blowing-output":
       return {
         path: "/api/inventory/blowing-output",
-        body: { materialId: command.materialId, quantity: command.quantity, note: command.note },
+        body: {
+          materialId: command.materialId,
+          quantity: command.quantity,
+          note: command.note,
+        },
       };
     case "create-film-sale":
       return {
@@ -203,7 +245,10 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" | 
         body: { reason: command.reason },
       };
     case "close-blowing-month":
-      return { path: "/api/money/blowing/close", body: { month: command.month } };
+      return {
+        path: "/api/money/blowing/close",
+        body: { month: command.month },
+      };
     default: {
       const unreachable: never = command;
       return unreachable;
@@ -212,7 +257,15 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" | 
 }
 
 async function submitCommand(
-  command: Exclude<MoneyCommand, { kind: "toggle-invoiced" | "toggle-payable-invoiced" | "toggle-film-sale-invoiced" }>,
+  command: Exclude<
+    MoneyCommand,
+    {
+      kind:
+        | "toggle-invoiced"
+        | "toggle-payable-invoiced"
+        | "toggle-film-sale-invoiced";
+    }
+  >,
 ): Promise<
   | { status: "ack"; ack: CommandAck }
   | { status: "denied"; code: string }
@@ -228,7 +281,10 @@ async function submitCommand(
   if (response.status === 409) return { status: "password" };
   if (!response.ok) {
     const payload = await tryReadJson<{ error?: string }>(response);
-    return { status: "denied", code: payload?.error ?? "invalid_voucher_state" };
+    return {
+      status: "denied",
+      code: payload?.error ?? "invalid_voucher_state",
+    };
   }
   if (command.kind === "create-refund") {
     const body = await readJson<VoucherEnvelope>(response);
@@ -245,27 +301,59 @@ async function submitCommand(
   }
   if (command.kind === "record-blowing-output") {
     const body = await readJson<{ output: { code: string } }>(response);
-    return { status: "ack", ack: { document: "output", code: body.output.code } };
+    return {
+      status: "ack",
+      ack: { document: "output", code: body.output.code },
+    };
   }
-  if (command.kind === "create-film-sale" || command.kind === "cancel-film-sale") {
-    const body = await readJson<{ sale: { id: string; code: string } }>(response);
-    return { status: "ack", ack: { document: "film-sale", id: body.sale.id, code: body.sale.code } };
+  if (
+    command.kind === "create-film-sale" ||
+    command.kind === "cancel-film-sale"
+  ) {
+    const body = await readJson<{ sale: { id: string; code: string } }>(
+      response,
+    );
+    return {
+      status: "ack",
+      ack: { document: "film-sale", id: body.sale.id, code: body.sale.code },
+    };
   }
-  if (command.kind === "create-film-purchase" || command.kind === "cancel-film-purchase") {
-    const body = await readJson<{ purchase: { id: string; code: string } }>(response);
-    return { status: "ack", ack: { document: "film-purchase", id: body.purchase.id, code: body.purchase.code } };
+  if (
+    command.kind === "create-film-purchase" ||
+    command.kind === "cancel-film-purchase"
+  ) {
+    const body = await readJson<{ purchase: { id: string; code: string } }>(
+      response,
+    );
+    return {
+      status: "ack",
+      ack: {
+        document: "film-purchase",
+        id: body.purchase.id,
+        code: body.purchase.code,
+      },
+    };
   }
   if (command.kind === "close-blowing-month") {
     const body = await readJson<{ close: { month: string } }>(response);
-    return { status: "ack", ack: { document: "close", month: body.close.month } };
+    return {
+      status: "ack",
+      ack: { document: "close", month: body.close.month },
+    };
   }
   if (command.kind === "create-transfer") {
     const body = await readJson<{ transfer: { code: string } }>(response);
-    return { status: "ack", ack: { document: "transfer", code: body.transfer.code } };
+    return {
+      status: "ack",
+      ack: { document: "transfer", code: body.transfer.code },
+    };
   }
   if (command.kind === "set-opening-balance") {
     await readJson<{ opening: { account: string } }>(response);
-    return { status: "ack", ack: { document: "opening-balance", account: command.account } };
+    return {
+      status: "ack",
+      ack: { document: "opening-balance", account: command.account },
+    };
   }
   const body = await readJson<VoucherEnvelope>(response);
   return {
@@ -293,15 +381,23 @@ function moneyRole(role: string): MoneyRole | null {
   return null;
 }
 
-function redirectForCommand(request: Request, command: MoneyCommand, path: string): Response {
+function redirectForCommand(
+  request: Request,
+  command: MoneyCommand,
+  path: string,
+): Response {
   const target = new URL(path, request.url);
   const month = new URL(request.url).searchParams.get("month");
-  if (CLEAR_MONTH_COMMAND_KINDS.has(command.kind)) target.searchParams.delete("month");
-  else if (month !== null && month !== "") target.searchParams.set("month", month);
+  if (CLEAR_MONTH_COMMAND_KINDS.has(command.kind))
+    target.searchParams.delete("month");
+  else if (month !== null && month !== "")
+    target.searchParams.set("month", month);
   return redirect(target.pathname + target.search);
 }
 
-export async function moneyLoader({ request }: LoaderFunctionArgs): Promise<Response | MoneyDesk> {
+export async function moneyLoader({
+  request,
+}: LoaderFunctionArgs): Promise<Response | MoneyDesk> {
   const url = new URL(request.url);
   if (url.searchParams.get("tab") === "blowing") {
     const target = new URL("/blowing", request.url);
@@ -326,23 +422,36 @@ export async function moneyLoader({ request }: LoaderFunctionArgs): Promise<Resp
     role,
     board,
     transfers: board.transfers,
-    parties: toPartyOptions((await readJson<{ partners: PartyWire[] }>(partnerResponse)).partners),
+    parties: toPartyOptions(
+      (await readJson<{ partners: PartyWire[] }>(partnerResponse)).partners,
+    ),
     people: people.map((person) => ({ id: person.id, name: person.name })),
   };
 }
 
-export async function moneyAction({ request }: ActionFunctionArgs): Promise<Response | MoneyActionData> {
+export async function moneyAction({
+  request,
+}: ActionFunctionArgs): Promise<Response | MoneyActionData> {
   const form = await request.formData();
   const command = parseCommand(form.get("command"));
   if (command === null) return { error: "invalid_voucher_amount" };
-  if (BLOWING_COMMAND_KINDS.has(command.kind) || command.kind === "toggle-film-sale-invoiced") {
+  if (
+    BLOWING_COMMAND_KINDS.has(command.kind) ||
+    command.kind === "toggle-film-sale-invoiced"
+  ) {
     return { error: "invalid_voucher_amount" };
   }
   if (command.kind === "toggle-invoiced") {
-    const response = await apiFetch(`/api/sales/orders/${command.orderId}/invoiced`, {
-      method: "POST",
-      json: { invoiced: command.invoiced, invoiceNumber: command.invoiceNumber ?? null },
-    });
+    const response = await apiFetch(
+      `/api/sales/orders/${command.orderId}/invoiced`,
+      {
+        method: "POST",
+        json: {
+          invoiced: command.invoiced,
+          invoiceNumber: command.invoiceNumber ?? null,
+        },
+      },
+    );
     if (response.status === 401) return redirect("/sign-in");
     if (response.status === 409) return redirect("/change-password");
     if (!response.ok) return { error: "invalid_order_state" };
@@ -355,7 +464,10 @@ export async function moneyAction({ request }: ActionFunctionArgs): Promise<Resp
         : `/api/purchase/orders/${command.documentId}/invoiced`;
     const response = await apiFetch(path, {
       method: "POST",
-      json: { invoiced: command.invoiced, invoiceNumber: command.invoiceNumber ?? null },
+      json: {
+        invoiced: command.invoiced,
+        invoiceNumber: command.invoiceNumber ?? null,
+      },
     });
     if (response.status === 401) return redirect("/sign-in");
     if (response.status === 409) return redirect("/change-password");
@@ -366,36 +478,59 @@ export async function moneyAction({ request }: ActionFunctionArgs): Promise<Resp
   if (result.status === "unauthorized") return redirect("/sign-in");
   if (result.status === "password") return redirect("/change-password");
   if (result.status === "denied") return { error: result.code };
-  const route = routeAfter(decodeLens(new URL(request.url).searchParams), command, result.ack);
+  const route = routeAfter(
+    decodeLens(new URL(request.url).searchParams),
+    command,
+    result.ack,
+  );
   return redirectForCommand(request, command, href(route));
 }
 
-export async function blowingLoader({ request }: LoaderFunctionArgs): Promise<BlowingDesk> {
+export async function blowingLoader({
+  request,
+}: LoaderFunctionArgs): Promise<BlowingDesk> {
   const me = await readScreenMe("blowing");
   if (me === null) return { screen: "refused" };
   const role = moneyRole(me.employee.role);
   if (role === null) return { screen: "refused" };
   const month = new URL(request.url).searchParams.get("month");
-  const boardPath = month !== null && month !== "" ? `/api/money/board?month=${encodeURIComponent(month)}` : "/api/money/board";
-  const [boardResponse, partnerResponse, people, materialResponse, outputResponse, purchaseResponse] =
-    await Promise.all([
-      loadOk(boardPath),
-      loadOk("/api/catalog/partners"),
-      loadEmployees(),
-      loadOk("/api/catalog/materials?active=true"),
-      loadOk("/api/inventory/blowing-output"),
-      loadOk("/api/money/blowing/purchases"),
-    ]);
+  const boardPath =
+    month !== null && month !== ""
+      ? `/api/money/board?month=${encodeURIComponent(month)}`
+      : "/api/money/board";
+  const [
+    boardResponse,
+    partnerResponse,
+    people,
+    materialResponse,
+    outputResponse,
+    purchaseResponse,
+  ] = await Promise.all([
+    loadOk(boardPath),
+    loadOk("/api/catalog/partners"),
+    loadEmployees(),
+    loadOk("/api/catalog/materials?active=true"),
+    loadOk("/api/inventory/blowing-output"),
+    loadOk("/api/money/blowing/purchases"),
+  ]);
   const board = await readJson<MoneyBoardBody>(boardResponse);
-  const materials = await readJson<{ materials: MaterialRow[] }>(materialResponse);
-  const outputs = await readJson<{ outputs: BlowingOutputView[] }>(outputResponse);
-  const purchases = await readJson<{ purchases: FilmTradeView[] }>(purchaseResponse);
+  const materials = await readJson<{ materials: MaterialRow[] }>(
+    materialResponse,
+  );
+  const outputs = await readJson<{ outputs: BlowingOutputView[] }>(
+    outputResponse,
+  );
+  const purchases = await readJson<{ purchases: FilmTradeView[] }>(
+    purchaseResponse,
+  );
   return {
     screen: "open",
     role,
     board,
     transfers: board.transfers,
-    parties: toPartyOptions((await readJson<{ partners: PartyWire[] }>(partnerResponse)).partners),
+    parties: toPartyOptions(
+      (await readJson<{ partners: PartyWire[] }>(partnerResponse)).partners,
+    ),
     people: people.map((person) => ({ id: person.id, name: person.name })),
     materials: toMaterialOptions(materials.materials),
     outputs: outputs.outputs,
@@ -405,18 +540,29 @@ export async function blowingLoader({ request }: LoaderFunctionArgs): Promise<Bl
   };
 }
 
-export async function blowingAction({ request }: ActionFunctionArgs): Promise<Response | MoneyActionData> {
+export async function blowingAction({
+  request,
+}: ActionFunctionArgs): Promise<Response | MoneyActionData> {
   const form = await request.formData();
   const command = parseCommand(form.get("command"));
   if (command === null) return { error: "invalid_voucher_amount" };
-  if (command.kind === "toggle-invoiced" || command.kind === "toggle-payable-invoiced") {
+  if (
+    command.kind === "toggle-invoiced" ||
+    command.kind === "toggle-payable-invoiced"
+  ) {
     return { error: "invalid_voucher_amount" };
   }
   if (command.kind === "toggle-film-sale-invoiced") {
-    const response = await apiFetch(`/api/money/blowing/sales/${command.saleId}/invoiced`, {
-      method: "POST",
-      json: { invoiced: command.invoiced, invoiceNumber: command.invoiceNumber ?? null },
-    });
+    const response = await apiFetch(
+      `/api/money/blowing/sales/${command.saleId}/invoiced`,
+      {
+        method: "POST",
+        json: {
+          invoiced: command.invoiced,
+          invoiceNumber: command.invoiceNumber ?? null,
+        },
+      },
+    );
     if (response.status === 401) return redirect("/sign-in");
     if (response.status === 409) return redirect("/change-password");
     if (!response.ok) return { error: "invalid_film_sale_state" };
@@ -440,9 +586,11 @@ export async function blowingAction({ request }: ActionFunctionArgs): Promise<Re
   if (result.ack.document === "voucher") {
     target.searchParams.set("open", result.ack.id);
   }
-  if (result.ack.document === "film-sale" && command.kind === "create-film-sale") {
+  if (
+    result.ack.document === "film-sale" &&
+    command.kind === "create-film-sale"
+  ) {
     target.searchParams.set("sale", result.ack.id);
   }
   return redirectForCommand(request, command, target.pathname + target.search);
 }
-
