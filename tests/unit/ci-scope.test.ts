@@ -40,7 +40,7 @@ describe("ci-scope", () => {
     expect(result.specs).toEqual(["tests/e2e/inventory.spec.ts"]);
   });
 
-  it("falls back to full 3-shard matrix across multiple modules", () => {
+  it("falls back to full 4-shard matrix across multiple modules", () => {
     const result = classifyBrowserScope([
       "src/modules/sales/views/SalesFrame.tsx",
       "src/modules/purchase/views/PurchasePage.tsx",
@@ -70,7 +70,7 @@ describe("ci-scope", () => {
     ).toBe("full");
   });
 
-  it("falls back to full 3-shard matrix for shared platform views or non-view code", () => {
+  it("falls back to full 4-shard matrix for shared platform views or non-view code", () => {
     expect(
       classifyBrowserScope(["src/modules/platform/views/Shell.tsx"]).mode,
     ).toBe("full");
@@ -202,6 +202,38 @@ describe("ci-tier", () => {
       unit: ["tests/unit"],
       specs: ["tests/e2e/quotations.spec.ts"],
     });
+  });
+
+  it("routes docs plus unit-test-only edits to the module tier with zero E2E", () => {
+    expect(
+      classifyTier(["docs/business/sales.md", "tests/unit/ci-scope.test.ts"]),
+    ).toEqual({
+      tier: "module",
+      module: null,
+      unit: ["tests/unit/ci-scope.test.ts"],
+      specs: [],
+    });
+    expect(
+      classifyTier(["tests/unit/money-invariants-property.test.ts"]),
+    ).toEqual({
+      tier: "module",
+      module: null,
+      unit: ["tests/unit/money-invariants-property.test.ts"],
+      specs: [],
+    });
+  });
+
+  it("keeps the full tier when a unit test ships with runtime or config code", () => {
+    expect(
+      classifyTier(["tests/unit/ci-scope.test.ts", "scripts/ci-scope.mjs"])
+        .tier,
+    ).toBe("full");
+    expect(
+      classifyTier([
+        "tests/unit/ci-scope.test.ts",
+        "src/modules/sales/service/quote.ts",
+      ]).tier,
+    ).toBe("full");
   });
 
   it.each([

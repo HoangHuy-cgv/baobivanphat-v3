@@ -1,0 +1,45 @@
+name: evidence
+
+# The PR-body evidence gate lives in its own workflow with no concurrency
+# group, so editing a PR description never queues behind an active check or
+# browser run the way it did when it shared check's concurrency group.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    if: >-
+      !cancelled() &&
+      !(github.event_name == 'pull_request' && github.event.pull_request.draft)
+    timeout-minutes: 2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Collect changed files and UI flag for the evidence gate
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
+          { echo "PR_CHANGED_FILES<<EOF"; git diff --name-only "$PR_BASE_SHA" HEAD; echo "EOF"; } >> "$GITHUB_ENV"
+          if git diff --name-only "$PR_BASE_SHA" HEAD | grep -qE '^(src/modules/[^/]+/views/|app/|public/)'; then
+            echo "PR_UI=true" >> "$GITHUB_ENV"
+          else
+            echo "PR_UI=false" >> "$GITHUB_ENV"
+          fi
+      - name: Require the confirmed done-check and one artifact
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_UI: ${{ env.PR_UI }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-pr-evidence.mjs

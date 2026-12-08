@@ -49,7 +49,7 @@ export const PRINT_E2E_SPECS = [
   "tests/e2e/print-sheets.spec.ts",
 ];
 
-export const FULL_MATRIX = { shardIndex: [1, 2, 3], shardTotal: [3] };
+export const FULL_MATRIX = { shardIndex: [1, 2, 3, 4], shardTotal: [4] };
 export const TARGETED_MATRIX = { shardIndex: [1], shardTotal: [1] };
 
 const PRINT_VIEW_PATTERN = /^src\/modules\/platform\/views\/print\/.+$/;
@@ -59,7 +59,7 @@ const DOC_PATTERN = /^(?:docs\/|.*\.md$)/;
 
 // Tier routing: docs -> doc checks only; light -> static checks only;
 // module -> static checks + affected unit tests + targeted E2E;
-// full -> every check plus the full 3-shard E2E suite.
+// full -> every check plus the full 4-shard E2E suite.
 export const TIERS = ["docs", "light", "module", "full"];
 
 // A change touching any of these always runs the full tier with zero
@@ -119,6 +119,11 @@ const MODULE_TEST_PATTERN =
 const MODULE_PATH_PATTERN = /^src\/modules\/([^/]+)\//;
 const UNIT_GUARD_DIR = "tests/unit";
 
+// A touched unit test cannot change app behavior, so a PR that only edits
+// docs and/or tests/unit test files runs the module tier (static checks plus
+// the touched unit tests) with zero E2E instead of the full tier.
+const UNIT_TEST_PATTERN = /^tests\/unit\/.+\.test\.ts$/;
+
 export function isHighRiskFile(file) {
   if (PRINT_VIEW_PATTERN.test(file)) return false;
   return HIGH_RISK_PATTERNS.some((pattern) => pattern.test(file));
@@ -162,6 +167,19 @@ export function classifyTier(changedFiles) {
   }
   if (!files.some((file) => !DOC_PATTERN.test(file))) {
     return { tier: "docs", module: null, unit: [], specs: [] };
+  }
+  if (
+    files.some((file) => UNIT_TEST_PATTERN.test(file)) &&
+    files.every(
+      (file) => DOC_PATTERN.test(file) || UNIT_TEST_PATTERN.test(file),
+    )
+  ) {
+    return {
+      tier: "module",
+      module: null,
+      unit: files.filter((file) => UNIT_TEST_PATTERN.test(file)).sort(),
+      specs: [],
+    };
   }
   if (files.some(isHighRiskFile)) {
     return { tier: "full", module: null, unit: [], specs: [] };
@@ -244,7 +262,7 @@ export function classifyTier(changedFiles) {
     if (SINGLE_MODULE_ALLOWLIST.has(module)) {
       const specs = moduleE2eSpecs(module, files);
       // Fail-closed: an oversized targeted set (> 8 specs) escalates to
-      // full tier so the PR runs full check + full 3-shard E2E, never zero E2E.
+      // full tier so the PR runs full check + full 4-shard E2E, never zero E2E.
       if (specs.length > 8) {
         return { tier: "full", module: null, unit: [], specs: [] };
       }

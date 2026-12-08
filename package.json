@@ -12,7 +12,7 @@
     "check": "node scripts/check.mjs",
     "check:fast": "node scripts/check.mjs --fast",
     "labels": "node scripts/gen-labels.mjs",
-    "lint": "eslint src app api tests",
+    "lint": "eslint --cache src app api tests",
     "knip": "knip",
     "db:migrate": "node scripts/db-migrate.mjs",
     "format": "prettier --write .",
