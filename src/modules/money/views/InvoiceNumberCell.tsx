@@ -39,7 +39,7 @@ export function InvoiceNumberCell({
   if (editing) {
     return (
       <form
-        className="invoice-edit-form"
+        className="invoice-edit-form inline-field"
         onClick={(event) => event.stopPropagation()}
         onSubmit={(event) => {
           event.preventDefault();
@@ -48,7 +48,7 @@ export function InvoiceNumberCell({
       >
         <input
           type="text"
-          className="invoice-edit-input"
+          className="inline-field__input"
           data-testid={`${testIdPrefix}-number-${id}`}
           autoFocus
           value={draft}

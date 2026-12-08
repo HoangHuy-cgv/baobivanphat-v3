@@ -8,6 +8,7 @@ import {
   Drawer,
   ExportCsvButton,
   formatGroupedInput,
+  InlineField,
   Pagination,
   parseGroupedInput,
   PdfPreviewModal,
@@ -544,9 +545,10 @@ function CandidateDrawer({
           {candidate.lines.map((line) => (
             <div className="inventory-delivery__line" key={line.lineId}>
               <span className="inventory-delivery__line-name">{line.productName}</span>
-              <div className="inventory-unit-input">
+              <InlineField suffix={labelFor("unit", line.unit)}>
                 <input
                   type="text"
+                  className="inline-field__input num"
                   inputMode="decimal"
                   value={formatGroupedInput(amounts[line.lineId] ?? "", true)}
                   aria-label={labelFor("field", "deliverable_quantity")}
@@ -558,8 +560,7 @@ function CandidateDrawer({
                     }))
                   }
                 />
-                <span className="inventory-unit-input__unit">{labelFor("unit", line.unit)}</span>
-              </div>
+              </InlineField>
             </div>
           ))}
           <label className="inventory-delivery__photo-pick">

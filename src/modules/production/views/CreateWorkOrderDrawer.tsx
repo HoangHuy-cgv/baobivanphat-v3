@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer, formatGroupedInput, formatSmartDate, parseGroupedInput } from "../../platform/public.ts";
+import { Drawer, formatGroupedInput, formatSmartDate, InlineField, parseGroupedInput } from "../../platform/public.ts";
 import { errorText, formatQuantity } from "./format.ts";
 import type { ProductionOptionsData } from "./types.ts";
 
@@ -181,23 +181,29 @@ export function CreateWorkOrderDrawer({
                   ))}
                 </select>
               )}
-              <input
-                data-testid="production-quantity"
-                aria-label={labelFor("field", "quantity")}
-                placeholder={labelFor("field", "quantity")}
-                inputMode="decimal"
-                value={formatGroupedInput(quantity, true)}
-                onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
-              />
-              {showLaminate ? (
+              <InlineField>
                 <input
-                  data-testid="production-create-laminate"
-                  aria-label={labelFor("field", "laminate_target")}
-                  placeholder={labelFor("field", "laminate_target")}
+                  className="inline-field__input num"
+                  data-testid="production-quantity"
+                  aria-label={labelFor("field", "quantity")}
+                  placeholder={labelFor("field", "quantity")}
                   inputMode="decimal"
-                  value={formatGroupedInput(laminateTarget, true)}
-                  onChange={(event) => setLaminateTarget(parseGroupedInput(event.target.value, true))}
+                  value={formatGroupedInput(quantity, true)}
+                  onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
                 />
+              </InlineField>
+              {showLaminate ? (
+                <InlineField>
+                  <input
+                    className="inline-field__input num"
+                    data-testid="production-create-laminate"
+                    aria-label={labelFor("field", "laminate_target")}
+                    placeholder={labelFor("field", "laminate_target")}
+                    inputMode="decimal"
+                    value={formatGroupedInput(laminateTarget, true)}
+                    onChange={(event) => setLaminateTarget(parseGroupedInput(event.target.value, true))}
+                  />
+                </InlineField>
               ) : null}
               <textarea
                 data-testid="production-note"

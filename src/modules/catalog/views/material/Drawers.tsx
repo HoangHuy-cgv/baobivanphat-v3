@@ -12,7 +12,7 @@ import {
 } from "../../model/material.ts";
 import { isOneOf } from "../../model/record.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { DrawerFooter, formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
+import { DrawerFooter, formatGroupedInput, InlineField, parseGroupedInput } from "../../../platform/public.ts";
 import {
   MATERIAL_GROUP_LABEL,
   MATERIAL_UNIT_LABEL,
@@ -36,13 +36,10 @@ function MaterialAttrNumber({
 }) {
   const [raw, setRaw] = useState(value === null ? "" : String(value));
   return (
-    <div className="catalog-unit-box">
-      <label className="catalog-unit-box__prefix" htmlFor={`${scope}-${field}`}>
-        {label}
-      </label>
+    <InlineField prefix={<label className="catalog-unit-box__prefix" htmlFor={`${scope}-${field}`}>{label}</label>}>
       <input type="hidden" name={name} value={raw} />
       <input
-        className="catalog-unit-box__input catalog-unit-box__input--num"
+        className="inline-field__input num"
         type="text"
         inputMode="numeric"
         id={`${scope}-${field}`}
@@ -52,7 +49,7 @@ function MaterialAttrNumber({
         onChange={(event) => setRaw(parseGroupedInput(event.target.value, false))}
         data-testid={`${scope}-${field}`}
       />
-    </div>
+    </InlineField>
   );
 }
 

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Form } from "react-router";
 
 import { labelFor } from "../../../../labels/index.ts";
+import { InlineField } from "../../../platform/public.ts";
 import type { AccountingUnit, FinancialAccount } from "../../../cash/public.ts";
 import type { MoneyCommand, MoneyFields } from "../commands.ts";
 import { ACCOUNT_CHOICES, UNIT_CHOICES, accountLabel, unitLabel } from "../labels.ts";
@@ -101,10 +102,9 @@ export function AmountBox({
   testId?: string;
 }) {
   return (
-    <div className="money-unit-box">
-      {prefix === undefined ? null : <span className="money-unit-box__prefix">{prefix}</span>}
+    <InlineField prefix={prefix} suffix="đ">
       <input
-        className="money-unit-box__input"
+        className="inline-field__input num"
         inputMode="numeric"
         aria-label={label}
         placeholder={placeholder ?? "0"}
@@ -112,8 +112,7 @@ export function AmountBox({
         data-testid={testId}
         onChange={(event) => onChange(parseViInt(event.target.value))}
       />
-      <span className="money-unit-box__suffix">đ</span>
-    </div>
+    </InlineField>
   );
 }
 

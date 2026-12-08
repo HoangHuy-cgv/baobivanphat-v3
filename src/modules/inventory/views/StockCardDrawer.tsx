@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, Drawer, formatGroupedInput, parseGroupedInput, SmartDate, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, Drawer, formatGroupedInput, InlineField, parseGroupedInput, SmartDate, tryReadJson } from "../../platform/public.ts";
 import type { StockCardView } from "./shapes.ts";
 
 export function stockErrorLabel(code: string): string {
@@ -160,9 +160,10 @@ export function StockCardDrawer({
                   <dd className="num">{delta === null ? "—" : `${signed(delta)} ${unitLabel}`}</dd>
                 </div>
               </dl>
-              <div className="inventory-unit-input">
+              <InlineField suffix={unitLabel}>
                 <input
                   type="text"
+                  className="inline-field__input num"
                   inputMode="decimal"
                   value={formatGroupedInput(actual, true)}
                   placeholder={labelFor("field", "actual_quantity")}
@@ -170,8 +171,7 @@ export function StockCardDrawer({
                   data-testid="inventory-adjust-input"
                   onChange={(event) => setActual(parseGroupedInput(event.target.value, true))}
                 />
-                <span className="inventory-unit-input__unit">{unitLabel}</span>
-              </div>
+              </InlineField>
               <input
                 type="text"
                 className="field__input"

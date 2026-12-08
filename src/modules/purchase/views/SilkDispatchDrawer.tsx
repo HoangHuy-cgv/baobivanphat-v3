@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import { isThanhTung } from "../../catalog/public.ts";
-import { Drawer, formatGroupedInput, parseGroupedInput } from "../../platform/public.ts";
+import { Drawer, formatGroupedInput, InlineField, parseGroupedInput } from "../../platform/public.ts";
 import type { PrintUnit } from "../../supply/public.ts";
 import { formatMoney, formatNumber } from "./format.ts";
 import type { SupplierOption } from "./types.ts";
@@ -111,20 +111,22 @@ export function SilkDispatchDrawer({
                       {line.unitPrice !== null ? formatMoney(Number(line.unitPrice)) : "—"}
                     </span>
                   ) : (
-                    <input
-                      type="text"
-                      className="purchase-table-input"
-                      inputMode="decimal"
-                      placeholder={labelFor("field", "silk_print_price")}
-                      value={formatGroupedInput(prices[line.salesOrderLineId] ?? "", true)}
-                      onChange={(e) =>
-                        setPrices((prev) => ({
-                          ...prev,
-                          [line.salesOrderLineId]: parseGroupedInput(e.target.value, true),
-                        }))
-                      }
-                      data-testid={`silk-line-price-${line.salesOrderLineId}`}
-                    />
+                    <InlineField size="sm">
+                      <input
+                        type="text"
+                        className="inline-field__input num"
+                        inputMode="decimal"
+                        placeholder={labelFor("field", "silk_print_price")}
+                        value={formatGroupedInput(prices[line.salesOrderLineId] ?? "", true)}
+                        onChange={(e) =>
+                          setPrices((prev) => ({
+                            ...prev,
+                            [line.salesOrderLineId]: parseGroupedInput(e.target.value, true),
+                          }))
+                        }
+                        data-testid={`silk-line-price-${line.salesOrderLineId}`}
+                      />
+                    </InlineField>
                   )}
                 </td>
               </tr>

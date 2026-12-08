@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 
-import { formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
+import { formatGroupedInput, InlineField, parseGroupedInput } from "../../../platform/public.ts";
 import type { PartnerRow } from "../../model/partner.ts";
 import {
   CLOSURES,
@@ -90,10 +90,9 @@ function SizeNumber({
   const [raw, setRaw] = useState(value === "" ? "" : String(value));
   if (!grouped) {
     return (
-      <div className="catalog-unit-box">
-        <span className="catalog-unit-box__prefix">{label}</span>
+      <InlineField prefix={label} suffix={unit}>
         <input
-          className="catalog-unit-box__input catalog-unit-box__input--num"
+          className="inline-field__input num"
           type="number"
           name={name}
           aria-label={label}
@@ -101,16 +100,14 @@ function SizeNumber({
           defaultValue={value}
           data-testid={`${scope}-${field}`}
         />
-        <span className="catalog-unit-box__suffix">{unit}</span>
-      </div>
+      </InlineField>
     );
   }
   return (
-    <div className="catalog-unit-box">
-      <span className="catalog-unit-box__prefix">{label}</span>
+    <InlineField prefix={label} suffix={unit}>
       <input type="hidden" name={name} value={raw} />
       <input
-        className="catalog-unit-box__input catalog-unit-box__input--num"
+        className="inline-field__input num"
         type="text"
         inputMode="numeric"
         aria-label={label}
@@ -119,8 +116,7 @@ function SizeNumber({
         onChange={(event) => setRaw(parseGroupedInput(event.target.value, false))}
         data-testid={`${scope}-${field}`}
       />
-      <span className="catalog-unit-box__suffix">{unit}</span>
-    </div>
+    </InlineField>
   );
 }
 

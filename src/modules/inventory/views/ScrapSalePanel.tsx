@@ -8,6 +8,7 @@ import {
   ExportCsvButton,
   formatGroupedInput,
   formatTableMoney,
+  InlineField,
   Pagination,
   parseGroupedInput,
   SmartDate,
@@ -302,25 +303,29 @@ export function ScrapSalePanel({
                 </label>
                 <label className="field">
                   <span className="field__label">{labelFor("field", "quantity")} (kg)</span>
-                  <input
-                    className="field__input num"
-                    inputMode="decimal"
-                    data-testid="inventory-scrap-quantity"
-                    value={formatGroupedInput(quantity, true)}
-                    onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
-                    disabled={pending}
-                  />
+                  <InlineField>
+                    <input
+                      className="inline-field__input num"
+                      inputMode="decimal"
+                      data-testid="inventory-scrap-quantity"
+                      value={formatGroupedInput(quantity, true)}
+                      onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
+                      disabled={pending}
+                    />
+                  </InlineField>
                 </label>
                 <label className="field">
                   <span className="field__label">{labelFor("field", "amount")} (đ)</span>
-                  <input
-                    className="field__input num"
-                    inputMode="numeric"
-                    data-testid="inventory-scrap-amount"
-                    value={formatGroupedInput(amount, false)}
-                    onChange={(event) => setAmount(parseGroupedInput(event.target.value, false))}
-                    disabled={pending}
-                  />
+                  <InlineField>
+                    <input
+                      className="inline-field__input num"
+                      inputMode="numeric"
+                      data-testid="inventory-scrap-amount"
+                      value={formatGroupedInput(amount, false)}
+                      onChange={(event) => setAmount(parseGroupedInput(event.target.value, false))}
+                      disabled={pending}
+                    />
+                  </InlineField>
                 </label>
                 <label className="field">
                   <span className="field__label">{labelFor("field", "account")}</span>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { labelFor, labelMap } from "../../../labels/index.ts";
-import { Drawer, formatGroupedInput, parseGroupedInput, SmartDate } from "../../platform/public.ts";
+import { Drawer, formatGroupedInput, InlineField, parseGroupedInput, SmartDate } from "../../platform/public.ts";
 import { formatQuantity } from "./format.ts";
 import type { MaterialOption, ProductionRights, WorkOrderHistoryView, WorkOrderView } from "./types.ts";
 
@@ -213,15 +213,18 @@ export function WorkOrderDrawer({
                     </option>
                   ))}
                 </select>
-                <input
-                  name="quantity"
-                  data-testid="production-correct-output"
-                  aria-label={labelFor("field", "stage_total")}
-                  placeholder={labelFor("field", "stage_total")}
-                  inputMode="decimal"
-                  value={formatGroupedInput(correctQty, true)}
-                  onChange={(event) => setCorrectQty(parseGroupedInput(event.target.value, true))}
-                />
+                <InlineField>
+                  <input
+                    className="inline-field__input num"
+                    name="quantity"
+                    data-testid="production-correct-output"
+                    aria-label={labelFor("field", "stage_total")}
+                    placeholder={labelFor("field", "stage_total")}
+                    inputMode="decimal"
+                    value={formatGroupedInput(correctQty, true)}
+                    onChange={(event) => setCorrectQty(parseGroupedInput(event.target.value, true))}
+                  />
+                </InlineField>
                 <button type="submit" className="button button--secondary" data-testid="production-correct-submit">
                   {labelFor("action", "correct_step")}
                 </button>
@@ -238,14 +241,17 @@ export function WorkOrderDrawer({
                 }}
               >
                 <span className="production-form__label">{labelFor("field", "laminate_target")}</span>
-                <input
-                  data-testid="production-laminate-target"
-                  aria-label={labelFor("field", "laminate_target")}
-                  inputMode="decimal"
-                  value={formatGroupedInput(laminateTarget, true)}
-                  disabled={!order.canApprove}
-                  onChange={(event) => setLaminateTarget(parseGroupedInput(event.target.value, true))}
-                />
+                <InlineField>
+                  <input
+                    className="inline-field__input num"
+                    data-testid="production-laminate-target"
+                    aria-label={labelFor("field", "laminate_target")}
+                    inputMode="decimal"
+                    value={formatGroupedInput(laminateTarget, true)}
+                    disabled={!order.canApprove}
+                    onChange={(event) => setLaminateTarget(parseGroupedInput(event.target.value, true))}
+                  />
+                </InlineField>
                 {order.canApprove ? (
                   <button type="submit" className="button button--secondary" data-testid="production-laminate-save">
                     {labelFor("action", "save")}
@@ -324,20 +330,22 @@ export function WorkOrderDrawer({
                     <td>{line.name}</td>
                     <td className="num">
                       {order.canApprove ? (
-                        <input
-                          className="production-num-input"
-                          data-testid={`production-material-qty-${line.materialId}`}
-                          aria-label={labelFor("field", "planned_quantity")}
-                          placeholder={labelFor("field", "planned_quantity")}
-                          value={formatGroupedInput(materialQtys[line.materialId] ?? "", true)}
-                          onChange={(event) =>
-                            setMaterialQtys((current) => ({
-                              ...current,
-                              [line.materialId]: parseGroupedInput(event.target.value, true),
-                            }))
-                          }
-                          inputMode="decimal"
-                        />
+                        <InlineField size="sm">
+                          <input
+                            className="inline-field__input num"
+                            data-testid={`production-material-qty-${line.materialId}`}
+                            aria-label={labelFor("field", "planned_quantity")}
+                            placeholder={labelFor("field", "planned_quantity")}
+                            value={formatGroupedInput(materialQtys[line.materialId] ?? "", true)}
+                            onChange={(event) =>
+                              setMaterialQtys((current) => ({
+                                ...current,
+                                [line.materialId]: parseGroupedInput(event.target.value, true),
+                              }))
+                            }
+                            inputMode="decimal"
+                          />
+                        </InlineField>
                       ) : (
                         <>
                           {formatQuantity(line.plannedQuantity, line.unit)}
@@ -402,15 +410,18 @@ export function WorkOrderDrawer({
                     </option>
                   ))}
                 </select>
-                <input
-                  name="quantity"
-                  data-testid="production-issue-qty"
-                  aria-label={labelFor("field", "quantity")}
-                  placeholder={labelFor("field", "quantity")}
-                  inputMode="decimal"
-                  value={formatGroupedInput(issueQty, true)}
-                  onChange={(event) => setIssueQty(parseGroupedInput(event.target.value, true))}
-                />
+                <InlineField>
+                  <input
+                    className="inline-field__input num"
+                    name="quantity"
+                    data-testid="production-issue-qty"
+                    aria-label={labelFor("field", "quantity")}
+                    placeholder={labelFor("field", "quantity")}
+                    inputMode="decimal"
+                    value={formatGroupedInput(issueQty, true)}
+                    onChange={(event) => setIssueQty(parseGroupedInput(event.target.value, true))}
+                  />
+                </InlineField>
                 <button type="submit" className="button button--secondary" data-testid="production-issue-submit">
                   {labelFor("action", "issue_material")}
                 </button>

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
 import { formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
-import { Drawer } from "../../../platform/public.ts";
+import { Drawer, InlineField } from "../../../platform/public.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { MaterialOption, PartyOption } from "../types.ts";
 import { moneyErrorLabel } from "../labels.ts";
@@ -69,15 +69,17 @@ export function FilmPurchaseBody({ materials, parties, submitting, error, onClos
         options={materials.map((material) => ({ id: material.id, label: `${material.code} · ${material.name}` }))}
         onChange={setMaterialId}
       />
-      <input
-        className="field__input"
-        inputMode="decimal"
-        aria-label={labelFor("field", "quantity")}
-        data-testid="film-purchase-quantity"
-        placeholder="0"
-        value={formatGroupedInput(quantity, true)}
-        onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
-      />
+      <InlineField>
+        <input
+          className="inline-field__input num"
+          inputMode="decimal"
+          aria-label={labelFor("field", "quantity")}
+          data-testid="film-purchase-quantity"
+          placeholder="0"
+          value={formatGroupedInput(quantity, true)}
+          onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
+        />
+      </InlineField>
       <AmountBox
         label={labelFor("field", "unit_price")}
         value={unitPrice}
