@@ -1,5 +1,5 @@
 import type { Env } from "../../platform/public.ts";
-import { InputError, isInputError } from "../../platform/public.ts";
+import { InputError, isInputError, readBody } from "../../platform/public.ts";
 import {
   createBlowingCloseRecord,
   hoChiMinhMonth,
@@ -16,7 +16,6 @@ import {
   forbidden,
   json,
   permissionLevel,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -133,8 +132,8 @@ export async function closeBlowingMonth(
     return forbidden();
 
   try {
-    const raw = await readJsonRecord(request);
-    const month = raw !== null && isMonth(raw.month) ? raw.month.trim() : "";
+    const raw = await readBody(request);
+    const month = isMonth(raw.month) ? raw.month.trim() : "";
     const stored = await closeBlowingMonthRecord(
       env,
       month,

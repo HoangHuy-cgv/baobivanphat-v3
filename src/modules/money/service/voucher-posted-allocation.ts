@@ -11,6 +11,7 @@ import {
 } from "../../cash/public.ts";
 import {
   isInputError,
+  readBody,
   recordChange,
   textOrNull,
   type Env,
@@ -70,10 +71,7 @@ export async function allocateVoucherToOrder(
       parseAccountingUnit(current.unit),
       current.createdAt,
     );
-    const raw = await readJsonRecord(request);
-    if (!raw || typeof raw !== "object") {
-      throw new MoneyError("invalid_allocation", "allocation payload required");
-    }
+    const raw = await readBody(request);
     const allocatedAmount = parseVoucherAmount(raw.allocatedAmount);
     let target: VoucherLineInput;
     if (customerReceipt) {

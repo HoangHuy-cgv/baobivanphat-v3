@@ -14,6 +14,7 @@ import {
 } from "../../cash/public.ts";
 import {
   isInputError,
+  readBody,
   recordChange,
   staleEditResponse,
   textOrNull,
@@ -35,7 +36,6 @@ import {
   forbidden,
   json,
   permissionLevel,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -76,13 +76,7 @@ export async function updateDraftVoucher(
         : "record_payment_voucher";
     if (permissionLevel(session, action) !== "allow") return forbidden();
 
-    const raw = await readJsonRecord(request);
-    if (!raw || typeof raw !== "object") {
-      throw new MoneyError(
-        "invalid_voucher_amount",
-        "edit payload must be an object",
-      );
-    }
+    const raw = await readBody(request);
     const staleVoucher = staleEditResponse(raw.updatedAt, current.updatedAt);
     if (staleVoucher) return staleVoucher;
     const kind = current.kind === "receive" ? "receive" : "pay";

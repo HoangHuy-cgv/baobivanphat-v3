@@ -26,6 +26,7 @@ import {
 } from "../../cash/public.ts";
 import {
   isInputError,
+  readBody,
   recordChange,
   textOrNull,
   type Env,
@@ -290,13 +291,7 @@ export async function createFilmPurchase(
   if (permissionLevel(session, "record_film_purchase") !== "allow")
     return forbidden();
   try {
-    const raw = await readJsonRecord(request);
-    if (raw === null || typeof raw !== "object") {
-      throw new MoneyError(
-        "invalid_film_sale",
-        "film purchase payload required",
-      );
-    }
+    const raw = await readBody(request);
     const seller = raw.seller;
     if (seller === "blowing_machine") {
       const filmSaleId = textOrNull(raw.filmSaleId);

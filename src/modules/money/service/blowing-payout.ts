@@ -16,12 +16,11 @@ import {
   settlementOf,
   type SettlementRow,
 } from "../../cash/public.ts";
-import { isInputError, textOrNull } from "../../platform/public.ts";
+import { isInputError, readBody, textOrNull } from "../../platform/public.ts";
 import {
   forbidden,
   json,
   permissionLevel,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -39,8 +38,8 @@ export async function createBlowingPayout(
     return forbidden();
 
   try {
-    const raw = await readJsonRecord(request);
-    const rawMonth = raw?.month;
+    const raw = await readBody(request);
+    const rawMonth = raw.month;
     const month = isMonth(rawMonth) ? rawMonth.trim() : null;
     if (month === null) {
       throw new MoneyError(
@@ -48,10 +47,10 @@ export async function createBlowingPayout(
         `${String(rawMonth)} is not a YYYY-MM month`,
       );
     }
-    const owner = parseOwner(raw?.owner);
-    const amount = parseVoucherAmount(raw?.amount);
-    const account = parseAccount(raw?.account);
-    const partnerId = textOrNull(raw?.partnerId) ?? "";
+    const owner = parseOwner(raw.owner);
+    const amount = parseVoucherAmount(raw.amount);
+    const account = parseAccount(raw.account);
+    const partnerId = textOrNull(raw.partnerId) ?? "";
 
     const close = await readCloseRow(env, month);
     if (!close) {
