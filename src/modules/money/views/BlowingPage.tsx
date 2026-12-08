@@ -94,6 +94,17 @@ export default function BlowingPage({
   const navigation = useNavigation();
   const invoiceFetcher = useFetcher<typeof blowingAction>();
   const [query, setQuery] = useState("");
+  const [queryDraft, setQueryDraft] = useState<string | null>(null);
+  const visibleQuery = queryDraft ?? query;
+  function commitSearch(): void {
+    if (queryDraft !== null) {
+      setQuery(queryDraft);
+      setQueryDraft(null);
+    }
+  }
+  function commitSearchOnEnter(event: { key: string }): void {
+    if (event.key === "Enter") commitSearch();
+  }
   const [docTab, setDocTab] = useState<BlowingDocTab>("all");
   const [sellerFilter, setSellerFilter] = useState<
     "van_phat" | "tue_nhi" | null
@@ -284,11 +295,11 @@ export default function BlowingPage({
           : labelFor("screen", "blowing_cashbook")}
       </h1>
       {view === "cash" ? (
-        <div className="money-filter">
-          <div className="money-filter__tabs">
+        <div className="catalog-toolbar">
+          <div className="seg-group">
             <button
               type="button"
-              className="money-span__chip"
+              className="seg-btn"
               data-testid="blowing-status-all"
               aria-pressed={statusFilter === null}
               onClick={() => setStatusFilter(null)}
@@ -297,7 +308,7 @@ export default function BlowingPage({
             </button>
             <button
               type="button"
-              className="money-span__chip"
+              className="seg-btn"
               data-testid="blowing-status-unapproved"
               aria-pressed={statusFilter === "unapproved"}
               onClick={() =>
@@ -310,7 +321,7 @@ export default function BlowingPage({
             </button>
             <button
               type="button"
-              className="money-span__chip"
+              className="seg-btn"
               data-testid="blowing-status-posted"
               aria-pressed={statusFilter === "posted"}
               onClick={() =>
@@ -320,8 +331,8 @@ export default function BlowingPage({
               {labelFor("cash_voucher_state", "posted")}
             </button>
           </div>
-          <div className="money-filter__tools">
-            <div className="money-span">
+          <div className="catalog-toolbar__actions">
+            <div>
               <select
                 className="money-month-select"
                 data-testid="blowing-month"
@@ -336,13 +347,19 @@ export default function BlowingPage({
                 ))}
               </select>
             </div>
-            <SearchField
-              testId="blowing-search"
-              searchLabel="Tìm kiếm"
-              placeholder="Tìm kiếm"
-              query={query}
-              onQuery={setQuery}
-            />
+            <div
+              onBlur={commitSearch}
+              onKeyDown={commitSearchOnEnter}
+              style={{ display: "contents" }}
+            >
+              <SearchField
+                testId="blowing-search"
+                searchLabel="Tìm đối tác, mã, nội dung"
+                placeholder="Tìm đối tác, mã, nội dung..."
+                query={visibleQuery}
+                onQuery={setQueryDraft}
+              />
+            </div>
             <button
               type="button"
               className="button button--primary"
@@ -353,7 +370,7 @@ export default function BlowingPage({
             </button>
             <button
               type="button"
-              className="button"
+              className="button button--secondary"
               data-testid="blowing-open-close"
               onClick={() => handlePanel("close")}
             >
@@ -380,7 +397,7 @@ export default function BlowingPage({
             ))}
           </div>
           <div className="catalog-toolbar__actions">
-            <div className="money-span">
+            <div>
               <select
                 className="money-month-select"
                 data-testid="blowing-month"
@@ -395,13 +412,19 @@ export default function BlowingPage({
                 ))}
               </select>
             </div>
-            <SearchField
-              testId="blowing-search"
-              searchLabel="Tìm chứng từ"
-              placeholder={labelFor("field", "search_hint")}
-              query={query}
-              onQuery={setQuery}
-            />
+            <div
+              onBlur={commitSearch}
+              onKeyDown={commitSearchOnEnter}
+              style={{ display: "contents" }}
+            >
+              <SearchField
+                testId="blowing-search"
+                searchLabel="Tìm đối tác, mã, nội dung"
+                placeholder="Tìm đối tác, mã, nội dung..."
+                query={visibleQuery}
+                onQuery={setQueryDraft}
+              />
+            </div>
             <div
               className="seg-group"
               role="group"

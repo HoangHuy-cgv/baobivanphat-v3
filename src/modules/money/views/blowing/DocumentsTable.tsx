@@ -248,7 +248,7 @@ export function BlowingDocumentsTable({
                 <td title={description}>{description}</td>
                 <td className="num">{QUANTITY.format(row.quantity)} kg</td>
                 <td className="center">
-                  <span className="doc-pill">Sản lượng</span>
+                  <span className="pill pill--muted">Sản lượng</span>
                 </td>
                 <td className="num">
                   <span className="cell-faint">—</span>
@@ -285,7 +285,9 @@ export function BlowingDocumentsTable({
                 <td className="num">{QUANTITY.format(row.quantity)} kg</td>
                 <td className="center">
                   <span
-                    className={`doc-pill ${canceled ? "doc-pill--cancel" : "doc-pill--purchase"}`}
+                    className={
+                      canceled ? "pill pill--danger" : "pill pill--info"
+                    }
                   >
                     {canceled
                       ? labelFor("cash_voucher_state", "cancel")
@@ -332,7 +334,9 @@ export function BlowingDocumentsTable({
               <td className="num">{QUANTITY.format(row.quantity)} kg</td>
               <td className="center">
                 <span
-                  className={`doc-pill ${canceled ? "doc-pill--cancel" : "doc-pill--sale"}`}
+                  className={
+                    canceled ? "pill pill--danger" : "pill pill--success"
+                  }
                 >
                   {canceled
                     ? labelFor("cash_voucher_state", "cancel")

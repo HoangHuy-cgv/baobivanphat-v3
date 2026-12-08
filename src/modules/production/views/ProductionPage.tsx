@@ -5,6 +5,7 @@ import {
   apiFetch,
   formatGroupedInput,
   InlineField,
+  Modal,
   parseGroupedInput,
   readJson,
   SearchField,
@@ -123,6 +124,17 @@ export default function ProductionPage() {
   const [createKey, setCreateKey] = useState(0);
   const [filter, setFilter] = useState<FilterKey>("all");
   const [query, setQuery] = useState("");
+  const [queryDraft, setQueryDraft] = useState<string | null>(null);
+  const visibleQuery = queryDraft ?? query;
+  function commitSearch(): void {
+    if (queryDraft !== null) {
+      setQuery(queryDraft);
+      setQueryDraft(null);
+    }
+  }
+  function commitSearchOnEnter(event: { key: string }): void {
+    if (event.key === "Enter") commitSearch();
+  }
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [report, setReport] = useState<ReportModal | null>(null);
@@ -388,13 +400,19 @@ export default function ProductionPage() {
           ))}
         </div>
         <div className="catalog-toolbar__actions">
-          <SearchField
-            testId="production-search"
-            searchLabel={labelFor("field", "work_order_search")}
-            placeholder={labelFor("field", "work_order_search")}
-            query={query}
-            onQuery={setQuery}
-          />
+          <div
+            onBlur={commitSearch}
+            onKeyDown={commitSearchOnEnter}
+            style={{ display: "contents" }}
+          >
+            <SearchField
+              testId="production-search"
+              searchLabel={labelFor("field", "work_order_search")}
+              placeholder={labelFor("field", "work_order_search")}
+              query={visibleQuery}
+              onQuery={setQueryDraft}
+            />
+          </div>
           {rights.create ? (
             <button
               type="button"
@@ -486,30 +504,60 @@ export default function ProductionPage() {
         </p>
       )}
       {report === null ? null : (
-        <div
-          className="production-modal"
-          data-testid="production-report-modal"
-          role="dialog"
-          aria-modal="true"
+        <Modal
+          title={`${labelFor("action", "report_stage_output")} — ${report.order.code}`}
+          onClose={() => setReport(null)}
+          actions={
+            <>
+              <button
+                type="button"
+                className="button button--secondary"
+                data-testid="production-report-cancel"
+                onClick={() => setReport(null)}
+              >
+                {labelFor("action", "cancel")}
+              </button>
+              <button
+                type="button"
+                className="button button--secondary"
+                data-testid="production-report-save"
+                disabled={report.pending}
+                onClick={() => void submitReport("partial")}
+              >
+                {labelFor("action", "save_partial_output")}
+              </button>
+              {rights.complete ? (
+                <button
+                  type="submit"
+                  form="production-report-form"
+                  className="button button--primary"
+                  data-testid="production-report-complete"
+                  disabled={report.pending}
+                >
+                  {report.order.stages.filter((stage) => !stage.done).length <=
+                  1
+                    ? labelFor("action", "complete_and_close")
+                    : labelFor("action", "complete_stage_output")}
+                </button>
+              ) : null}
+            </>
+          }
         >
           <form
-            className="production-modal__panel"
+            id="production-report-form"
+            data-testid="production-report-modal"
             onSubmit={(event) => {
               event.preventDefault();
               void submitReport("complete");
             }}
           >
-            <h3 className="production-modal__title">
-              {`${labelFor("action", "report_stage_output")} — ${report.order.code}`}
-            </h3>
-            <p
-              className="production-modal__meta"
-              data-testid="production-report-recorded"
-            >
+            <p data-testid="production-report-recorded">
               {`${labelFor("field", "stage_total")}: ${formatQuantity(report.order.stages.find((stage) => stage.stage === report.order.currentStage)?.outputQuantity ?? 0, report.order.currentStage === "laminate" ? "meter" : "piece")}`}
             </p>
-            <label className="production-modal__field">
-              <span>{labelFor("field", "stage_output")}</span>
+            <label className="field">
+              <span className="field__label">
+                {labelFor("field", "stage_output")}
+              </span>
               <InlineField>
                 <input
                   className="inline-field__input num"
@@ -525,8 +573,10 @@ export default function ProductionPage() {
                 />
               </InlineField>
             </label>
-            <label className="production-modal__field">
-              <span>{labelFor("field", "scrap_kg")}</span>
+            <label className="field">
+              <span className="field__label">
+                {labelFor("field", "scrap_kg")}
+              </span>
               <InlineField>
                 <input
                   className="inline-field__input num"
@@ -545,9 +595,12 @@ export default function ProductionPage() {
                 />
               </InlineField>
             </label>
-            <label className="production-modal__field">
-              <span>{labelFor("scrap_kind", "laminated_film")}</span>
+            <label className="field">
+              <span className="field__label">
+                {labelFor("scrap_kind", "laminated_film")}
+              </span>
               <select
+                className="field__input"
                 data-testid="production-report-scrap-kind"
                 value={report.scrapKind}
                 onChange={(event) =>
@@ -572,69 +625,15 @@ export default function ProductionPage() {
                 {report.error}
               </p>
             )}
-            <div className="production-modal__actions">
-              <button
-                type="button"
-                className="button button--secondary"
-                data-testid="production-report-cancel"
-                onClick={() => setReport(null)}
-              >
-                {labelFor("action", "cancel")}
-              </button>
-              <button
-                type="button"
-                className="button button--secondary"
-                data-testid="production-report-save"
-                disabled={report.pending}
-                onClick={() => void submitReport("partial")}
-              >
-                {labelFor("action", "save_partial_output")}
-              </button>
-              {rights.complete ? (
-                <button
-                  type="submit"
-                  className="button button--primary"
-                  data-testid="production-report-complete"
-                  disabled={report.pending}
-                >
-                  {report.order.stages.filter((stage) => !stage.done).length <=
-                  1
-                    ? labelFor("action", "complete_and_close")
-                    : labelFor("action", "complete_stage_output")}
-                </button>
-              ) : null}
-            </div>
           </form>
-        </div>
+        </Modal>
       )}
       {pause === null ? null : (
-        <div
-          className="production-modal"
-          data-testid="production-pause-modal"
-          role="dialog"
-          aria-modal="true"
-        >
-          <form
-            className="production-modal__panel"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submitPause();
-            }}
-          >
-            <h3 className="production-modal__title">
-              {`${labelFor("action", "pause_stage")} ${pause.code}`}
-            </h3>
-            <label className="production-modal__field">
-              <span>{labelFor("field", "pause_reason")}</span>
-              <input
-                data-testid="production-pause-reason"
-                value={pause.reason}
-                onChange={(event) =>
-                  setPause({ ...pause, reason: event.target.value })
-                }
-              />
-            </label>
-            <div className="production-modal__actions">
+        <Modal
+          title={`${labelFor("action", "pause_stage")} ${pause.code}`}
+          onClose={() => setPause(null)}
+          actions={
+            <>
               <button
                 type="button"
                 className="button button--secondary"
@@ -645,15 +644,39 @@ export default function ProductionPage() {
               </button>
               <button
                 type="submit"
+                form="production-pause-form"
                 className="button button--primary"
                 data-testid="production-pause-confirm"
                 disabled={pause.pending || pause.reason.trim() === ""}
               >
                 {labelFor("action", "pause_stage")}
               </button>
-            </div>
+            </>
+          }
+        >
+          <form
+            id="production-pause-form"
+            data-testid="production-pause-modal"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitPause();
+            }}
+          >
+            <label className="field">
+              <span className="field__label">
+                {labelFor("field", "pause_reason")}
+              </span>
+              <input
+                className="field__input"
+                data-testid="production-pause-reason"
+                value={pause.reason}
+                onChange={(event) =>
+                  setPause({ ...pause, reason: event.target.value })
+                }
+              />
+            </label>
           </form>
-        </div>
+        </Modal>
       )}
       <CreateWorkOrderDrawer
         key={createKey}

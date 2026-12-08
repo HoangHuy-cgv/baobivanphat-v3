@@ -5,26 +5,6 @@
   font-size: var(--text-base);
 }
 
-.status-pill--success {
-  color: var(--success);
-}
-
-.status-pill--warning {
-  color: var(--warning);
-}
-
-.status-pill--danger {
-  color: var(--danger);
-}
-
-.status-pill--muted {
-  color: var(--text-muted);
-}
-
-.status-pill--primary {
-  color: var(--primary-text);
-}
-
 .purchase-qty-inline {
   display: inline-flex;
   align-items: center;
@@ -80,8 +60,8 @@
 }
 
 .purchase-drawer-lines-table th {
-  color: var(--text-faint);
-  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
   text-align: left;
   padding: 0 0 10px 12px;
   border-bottom: 1px solid var(--border);

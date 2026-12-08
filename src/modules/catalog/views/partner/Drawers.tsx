@@ -2,6 +2,7 @@ import { Form } from "react-router";
 
 import type { PartnerRow } from "../../model/partner.ts";
 import { labelFor } from "../../../../labels/index.ts";
+import { pillClassName } from "../../../platform/public.ts";
 import { SUPPLIER_KIND_LABEL, STATUS_LABEL, TERM } from "../labels.ts";
 import {
   PARTNER_LIST_LABEL,
@@ -42,7 +43,7 @@ export function PartnerViewDrawer({
           <div className="catalog-spec-item">
             <dt>{labelFor("field", "status")}</dt>
             <dd>
-              <span className={`status-badge status-badge--${partner.status}`}>
+              <span className={pillClassName(partner.status)}>
                 {STATUS_LABEL[partner.status]}
               </span>
             </dd>

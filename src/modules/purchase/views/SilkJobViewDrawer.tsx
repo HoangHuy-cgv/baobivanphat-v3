@@ -144,7 +144,7 @@ export function SilkJobViewDrawer({
         title={job.supplier.name}
         status={
           <span
-            className={`status-pill status-pill--${printJobTone(job.state)}`}
+            className={`pill pill--${printJobTone(job.state)}`}
             data-testid="silk-job-view-status"
           >
             {labelFor("print_job_state", job.state)}
@@ -319,7 +319,7 @@ export function SilkJobViewDrawer({
           ) : null}
 
           {errorMsg ? (
-            <div className="status-pill status-pill--danger" role="alert">
+            <div className="pill pill--danger" role="alert">
               {errorMsg}
             </div>
           ) : null}

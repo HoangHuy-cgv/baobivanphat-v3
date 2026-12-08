@@ -84,6 +84,9 @@ export {
 export { ExportCsvButton } from "./views/ExportCsvButton.tsx";
 export { ChangeLog } from "./views/ChangeLog.tsx";
 export { Drawer, DrawerFooter } from "./views/Drawer.tsx";
+export { Modal } from "./views/Modal.tsx";
+export { LoadingHint } from "./views/LoadingHint.tsx";
+export { pillClassName, type PillTone } from "./views/pill.ts";
 export { Pagination, getPageItems } from "./views/Pagination.tsx";
 export { SearchField } from "./views/SearchField.tsx";
 export { InlineField, type InlineFieldSize } from "./views/InlineField.tsx";

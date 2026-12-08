@@ -293,9 +293,7 @@ export function SilkPurchaseTab({
                 )}
               </td>
               <td className="center">
-                <span
-                  className={`status-pill status-pill--${printJobTone(job.state)}`}
-                >
+                <span className={`pill pill--${printJobTone(job.state)}`}>
                   {labelFor("print_job_state", job.state)}
                 </span>
               </td>

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { labelFor } from "../../../labels/index.ts";
@@ -9,6 +9,7 @@ import {
   ExportCsvButton,
   formatGroupedInput,
   InlineField,
+  Modal,
   Pagination,
   parseGroupedInput,
   PdfPreviewModal,
@@ -136,7 +137,6 @@ function photoUrl(key: string): string {
 function LockIcon() {
   return (
     <svg
-      className="inventory-pill__icon"
       width="12"
       height="12"
       viewBox="0 0 24 24"
@@ -564,12 +564,9 @@ function DeliveryCandidatesTable({
               </td>
               <td className="num">{deliverableText}</td>
               <td className="center">
-                <span
-                  className={`inventory-pill inventory-pill--${pillTone}`}
-                  title={statusLabel}
-                >
+                <span className={`pill pill--${pillTone}`} title={statusLabel}>
                   {isBlocked ? <LockIcon /> : null}
-                  <span className="inventory-pill__text">{statusLabel}</span>
+                  {statusLabel}
                 </span>
               </td>
               <td className="num">
@@ -966,10 +963,10 @@ function DeliveryOrderDrawer({
       title={candidate.orderCode}
       status={
         <span
-          className={`inventory-pill inventory-pill--${draft !== null ? "warning" : "success"}`}
+          className={`pill pill--${draft !== null ? "warning" : "success"}`}
           title={statusText}
         >
-          <span className="inventory-pill__text">{statusText}</span>
+          {statusText}
         </span>
       }
       onPrint={draft !== null ? () => onPrint(draft) : undefined}
@@ -1299,55 +1296,20 @@ function PhotoLightbox({
   title: string;
   onClose: () => void;
 }) {
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-
-  const bindEscape = useCallback((node: HTMLDivElement | null) => {
-    if (node === null) return;
-    node.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        closeRef.current();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown, true);
-    return () => document.removeEventListener("keydown", onKeyDown, true);
-  }, []);
-
   return (
-    <div
-      className="inventory-delivery__lightbox-backdrop"
-      data-testid="delivery-photo-lightbox"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      tabIndex={-1}
-      ref={bindEscape}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="inventory-delivery__lightbox">
-        <div className="inventory-delivery__lightbox-head">
-          <h3 className="inventory-delivery__lightbox-title">{title}</h3>
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={onClose}
-          >
-            {labelFor("action", "close")}
-          </button>
-        </div>
-        <div className="inventory-delivery__lightbox-body">
-          <img
-            className="inventory-delivery__lightbox-img"
-            src={src}
-            alt={title}
-          />
-        </div>
+    <Modal title={title} onClose={onClose}>
+      <div data-testid="delivery-photo-lightbox">
+        <img
+          src={src}
+          alt={title}
+          style={{
+            maxWidth: "100%",
+            maxHeight: "75vh",
+            objectFit: "contain",
+            borderRadius: "var(--radius-md)",
+          }}
+        />
       </div>
-    </div>
+    </Modal>
   );
 }

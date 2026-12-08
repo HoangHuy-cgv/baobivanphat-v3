@@ -2,7 +2,7 @@ import { Form } from "react-router";
 import type { ReactNode, RefObject } from "react";
 
 import type { EmployeeWithLockout } from "../model/employee.ts";
-import { CatalogTable } from "../../platform/public.ts";
+import { CatalogTable, pillClassName } from "../../platform/public.ts";
 import { EMPLOYEE_LABEL, ROLE_LABEL } from "./labels.ts";
 
 export function EmployeePanel({
@@ -71,7 +71,13 @@ export function EmployeePanel({
             <td>{ROLE_LABEL[employee.role]}</td>
             <td className="center">
               <span
-                className={`status-badge status-badge--${employee.isLocked ? "locked" : employee.status !== "active" ? "inactive" : "active"}`}
+                className={pillClassName(
+                  employee.isLocked
+                    ? "locked"
+                    : employee.status !== "active"
+                      ? "inactive"
+                      : "active",
+                )}
               >
                 {employee.isLocked
                   ? EMPLOYEE_LABEL.locked

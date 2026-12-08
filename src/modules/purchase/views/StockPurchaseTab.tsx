@@ -219,7 +219,7 @@ export function StockPurchaseTab({
               </td>
               <td className="center">
                 <span
-                  className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}
+                  className={`pill pill--${purchaseOrderTone(order.state)}`}
                 >
                   {labelFor("purchase_order_state", order.state)}
                 </span>

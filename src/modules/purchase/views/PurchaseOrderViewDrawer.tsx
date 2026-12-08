@@ -207,7 +207,7 @@ export function PurchaseOrderViewDrawer({
         title={order.supplier.name}
         status={
           <span
-            className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}
+            className={`pill pill--${purchaseOrderTone(order.state)}`}
             data-testid="po-view-status"
           >
             {labelFor("purchase_order_state", order.state)}
@@ -333,7 +333,7 @@ export function PurchaseOrderViewDrawer({
               <div className="purchase-inline-receive-header">
                 <button
                   type="button"
-                  className="button button--ghost button--sm"
+                  className="button button--ghost table-action-btn"
                   onClick={handleFillAllRemaining}
                 >
                   Nhận đủ
@@ -404,11 +404,11 @@ export function PurchaseOrderViewDrawer({
                       </strong>{" "}
                       —{" "}
                       {rcpt.isReturn ? (
-                        <span className="status-pill status-pill--danger">
+                        <span className="pill pill--danger">
                           {labelFor("entity", "receipt_return")}
                         </span>
                       ) : (
-                        <span className="status-pill status-pill--success">
+                        <span className="pill pill--success">
                           {labelFor("receipt_state", rcpt.state)}
                         </span>
                       )}{" "}
@@ -420,7 +420,7 @@ export function PurchaseOrderViewDrawer({
                           href={rcpt.proofPhotoUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="status-pill status-pill--primary"
+                          className="pill pill--info"
                         >
                           Xem ảnh
                         </a>
@@ -428,7 +428,7 @@ export function PurchaseOrderViewDrawer({
                       {!rcpt.isReturn && rcpt.state === "receipt_done" ? (
                         <button
                           type="button"
-                          className="button button--secondary button--sm"
+                          className="button button--secondary table-action-btn"
                           data-testid={`po-receipt-print-${rcpt.id}`}
                           onClick={() => {
                             void pdfPreview.open(
@@ -442,7 +442,7 @@ export function PurchaseOrderViewDrawer({
                       {!rcpt.isReturn && rcpt.state === "receipt_done" ? (
                         <button
                           type="button"
-                          className="button button--secondary button--sm"
+                          className="button button--secondary table-action-btn"
                           data-testid="po-return-open-btn"
                           onClick={() => onOpenReturn(order.id, rcpt.id)}
                         >
@@ -547,22 +547,25 @@ export function PurchaseOrderViewDrawer({
           </details>
 
           {errorMsg ? (
-            <div className="status-pill status-pill--danger" role="alert">
+            <div className="pill pill--danger" role="alert">
               {errorMsg}
             </div>
           ) : null}
 
           {cancelling ? (
             <div className="purchase-cancel-box">
-              <input
-                type="text"
-                className="field__input"
-                placeholder="Lý do hủy đơn..."
-                aria-label="Lý do hủy đơn"
-                value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
-                data-testid="po-cancel-reason-input"
-              />
+              <label className="field">
+                <span className="field__label">Lý do hủy đơn</span>
+                <input
+                  type="text"
+                  className="field__input"
+                  placeholder="Lý do hủy đơn..."
+                  aria-label="Lý do hủy đơn"
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  data-testid="po-cancel-reason-input"
+                />
+              </label>
               <div className="purchase-cancel-actions">
                 <button
                   type="button"

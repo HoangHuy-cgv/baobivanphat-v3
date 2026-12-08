@@ -5,6 +5,7 @@ import {
   Drawer,
   SmartDate,
   formatSmartDate,
+  pillClassName,
 } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { LedgerAction } from "../../../cash/public.ts";
@@ -47,7 +48,7 @@ export function LedgerDrawer({
       isOpen
       title={title}
       status={
-        <span className={`money-status money-status--${focus.row.state}`}>
+        <span className={pillClassName(focus.row.state)}>
           {stateLabel(focus.row.state)}
         </span>
       }

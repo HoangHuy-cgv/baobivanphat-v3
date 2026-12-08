@@ -107,18 +107,6 @@
   padding-bottom: 0;
 }
 
-.status-badge--active {
-  color: var(--success);
-}
-
-.status-badge--inactive {
-  color: var(--danger);
-}
-
-.status-badge--locked {
-  color: var(--warning);
-}
-
 .partner-drawer-form {
   flex: 1;
   display: flex;

@@ -1,20 +1,20 @@
 @import "./views/money.css";
 
 @media (max-width: 900px) {
-  .money-filter {
+  .catalog-toolbar {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .money-filter__tools {
+  .catalog-toolbar__actions {
     width: 100%;
   }
 
-  .money-filter .catalog-search {
+  .catalog-toolbar .catalog-search {
     flex: 1 1 auto;
   }
 
-  .money-filter .seg-group {
+  .catalog-toolbar .seg-group {
     height: auto;
     min-height: 36px;
     flex-wrap: wrap;

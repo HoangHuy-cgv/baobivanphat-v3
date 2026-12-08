@@ -11,6 +11,7 @@ import {
   Pagination,
   parseGroupedInput,
   PdfPreviewModal,
+  pillClassName,
   SearchField,
   readJson,
   SmartDate,
@@ -379,7 +380,7 @@ export function QuotationFrame({
                 {row.expiresAt ? <SmartDate at={row.expiresAt} /> : "—"}
               </td>
               <td>
-                <span className={`order-pill order-pill--quote-${row.state}`}>
+                <span className={pillClassName(row.state)}>
                   {row.stateLabel}
                 </span>
               </td>
@@ -445,7 +446,7 @@ export function QuotationFrame({
         status={
           activeQuote && !convertOpen ? (
             <span
-              className={`order-pill order-pill--quote-${activeQuote.effectiveState}`}
+              className={pillClassName(activeQuote.effectiveState)}
               data-testid="quote-view-pill"
             >
               {QUOTATION_STATE_LABEL[activeQuote.effectiveState]}
@@ -547,24 +548,29 @@ export function QuotationFrame({
 
                   {isBulkQuote ? (
                     <div className="quote-line-input-row">
-                      <InlineField>
-                        <input
-                          type="text"
-                          aria-label="Thương hiệu đơn hàng"
-                          data-testid="quote-convert-brand"
-                          className="inline-field__input"
-                          placeholder={labelFor("entity", "brand")}
-                          list={
-                            activeCustomer && activeCustomer.brands.length > 0
-                              ? brandListId
-                              : undefined
-                          }
-                          value={convertBrand}
-                          onChange={(event) =>
-                            setConvertBrand(event.target.value)
-                          }
-                        />
-                      </InlineField>
+                      <label className="field">
+                        <span className="field__label">
+                          Thương hiệu đơn hàng
+                        </span>
+                        <InlineField>
+                          <input
+                            type="text"
+                            aria-label="Thương hiệu đơn hàng"
+                            data-testid="quote-convert-brand"
+                            className="inline-field__input"
+                            placeholder={labelFor("entity", "brand")}
+                            list={
+                              activeCustomer && activeCustomer.brands.length > 0
+                                ? brandListId
+                                : undefined
+                            }
+                            value={convertBrand}
+                            onChange={(event) =>
+                              setConvertBrand(event.target.value)
+                            }
+                          />
+                        </InlineField>
+                      </label>
                       {activeCustomer && activeCustomer.brands.length > 0 ? (
                         <datalist id={brandListId}>
                           {activeCustomer.brands.map((brand) => (
@@ -582,37 +588,43 @@ export function QuotationFrame({
                           {line.productName}
                         </span>
                       ) : null}
-                      <InlineField
-                        className="quote-inline-unit--flex"
-                        suffix={GROUP_UNIT[activeQuote.productGroup]}
-                      >
-                        <input
-                          type="text"
-                          inputMode={
-                            allowsDecimalQuantity(activeQuote.productGroup)
-                              ? "decimal"
-                              : "numeric"
-                          }
-                          aria-label={`Số lượng đặt ${line.productName}`}
-                          data-testid={`quote-convert-qty-${index}`}
-                          className="inline-field__input num"
-                          placeholder={`MOQ ${line.moq ?? line.quantity}`}
-                          value={formatGroupedInput(
-                            convertQty[line.id] ??
-                              String(line.moq ?? line.quantity),
-                            allowsDecimalQuantity(activeQuote.productGroup),
-                          )}
-                          onChange={(event) =>
-                            setConvertQty({
-                              ...convertQty,
-                              [line.id]: parseGroupedInput(
-                                event.target.value,
-                                allowsDecimalQuantity(activeQuote.productGroup),
-                              ),
-                            })
-                          }
-                        />
-                      </InlineField>
+                      <label className="field quote-inline-unit--flex">
+                        <span className="field__label">
+                          {`Số lượng đặt ${line.productName}`}
+                        </span>
+                        <InlineField
+                          suffix={GROUP_UNIT[activeQuote.productGroup]}
+                        >
+                          <input
+                            type="text"
+                            inputMode={
+                              allowsDecimalQuantity(activeQuote.productGroup)
+                                ? "decimal"
+                                : "numeric"
+                            }
+                            aria-label={`Số lượng đặt ${line.productName}`}
+                            data-testid={`quote-convert-qty-${index}`}
+                            className="inline-field__input num"
+                            placeholder={`MOQ ${line.moq ?? line.quantity}`}
+                            value={formatGroupedInput(
+                              convertQty[line.id] ??
+                                String(line.moq ?? line.quantity),
+                              allowsDecimalQuantity(activeQuote.productGroup),
+                            )}
+                            onChange={(event) =>
+                              setConvertQty({
+                                ...convertQty,
+                                [line.id]: parseGroupedInput(
+                                  event.target.value,
+                                  allowsDecimalQuantity(
+                                    activeQuote.productGroup,
+                                  ),
+                                ),
+                              })
+                            }
+                          />
+                        </InlineField>
+                      </label>
                     </div>
                   ))}
                 </Form>
@@ -671,15 +683,22 @@ export function QuotationFrame({
                   ) : null}
 
                   {rejectOpen && activeQuote.effectiveState === "priced" ? (
-                    <input
-                      type="text"
-                      aria-label={labelFor("field", "rejection_reason")}
-                      data-testid="quote-reject-reason"
-                      className="field__input quote-danger-input"
-                      placeholder="Nhập lý do khách từ chối..."
-                      value={rejectReason}
-                      onChange={(event) => setRejectReason(event.target.value)}
-                    />
+                    <label className="field">
+                      <span className="field__label">
+                        {labelFor("field", "rejection_reason")}
+                      </span>
+                      <input
+                        type="text"
+                        aria-label={labelFor("field", "rejection_reason")}
+                        data-testid="quote-reject-reason"
+                        className="field__input quote-danger-input"
+                        placeholder="Nhập lý do khách từ chối..."
+                        value={rejectReason}
+                        onChange={(event) =>
+                          setRejectReason(event.target.value)
+                        }
+                      />
+                    </label>
                   ) : null}
 
                   <details className="sales-details">

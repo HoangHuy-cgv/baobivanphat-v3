@@ -1,30 +1,3 @@
-.order-pill {
-  color: var(--text-muted);
-}
-
-.order-pill--sale,
-.order-pill--delivered,
-.order-pill--done,
-.order-pill--quote-priced,
-.order-pill--quote-converted,
-.order-pill--pt-posted {
-  color: var(--success, #34d399);
-}
-
-.order-pill--pending_deposit,
-.order-pill--quote-pending_price,
-.order-pill--pt-draft {
-  color: var(--warning, #fbbf24);
-}
-
-.order-pill--cancel,
-.order-pill--quote-rejected,
-.order-pill--quote-expired,
-.order-pill--quote-cancel,
-.order-pill--pt-cancel {
-  color: var(--danger, #f87171);
-}
-
 .order-lines {
   width: 100%;
   border-collapse: collapse;
@@ -53,8 +26,8 @@
 }
 
 .order-lines th {
-  color: var(--text-faint);
-  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
   text-align: left;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--border);
@@ -260,46 +233,6 @@
   overflow-wrap: anywhere;
   padding: 6px;
   box-sizing: border-box;
-}
-
-.design-zoom {
-  position: fixed;
-  inset: 0;
-  z-index: 400;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.72);
-}
-
-.design-zoom__frame {
-  width: min(360px, 80vw);
-  aspect-ratio: 3 / 4;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  color: var(--text-faint);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  text-align: center;
-  padding: 24px;
-  outline: none;
-}
-
-.design-zoom__frame .quote-media-preview-img {
-  flex: 1 1 0;
-  min-height: 0;
-  max-height: none;
-  width: 100%;
-}
-
-.design-zoom__frame p {
-  margin: 0;
-  font-size: 16px;
-  overflow-wrap: anywhere;
 }
 
 .order-sheet {
@@ -611,16 +544,16 @@
 .sales-alert {
   padding: 10px 12px;
   border-radius: var(--radius-lg);
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background: var(--danger-wash);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
   font-size: var(--text-base);
 }
 
 .sales-alert--ok {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-  color: #166534;
+  background: var(--success-wash);
+  border-color: var(--success-border);
+  color: var(--success);
 }
 
 .sales-customer-locked {
@@ -690,11 +623,11 @@
 }
 
 .order-type-text--new_print {
-  color: #60a5fa;
+  color: var(--primary-text);
 }
 
 .order-type-text--reprint {
-  color: #2dd4bf;
+  color: var(--primary-text);
 }
 
 .order-type-text--reprint_edit {
@@ -1057,7 +990,8 @@
   min-width: 0;
 }
 
-.quote-customer-brand-row > select {
+.quote-customer-brand-row > select,
+.quote-customer-brand-row > label {
   width: 100%;
   min-width: 0;
 }
@@ -1116,7 +1050,7 @@
 }
 
 .quote-danger-input {
-  border-color: #fca5a5;
+  border-color: var(--danger-border);
 }
 
 .quote-chips-2,
@@ -1545,7 +1479,7 @@
 
 .quote-media-clear:hover {
   background: var(--danger);
-  color: #ffffff;
+  color: var(--primary-fg);
 }
 
 .quote-note-box {
@@ -1794,7 +1728,8 @@
     grid-column: 1 / -1;
   }
 
-  .order-add > select {
+  .order-add > select,
+  .order-add > label:first-child {
     grid-column: 1 / -1;
   }
 

@@ -168,7 +168,7 @@ export function SilkDispatchDrawer({
         />
 
         {errorMsg ? (
-          <div className="status-pill status-pill--danger" role="alert">
+          <div className="pill pill--danger" role="alert">
             {errorMsg}
           </div>
         ) : null}

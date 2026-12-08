@@ -40,17 +40,20 @@ function ProductNameField({
   product: ProductRow | null;
 }) {
   return (
-    <input
-      className="field__input"
-      id={`${scope}-name`}
-      name="name"
-      aria-label={TERM.product_name}
-      defaultValue={product?.name ?? ""}
-      placeholder={`${TERM.product_name}...`}
-      required
-      maxLength={200}
-      data-testid={`${scope}-name`}
-    />
+    <label className="field">
+      <span className="field__label">{TERM.product_name}</span>
+      <input
+        className="field__input"
+        id={`${scope}-name`}
+        name="name"
+        aria-label={TERM.product_name}
+        defaultValue={product?.name ?? ""}
+        placeholder={`${TERM.product_name}...`}
+        required
+        maxLength={200}
+        data-testid={`${scope}-name`}
+      />
+    </label>
   );
 }
 
@@ -68,15 +71,18 @@ function FieldSelect({
   children: ReactNode;
 }) {
   return (
-    <select
-      className="field__input"
-      name={name}
-      aria-label={label}
-      defaultValue={value}
-      data-testid={testId}
-    >
-      {children}
-    </select>
+    <label className="field">
+      <span className="field__label">{label}</span>
+      <select
+        className="field__input"
+        name={name}
+        aria-label={label}
+        defaultValue={value}
+        data-testid={testId}
+      >
+        {children}
+      </select>
+    </label>
   );
 }
 
