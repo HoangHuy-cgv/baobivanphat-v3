@@ -194,8 +194,6 @@ describe("ci-tier", () => {
   });
 
   it("escalates an oversized module spec set (> 8 specs) to the full tier", () => {
-    // catalog already maps 8 specs; one extra touched spec makes 9, which
-    // must fail closed to full (full check + full 3-shard E2E), never zero E2E.
     expect(
       classifyTier([
         "src/modules/catalog/views/CatalogPage.tsx",
