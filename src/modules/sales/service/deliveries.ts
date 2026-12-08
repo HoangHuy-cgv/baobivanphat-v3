@@ -105,6 +105,7 @@ export type DeliveryNoteLine = {
 export type DeliveryNoteView = {
   id: string;
   code: string;
+  salesOrderId: string;
   orderCode: string;
   customerName: string;
   state: DeliveryState;
@@ -369,18 +370,14 @@ export async function readDeliveryRecord(
   };
 }
 
-export async function createDeliveryDraft(
+async function validateDraftLines(
   env: Env,
-  employeeId: string,
-  input: DeliveryDraftInput,
-  now: Date = new Date(),
-): Promise<DeliveryRecord> {
-  const bundle = await loadBundle(env, input.salesOrderId);
+  salesOrderId: string,
+  inputLines: DeliveryDraftInput["lines"],
+) {
+  const bundle = await loadBundle(env, salesOrderId);
   if (bundle === null) {
-    throw new SalesError(
-      "order_not_found",
-      `${input.salesOrderId} names no order`,
-    );
+    throw new SalesError("order_not_found", `${salesOrderId} names no order`);
   }
   if (bundle.order.state !== "sale") {
     throw new SalesError(
@@ -388,7 +385,7 @@ export async function createDeliveryDraft(
       "a delivery drafts only against a sale order",
     );
   }
-  if (input.lines.length === 0) {
+  if (inputLines.length === 0) {
     throw new SalesError(
       "invalid_quantity",
       "a delivery carries at least one line",
@@ -396,7 +393,7 @@ export async function createDeliveryDraft(
   }
   const byId = new Map(bundle.lines.map((line) => [line.id, line]));
   const seen = new Set<string>();
-  const parsed = input.lines.map((entry) => {
+  const parsed = inputLines.map((entry) => {
     if (seen.has(entry.lineId)) {
       throw new SalesError(
         "invalid_quantity",
@@ -447,18 +444,99 @@ export async function createDeliveryDraft(
       );
     }
   }
+  return { bundle, parsed };
+}
+
+async function verifyUploadedPhoto(env: Env, photoKey: string): Promise<void> {
+  if (
+    !isDeliveryPhotoKey(photoKey) ||
+    (await env.MEDIA.head(photoKey)) === null
+  ) {
+    throw new SalesError(
+      "missing_proof_photo",
+      `${photoKey} is no uploaded delivery photo`,
+    );
+  }
+}
+
+async function assertDeliveryAllowed(
+  env: Env,
+  salesOrderId: string,
+  lineIds: readonly string[],
+): Promise<void> {
+  const blocker = await readDeliveryBlocker(env, salesOrderId, lineIds);
+  if (blocker === "accessories_pending") {
+    throw new SalesError(
+      "invalid_voucher_state",
+      "an accessory step on the line is not done",
+    );
+  }
+  if (blocker === "delivery_unpaid") {
+    throw new SalesError(blocker, "the order is not paid up before delivery");
+  }
+  if (blocker === "silk_job_pending") {
+    throw new SalesError(blocker, "a silk print job line is still unreturned");
+  }
+}
+
+function buildDeliveryMovements(
+  deliveryId: string,
+  lines: readonly {
+    id: string;
+    productId: string;
+    productGroup: ProductGroup;
+    quantityMicros: number;
+  }[],
+): StockMovement[] {
+  const groups = new Map<
+    string,
+    {
+      productId: string;
+      productGroup: ProductGroup;
+      quantityMicros: number;
+      lineIds: string[];
+    }
+  >();
+  for (const line of lines) {
+    const group = groups.get(line.productId) ?? {
+      productId: line.productId,
+      productGroup: line.productGroup,
+      quantityMicros: 0,
+      lineIds: [],
+    };
+    group.quantityMicros += line.quantityMicros;
+    group.lineIds.push(line.id);
+    groups.set(line.productId, group);
+  }
+  return [...groups.values()].map((group) => ({
+    move: "delivery",
+    materialId: null,
+    productId: group.productId,
+    warehouse: "van_phat",
+    unit: bomUnits(group.productGroup).per,
+    quantityMicros: -group.quantityMicros,
+    referenceType: "delivery",
+    referenceId: deliveryId,
+    referenceLineId:
+      group.lineIds.length === 1 ? (group.lineIds[0] ?? null) : null,
+  }));
+}
+
+export async function createDeliveryDraft(
+  env: Env,
+  employeeId: string,
+  input: DeliveryDraftInput,
+  now: Date = new Date(),
+): Promise<DeliveryRecord> {
+  const { bundle, parsed } = await validateDraftLines(
+    env,
+    input.salesOrderId,
+    input.lines,
+  );
 
   let photoUploadedBy: string | null = null;
   if (input.photoKey !== null) {
-    if (
-      !isDeliveryPhotoKey(input.photoKey) ||
-      (await env.MEDIA.head(input.photoKey)) === null
-    ) {
-      throw new SalesError(
-        "missing_proof_photo",
-        `${input.photoKey} is no uploaded delivery photo`,
-      );
-    }
+    await verifyUploadedPhoto(env, input.photoKey);
     photoUploadedBy = employeeId;
   }
 
@@ -497,6 +575,103 @@ export async function createDeliveryDraft(
   return readDeliveryRecord(env, id);
 }
 
+export async function createAndConfirmDelivery(
+  env: Env,
+  employeeId: string,
+  input: DeliveryDraftInput,
+  now: Date = new Date(),
+  idempotencyKey: string | null = null,
+): Promise<DeliveryRecord> {
+  if (input.photoKey === null) {
+    throw new SalesError(
+      "photo_required",
+      "a delivery posts only with a signed proof photo",
+    );
+  }
+  await verifyUploadedPhoto(env, input.photoKey);
+  const { bundle, parsed } = await validateDraftLines(
+    env,
+    input.salesOrderId,
+    input.lines,
+  );
+  await assertDeliveryAllowed(
+    env,
+    bundle.order.id,
+    parsed.map((entry) => entry.line.id),
+  );
+
+  const id = crypto.randomUUID();
+  const deliveryLines = parsed.map((entry) => ({
+    id: crypto.randomUUID(),
+    salesOrderLineId: entry.line.id,
+    productId: entry.line.productId,
+    productGroup: entry.line.productGroup,
+    quantityMicros: entry.quantityMicros,
+    unitPrice: entry.unitPrice,
+  }));
+  const movements = buildDeliveryMovements(id, deliveryLines);
+  await assertStockCovers(env, movements);
+
+  if (idempotencyKey !== null) {
+    const claimed = await tryClaimIdempotencyKey(env, {
+      route: "delivery-dispatch",
+      resourceId: bundle.order.id,
+      key: idempotencyKey,
+      at: now,
+    });
+    if (!claimed) {
+      throw new SalesError(
+        "invalid_voucher_state",
+        "a delivery posts only once for an idempotency key",
+      );
+    }
+  }
+
+  const allocated = await allocateCode(env, {
+    request: { kind: "document", prefix: "PX" },
+    requestId: `delivery:${id}`,
+    at: now,
+  });
+  const at = Math.floor(now.getTime() / 1000);
+  const deliveryStmt = env.DB.prepare(
+    "insert into delivery (id, code, sales_order_id, state, is_return, return_against, return_reason, " +
+      "photo_key, photo_uploaded_by, posted_by, posted_at, created_by, created_at, updated_at) " +
+      "values (?, ?, ?, 'delivery_draft', 0, null, null, ?, ?, null, null, ?, ?, ?)",
+  ).bind(
+    id,
+    allocated.code,
+    bundle.order.id,
+    input.photoKey,
+    employeeId,
+    employeeId,
+    at,
+    at,
+  );
+  const lineStmts = deliveryLines.map((line) =>
+    env.DB.prepare(
+      "insert into delivery_line (id, delivery_id, sales_order_line_id, product_id, quantity_micros, unit_price, created_at) " +
+        "values (?, ?, ?, ?, ?, ?, ?)",
+    ).bind(
+      line.id,
+      id,
+      line.salesOrderLineId,
+      line.productId,
+      line.quantityMicros,
+      line.unitPrice,
+      at,
+    ),
+  );
+  const postStmt = env.DB.prepare(
+    "update delivery set state = 'delivery_done', posted_by = ?, posted_at = ?, updated_at = ? " +
+      "where id = ? and state = 'delivery_draft'",
+  ).bind(employeeId, at, at, id);
+  const movementStmts = movements.map((movement) =>
+    stockLedgerStatement(env, employeeId, movement, now),
+  );
+  await env.DB.batch([deliveryStmt, ...lineStmts, postStmt, ...movementStmts]);
+  return readDeliveryRecord(env, id);
+}
+
 export async function replaceDeliveryPhoto(
   env: Env,
   employeeId: string,
@@ -520,15 +695,7 @@ export async function replaceDeliveryPhoto(
       "only the uploader replaces the delivery photo",
     );
   }
-  if (
-    !isDeliveryPhotoKey(photoKey) ||
-    (await env.MEDIA.head(photoKey)) === null
-  ) {
-    throw new SalesError(
-      "missing_proof_photo",
-      `${photoKey} is no uploaded delivery photo`,
-    );
-  }
+  await verifyUploadedPhoto(env, photoKey);
   await dbFor(env)
     .update(delivery)
     .set({ photoKey, photoUploadedBy: employeeId, updatedAt: now })
@@ -585,23 +752,11 @@ export async function confirmDelivery(
       "a delivery posts only against a sale order",
     );
   }
-  const blocker = await readDeliveryBlocker(
+  await assertDeliveryAllowed(
     env,
     current.salesOrderId,
     current.lines.map((line) => line.salesOrderLineId),
   );
-  if (blocker === "accessories_pending") {
-    throw new SalesError(
-      "invalid_voucher_state",
-      "an accessory step on the line is not done",
-    );
-  }
-  if (blocker === "delivery_unpaid") {
-    throw new SalesError(blocker, "the order is not paid up before delivery");
-  }
-  if (blocker === "silk_job_pending") {
-    throw new SalesError(blocker, "a silk print job line is still unreturned");
-  }
 
   const orderLines = new Map(bundle.lines.map((line) => [line.id, line]));
   const lineIds = current.lines.map((line) => line.salesOrderLineId);
@@ -636,40 +791,23 @@ export async function confirmDelivery(
     }
   }
 
-  const groups = new Map<
-    string,
-    {
-      productId: string;
-      productGroup: ProductGroup;
-      quantityMicros: number;
-      lineIds: string[];
-    }
-  >();
+  const movementLines: {
+    id: string;
+    productId: string;
+    productGroup: ProductGroup;
+    quantityMicros: number;
+  }[] = [];
   for (const line of current.lines) {
     const sold = orderLines.get(line.salesOrderLineId);
     if (sold === undefined) continue;
-    const group = groups.get(line.productId) ?? {
+    movementLines.push({
+      id: line.id,
       productId: line.productId,
       productGroup: sold.productGroup,
-      quantityMicros: 0,
-      lineIds: [],
-    };
-    group.quantityMicros += line.quantityMicros;
-    group.lineIds.push(line.id);
-    groups.set(line.productId, group);
+      quantityMicros: line.quantityMicros,
+    });
   }
-  const movements: StockMovement[] = [...groups.values()].map((group) => ({
-    move: "delivery",
-    materialId: null,
-    productId: group.productId,
-    warehouse: "van_phat",
-    unit: bomUnits(group.productGroup).per,
-    quantityMicros: -group.quantityMicros,
-    referenceType: "delivery",
-    referenceId: current.id,
-    referenceLineId:
-      group.lineIds.length === 1 ? (group.lineIds[0] ?? null) : null,
-  }));
+  const movements = buildDeliveryMovements(current.id, movementLines);
   await assertStockCovers(env, movements);
 
   const at = Math.floor(now.getTime() / 1000);
@@ -717,6 +855,7 @@ export async function cancelDeliveryDraft(
 type DeliveryNoteRow = {
   id: string;
   code: string;
+  salesOrderId: string;
   state: string;
   photoKey: string | null;
   postedBy: string | null;
@@ -739,9 +878,9 @@ function isoFromSeconds(value: number): string {
 
 async function readDeliveryNotes(env: Env): Promise<DeliveryNoteView[]> {
   const result = await env.DB.prepare(
-    "select d.id as id, d.code as code, d.state as state, d.photo_key as photoKey, " +
-      "d.posted_by as postedBy, d.posted_at as postedAt, d.created_at as createdAt, o.code as orderCode, " +
-      "p.name as customerName " +
+    "select d.id as id, d.code as code, d.sales_order_id as salesOrderId, d.state as state, " +
+      "d.photo_key as photoKey, d.posted_by as postedBy, d.posted_at as postedAt, d.created_at as createdAt, " +
+      "o.code as orderCode, p.name as customerName " +
       "from delivery d join sales_order o on o.id = d.sales_order_id " +
       "left join partner p on p.id = o.customer_id " +
       "order by d.created_at desc, d.id desc",
@@ -776,6 +915,7 @@ async function readDeliveryNotes(env: Env): Promise<DeliveryNoteView[]> {
   return notes.map((note) => ({
     id: note.id,
     code: note.code,
+    salesOrderId: note.salesOrderId,
     orderCode: note.orderCode,
     customerName: note.customerName ?? "",
     state: parseDeliveryState(note.state),

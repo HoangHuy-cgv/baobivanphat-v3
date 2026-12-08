@@ -1042,3 +1042,83 @@ describe("delivery double-confirm guard", () => {
     expect(balance(STOCK_PRODUCT)).toBe(400 * PIECE);
   });
 });
+
+describe("atomic create-and-confirm delivery", () => {
+  async function dispatch(
+    salesOrderId: string,
+    lineId: string,
+    quantity: number,
+    photoKey: string | null,
+  ) {
+    return answered(
+      await createDelivery(
+        env,
+        req({
+          salesOrderId,
+          lines: [{ lineId, quantity }],
+          photoKey,
+          confirm: true,
+        }),
+      ),
+    );
+  }
+
+  it("posts delivery_done and exposes salesOrderId on the board without leaving a draft", async () => {
+    seedStockOrder("credit");
+    seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
+    seedPhoto(PHOTO_A);
+    signIn("accountant");
+
+    const res = await dispatch(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A);
+    expect(res.status).toBe(201);
+    const created = deliveryOf(res);
+    expect(created.state).toBe("delivery_done");
+    expect(created.photoKey).toBe(PHOTO_A);
+    expect(balance(STOCK_PRODUCT)).toBe(400 * PIECE);
+    expect(deliveryRows()).toHaveLength(1);
+
+    const board = await readDeliveryBoard(env);
+    expect(
+      board.candidates.find((entry) => entry.orderId === STOCK_ORDER),
+    ).toBeUndefined();
+    const note = board.notes.find((entry) => entry.id === created.id);
+    expect(note).toMatchObject({
+      id: created.id,
+      salesOrderId: STOCK_ORDER,
+      state: "delivery_done",
+      photoKey: PHOTO_A,
+    });
+  });
+
+  it("refuses missing photo, unpaid order, low stock, or warehouse role without creating any draft row", async () => {
+    seedStockOrder("postpaid");
+    seedStock(STOCK_PRODUCT, "kg", 100 * PIECE);
+    seedPhoto(PHOTO_A);
+    signIn("warehouse");
+
+    expect(await dispatch(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A)).toEqual({
+      status: 403,
+      error: "no_permission",
+    });
+
+    signIn("accountant");
+    expect(await dispatch(STOCK_ORDER, STOCK_LINE, 600, null)).toEqual({
+      status: 400,
+      error: "photo_required",
+    });
+    expect(await dispatch(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A)).toEqual({
+      status: 400,
+      error: "delivery_unpaid",
+    });
+
+    seedPayment(STOCK_ORDER, 6_480_000);
+    expect(await dispatch(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A)).toEqual({
+      status: 400,
+      error: "negative_stock",
+    });
+
+    const rows = db.prepare("select id from delivery").all();
+    expect(rows).toHaveLength(0);
+    expect(balance(STOCK_PRODUCT)).toBe(100 * PIECE);
+  });
+});

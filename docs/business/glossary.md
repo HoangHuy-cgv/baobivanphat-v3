@@ -1360,18 +1360,26 @@ pouches). Free-text notes stay allowed; the drawer never invents a chip outside 
 The `/delivery` screen, its candidate board, and its note drawer.
 State labels stay in §2.3 and the refusal labels in §25.
 
-| Code                         | Label          | Meaning                                                                                            |
-| :--------------------------- | :------------- | :------------------------------------------------------------------------------------------------- |
-| `field/delivery_candidates`  | Chờ giao       | The sub-tab that lists orders with a deliverable quantity.                                         |
-| `field/delivery_notes`       | Phiếu giao     | The sub-tab that lists every delivery note newest first.                                           |
-| `field/order_code`           | Đơn hàng       | The order a delivery candidate or note belongs to.                                                 |
-| `field/delivery_code`        | Mã phiếu giao  | The delivery note's `PX` code.                                                                     |
-| `field/deliverable_quantity` | Có thể giao    | The quantity the line can still deliver.                                                           |
-| `field/delivered_quantity`   | Đã giao        | The quantity already posted on `delivery_done` notes.                                              |
-| `field/proof_photo`          | Ảnh phiếu giao | The photo of the signed paper slip.                                                                |
-| `action/save_delivery_draft` | Lưu nháp giao  | Stores the candidate quantities and photo as a `delivery_draft`.                                   |
-| `action/save_return_draft`   | Lưu nháp trả   | Stores a supplier return without its proof photo as a `receipt_draft`; posting it needs the photo. |
-| `action/choose_photo`        | Chọn ảnh       | Opens the file picker for the signed-slip photo.                                                   |
+| Code                              | Label                 | Meaning                                                                                            |
+| :-------------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------- |
+| `field/delivery_candidates`       | Chờ giao              | The sub-tab that lists orders with a deliverable quantity.                                         |
+| `field/delivery_notes`            | Phiếu giao            | The sub-tab that lists every delivery note newest first.                                           |
+| `field/order_code`                | Đơn hàng              | The order a delivery candidate or note belongs to.                                                 |
+| `field/delivery_code`             | Mã phiếu giao         | The delivery note's `PX` code.                                                                     |
+| `field/deliverable_quantity`      | Có thể giao           | The quantity the line can still deliver.                                                           |
+| `field/delivered_quantity`        | Đã giao               | The quantity already posted on `delivery_done` notes.                                              |
+| `field/proof_photo`               | Ảnh phiếu giao        | The photo of the signed paper slip.                                                                |
+| `action/save_delivery_draft`      | Lưu nháp giao         | Stores the candidate quantities and photo as a `delivery_draft`.                                   |
+| `action/save_return_draft`        | Lưu nháp trả          | Stores a supplier return without its proof photo as a `receipt_draft`; posting it needs the photo. |
+| `action/choose_photo`             | Chọn ảnh              | Opens the file picker for the signed-slip photo.                                                   |
+| `action/deliver_order`            | Giao hàng             | Opens the delivery drawer for a ready order.                                                       |
+| `action/confirm_draft_delivery`   | Chốt giao             | Opens the delivery drawer for an order with an active draft note.                                  |
+| `action/print_delivery_before`    | In phiếu trước        | Saves a draft delivery note and opens its A5 print preview.                                        |
+| `action/replace_photo`            | Đổi ảnh               | Replaces the signed-slip photo on a draft delivery note.                                           |
+| `action/view_photo`               | Ảnh                   | Opens the signed-slip photo preview.                                                               |
+| `field/delivery_batch_qty`        | Số lượng giao đợt này | Section heading for per-line delivery quantities in the drawer.                                    |
+| `field/delivery_previous_batches` | Các đợt đã giao       | Section heading for prior completed delivery notes of the same order.                              |
+| `field/delivery_in_transit`       | Đang đi giao          | Status prefix for an order with a draft delivery note out for signature.                           |
 
 | Code                                 | Label                    | Meaning                                                       |
 | :----------------------------------- | :----------------------- | :------------------------------------------------------------ |
