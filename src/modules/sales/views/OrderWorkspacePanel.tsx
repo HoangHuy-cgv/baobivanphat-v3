@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Form, Link } from "react-router";
 
 import { ROUTES, type OrderView, type Route } from "../model/order.ts";
@@ -72,6 +72,8 @@ export function OrderWorkspacePanel({
   const [reasonText, setReasonText] = useState("");
   const [editingInvoice, setEditingInvoice] = useState(false);
   const [invoiceDraft, setInvoiceDraft] = useState("");
+  const invoiceFormRef = useRef<HTMLFormElement>(null);
+  const invoiceClosedRef = useRef(false);
 
   if (workspace === null) {
     return null;
@@ -375,9 +377,19 @@ export function OrderWorkspacePanel({
               Hóa đơn GTGT:{" "}
               {editingInvoice && permissions.canToggleInvoiced ? (
                 <Form
+                  ref={invoiceFormRef}
                   method="post"
                   className="sales-invoice-edit"
-                  onSubmit={() => setEditingInvoice(false)}
+                  onSubmit={(event) => {
+                    invoiceClosedRef.current = true;
+                    const trimmed = invoiceDraft.trim();
+                    const nextNumber = trimmed === "" ? null : trimmed;
+                    const nextInvoiced = nextNumber !== null;
+                    if (nextInvoiced === order.invoiced && nextNumber === (order.invoiceNumber ?? null)) {
+                      event.preventDefault();
+                    }
+                    setEditingInvoice(false);
+                  }}
                 >
                   <input type="hidden" name="intent" value="invoiced" />
                   <input type="hidden" name="id" value={order.id} />
@@ -392,10 +404,23 @@ export function OrderWorkspacePanel({
                     type="text"
                     value={invoiceDraft}
                     onChange={(event) => setInvoiceDraft(event.target.value)}
+                    onBlur={() => {
+                      if (invoiceClosedRef.current) return;
+                      invoiceClosedRef.current = true;
+                      const trimmed = invoiceDraft.trim();
+                      const nextNumber = trimmed === "" ? null : trimmed;
+                      const nextInvoiced = nextNumber !== null;
+                      if (nextInvoiced === order.invoiced && nextNumber === (order.invoiceNumber ?? null)) {
+                        setEditingInvoice(false);
+                        return;
+                      }
+                      invoiceFormRef.current?.requestSubmit();
+                    }}
                     onKeyDown={(event) => {
                       if (event.key === "Escape") {
                         event.preventDefault();
                         event.stopPropagation();
+                        invoiceClosedRef.current = true;
                         setEditingInvoice(false);
                       }
                     }}
@@ -406,23 +431,6 @@ export function OrderWorkspacePanel({
                     autoFocus
                     onFocus={(event) => event.currentTarget.select()}
                   />
-                  <button
-                    type="submit"
-                    className="button button--primary"
-                    data-testid="sales-invoice-save"
-                    disabled={pending}
-                  >
-                    Lưu
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--ghost"
-                    data-testid="sales-invoice-cancel"
-                    onClick={() => setEditingInvoice(false)}
-                    disabled={pending}
-                  >
-                    Hủy
-                  </button>
                 </Form>
               ) : permissions.canToggleInvoiced ? (
                 <button
@@ -434,6 +442,7 @@ export function OrderWorkspacePanel({
                   }
                   data-testid="sales-invoice-pill"
                   onClick={() => {
+                    invoiceClosedRef.current = false;
                     setInvoiceDraft(order.invoiceNumber ?? "");
                     setEditingInvoice(true);
                   }}

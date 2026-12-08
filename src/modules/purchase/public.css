@@ -384,8 +384,25 @@
 }
 
 .po-invoice-edit .purchase-table-input {
-  width: 120px;
-  height: 28px;
+  width: 96px;
+  height: auto;
+  padding: 2px 2px 3px;
+  border: 0;
+  border-bottom: 1.5px solid var(--primary);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  box-shadow: none;
+}
+
+.po-invoice-edit .purchase-table-input::placeholder {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
 }
 
 .purchase-chips {

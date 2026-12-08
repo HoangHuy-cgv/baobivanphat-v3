@@ -339,29 +339,30 @@
 .invoice-edit-form {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   width: 100%;
-  max-width: 168px;
+  max-width: 104px;
 }
 
 .invoice-edit-input {
-  flex: 1;
+  width: 96px;
   min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--primary);
-  background: var(--card);
+  padding: 2px 2px 3px;
+  border: 0;
+  border-bottom: 1.5px solid var(--primary);
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
   font-family: var(--font);
-  font-size: var(--text-compact);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   outline: none;
-  box-shadow: 0 0 0 2px var(--ring);
 }
 
 .invoice-edit-input::placeholder {
   color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
 }
 
 .catalog-table tbody td.tone-primary,
