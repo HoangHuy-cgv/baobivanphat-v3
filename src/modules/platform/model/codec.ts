@@ -35,14 +35,6 @@ export function asArray(value: unknown, fail: CodecFail): unknown[] {
   return [...value];
 }
 
-export function asNumber(value: unknown, fail: CodecFail): number {
-  const num = toNumber(value);
-  if (num === null || !Number.isFinite(num)) {
-    return fail(`expected a finite number, not ${describe(value)}`);
-  }
-  return num;
-}
-
 export function asInteger(value: unknown, fail: CodecFail): number {
   const num = toNumber(value);
   if (num === null || !Number.isInteger(num)) {

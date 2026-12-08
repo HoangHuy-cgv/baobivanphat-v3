@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CodecFail } from "./codec.ts";
-import { asArray, asInteger, asNumber, asRecord } from "./codec.ts";
+import { asArray, asInteger, asRecord } from "./codec.ts";
 
 class ShapeError extends Error {
   override readonly name = "ShapeError";
@@ -58,37 +58,6 @@ describe("asArray strict shape", () => {
 
   it("rejects a record with a lines-like shape", () => {
     expect(() => asArray({ length: 2 }, fail())).toThrow(ShapeError);
-  });
-});
-
-describe("asNumber finite shape", () => {
-  it.each([
-    [0, 0],
-    [12.5, 12.5],
-    [-3, -3],
-    ["500000", 500_000],
-    [" 12.5 ", 12.5],
-  ])("accepts %p as %p", (value, expected) => {
-    expect(asNumber(value, fail())).toBe(expected);
-  });
-
-  it.each([
-    ["NaN markers", Number.NaN],
-    ["Infinity", Number.POSITIVE_INFINITY],
-    ["-Infinity", Number.NEGATIVE_INFINITY],
-    ["overflow literal", 1e400],
-    ["Infinity string", "Infinity"],
-    ["boolean true", true],
-    ["boolean false", false],
-    ["null", null],
-    ["undefined", undefined],
-    ["empty string", ""],
-    ["blank string", "   "],
-    ["non-numeric string", "abc"],
-    ["array", [1]],
-    ["object", { n: 1 }],
-  ])("rejects %s", (_label, value) => {
-    expect(() => asNumber(value, fail())).toThrow(ShapeError);
   });
 });
 

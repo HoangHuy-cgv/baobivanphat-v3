@@ -202,6 +202,25 @@ describe("order creation rejects malformed shapes uniformly", () => {
       error: "invalid_unit_price",
     });
   });
+
+  it("refuses a blank tool amount with invalid_tool_charge", async () => {
+    seedCustomerAndProduct();
+    const response = await answered(
+      await createOrder(
+        env,
+        jsonRequest("/api/sales/orders", {
+          customerId: CUSTOMER,
+          brand: "An Nhien",
+          lines: [{ productId: PRODUCT, quantity: 1000 }],
+          cylinderQuantity: "   ",
+        }),
+      ),
+    );
+    expect(response).toMatchObject({
+      status: 400,
+      error: "invalid_tool_charge",
+    });
+  });
 });
 
 describe("quotation writes reject malformed shapes uniformly", () => {

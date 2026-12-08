@@ -18,6 +18,9 @@ vi.mock("./session.ts", async () => {
 });
 
 import { setOpeningBalanceRoute } from "./opening-balances.ts";
+import { parseSupplierAllocations } from "./payables.ts";
+import { MoneyError } from "../../cash/public.ts";
+import { parseFilmSaleAllocations } from "./voucher-allocations.ts";
 import { createCashReceiptVoucher } from "./vouchers.ts";
 import { createBlowingPayout } from "./blowing-payout.ts";
 import { createCashRefund } from "./refunds.ts";
@@ -150,6 +153,77 @@ describe("transfer amount rejects non-finite and non-positive input", () => {
   );
 });
 
+describe("allocation amounts share the codec rule", () => {
+  function allocationError(fn: () => unknown): string {
+    try {
+      fn();
+    } catch (error) {
+      expect(error).toBeInstanceOf(MoneyError);
+      return (error as MoneyError).code;
+    }
+    throw new Error("expected an allocation refusal");
+  }
+
+  it("accepts a numeric string film allocation like the voucher amount", () => {
+    expect(
+      parseFilmSaleAllocations({
+        allocations: [
+          {
+            referenceType: "film_sale",
+            referenceId: "sale-1",
+            allocatedAmount: "100",
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        referenceType: "film_sale",
+        referenceId: "sale-1",
+        allocatedAmount: 100,
+      },
+    ]);
+  });
+
+  it("accepts a numeric string supplier allocation like the voucher amount", () => {
+    expect(
+      parseSupplierAllocations({
+        allocations: [
+          {
+            referenceType: "purchase_order",
+            referenceId: "po-1",
+            allocatedAmount: "2500",
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        referenceType: "purchase_order",
+        referenceId: "po-1",
+        allocatedAmount: 2500,
+      },
+    ]);
+  });
+
+  it.each([[1e400], [-5], [0], [12.5], ["abc"], [true]])(
+    "refuses %p film allocation amounts with invalid_voucher_amount",
+    (amount) => {
+      expect(
+        allocationError(() =>
+          parseFilmSaleAllocations({
+            allocations: [
+              {
+                referenceType: "film_sale",
+                referenceId: "sale-1",
+                allocatedAmount: amount,
+              },
+            ],
+          }),
+        ),
+      ).toBe("invalid_voucher_amount");
+    },
+  );
+});
+
 describe("opening balance amount rejects bad input", () => {
   it("refuses malformed JSON with invalid_body", async () => {
     const response = await answered(
@@ -168,6 +242,8 @@ describe("opening balance amount rejects bad input", () => {
     ["overflow", 1e400],
     ["text", "abc"],
     ["boolean", false],
+    ["empty string", ""],
+    ["blank string", "   "],
   ])(
     "refuses %s amounts with invalid_opening_balance",
     async (_label, amount) => {

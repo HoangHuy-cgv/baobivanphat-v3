@@ -115,7 +115,7 @@ export {
 export { useFitPagination } from "./views/fit-page.ts";
 export { matchesQuery, useTablePage } from "./views/table-page.ts";
 export { textOrNull } from "./model/text.ts";
-export { asArray, asInteger, asNumber, asRecord } from "./model/codec.ts";
+export { asArray, asInteger, asRecord } from "./model/codec.ts";
 export type { CodecFail } from "./model/codec.ts";
 export { apiFetch, readJson, tryReadJson } from "./views/read-json.ts";
 export {
