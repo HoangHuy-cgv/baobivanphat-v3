@@ -42,6 +42,3 @@ A union member with no row fails `tsc` at that line. That is the coverage check.
 2. Run `pnpm labels` and `pnpm check`. A browser spec that asserts the old text fails
    until it is updated, which is the outside observer that catches a rename nobody
    approved.
-
-The registry is generated, so a hand edit to it fails `pnpm check` with the line that
-differs. Edit the glossary instead.

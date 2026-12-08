@@ -25,9 +25,6 @@ Re-verify with that call before promising anything about merge safety.
 
 ## For agents
 
-- One job, one PR against `main`; open it with `node scripts/wt-start.mjs` and
-  `node scripts/pr-open.mjs` so the body is validated before it exists.
-- A behavior change moves its document with it (`docs/business/`, the map in
-  `.agents/skills/verify-baobivanphat-v3/features/`, or `docs/BACKLOG.md`); only
-  an explicit `No-doc` reason excuses it, and the `evidence` gate enforces this.
+The merge loop (one job one PR, doc touch, validated body) lives in `AGENTS.md`; this file owns only the gate list above.
+
 - Never push to `main`, never `--no-verify`, never ask Sếp to bypass a gate.
