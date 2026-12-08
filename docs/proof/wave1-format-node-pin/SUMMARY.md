@@ -33,3 +33,7 @@ Branch `wave1-format-node-pin` on `main` (`d0db5b2`).
   129 files / 1175 unit tests), exit 0, ~80 s.
 - `git diff --stat`: 525 files changed; no logic edits — only whitespace /
   line-wrap moves plus the 6 config/gate files above.
+- UI render proof (whitespace-only, no pixel change): `/sales` driven on the
+  formatted tree via `control-v3 snapshot --isolated` —
+  `sales-desktop.png` (desktop) and `sales-mobile-390.png` (390px) in this
+  folder. The screen renders normally after the reprint.
