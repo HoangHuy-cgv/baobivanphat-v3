@@ -5,12 +5,12 @@ bộ unit suite + full E2E; sửa high-risk vẫn chạy đủ mọi cửa như 
 
 ## Tầng kiểm tra (nguồn thật: `scripts/ci-scope.mjs` → `classifyTier`)
 
-| Tầng              | Vùng sửa                                                                                                                                               | `check` chạy                                               | E2E                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `docs`            | chỉ `docs/**`, `*.md`                                                                                                                                  | `check.mjs --docs-only`, không install                     | bỏ qua                                                                                                      |
-| `light`           | file không đổi hành vi app: `.vscode/`, issue/PR template, `eslint.config.js`, prettier config, `knip.json` (+ docs/md)                                | `pnpm check:fast` (vẫn chạy lint nên rule yếu là rớt ngay) | bỏ qua                                                                                                      |
-| `module`          | đúng 1 module thuộc allowlist (`catalog`, `inventory`, `production`, `purchase`, `supply`) + docs/test/spec của nó; hoặc chỉ sửa `tests/e2e/*.spec.ts` | `pnpm check:fast` + `vitest run <module> tests/unit`       | targeted 1 shard đúng spec của module (`module-specs`), kể cả sửa service/model; không bao giờ full-app E2E |
-| `full` (mặc định) | mọi thứ khác, diff rỗng, push/`workflow_dispatch`                                                                                                      | `pnpm check` đầy đủ                                        | full 3 shard                                                                                                |
+| Tầng              | Vùng sửa                                                                                                                                                                                                                                                                                                                                        | `check` chạy                                               | E2E                                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `docs`            | chỉ `docs/**`, `*.md`                                                                                                                                                                                                                                                                                                                           | `check.mjs --docs-only`, không install                     | bỏ qua                                                                                                      |
+| `light`           | file không đổi hành vi app: `.vscode/`, issue/PR template, prettier config, `knip.json` (+ docs/md). `eslint.config.js` KHÔNG thuộc tầng này (xem dưới)                                                                                                                                                                                         | `pnpm check:fast` (vẫn chạy lint nên rule yếu là rớt ngay) | bỏ qua                                                                                                      |
+| `module`          | đúng 1 module thuộc allowlist (`catalog`, `inventory`, `production`, `purchase`, `supply`) + docs/test/spec của nó; hoặc chỉ sửa `tests/e2e/*.spec.ts`. Ngoại lệ: public interface của `catalog`/`supply` → `full`; chỉ sửa `*.test.ts` trong module → `module` nhưng E2E bỏ qua; `eslint.config.js` → `module` với đúng 1 guard test lint-rule | `pnpm check:fast` + `vitest run <module> tests/unit`       | targeted 1 shard đúng spec của module (`module-specs`), kể cả sửa service/model; không bao giờ full-app E2E |
+| `full` (mặc định) | mọi thứ khác, diff rỗng, push/`workflow_dispatch`                                                                                                                                                                                                                                                                                               | `pnpm check` đầy đủ                                        | full 3 shard                                                                                                |
 
 ## High-risk → luôn `full`, không giảm gì (cho `checker` audit)
 
@@ -25,6 +25,20 @@ bộ unit suite + full E2E; sửa high-risk vẫn chạy đủ mọi cửa như 
 playwright/tsconfig`, `wrangler.*`, `cloudflare.config.ts`, `index.html`)
 - Module mới chưa có map E2E, chỉ sửa `tests/unit/` (guard test của CI),
   hoặc chạm ≥ 2 module
+- Public interface của module chia sẻ (`src/modules/{catalog,supply}/` +
+  `{public,routes,schema}.ts`, đúng module-root): `sales`, `money`, fixture
+  và API lõi đều phụ thuộc các file này nên luôn `full`. File trùng tên
+  trong view/test (`public.css`, `views/routes.test.ts`) giữ routing thường.
+- `eslint.config.js` (một mình + docs/light): tầng `module` với đúng
+  `tests/unit/check-lint-rules.test.ts`, E2E bỏ qua — tầng `light` bỏ qua
+  vitest nên rule bị nới lỏng sẽ lọt silently. Kèm app code → `full`.
+- Chỉ sửa `*.test.ts`/`*.spec.ts` trong module thuộc allowlist
+  (`catalog`, `inventory`, `production`, `purchase`, `supply`): tầng `module`
+  với `specs` rỗng → E2E bỏ qua, unit vẫn chạy đúng module + `tests/unit`.
+  Kèm app code, hoặc test của module high-risk (`sales`, `money`, ...),
+  → routing thường (giữ E2E).
+- `purchase` map đủ 6 spec trang mua hàng, gồm `purchase-drawer-sync.spec.ts`
+  (đồng bộ drawer PO) và `purchase-invoice-autosave.spec.ts` (tự lưu hóa đơn).
 - Ngoại lệ duy nhất trong `full`: print-only (`src/modules/platform/views/print/**`
   - docs) vẫn chạy `check` đầy đủ nhưng E2E giữ targeted 1 shard đúng 3 print
     spec. Lý do an toàn: print view render PDF đơn hàng/báo giá (tài liệu tiền),
