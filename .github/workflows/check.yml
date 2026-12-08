@@ -275,18 +275,25 @@ jobs:
           if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
             docs_only=true
           fi
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            routing=$(printf '%s\n' "$changed" | node scripts/ci-scope.mjs)
+            tier=$(printf '%s\n' "$routing" | sed -n 's/^tier=//p')
+            unit=$(printf '%s\n' "$routing" | sed -n 's/^unit=//p')
+            if [ "$tier" = "full" ]; then
+              # Full tier means high-risk or cross-cutting files (CI
+              # definitions, lockfiles, migrations, shared core): they never
+              # match the app-file pattern above, so force the E2E gate on.
+              # This runs before the browser output below, so the gate sees it.
+              browser=true
+            fi
+            echo "tier=$tier" >> "$GITHUB_OUTPUT"
+            echo "unit=$unit" >> "$GITHUB_OUTPUT"
+          fi
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "code-push=$code_push" >> "$GITHUB_OUTPUT"
           echo "ui=$ui" >> "$GITHUB_OUTPUT"
           echo "light=$light" >> "$GITHUB_OUTPUT"
           echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            routing=$(printf '%s\n' "$changed" | node scripts/ci-scope.mjs)
-            tier=$(printf '%s\n' "$routing" | sed -n 's/^tier=//p')
-            unit=$(printf '%s\n' "$routing" | sed -n 's/^unit=//p')
-            echo "tier=$tier" >> "$GITHUB_OUTPUT"
-            echo "unit=$unit" >> "$GITHUB_OUTPUT"
-          fi
           if [ "$browser" = "true" ] && [ "$EVENT_NAME" = "pull_request" ]; then
             if [ "$tier" = "full" ]; then
               # High-risk or cross-cutting changes always run the full

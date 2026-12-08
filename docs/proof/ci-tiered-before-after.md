@@ -23,7 +23,8 @@ bộ unit suite + full E2E; sửa high-risk vẫn chạy đủ mọi cửa như 
 - CI/infra: `.github/workflows/**`, `scripts/**`, root build config
   (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `vite/vitest/
 playwright/tsconfig`, `wrangler.*`, `cloudflare.config.ts`, `index.html`)
-- Module mới chưa có map E2E, hoặc chạm ≥ 2 module
+- Module mới chưa có map E2E, chỉ sửa `tests/unit/` (guard test của CI),
+  hoặc chạm ≥ 2 module
 
 Luật an toàn: `classifyTier` trả `full` cho mọi trường hợp không nhận diện
 được; `browser` bị ép full-matrix khi `tier == full` kể cả khi view map được
