@@ -351,15 +351,9 @@
   text-align: center;
 }
 
-.production-num-input {
-  width: 72px;
-  height: 28px;
-  padding: 0 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
-  color: var(--text);
-  text-align: right;
+.production-form .inline-field {
+  flex: 1 1 110px;
+  min-width: 0;
 }
 
 .production-form {

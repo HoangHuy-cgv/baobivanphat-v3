@@ -66,41 +66,9 @@
   font-size: var(--text-compact);
 }
 
-.inventory-unit-input {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--section);
-}
-
-.inventory-unit-input:focus-within {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px var(--ring);
-}
-
-.inventory-unit-input input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0 12px;
-  border: none;
-  background: transparent;
-  color: var(--text);
-  font-family: var(--font);
-  font-size: var(--text-base);
-  outline: none;
-}
-
-.inventory-unit-input input::placeholder {
-  color: var(--text-faint);
-}
-
-.inventory-unit-input__unit {
-  padding-right: 12px;
-  color: var(--text-muted);
-  font-size: var(--text-compact);
+.inventory-delivery__line .inline-field {
+  width: 180px;
+  flex-shrink: 0;
 }
 
 .inventory-delivery__tabs {
@@ -117,11 +85,6 @@
 .inventory-delivery__line-name {
   font-size: var(--text-compact);
   font-weight: var(--weight-semibold);
-}
-
-.inventory-delivery__line .inventory-unit-input {
-  width: 180px;
-  flex-shrink: 0;
 }
 
 .inventory-delivery__photo-pick {

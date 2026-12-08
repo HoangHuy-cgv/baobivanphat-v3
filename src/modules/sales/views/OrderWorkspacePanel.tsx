@@ -380,7 +380,7 @@ export function OrderWorkspacePanel({
                 <Form
                   ref={invoiceFormRef}
                   method="post"
-                  className="sales-invoice-edit"
+                  className="sales-invoice-edit inline-field"
                   onSubmit={(event) => {
                     invoiceClosedRef.current = true;
                     const trimmed = invoiceDraft.trim();
@@ -403,6 +403,7 @@ export function OrderWorkspacePanel({
                   <input type="hidden" name="invoiceNumber" value={invoiceDraft.trim()} />
                   <input
                     type="text"
+                    className="inline-field__input"
                     value={invoiceDraft}
                     onChange={(event) => setInvoiceDraft(event.target.value)}
                     onBlur={() => {

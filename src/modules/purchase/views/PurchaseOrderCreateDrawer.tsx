@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer, formatGroupedInput, parseGroupedInput } from "../../platform/public.ts";
+import { Drawer, formatGroupedInput, InlineField, parseGroupedInput } from "../../platform/public.ts";
 import { PurchaseDesignThumb, PurchaseLedgerRows } from "./drawer-shared.tsx";
 import { formatMoney } from "./format.ts";
 import {
@@ -320,28 +320,32 @@ export function PurchaseOrderCreateDrawer({
                     )}
                   </td>
                   <td className="num purchase-cell--input-sm">
-                    <input
-                      type="text"
-                      className="purchase-table-input num"
-                      inputMode="decimal"
-                      placeholder={labelFor("field", "quantity")}
-                      aria-label={labelFor("field", "quantity")}
-                      value={formatGroupedInput(line.quantity, true)}
-                      onChange={(e) => handleLineChange(idx, "quantity", e.target.value)}
-                      data-testid={`po-line-qty-${idx}`}
-                    />
+                    <InlineField size="sm">
+                      <input
+                        type="text"
+                        className="inline-field__input num"
+                        inputMode="decimal"
+                        placeholder={labelFor("field", "quantity")}
+                        aria-label={labelFor("field", "quantity")}
+                        value={formatGroupedInput(line.quantity, true)}
+                        onChange={(e) => handleLineChange(idx, "quantity", e.target.value)}
+                        data-testid={`po-line-qty-${idx}`}
+                      />
+                    </InlineField>
                   </td>
                   <td className="num purchase-cell--input">
-                    <input
-                      type="text"
-                      className="purchase-table-input num"
-                      inputMode="decimal"
-                      placeholder={labelFor("field", "unit_price")}
-                      aria-label={labelFor("field", "unit_price")}
-                      value={formatGroupedInput(line.unitPrice, true)}
-                      onChange={(e) => handleLineChange(idx, "unitPrice", e.target.value)}
-                      data-testid={`po-line-price-${idx}`}
-                    />
+                    <InlineField size="sm">
+                      <input
+                        type="text"
+                        className="inline-field__input num"
+                        inputMode="decimal"
+                        placeholder={labelFor("field", "unit_price")}
+                        aria-label={labelFor("field", "unit_price")}
+                        value={formatGroupedInput(line.unitPrice, true)}
+                        onChange={(e) => handleLineChange(idx, "unitPrice", e.target.value)}
+                        data-testid={`po-line-price-${idx}`}
+                      />
+                    </InlineField>
                   </td>
                   <td className="num">{formatMoney(lineTotal)}</td>
                   {origin === "stock" && lines.length > 1 ? (

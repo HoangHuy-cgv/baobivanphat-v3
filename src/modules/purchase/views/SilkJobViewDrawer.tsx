@@ -3,6 +3,7 @@ import { labelFor } from "../../../labels/index.ts";
 import {
   Drawer,
   formatGroupedInput,
+  InlineField,
   parseGroupedInput,
   PdfPreviewModal,
   usePdfPreview,
@@ -194,34 +195,38 @@ export function SilkJobViewDrawer({
                   <tr key={line.id}>
                     <td>{line.brand ? `${line.name} · ${line.brand}` : line.name}</td>
                     <td className="num purchase-cell--input-sm">
-                      <input
-                        type="text"
-                        className="purchase-table-input"
-                        inputMode="decimal"
-                        value={formatGroupedInput(returnedQtys[line.id] ?? "", true)}
-                        onChange={(e) =>
-                          setReturnedQtys((prev) => ({
-                            ...prev,
-                            [line.id]: parseGroupedInput(e.target.value, true),
-                          }))
-                        }
-                        data-testid={`silk-return-input-${line.id}`}
-                      />
+                      <InlineField size="sm">
+                        <input
+                          type="text"
+                          className="inline-field__input num"
+                          inputMode="decimal"
+                          value={formatGroupedInput(returnedQtys[line.id] ?? "", true)}
+                          onChange={(e) =>
+                            setReturnedQtys((prev) => ({
+                              ...prev,
+                              [line.id]: parseGroupedInput(e.target.value, true),
+                            }))
+                          }
+                          data-testid={`silk-return-input-${line.id}`}
+                        />
+                      </InlineField>
                     </td>
                     <td className="num purchase-cell--input-sm">
-                      <input
-                        type="text"
-                        className="purchase-table-input"
-                        inputMode="decimal"
-                        value={formatGroupedInput(damagedQtys[line.id] ?? "", true)}
-                        onChange={(e) =>
-                          setDamagedQtys((prev) => ({
-                            ...prev,
-                            [line.id]: parseGroupedInput(e.target.value, true),
-                          }))
-                        }
-                        data-testid={`silk-damaged-input-${line.id}`}
-                      />
+                      <InlineField size="sm">
+                        <input
+                          type="text"
+                          className="inline-field__input num"
+                          inputMode="decimal"
+                          value={formatGroupedInput(damagedQtys[line.id] ?? "", true)}
+                          onChange={(e) =>
+                            setDamagedQtys((prev) => ({
+                              ...prev,
+                              [line.id]: parseGroupedInput(e.target.value, true),
+                            }))
+                          }
+                          data-testid={`silk-damaged-input-${line.id}`}
+                        />
+                      </InlineField>
                     </td>
                   </tr>
                 ))}

@@ -3,6 +3,7 @@ import { labelFor } from "../../../labels/index.ts";
 import {
   Drawer,
   formatGroupedInput,
+  InlineField,
   parseGroupedInput,
   PdfPreviewModal,
   SmartDate,
@@ -310,19 +311,21 @@ export function PurchaseOrderViewDrawer({
                       <td>{line.name}</td>
                       <td className="num">{formatNumber(rem)}</td>
                       <td className="num purchase-cell--input">
-                        <input
-                          type="text"
-                          className="purchase-table-input"
-                          inputMode="decimal"
-                          value={formatGroupedInput(receiveLines[line.id] ?? "", true)}
-                          onChange={(e) =>
-                            setReceiveLines((prev) => ({
-                              ...prev,
-                              [line.id]: parseGroupedInput(e.target.value, true),
-                            }))
-                          }
-                          data-testid={`receive-qty-input-${line.id}`}
-                        />
+                        <InlineField size="sm">
+                          <input
+                            type="text"
+                            className="inline-field__input num"
+                            inputMode="decimal"
+                            value={formatGroupedInput(receiveLines[line.id] ?? "", true)}
+                            onChange={(e) =>
+                              setReceiveLines((prev) => ({
+                                ...prev,
+                                [line.id]: parseGroupedInput(e.target.value, true),
+                              }))
+                            }
+                            data-testid={`receive-qty-input-${line.id}`}
+                          />
+                        </InlineField>
                       </td>
                     </tr>
                   );
@@ -409,7 +412,7 @@ export function PurchaseOrderViewDrawer({
                 <span>Hóa đơn</span>
                 {editingInvoice && onToggleInvoiced ? (
                   <form
-                    className="po-invoice-edit"
+                    className="po-invoice-edit inline-field"
                     onSubmit={(event) => {
                       event.preventDefault();
                       commitInvoice();
@@ -417,7 +420,7 @@ export function PurchaseOrderViewDrawer({
                   >
                     <input
                       type="text"
-                      className="purchase-table-input"
+                      className="inline-field__input"
                       value={invoiceDraft}
                       onChange={(event) => setInvoiceDraft(event.target.value)}
                       onBlur={commitInvoice}

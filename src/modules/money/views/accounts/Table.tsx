@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFetcher } from "react-router";
-import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatGroupedInput, formatTableMoney, parseGroupedInput, useTablePage, type CsvColumn } from "../../../platform/public.ts";
+import { CatalogTable, ExportCsvButton, InlineField, Pagination, SmartDate, formatGroupedInput, formatTableMoney, parseGroupedInput, useTablePage, type CsvColumn } from "../../../platform/public.ts";
 import type { AccountBalance, FinancialAccount, LedgerRow, MoneyRole, TransferView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { accountLabel, categoryLabel, ledgerSubject, moneyErrorLabel } from "../labels.ts";
@@ -322,19 +322,23 @@ function OpeningBalanceForm({ account, current }: { account: FinancialAccount; c
       </span>
       <label>
         {labelFor("field", "opening_balance")}
-        <input
-          type="text"
-          inputMode="numeric"
-          data-testid={`money-opening-amount-${account}`}
-          value={formatGroupedInput(amount, false)}
-          onChange={(event) => setAmount(parseGroupedInput(event.target.value, false))}
-          onClick={(event) => event.stopPropagation()}
-        />
+        <InlineField size="sm">
+          <input
+            type="text"
+            className="inline-field__input num"
+            inputMode="numeric"
+            data-testid={`money-opening-amount-${account}`}
+            value={formatGroupedInput(amount, false)}
+            onChange={(event) => setAmount(parseGroupedInput(event.target.value, false))}
+            onClick={(event) => event.stopPropagation()}
+          />
+        </InlineField>
       </label>
       <label>
         {labelFor("field", "cancel_reason")}
         <input
           type="text"
+          className="field__input"
           data-testid={`money-opening-reason-${account}`}
           value={reason}
           placeholder={labelFor("field", "cancel_reason")}

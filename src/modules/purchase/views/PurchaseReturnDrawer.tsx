@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, Drawer, formatGroupedInput, formatSmartDate, parseGroupedInput, readJson, SmartDate, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, Drawer, formatGroupedInput, formatSmartDate, InlineField, parseGroupedInput, readJson, SmartDate, tryReadJson } from "../../platform/public.ts";
 import { formatNumber } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
 
@@ -211,19 +211,21 @@ export function PurchaseReturnDrawer({
                   <td>{line.name}</td>
                   <td className="num">{formatNumber(rcptLine.quantity)}</td>
                   <td className="num purchase-cell--input">
-                    <input
-                      type="text"
-                      className="purchase-table-input"
-                      inputMode="decimal"
-                      value={formatGroupedInput(quantities[line.id] ?? "", true)}
-                      onChange={(e) =>
-                        setQuantities((prev) => ({
-                          ...prev,
-                          [line.id]: parseGroupedInput(e.target.value, true),
-                        }))
-                      }
-                      data-testid={`return-qty-input-${line.id}`}
-                    />
+                    <InlineField size="sm">
+                      <input
+                        type="text"
+                        className="inline-field__input num"
+                        inputMode="decimal"
+                        value={formatGroupedInput(quantities[line.id] ?? "", true)}
+                        onChange={(e) =>
+                          setQuantities((prev) => ({
+                            ...prev,
+                            [line.id]: parseGroupedInput(e.target.value, true),
+                          }))
+                        }
+                        data-testid={`return-qty-input-${line.id}`}
+                      />
+                    </InlineField>
                   </td>
                 </tr>
               );

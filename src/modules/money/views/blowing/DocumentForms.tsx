@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
 import { formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
-import { Drawer } from "../../../platform/public.ts";
+import { Drawer, InlineField } from "../../../platform/public.ts";
 import type { FinancialAccount, FilmBuyer, PayCategory } from "../../../cash/public.ts";
 import type { MaterialOption, PartyOption, PersonOption } from "../types.ts";
 import type { MoneyCommand } from "../commands.ts";
@@ -44,15 +44,17 @@ export function OutputBody({
           options={materials.map((material) => ({ id: material.id, label: `${material.code} · ${material.name}` }))}
           onChange={setMaterialId}
         />
-        <input
-          className="field__input"
-          inputMode="decimal"
-          aria-label={labelFor("field", "blowing_output")}
-          data-testid="blowing-output-quantity"
-          placeholder="0"
-          value={formatGroupedInput(quantity, true)}
-          onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
-        />
+        <InlineField>
+          <input
+            className="inline-field__input num"
+            inputMode="decimal"
+            aria-label={labelFor("field", "blowing_output")}
+            data-testid="blowing-output-quantity"
+            placeholder="0"
+            value={formatGroupedInput(quantity, true)}
+            onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
+          />
+        </InlineField>
         <NoteInput value={note} onChange={setNote} testId="blowing-output-note" />
       </ComposeShell>
   );
@@ -131,15 +133,17 @@ export function FilmSaleBody({
           options={materials.map((material) => ({ id: material.id, label: `${material.code} · ${material.name}` }))}
           onChange={setMaterialId}
         />
-        <input
-          className="field__input"
-          inputMode="decimal"
-          aria-label={labelFor("field", "quantity")}
-          data-testid="blowing-sale-quantity"
-          placeholder="0"
-          value={formatGroupedInput(quantity, true)}
-          onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
-        />
+        <InlineField>
+          <input
+            className="inline-field__input num"
+            inputMode="decimal"
+            aria-label={labelFor("field", "quantity")}
+            data-testid="blowing-sale-quantity"
+            placeholder="0"
+            value={formatGroupedInput(quantity, true)}
+            onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
+          />
+        </InlineField>
         <AmountBox
           label={labelFor("field", "unit_price")}
           value={unitPrice}

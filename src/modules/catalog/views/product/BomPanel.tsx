@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
+import { formatGroupedInput, InlineField, parseGroupedInput } from "../../../platform/public.ts";
 import type { MaterialRow } from "../../model/material.ts";
 import { bomUnits, type BomLineRow } from "../../model/bom.ts";
 import type { ProductRow } from "../../model/product.ts";
@@ -94,9 +94,9 @@ function BomEditor({
               </option>
             ))}
           </select>
-          <div className="catalog-unit-box">
+          <InlineField size="sm" suffix={unit}>
             <input
-              className="catalog-unit-box__input catalog-unit-box__input--num"
+              className="inline-field__input num"
               name={`quantity-${index}`}
               value={formatGroupedInput(line.quantity, true)}
               inputMode="decimal"
@@ -107,8 +107,7 @@ function BomEditor({
               }
               data-testid={`bom-quantity-${index}`}
             />
-            <span className="catalog-unit-box__suffix">{unit}</span>
-          </div>
+          </InlineField>
           <button
             className="catalog-remove-btn"
             type="button"

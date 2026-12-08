@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, formatGroupedInput, parseGroupedInput, readJson, SearchField, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, formatGroupedInput, InlineField, parseGroupedInput, readJson, SearchField, tryReadJson } from "../../platform/public.ts";
 import { can, readScreenMe, ScreenRefusal, type ActionCode, type Role } from "../../access/public.ts";
 import { CreateWorkOrderDrawer, type CreatePayload, type ReworkTarget } from "./CreateWorkOrderDrawer.tsx";
 import { WorkOrderDrawer } from "./WorkOrderDrawer.tsx";
@@ -385,25 +385,31 @@ export default function ProductionPage() {
             </p>
             <label className="production-modal__field">
               <span>{labelFor("field", "stage_output")}</span>
-              <input
-                data-testid="production-report-qty"
-                inputMode="decimal"
-                value={formatGroupedInput(report.quantity, true)}
-                onChange={(event) =>
-                  setReport({ ...report, quantity: parseGroupedInput(event.target.value, true) })
-                }
-              />
+              <InlineField>
+                <input
+                  className="inline-field__input num"
+                  data-testid="production-report-qty"
+                  inputMode="decimal"
+                  value={formatGroupedInput(report.quantity, true)}
+                  onChange={(event) =>
+                    setReport({ ...report, quantity: parseGroupedInput(event.target.value, true) })
+                  }
+                />
+              </InlineField>
             </label>
             <label className="production-modal__field">
               <span>{labelFor("field", "scrap_kg")}</span>
-              <input
-                data-testid="production-report-scrap"
-                inputMode="decimal"
-                value={formatGroupedInput(report.scrapQuantity, true)}
-                onChange={(event) =>
-                  setReport({ ...report, scrapQuantity: parseGroupedInput(event.target.value, true) })
-                }
-              />
+              <InlineField>
+                <input
+                  className="inline-field__input num"
+                  data-testid="production-report-scrap"
+                  inputMode="decimal"
+                  value={formatGroupedInput(report.scrapQuantity, true)}
+                  onChange={(event) =>
+                    setReport({ ...report, scrapQuantity: parseGroupedInput(event.target.value, true) })
+                  }
+                />
+              </InlineField>
             </label>
             <label className="production-modal__field">
               <span>{labelFor("scrap_kind", "laminated_film")}</span>
