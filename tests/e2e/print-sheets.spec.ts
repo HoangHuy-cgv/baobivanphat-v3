@@ -765,37 +765,28 @@ test(
           mimeType: "image/png",
           buffer: PNG_1X1,
         });
-        const [draftCreated] = await Promise.all([
+        const [confirmedCreated] = await Promise.all([
           accountant.waitForResponse(
             (res) =>
               new URL(res.url()).pathname === "/api/inventory/deliveries" &&
               res.request().method() === "POST",
           ),
-          accountant.getByTestId("delivery-save").click(),
-        ]);
-        expect(draftCreated.status()).toBe(201);
-        const draftBody = (await draftCreated.json()) as {
-          delivery: { id: string; code: string };
-        };
-        const noteId = must(draftBody.delivery, "delivery").id;
-        const noteCode = must(draftBody.delivery, "delivery").code;
-        const noteRow = accountant.getByTestId(`delivery-note-${noteId}`);
-        await expect(noteRow).toBeVisible();
-        await noteRow.click();
-        await expect(
-          accountant.getByTestId("delivery-note-drawer"),
-        ).toBeVisible();
-        const [confirmed] = await Promise.all([
-          accountant.waitForResponse((res) =>
-            res.url().endsWith(`/api/inventory/deliveries/${noteId}/confirm`),
-          ),
           accountant.getByTestId("delivery-confirm").click(),
         ]);
-        expect(confirmed.status()).toBe(200);
-        await expect(
-          accountant.getByTestId("delivery-note-drawer"),
-        ).toContainText("Đã giao");
-        await accountant.getByTestId("drawer-print-preview").click();
+        expect(confirmedCreated.status()).toBe(201);
+        const createdBody = (await confirmedCreated.json()) as {
+          delivery: { id: string; code: string; state: string };
+        };
+        const noteId = must(createdBody.delivery, "delivery").id;
+        const noteCode = must(createdBody.delivery, "delivery").code;
+        expect(must(createdBody.delivery, "delivery").state).toBe(
+          "delivery_done",
+        );
+
+        await accountant.getByTestId("delivery-tab-notes").click();
+        const noteRow = accountant.getByTestId(`delivery-note-${noteId}`);
+        await expect(noteRow).toBeVisible();
+        await accountant.getByTestId(`delivery-note-print-${noteId}`).click();
         await verifyOpenPreview(
           accountant,
           "PHIẾU XUẤT KHO",
@@ -811,7 +802,9 @@ test(
             await pxDownload
           ).saveAs(path.join(pxDir, `${noteCode}-phieu-xuat-kho.pdf`));
         }
-        await closePreviewWithEscape(accountant);
+        await accountant.keyboard.press("Escape");
+        await expect(accountant.getByTestId("pdf-preview-modal")).toBeHidden();
+        await expect(noteRow).toBeVisible();
         await accountant.context().close();
       });
     } finally {

@@ -195,6 +195,7 @@ const parseVnd = (text: string): number => Number(text.replace(/[^\d]/g, ""));
 const NOTE: DeliveryNoteView = {
   id: "px-1",
   code: "PX-2612-001",
+  salesOrderId: "order-1",
   orderCode: "DH-2612-001",
   customerName: "Khách Hàng Kiểm Thử",
   state: "delivery_done",

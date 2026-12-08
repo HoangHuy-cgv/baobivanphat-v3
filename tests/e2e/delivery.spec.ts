@@ -260,10 +260,11 @@ test(
     await expect(accountant.getByTestId("delivery-draft-drawer")).toBeVisible();
     await expect(
       accountant.getByTestId(`delivery-line-qty-${creditLineId}`),
-    ).toHaveValue("600");
+    ).toContainText("600");
     await accountant
       .getByTestId("delivery-photo-input")
       .setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: slip });
+    await expect(accountant.getByTestId("delivery-photo")).toBeVisible();
 
     const [createdResponse] = await Promise.all([
       accountant.waitForResponse(
@@ -271,64 +272,66 @@ test(
           new URL(response.url()).pathname === "/api/inventory/deliveries" &&
           response.request().method() === "POST",
       ),
-      accountant.getByTestId("delivery-save").click(),
+      accountant.getByTestId("delivery-confirm").click(),
     ]);
     expect(createdResponse.status()).toBe(201);
     const created = (
       (await createdResponse.json()) as {
-        delivery: { id: string; code: string; photoKey: string };
+        delivery: {
+          id: string;
+          code: string;
+          state: string;
+          photoKey: string;
+        };
       }
     ).delivery;
     expect(created.code).toMatch(/^PX-\d{4}-\d{3}$/);
+    expect(created.state).toBe("delivery_done");
     expect(created.photoKey).toMatch(/^delivery-photo-[0-9a-f-]{36}\.png$/);
 
+    await expect(accountant.getByTestId("delivery-draft-drawer")).toHaveCount(
+      0,
+    );
+    await expect(
+      accountant.getByTestId(`delivery-candidate-${credit.id}`),
+    ).toHaveCount(0);
+
+    await accountant.getByTestId("delivery-tab-notes").click();
     const noteRow = accountant.getByTestId(`delivery-note-${created.id}`);
     await expect(noteRow).toBeVisible();
     await expect(noteRow).toContainText(created.code);
-    await expect(noteRow).toContainText("Nháp phiếu giao");
-    await noteRow.click();
+    await expect(noteRow).toContainText(credit.code);
 
-    await expect(accountant.getByTestId("delivery-note-drawer")).toBeVisible();
-    const photo = accountant.getByTestId("delivery-photo");
-    await expect(photo).toBeVisible();
-    const photoSrc = must(await photo.getAttribute("src"), "photo src");
+    await accountant.getByTestId(`delivery-note-photo-${created.id}`).click();
+    await expect(
+      accountant.getByTestId("delivery-photo-lightbox"),
+    ).toBeVisible();
+    const lightboxPhoto = accountant
+      .getByTestId("delivery-photo-lightbox")
+      .locator("img");
+    const photoSrc = must(
+      await lightboxPhoto.getAttribute("src"),
+      "lightbox photo src",
+    );
     expect(photoSrc).toBe(
       `/api/inventory/photos/${encodeURIComponent(created.photoKey)}`,
     );
     const photoResponse = await accountant.request.get(photoSrc);
     expect(photoResponse.status()).toBe(200);
     expect(photoResponse.headers()["content-type"]).toContain("image/png");
-
-    const [confirmResponse] = await Promise.all([
-      accountant.waitForResponse((response) =>
-        response
-          .url()
-          .endsWith(`/api/inventory/deliveries/${created.id}/confirm`),
-      ),
-      accountant.getByTestId("delivery-confirm").click(),
-    ]);
-    expect(confirmResponse.status()).toBe(200);
-    await expect(accountant.getByTestId("delivery-note-drawer")).toContainText(
-      "Đã giao",
+    await captureEvidence(accountant, "d1-px-delivery-lightbox");
+    await accountant.keyboard.press("Escape");
+    await expect(accountant.getByTestId("delivery-photo-lightbox")).toHaveCount(
+      0,
     );
 
     await accountant.reload();
     await expect(accountant.getByTestId("delivery-page")).toBeVisible();
     await accountant.getByTestId("delivery-tab-notes").click();
     const reopened = accountant.getByTestId(`delivery-note-${created.id}`);
-    await expect(reopened).toContainText("Đã giao");
-    await reopened.click();
-    await expect(accountant.getByTestId("delivery-photo")).toBeVisible();
-    const reopenedSrc = must(
-      await accountant.getByTestId("delivery-photo").getAttribute("src"),
-      "reopened photo src",
-    );
-    const reopenedPhoto = await accountant.request.get(reopenedSrc);
-    expect(reopenedPhoto.status()).toBe(200);
-    expect(reopenedPhoto.headers()["content-type"]).toContain("image/png");
+    await expect(reopened).toBeVisible();
+    await expect(reopened).toContainText(created.code);
 
-    await captureEvidence(accountant, "d1-px-delivery-drawer");
-    await accountant.getByRole("button", { name: "Đóng" }).click();
     await captureEvidence(accountant, "d1-px-delivery-board");
     await accountant.getByTestId("delivery-tab-candidates").click();
     await expect(
@@ -352,52 +355,44 @@ test(
       runningBalance: 400,
     });
 
+    const unpaidLineId = must(unpaid.lines[0], "unpaid line").id;
     const unpaidCandidate = accountant.getByTestId(
       `delivery-candidate-${unpaid.id}`,
     );
     await expect(unpaidCandidate).toBeVisible();
     await expect(unpaidCandidate).toContainText("Chặn giao · Chưa thu đủ");
+    await expect(
+      accountant.getByTestId(`delivery-open-${unpaid.id}`),
+    ).toHaveCount(0);
     await unpaidCandidate.click();
-
-    await expect(accountant.getByTestId("delivery-draft-drawer")).toBeVisible();
-    await accountant.getByTestId("delivery-photo-input").setInputFiles({
-      name: "slip.png",
-      mimeType: "image/png",
-      buffer: unpaidSlip,
-    });
-    const [unpaidResponse] = await Promise.all([
-      accountant.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === "/api/inventory/deliveries" &&
-          response.request().method() === "POST",
-      ),
-      accountant.getByTestId("delivery-save").click(),
-    ]);
-    expect(unpaidResponse.status()).toBe(201);
-    const unpaidNote = (
-      (await unpaidResponse.json()) as { delivery: { id: string } }
-    ).delivery;
-
-    const unpaidRow = accountant.getByTestId(`delivery-note-${unpaidNote.id}`);
-    await expect(unpaidRow).toBeVisible();
-    await unpaidRow.click();
-    const [refusedResponse] = await Promise.all([
-      accountant.waitForResponse((response) =>
-        response
-          .url()
-          .endsWith(`/api/inventory/deliveries/${unpaidNote.id}/confirm`),
-      ),
-      accountant.getByTestId("delivery-confirm").click(),
-    ]);
-    expect(refusedResponse.status()).toBe(400);
-    const refused = (await refusedResponse.json()) as { error?: string };
-    expect(refused.error).toBe("delivery_unpaid");
-    await expect(accountant.getByTestId("delivery-error")).toContainText(
-      "Phải thu đủ trước khi giao hàng",
+    await expect(accountant.getByTestId("delivery-draft-drawer")).toHaveCount(
+      0,
     );
 
+    const unpaidUpload = await accountant.request.post(
+      "/api/inventory/uploads/delivery-photo",
+      {
+        headers: { "content-type": "image/png" },
+        data: unpaidSlip,
+      },
+    );
+    expect(unpaidUpload.status()).toBe(201);
+    const unpaidPhotoKey = ((await unpaidUpload.json()) as { key: string }).key;
+    const refused = await api(
+      accountant.request,
+      "POST",
+      "/api/inventory/deliveries",
+      {
+        salesOrderId: unpaid.id,
+        lines: [{ lineId: unpaidLineId, quantity: 200 }],
+        photoKey: unpaidPhotoKey,
+        confirm: true,
+      },
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("delivery_unpaid");
+
     await captureEvidence(accountant, "d1-px-delivery-refusal");
-    await accountant.getByRole("button", { name: "Đóng" }).click();
 
     await accountant.context().close();
   },

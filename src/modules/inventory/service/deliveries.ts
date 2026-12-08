@@ -2,6 +2,7 @@ import { readIdempotencyKey, type Env } from "../../platform/public.ts";
 import {
   cancelDeliveryDraft,
   confirmDelivery as confirmDeliveryRecord,
+  createAndConfirmDelivery,
   createDeliveryDraft,
   readDeliveryBoard,
   replaceDeliveryPhoto as replaceDeliveryPhotoRecord,
@@ -63,11 +64,24 @@ export function createDelivery(env: Env, request: Request): Promise<Response> {
     if (salesOrderId === null) {
       throw new SalesError("order_not_found", "a delivery names its order");
     }
-    const record = await createDeliveryDraft(env, session.employeeId, {
+    const confirm = body.confirm === true;
+    if (confirm && !allowed(session, "confirm_delivery")) {
+      return json({ error: "no_permission" }, 403);
+    }
+    const input = {
       salesOrderId,
       lines: parseLines(body.lines),
       photoKey: optionalText(body.photoKey),
-    });
+    };
+    const record = confirm
+      ? await createAndConfirmDelivery(
+          env,
+          session.employeeId,
+          input,
+          new Date(),
+          readIdempotencyKey(request),
+        )
+      : await createDeliveryDraft(env, session.employeeId, input);
     return json({ delivery: record }, 201);
   });
 }

@@ -33,6 +33,7 @@ export {
 export {
   cancelDeliveryDraft,
   confirmDelivery,
+  createAndConfirmDelivery,
   createDeliveryDraft,
   findDeliveryByPhotoKey,
   readDeliveryBlocker,
