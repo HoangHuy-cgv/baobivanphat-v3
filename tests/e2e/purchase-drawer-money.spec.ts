@@ -66,7 +66,7 @@ test("purchase drawer shows the stored money of an order whose VAT is not 8 perc
   expect(created.order.amount).toBe(27_000_000);
 
   let injected = 0;
-  await page.route("**/api/purchase/board", async (route) => {
+  await page.route("**/api/purchase/screen", async (route) => {
     const response = await route.fetch();
     const board = (await response.json()) as Board;
     const target = board.stockOrders.find((order) => order.id === poId);
