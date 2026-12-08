@@ -51,7 +51,21 @@ jobs:
       # docs-only pull request runs the three doc checks that can catch it.
       - if: needs.scope.outputs.docs-only != 'true'
         run: pnpm install --frozen-lockfile
-      - if: needs.scope.outputs.docs-only != 'true'
+      # Light tier (docs-adjacent config/lint files): static checks only.
+      # The unit suite and E2E cannot be affected, so they are skipped.
+      - if: needs.scope.outputs.docs-only != 'true' && needs.scope.outputs.tier == 'light'
+        run: pnpm check:fast
+      # Module tier: static checks plus only the affected module's unit
+      # tests. E2E stays targeted through the browser-specs output.
+      - if: needs.scope.outputs.docs-only != 'true' && needs.scope.outputs.tier == 'module'
+        run: pnpm check:fast
+      - if: needs.scope.outputs.docs-only != 'true' && needs.scope.outputs.tier == 'module'
+        run: |
+          # shellcheck disable=SC2086
+          pnpm exec vitest run ${{ needs.scope.outputs.unit }}
+      # Full tier (default, also covers pushes where tier is unset):
+      # every gate including the full unit suite.
+      - if: needs.scope.outputs.docs-only != 'true' && needs.scope.outputs.tier != 'light' && needs.scope.outputs.tier != 'module'
         run: pnpm check
       - if: needs.scope.outputs.docs-only == 'true'
         run: node scripts/check.mjs --docs-only
@@ -65,6 +79,8 @@ jobs:
       github.event.action != 'edited' &&
       needs.scope.result == 'success' &&
       needs.scope.outputs.verify != 'false' &&
+      needs.scope.outputs.tier != 'docs' &&
+      needs.scope.outputs.tier != 'light' &&
       needs.scope.outputs.browser == 'true'
     timeout-minutes: 25
     defaults:
@@ -189,6 +205,11 @@ jobs:
         shell: bash
     outputs:
       verify: ${{ steps.classify.outputs.verify }}
+      tier: ${{ steps.changed.outputs.tier }}
+      unit: ${{ steps.changed.outputs.unit }}
+      module: ${{ steps.changed.outputs.module }}
+      module-specs: ${{ steps.changed.outputs.module-specs }}
+      print-only: ${{ steps.changed.outputs.print-only }}
       browser: ${{ steps.changed.outputs.browser }}
       browser-mode: ${{ steps.changed.outputs.browser-mode }}
       browser-matrix: ${{ steps.changed.outputs.browser-matrix }}
@@ -257,13 +278,67 @@ jobs:
           if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
             docs_only=true
           fi
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            routing=$(printf '%s\n' "$changed" | node scripts/ci-scope.mjs)
+            tier=$(printf '%s\n' "$routing" | sed -n 's/^tier=//p')
+            unit=$(printf '%s\n' "$routing" | sed -n 's/^unit=//p')
+            module=$(printf '%s\n' "$routing" | sed -n 's/^module=//p')
+            module_specs=$(printf '%s\n' "$routing" | sed -n 's/^module-specs=//p')
+            print_only=$(printf '%s\n' "$routing" | sed -n 's/^print-only=//p')
+            if [ "$tier" = "full" ] && [ "$print_only" != "true" ]; then
+              # Full tier means high-risk or cross-cutting files (CI
+              # definitions, lockfiles, migrations, shared core): they never
+              # match the app-file pattern above, so force the E2E gate on.
+              # Print-only changes keep their targeted print-spec E2E below:
+              # the print specs assert on real order/quotation PDFs.
+              # This runs before the browser output below, so the gate sees it.
+              browser=true
+            fi
+            if [ "$tier" = "module" ] && [ -n "$module" ]; then
+              # One isolated module never needs full-app E2E: run its own
+              # specs on one shard, or skip E2E when it has no dedicated specs.
+              # Fail-closed: a targeted set over the 8-spec cap escalates to
+              # full tier (full check + full 3-shard E2E), never zero E2E.
+              spec_count=$(printf '%s' "$module_specs" | wc -w)
+              if [ -n "$module_specs" ] && [ "$spec_count" -le 8 ]; then
+                browser=true
+              elif [ -n "$module_specs" ]; then
+                tier="full"
+                module=""
+                module_specs=""
+                browser=true
+              else
+                browser=false
+              fi
+            fi
+            echo "tier=$tier" >> "$GITHUB_OUTPUT"
+            echo "unit=$unit" >> "$GITHUB_OUTPUT"
+            echo "module=$module" >> "$GITHUB_OUTPUT"
+            echo "module-specs=$module_specs" >> "$GITHUB_OUTPUT"
+            echo "print-only=$print_only" >> "$GITHUB_OUTPUT"
+          fi
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "code-push=$code_push" >> "$GITHUB_OUTPUT"
           echo "ui=$ui" >> "$GITHUB_OUTPUT"
           echo "light=$light" >> "$GITHUB_OUTPUT"
           echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
           if [ "$browser" = "true" ] && [ "$EVENT_NAME" = "pull_request" ]; then
-            printf '%s\n' "$changed" | node scripts/ci-scope.mjs >> "$GITHUB_OUTPUT"
+            if [ "$tier" = "full" ] && [ "$print_only" != "true" ]; then
+              # High-risk or cross-cutting changes always run the full
+              # 3-shard E2E suite, even when the changed views map to one
+              # module (e.g. auth views keep a targeted spec mapping).
+              echo "browser-mode=full" >> "$GITHUB_OUTPUT"
+              echo 'browser-matrix={"shardIndex":[1,2,3],"shardTotal":[3]}' >> "$GITHUB_OUTPUT"
+              echo "browser-specs=" >> "$GITHUB_OUTPUT"
+            elif [ "$tier" = "module" ] && [ -n "$module" ]; then
+              # One isolated module: its own specs on one shard, never the
+              # full 3-shard suite (service/model changes included).
+              echo "browser-mode=targeted" >> "$GITHUB_OUTPUT"
+              echo 'browser-matrix={"shardIndex":[1],"shardTotal":[1]}' >> "$GITHUB_OUTPUT"
+              echo "browser-specs=$module_specs" >> "$GITHUB_OUTPUT"
+            else
+              printf '%s\n' "$routing" | grep -E '^(browser-mode|browser-matrix|browser-specs)=' >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "browser-mode=full" >> "$GITHUB_OUTPUT"
             echo 'browser-matrix={"shardIndex":[1,2,3],"shardTotal":[3]}' >> "$GITHUB_OUTPUT"

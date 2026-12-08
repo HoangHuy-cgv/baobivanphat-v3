@@ -55,6 +55,143 @@ const VIEW_PATTERN = /^src\/modules\/([^/]+)\/views\/.+$/;
 const E2E_SPEC_PATTERN = /^tests\/e2e\/[^/]+\.spec\.ts$/;
 const DOC_PATTERN = /^(?:docs\/|.*\.md$)/;
 
+// Tier routing: docs -> doc checks only; light -> static checks only;
+// module -> static checks + affected unit tests + targeted E2E;
+// full -> every check plus the full 3-shard E2E suite.
+export const TIERS = ["docs", "light", "module", "full"];
+
+// A change touching any of these always runs the full tier with zero
+// reduction: auth/authz, pricing/quoting/billing, schema/migrations,
+// shared core libraries, CI/workflow definitions, lockfiles/root build
+// config. Print views are the one platform exception: they keep the
+// targeted print-spec routing below.
+const HIGH_RISK_PATTERNS = [
+  /^src\/modules\/(access|money|sales|cash|fixture)\//,
+  /^src\/modules\/platform\//,
+  /^src\/(labels|testing)\//,
+  /^(api|app|drizzle)\//,
+  /^\.github\/workflows\//,
+  /^scripts\//,
+  /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|vite\.config\.[a-z]+|vitest\.config\.[a-z]+|playwright\.config\.[a-z]+|tsconfig\.json|wrangler\.[a-z]+|cloudflare\.config\.ts|drizzle\.config\.ts|index\.html)$/,
+];
+
+// Files that cannot change app behavior. Lint/format configs stay here
+// because the light tier still runs lint itself, so a weakened rule fails
+// the PR before anything is skipped.
+const LIGHT_PATTERNS = [
+  /^(?:docs\/|.*\.md$)/,
+  /^\.vscode\//,
+  /^\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE)/,
+  /^(eslint\.config\.js|\.prettierrc.*|prettier\.config\.[a-z]+|knip\.json)$/,
+];
+
+// Single-module tier is limited to modules with a proven E2E spec mapping
+// that are not high-risk above. Anything unmapped falls back to full.
+const SINGLE_MODULE_ALLOWLIST = new Set([
+  "catalog",
+  "inventory",
+  "production",
+  "purchase",
+  "supply",
+]);
+
+const MODULE_PATH_PATTERN = /^src\/modules\/([^/]+)\//;
+const UNIT_GUARD_DIR = "tests/unit";
+
+export function isHighRiskFile(file) {
+  if (PRINT_VIEW_PATTERN.test(file)) return false;
+  return HIGH_RISK_PATTERNS.some((pattern) => pattern.test(file));
+}
+
+export function isLightFile(file) {
+  return LIGHT_PATTERNS.some((pattern) => pattern.test(file));
+}
+
+export function cleanPaths(changedFiles) {
+  return changedFiles.map((file) => file.trim()).filter(Boolean);
+}
+
+export function isPrintOnlyChange(changedFiles) {
+  const files = cleanPaths(changedFiles);
+  return (
+    files.length > 0 &&
+    files.every(
+      (file) => DOC_PATTERN.test(file) || PRINT_VIEW_PATTERN.test(file),
+    ) &&
+    files.some((file) => PRINT_VIEW_PATTERN.test(file))
+  );
+}
+
+export function moduleE2eSpecs(module, changedFiles) {
+  const specs = new Set(MODULE_E2E_SPECS[module] ?? []);
+  for (const file of cleanPaths(changedFiles)) {
+    if (E2E_SPEC_PATTERN.test(file)) specs.add(file);
+  }
+  return [...specs].sort();
+}
+
+export function classifyTier(changedFiles) {
+  const files = cleanPaths(changedFiles);
+  if (files.length === 0) {
+    return { tier: "full", module: null, unit: [], specs: [] };
+  }
+  if (!files.some((file) => !DOC_PATTERN.test(file))) {
+    return { tier: "docs", module: null, unit: [], specs: [] };
+  }
+  if (files.some(isHighRiskFile)) {
+    return { tier: "full", module: null, unit: [], specs: [] };
+  }
+  if (files.every(isLightFile)) {
+    return { tier: "light", module: null, unit: [], specs: [] };
+  }
+  const modules = new Set();
+  let hasSpecOnly = false;
+  for (const file of files) {
+    if (DOC_PATTERN.test(file)) continue;
+    if (file.startsWith(`${UNIT_GUARD_DIR}/`)) continue;
+    const moduleMatch = MODULE_PATH_PATTERN.exec(file);
+    if (moduleMatch) {
+      modules.add(moduleMatch[1]);
+      continue;
+    }
+    if (E2E_SPEC_PATTERN.test(file)) {
+      hasSpecOnly = true;
+      continue;
+    }
+    return { tier: "full", module: null, unit: [], specs: [] };
+  }
+  if (modules.size === 1) {
+    const [module] = modules;
+    if (SINGLE_MODULE_ALLOWLIST.has(module)) {
+      const specs = moduleE2eSpecs(module, files);
+      // Fail-closed: an oversized targeted set (> 8 specs) escalates to
+      // full tier so the PR runs full check + full 3-shard E2E, never zero E2E.
+      if (specs.length > 8) {
+        return { tier: "full", module: null, unit: [], specs: [] };
+      }
+      return {
+        tier: "module",
+        module,
+        unit: [`src/modules/${module}`, UNIT_GUARD_DIR],
+        specs,
+      };
+    }
+  }
+  if (modules.size === 0 && hasSpecOnly) {
+    const specs = moduleE2eSpecs("__none__", files);
+    if (specs.length > 8) {
+      return { tier: "full", module: null, unit: [], specs: [] };
+    }
+    return {
+      tier: "module",
+      module: null,
+      unit: [UNIT_GUARD_DIR],
+      specs,
+    };
+  }
+  return { tier: "full", module: null, unit: [], specs: [] };
+}
+
 export function classifyBrowserScope(changedFiles) {
   const files = changedFiles.map((file) => file.trim()).filter(Boolean);
   if (files.length === 0) {
@@ -122,9 +259,15 @@ function main() {
           .map((line) => line.trim())
           .filter(Boolean);
   const result = classifyBrowserScope(files);
+  const tier = classifyTier(files);
   process.stdout.write(`browser-mode=${result.mode}\n`);
   process.stdout.write(`browser-matrix=${JSON.stringify(result.matrix)}\n`);
   process.stdout.write(`browser-specs=${result.specs.join(" ")}\n`);
+  process.stdout.write(`tier=${tier.tier}\n`);
+  process.stdout.write(`unit=${tier.unit.join(" ")}\n`);
+  process.stdout.write(`module=${tier.module ?? ""}\n`);
+  process.stdout.write(`module-specs=${tier.specs.join(" ")}\n`);
+  process.stdout.write(`print-only=${isPrintOnlyChange(files)}\n`);
 }
 
 if (

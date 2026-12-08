@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyBrowserScope,
+  classifyTier,
   FULL_MATRIX,
+  isPrintOnlyChange,
+  moduleE2eSpecs,
   TARGETED_MATRIX,
 } from "../../scripts/ci-scope.mjs";
 import { browserShardFailures } from "../../scripts/cloudflare/deploy-gate.mjs";
@@ -97,6 +100,137 @@ describe("ci-scope", () => {
         },
       ]),
     ).toEqual(["browser"]);
+  });
+});
+
+describe("ci-tier", () => {
+  it("routes docs-only changes to the docs tier", () => {
+    expect(classifyTier(["docs/business/sales.md", "README.md"])).toEqual({
+      tier: "docs",
+      module: null,
+      unit: [],
+      specs: [],
+    });
+  });
+
+  it("routes lint/format config changes to the light tier", () => {
+    expect(classifyTier(["eslint.config.js"]).tier).toBe("light");
+    expect(classifyTier(["knip.json"]).tier).toBe("light");
+    expect(classifyTier(["docs/business/sales.md", ".prettierrc"]).tier).toBe(
+      "light",
+    );
+  });
+
+  it("routes one isolated module to the module tier with affected unit paths", () => {
+    expect(
+      classifyTier([
+        "src/modules/inventory/views/InventoryPage.tsx",
+        "src/modules/inventory/service/stock.ts",
+        "docs/business/inventory.md",
+      ]),
+    ).toEqual({
+      tier: "module",
+      module: "inventory",
+      unit: ["src/modules/inventory", "tests/unit"],
+      specs: ["tests/e2e/inventory.spec.ts"],
+    });
+  });
+
+  it("routes a lone e2e spec change to the module tier with guard tests", () => {
+    expect(classifyTier(["tests/e2e/quotations.spec.ts"])).toEqual({
+      tier: "module",
+      module: null,
+      unit: ["tests/unit"],
+      specs: ["tests/e2e/quotations.spec.ts"],
+    });
+  });
+
+  it.each([
+    ["auth views", "src/modules/access/views/Shell.tsx"],
+    ["pricing code", "src/modules/sales/service/quote.ts"],
+    ["billing code", "src/modules/money/service/ledger.ts"],
+    ["cashier code", "src/modules/cash/service/till.ts"],
+    ["migration", "drizzle/0010_add_col.sql"],
+    ["shared platform", "src/modules/platform/views/Shell.tsx"],
+    ["server route", "api/routes/sales.ts"],
+    ["app shell", "app/routes.ts"],
+    ["workflow", ".github/workflows/check.yml"],
+    ["scope script", "scripts/ci-scope.mjs"],
+    ["lockfile", "pnpm-lock.yaml"],
+    ["build config", "vite.config.ts"],
+    ["generated labels", "src/labels/labels.ts"],
+  ])("routes high-risk change (%s) to the full tier", (_label, file) => {
+    expect(
+      classifyTier([file, "src/modules/inventory/views/Page.tsx"]),
+    ).toEqual({ tier: "full", module: null, unit: [], specs: [] });
+  });
+
+  it("routes cross-module changes to the full tier", () => {
+    expect(
+      classifyTier([
+        "src/modules/sales/views/SalesFrame.tsx",
+        "src/modules/purchase/views/PurchasePage.tsx",
+      ]).tier,
+    ).toBe("full");
+  });
+
+  it("routes an unmapped new module to the full tier", () => {
+    expect(classifyTier(["src/modules/brand-new/views/Page.tsx"]).tier).toBe(
+      "full",
+    );
+  });
+
+  it("defaults empty diffs to the full tier", () => {
+    expect(classifyTier([]).tier).toBe("full");
+  });
+
+  it("scopes module E2E specs to the changed module plus touched specs", () => {
+    expect(
+      moduleE2eSpecs("inventory", [
+        "src/modules/inventory/service/stock.ts",
+        "tests/e2e/quotations.spec.ts",
+      ]),
+    ).toEqual(["tests/e2e/inventory.spec.ts", "tests/e2e/quotations.spec.ts"]);
+  });
+
+  it("escalates an oversized module spec set (> 8 specs) to the full tier", () => {
+    expect(
+      classifyTier([
+        "src/modules/catalog/views/CatalogPage.tsx",
+        "tests/e2e/sales.spec.ts",
+      ]).tier,
+    ).toBe("full");
+  });
+
+  it("keeps print-only changes on the full check tier", () => {
+    expect(
+      classifyTier([
+        "src/modules/platform/views/print/OrderPrint.tsx",
+        "docs/business/sales.md",
+      ]).tier,
+    ).toBe("full");
+  });
+
+  it("detects print-only changes for the targeted print-spec E2E", () => {
+    expect(
+      isPrintOnlyChange([
+        "src/modules/platform/views/print/OrderPrint.tsx",
+        "docs/business/sales.md",
+      ]),
+    ).toBe(true);
+    expect(
+      isPrintOnlyChange([
+        "src/modules/platform/views/print/OrderPrint.tsx",
+        "src/modules/sales/views/SalesFrame.tsx",
+      ]),
+    ).toBe(false);
+    expect(
+      isPrintOnlyChange([
+        "src/modules/platform/views/print/OrderPrint.tsx",
+        "tests/e2e/sales.spec.ts",
+      ]),
+    ).toBe(false);
+    expect(isPrintOnlyChange(["docs/business/sales.md"])).toBe(false);
   });
 });
 
