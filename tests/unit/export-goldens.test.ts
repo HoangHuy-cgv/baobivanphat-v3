@@ -233,6 +233,7 @@ function goldenOrder(): OrderView {
 const GOLDEN_NOTE: DeliveryNoteView = {
   id: "px-golden",
   code: "PX-2612-001",
+  salesOrderId: "o-golden",
   orderCode: "DH-2612-001",
   customerName: "Khách Hàng Kiểm Thử",
   state: "delivery_done",
