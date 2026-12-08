@@ -82,5 +82,4 @@ export type {
   DeliveryCandidateLine,
   DeliveryNoteLine,
   DeliveryNoteView,
-  DeliveryUnit,
 } from "../../sales/public.ts";

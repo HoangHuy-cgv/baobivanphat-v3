@@ -40,27 +40,6 @@ export type SalesPrintDoc =
   | "delivery"
   | "settlement";
 
-/** Printable sheet identifiers available inside the sales order drawer. */
-export type OrderPrintDoc = Exclude<SalesPrintDoc, "quotation" | "delivery">;
-
-/** Vietnamese display labels for each sales print sheet. */
-export const SALES_PRINT_DOC_LABEL: Record<SalesPrintDoc, string> = {
-  quotation: "Báo giá",
-  order: "Đơn đặt hàng",
-  contract: "Hợp đồng mua bán",
-  production: "Lệnh sản xuất",
-  payment_request: "Thông báo thanh toán",
-  delivery: "Phiếu xuất kho",
-  settlement: "Biên bản đối soát công nợ",
-};
-
-/** Ordered list of print sheets available in the sales order drawer picker. */
-export const ORDER_DRAWER_PRINT_DOCS: OrderPrintDoc[] = [
-  "order",
-  "contract",
-  "payment_request",
-];
-
 /** Printable goods or tooling row shared by quotation and sales order sheets. */
 export type GoodsLine = {
   name: string;

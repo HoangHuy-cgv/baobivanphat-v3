@@ -114,4 +114,31 @@ describe("check-lint-rules", () => {
       "Do not use",
     );
   });
+
+  it("refuses an async promise executor", () => {
+    expectRule(
+      "src/modules/demo/model/async.ts",
+      "export const pending = new Promise(async (resolve) => resolve(1));\n",
+      "local/no-async-promise-executor",
+      "must not be async",
+    );
+  });
+
+  it("refuses an async filter callback", () => {
+    expectRule(
+      "src/modules/demo/model/async.ts",
+      "export const kept = [1].filter(async (n) => n > 0);\n",
+      "local/no-async-array-callback",
+      ".filter()",
+    );
+  });
+
+  it("refuses a floating single-handler then", () => {
+    expectRule(
+      "src/modules/demo/model/async.ts",
+      "export function run(job: Promise<number>) {\n  job.then((n) => console.log(n));\n}\n",
+      "local/no-floating-then",
+      "no rejection handler",
+    );
+  });
 });

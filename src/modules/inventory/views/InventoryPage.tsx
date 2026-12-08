@@ -42,8 +42,6 @@ import type {
   StockCardView,
 } from "./shapes.ts";
 
-export type { InventoryScope, InventoryView };
-
 export type InventoryLoaderData =
   | { allowed: false }
   | {

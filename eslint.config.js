@@ -17,6 +17,118 @@ const languageOptions = {
   },
 };
 
+const noAsyncPromiseExecutor = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      asyncExecutor:
+        "Promise executors must not be async. Errors thrown inside an async executor do not reject the promise; run the async work outside and call resolve/reject with its outcome.",
+    },
+  },
+  create(context) {
+    return {
+      // #no-async-promise-executor
+      "NewExpression[callee.name='Promise']"(node) {
+        const executor = node.arguments[0];
+        if (
+          executor &&
+          executor.type.endsWith("FunctionExpression") &&
+          executor.async
+        ) {
+          context.report({ node: executor, messageId: "asyncExecutor" });
+        }
+      },
+    };
+  },
+};
+
+const noAsyncArrayCallback = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      asyncCallback:
+        "Do not pass an async callback to .{{name}}(). The returned promise is ignored (forEach) or always truthy (filter/find/some/every). Use for...of with await, or Promise.all with .map().",
+    },
+  },
+  create(context) {
+    const checked = new Set([
+      "forEach",
+      "filter",
+      "find",
+      "findIndex",
+      "some",
+      "every",
+    ]);
+    return {
+      // #no-async-array-callback
+      CallExpression(node) {
+        const callee = node.callee;
+        if (
+          callee.type !== "MemberExpression" ||
+          callee.property.type !== "Identifier" ||
+          !checked.has(callee.property.name)
+        ) {
+          return;
+        }
+        const callback = node.arguments[0];
+        if (
+          callback &&
+          callback.type.endsWith("FunctionExpression") &&
+          callback.async
+        ) {
+          context.report({
+            node: callback,
+            messageId: "asyncCallback",
+            data: { name: callee.property.name },
+          });
+        }
+      },
+    };
+  },
+};
+
+const noFloatingThen = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      floating:
+        "A .then() with no rejection handler is left floating. Pass a second handler, chain .catch(), return/await the chain, or mark deliberate fire-and-forget with void.",
+    },
+  },
+  create(context) {
+    return {
+      // #no-floating-then
+      ExpressionStatement(node) {
+        let current = node.expression;
+        let handled = false;
+        while (current && current.type === "CallExpression") {
+          const callee = current.callee;
+          if (
+            callee.type !== "MemberExpression" ||
+            callee.property.type !== "Identifier"
+          ) {
+            return;
+          }
+          if (
+            callee.property.name === "catch" ||
+            callee.property.name === "finally"
+          ) {
+            handled = true;
+          }
+          if (callee.property.name === "then") {
+            if (current.arguments.length >= 2 || handled) return;
+            context.report({ node: current, messageId: "floating" });
+            return;
+          }
+          current = callee.object;
+        }
+      },
+    };
+  },
+};
 const noTestSkip = {
   meta: {
     type: "problem",
@@ -90,6 +202,9 @@ export default [
       local: {
         rules: {
           "no-test-skip": noTestSkip,
+          "no-async-promise-executor": noAsyncPromiseExecutor,
+          "no-async-array-callback": noAsyncArrayCallback,
+          "no-floating-then": noFloatingThen,
         },
       },
     },
@@ -101,6 +216,9 @@ export default [
       "react-hooks": reactHooks,
     },
     rules: {
+      "local/no-async-promise-executor": "error",
+      "local/no-async-array-callback": "error",
+      "local/no-floating-then": "error",
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
       "no-restricted-syntax": ["error", ...baseRestrictedSyntax],
