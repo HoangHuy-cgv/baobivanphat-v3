@@ -5,6 +5,7 @@ import {
   buildServerErrorLog,
   parseClientErrorReport,
   redactSecrets,
+  resolveRequestId,
   truncateText,
 } from "./error-log.ts";
 
@@ -25,6 +26,15 @@ describe("redactSecrets", () => {
     );
     expect(redactSecrets("authorization: Bearer xyz")).toBe(
       "authorization: [redacted]",
+    );
+  });
+
+  it("masks basic credentials as well as bearer tokens", () => {
+    expect(redactSecrets("authorization: Basic dXNlcjpwYXNz")).toBe(
+      "authorization: [redacted]",
+    );
+    expect(redactSecrets("authorization: Basic abc123, other")).toBe(
+      "authorization: [redacted], other",
     );
   });
 
@@ -137,6 +147,19 @@ describe("parseClientErrorReport", () => {
     expect(report?.message).toBe("password=[redacted]");
     expect(report?.stack ?? "").toContain("truncated");
     expect(report?.path.length ?? 0).toBeLessThanOrEqual(220);
+  });
+});
+
+describe("resolveRequestId", () => {
+  it("caps an incoming request id and generates one when absent", () => {
+    const capped = resolveRequestId(
+      new Request("http://localhost/api/x", {
+        headers: { "x-request-id": `req-${"y".repeat(500)}` },
+      }),
+    );
+    expect(capped).toBe(`req-${"y".repeat(500)}`.slice(0, 100));
+    const generated = resolveRequestId(new Request("http://localhost/api/x"));
+    expect(generated.trim()).not.toBe("");
   });
 });
 

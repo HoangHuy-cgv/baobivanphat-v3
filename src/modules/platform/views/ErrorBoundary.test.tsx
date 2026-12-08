@@ -5,6 +5,7 @@ import {
   ClientErrorFallback,
   ErrorBoundary,
   RouteErrorFallback,
+  reloadPage,
 } from "./ErrorBoundary.tsx";
 
 describe("ClientErrorFallback", () => {
@@ -70,6 +71,19 @@ describe("ErrorBoundary", () => {
   });
 });
 
+describe("reloadPage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reloads the page through the browser location", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("window", { location: { reload } });
+    reloadPage();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("RouteErrorFallback", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -97,5 +111,34 @@ describe("RouteErrorFallback", () => {
     fallback.componentDidMount();
     await Promise.resolve();
     expect(seen).toEqual(["/api/client-errors"]);
+  });
+
+  it("skips the report for a 404 route response while still showing the fallback", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal("fetch", async (input: unknown) => {
+      seen.push(String(input));
+      return new Response("{}", { status: 200 });
+    });
+    const html = renderToStaticMarkup(
+      <RouteErrorFallback
+        error={{
+          status: 404,
+          statusText: "Not Found",
+          internal: true,
+          data: null,
+        }}
+      />,
+    );
+    expect(html).toContain("Đã xảy ra sự cố");
+    new RouteErrorFallback({
+      error: {
+        status: 404,
+        statusText: "Not Found",
+        internal: true,
+        data: null,
+      },
+    }).componentDidMount();
+    await Promise.resolve();
+    expect(seen).toEqual([]);
   });
 });

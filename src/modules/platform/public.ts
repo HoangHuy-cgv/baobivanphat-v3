@@ -15,6 +15,7 @@ export {
   buildServerErrorLog,
   parseClientErrorReport,
   redactSecrets,
+  resolveRequestId,
   truncateText,
 } from "./model/error-log.ts";
 export type {

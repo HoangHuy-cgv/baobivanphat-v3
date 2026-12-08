@@ -71,6 +71,43 @@ describe("handleClientError", () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it("rejects a declared oversized body without reading or logging it", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await handleClientError(
+      new Request("http://localhost/api/client-errors", {
+        method: "POST",
+        headers: { "content-length": "1048576" },
+        body: JSON.stringify({ message: "tiny actual body" }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("cuts a streaming over-cap body without buffering or logging it", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          new TextEncoder().encode(`{"message":"${"x".repeat(9000)}"}`),
+        );
+        controller.close();
+      },
+    });
+    const response = await handleClientError(
+      new Request("http://localhost/api/client-errors", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: stream,
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(error).not.toHaveBeenCalled();
+  });
+
   it("mounts on the app with security headers and never answers 5xx", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const app = createApp([{ routes }]);

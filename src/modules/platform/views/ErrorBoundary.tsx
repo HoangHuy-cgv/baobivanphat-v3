@@ -1,7 +1,11 @@
 import { Component, type ReactNode } from "react";
-import { useRouteError } from "react-router";
+import { isRouteErrorResponse, useRouteError } from "react-router";
 
 import { reportClientError } from "./client-error.ts";
+
+export function reloadPage(): void {
+  window.location.reload();
+}
 
 export function ClientErrorFallback({
   onRetry,
@@ -40,7 +44,7 @@ export function ClientErrorFallback({
             onRetry();
             return;
           }
-          window.location.reload();
+          reloadPage();
         }}
       >
         Tải lại trang
@@ -52,6 +56,7 @@ export function ClientErrorFallback({
 export class RouteErrorFallback extends Component<{ error: unknown }> {
   override componentDidMount(): void {
     const error = this.props.error;
+    if (isRouteErrorResponse(error) && error.status < 500) return;
     const [message, stack] =
       error instanceof Error
         ? [error.message, error.stack]
@@ -117,13 +122,7 @@ export class ErrorBoundary extends Component<
 
   override render(): ReactNode {
     if (this.state.hasError) {
-      return (
-        <ClientErrorFallback
-          onRetry={() => {
-            this.setState({ hasError: false });
-          }}
-        />
-      );
+      return <ClientErrorFallback />;
     }
     return this.props.children;
   }

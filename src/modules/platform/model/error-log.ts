@@ -25,7 +25,7 @@ const MAX_STACK_LENGTH = 2000;
 const MAX_PATH_LENGTH = 200;
 
 const SECRET_PAIR_PATTERN =
-  /(password|passwd|secret|api[-_]?key|token|auth[-_]?token|access[-_]?token|refresh[-_]?token|authorization|cookie|set-cookie|session|phone|email)(\s*[:=]\s*)(?:Bearer\s+)?("[^"]*"|'[^']*'|[^\s,};&)]+)/gi;
+  /(password|passwd|secret|api[-_]?key|token|auth[-_]?token|access[-_]?token|refresh[-_]?token|authorization|cookie|set-cookie|session|phone|email)(\s*[:=]\s*)(?:Bearer\s+|Basic\s+)?("[^"]*"|'[^']*'|[^\s,};&)]+)/gi;
 
 const BEARER_PATTERN = /\b(Bearer\s+)[^\s"'};,]+/gi;
 
@@ -163,4 +163,16 @@ export function buildClientErrorLog(input: {
     message: input.report.message,
     ...(input.report.stack === undefined ? {} : { stack: input.report.stack }),
   };
+}
+
+const MAX_REQUEST_ID_LENGTH = 100;
+
+export function resolveRequestId(request: Request): string {
+  const incoming = request.headers.get("x-request-id")?.trim();
+  if (incoming) return incoming.slice(0, MAX_REQUEST_ID_LENGTH);
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return String(Date.now());
+  }
 }

@@ -8,6 +8,7 @@ import type {
 import {
   buildServerErrorLog,
   isInputError,
+  resolveRequestId,
 } from "../src/modules/platform/public.ts";
 
 export type ModuleRoutes = { gates?: ApiGateEntry[]; routes?: ApiRoute[] };
@@ -245,14 +246,7 @@ export function createApp(modules: ModuleRoutes[]) {
       const raw = (error as { getResponse: () => Response }).getResponse();
       return withSecurityHeaders(context.newResponse(raw.body, raw));
     }
-    let requestId = context.req.raw.headers.get("x-request-id")?.trim();
-    if (!requestId) {
-      try {
-        requestId = crypto.randomUUID();
-      } catch {
-        requestId = String(Date.now());
-      }
-    }
+    const requestId = resolveRequestId(context.req.raw);
     console.error(
       JSON.stringify(
         buildServerErrorLog({
