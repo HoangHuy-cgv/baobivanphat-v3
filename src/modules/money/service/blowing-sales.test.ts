@@ -11,11 +11,17 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return { ...actual, sessionFor: async () => holders.session };
 });
 
-import { cancelFilmSale, createFilmSale, toggleFilmSaleInvoiced, updateFilmSale } from "./blowing-sales.ts";
+import {
+  cancelFilmSale,
+  createFilmSale,
+  toggleFilmSaleInvoiced,
+  updateFilmSale,
+} from "./blowing-sales.ts";
 
 const NOW = new Date("2026-09-15T03:00:00.000Z");
 const LATER = new Date("2026-10-20T03:00:00.000Z");
@@ -23,7 +29,11 @@ const FILM = "film-blown-kg";
 const PARTNER = "partner-tue-nhi";
 
 function signIn(role: Role): void {
-  holders.session = { actor: { userId: `user-${role}`, phone: null, name: role }, role, employeeId: `employee-${role}` };
+  holders.session = {
+    actor: { userId: `user-${role}`, phone: null, name: role },
+    role,
+    employeeId: `employee-${role}`,
+  };
 }
 
 function request(body: unknown, method = "POST"): Request {
@@ -34,8 +44,13 @@ function request(body: unknown, method = "POST"): Request {
   });
 }
 
-async function answered(response: Response): Promise<Record<string, unknown> & { status: number; error?: string }> {
-  return { status: response.status, ...((await response.json().catch(() => ({}))) as Record<string, unknown>) };
+async function answered(
+  response: Response,
+): Promise<Record<string, unknown> & { status: number; error?: string }> {
+  return {
+    status: response.status,
+    ...((await response.json().catch(() => ({}))) as Record<string, unknown>),
+  };
 }
 
 describe("blowing film sales", () => {
@@ -58,7 +73,16 @@ describe("blowing film sales", () => {
 
   it("posts Vạn Phát with no partner and Tuệ Nhi with a required partner, both at 8% VAT", async () => {
     const vp = await answered(
-      await createFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
     );
     expect(vp.status).toBe(201);
     expect(vp.sale).toMatchObject({
@@ -75,14 +99,32 @@ describe("blowing film sales", () => {
     expect((vp.sale as { code: string }).code).toMatch(/^BM-2609-\d{3}$/);
 
     const missingPartner = await answered(
-      await createFilmSale(env, request({ buyer: "tue_nhi", materialId: FILM, quantity: 50, unitPrice: 10_000 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          buyer: "tue_nhi",
+          materialId: FILM,
+          quantity: 50,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
     );
-    expect(missingPartner).toMatchObject({ status: 400, error: "invalid_partner" });
+    expect(missingPartner).toMatchObject({
+      status: 400,
+      error: "invalid_partner",
+    });
 
     const tn = await answered(
       await createFilmSale(
         env,
-        request({ buyer: "tue_nhi", partnerId: PARTNER, materialId: FILM, quantity: 50, unitPrice: 10_000 }),
+        request({
+          buyer: "tue_nhi",
+          partnerId: PARTNER,
+          materialId: FILM,
+          quantity: 50,
+          unitPrice: 10_000,
+        }),
         NOW,
       ),
     );
@@ -96,7 +138,13 @@ describe("blowing film sales", () => {
       total: 540_000,
       state: "posted",
     });
-    expect(db.prepare("select move, warehouse, quantity_micros, reference_type from stock_ledger_entry").all()).toEqual([
+    expect(
+      db
+        .prepare(
+          "select move, warehouse, quantity_micros, reference_type from stock_ledger_entry",
+        )
+        .all(),
+    ).toEqual([
       {
         move: "receipt",
         warehouse: "van_phat",
@@ -108,19 +156,60 @@ describe("blowing film sales", () => {
 
   it("refuses invalid_film_sale and invalid_partner without writing a sale", async () => {
     const vpResell = await answered(
-      await createFilmSale(env, request({ buyer: "van_phat", partnerId: PARTNER, materialId: FILM, quantity: 1, unitPrice: 1 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          partnerId: PARTNER,
+          materialId: FILM,
+          quantity: 1,
+          unitPrice: 1,
+        }),
+        NOW,
+      ),
     );
     expect(vpResell.status).toBe(201);
-    expect(vpResell.sale).toMatchObject({ buyer: "van_phat", partnerId: PARTNER });
-    db.exec("update partner set status = 'inactive' where id = 'partner-tue-nhi'");
+    expect(vpResell.sale).toMatchObject({
+      buyer: "van_phat",
+      partnerId: PARTNER,
+    });
+    db.exec(
+      "update partner set status = 'inactive' where id = 'partner-tue-nhi'",
+    );
     const inactiveVpPartner = await answered(
-      await createFilmSale(env, request({ buyer: "van_phat", partnerId: PARTNER, materialId: FILM, quantity: 1, unitPrice: 1 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          partnerId: PARTNER,
+          materialId: FILM,
+          quantity: 1,
+          unitPrice: 1,
+        }),
+        NOW,
+      ),
     );
-    expect(inactiveVpPartner).toMatchObject({ status: 400, error: "invalid_partner" });
+    expect(inactiveVpPartner).toMatchObject({
+      status: 400,
+      error: "invalid_partner",
+    });
     const inactivePartner = await answered(
-      await createFilmSale(env, request({ buyer: "tue_nhi", partnerId: PARTNER, materialId: FILM, quantity: 1, unitPrice: 1 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          buyer: "tue_nhi",
+          partnerId: PARTNER,
+          materialId: FILM,
+          quantity: 1,
+          unitPrice: 1,
+        }),
+        NOW,
+      ),
     );
-    expect(inactivePartner).toMatchObject({ status: 400, error: "invalid_partner" });
+    expect(inactivePartner).toMatchObject({
+      status: 400,
+      error: "invalid_partner",
+    });
     db.exec(
       `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
         `('wrong-group', 'NVL-00091', 'Phụ kiện', 'phu kien', 'accessory', 'kg', 'active', 1, 1), ` +
@@ -129,64 +218,149 @@ describe("blowing film sales", () => {
     for (const body of [
       { buyer: "other", materialId: FILM, quantity: 1, unitPrice: 1 },
       { buyer: "van_phat", materialId: "missing", quantity: 1, unitPrice: 1 },
-      { buyer: "van_phat", materialId: "wrong-group", quantity: 1, unitPrice: 1 },
-      { buyer: "van_phat", materialId: "wrong-unit", quantity: 1, unitPrice: 1 },
+      {
+        buyer: "van_phat",
+        materialId: "wrong-group",
+        quantity: 1,
+        unitPrice: 1,
+      },
+      {
+        buyer: "van_phat",
+        materialId: "wrong-unit",
+        quantity: 1,
+        unitPrice: 1,
+      },
       { buyer: "van_phat", materialId: FILM, quantity: 0, unitPrice: 1 },
       { buyer: "van_phat", materialId: FILM, quantity: 1, unitPrice: 0 },
     ]) {
-      expect(await answered(await createFilmSale(env, request(body), NOW))).toMatchObject({
+      expect(
+        await answered(await createFilmSale(env, request(body), NOW)),
+      ).toMatchObject({
         status: 400,
         error: "invalid_film_sale",
       });
     }
-    expect(db.prepare("select count(*) as total from blowing_film_sale").get()).toEqual({ total: 1 });
+    expect(
+      db.prepare("select count(*) as total from blowing_film_sale").get(),
+    ).toEqual({ total: 1 });
   });
 
   it("edits with a reason, records changed fields, and cancels as a terminal state", async () => {
     const created = await answered(
-      await createFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
     );
     const sale = created.sale as { id: string };
     const missingReason = await answered(
-      await updateFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 200, unitPrice: 10_000 }, "PATCH"), sale.id, NOW),
+      await updateFilmSale(
+        env,
+        request(
+          {
+            buyer: "van_phat",
+            materialId: FILM,
+            quantity: 200,
+            unitPrice: 10_000,
+          },
+          "PATCH",
+        ),
+        sale.id,
+        NOW,
+      ),
     );
-    expect(missingReason).toMatchObject({ status: 400, error: "missing_reason" });
+    expect(missingReason).toMatchObject({
+      status: 400,
+      error: "missing_reason",
+    });
 
     const edited = await answered(
       await updateFilmSale(
         env,
-        request({ buyer: "van_phat", materialId: FILM, quantity: 200, unitPrice: 11_000, reason: "gia moi" }, "PATCH"),
+        request(
+          {
+            buyer: "van_phat",
+            materialId: FILM,
+            quantity: 200,
+            unitPrice: 11_000,
+            reason: "gia moi",
+          },
+          "PATCH",
+        ),
         sale.id,
         LATER,
       ),
     );
     expect(edited.status).toBe(200);
-    expect(edited.sale).toMatchObject({ quantity: 200, unitPrice: 11_000, subtotal: 2_200_000, vat: 176_000, total: 2_376_000, createdAt: NOW.toISOString(), month: "2026-09" });
-    const changes = db.prepare("select field, reason from change_log where entity = 'blowing_film_sale' order by id").all();
-    expect(changes).toContainEqual({ field: "quantity_micros", reason: "gia moi" });
+    expect(edited.sale).toMatchObject({
+      quantity: 200,
+      unitPrice: 11_000,
+      subtotal: 2_200_000,
+      vat: 176_000,
+      total: 2_376_000,
+      createdAt: NOW.toISOString(),
+      month: "2026-09",
+    });
+    const changes = db
+      .prepare(
+        "select field, reason from change_log where entity = 'blowing_film_sale' order by id",
+      )
+      .all();
+    expect(changes).toContainEqual({
+      field: "quantity_micros",
+      reason: "gia moi",
+    });
     expect(changes).toContainEqual({ field: "unit_price", reason: "gia moi" });
 
     const cancelled = await answered(
       await cancelFilmSale(env, request({ reason: "huy ban" }), sale.id, LATER),
     );
     expect(cancelled.status).toBe(200);
-    expect(cancelled.sale).toMatchObject({ state: "cancel", createdAt: NOW.toISOString(), month: "2026-09" });
-    expect(db.prepare("select created_at, updated_at from blowing_film_sale where id = ?").get(sale.id)).toEqual({
+    expect(cancelled.sale).toMatchObject({
+      state: "cancel",
+      createdAt: NOW.toISOString(),
+      month: "2026-09",
+    });
+    expect(
+      db
+        .prepare(
+          "select created_at, updated_at from blowing_film_sale where id = ?",
+        )
+        .get(sale.id),
+    ).toEqual({
       created_at: Math.floor(NOW.getTime() / 1000),
       updated_at: Math.floor(LATER.getTime() / 1000),
     });
-    expect(await answered(await updateFilmSale(env, request({}, "PATCH"), sale.id, NOW))).toMatchObject({
+    expect(
+      await answered(
+        await updateFilmSale(env, request({}, "PATCH"), sale.id, NOW),
+      ),
+    ).toMatchObject({
       status: 400,
       error: "invalid_film_sale_state",
     });
-    expect(await answered(await cancelFilmSale(env, request({ reason: "lai" }), sale.id, NOW))).toMatchObject({
+    expect(
+      await answered(
+        await cancelFilmSale(env, request({ reason: "lai" }), sale.id, NOW),
+      ),
+    ).toMatchObject({
       status: 400,
       error: "invalid_film_sale_state",
     });
   });
 
   it("returns film_sale_not_found for an unknown sale", async () => {
-    expect(await answered(await cancelFilmSale(env, request({ reason: "x" }), "missing", NOW))).toMatchObject({
+    expect(
+      await answered(
+        await cancelFilmSale(env, request({ reason: "x" }), "missing", NOW),
+      ),
+    ).toMatchObject({
       status: 404,
       error: "film_sale_not_found",
     });
@@ -194,7 +368,16 @@ describe("blowing film sales", () => {
 
   it("refuses settled_month_locked on create, edit, and cancel", async () => {
     const created = await answered(
-      await createFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
     );
     const sale = created.sale as { id: string };
     db.exec(
@@ -202,57 +385,146 @@ describe("blowing film sales", () => {
         "('2026-09', 0, 0, 0, 0, 0, 'employee-director', 1)",
     );
     expect(
-      await answered(await createFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 1, unitPrice: 1 }), NOW)),
+      await answered(
+        await createFilmSale(
+          env,
+          request({
+            buyer: "van_phat",
+            materialId: FILM,
+            quantity: 1,
+            unitPrice: 1,
+          }),
+          NOW,
+        ),
+      ),
     ).toMatchObject({ status: 400, error: "settled_month_locked" });
     expect(
       await answered(
         await updateFilmSale(
           env,
-          request({ buyer: "van_phat", materialId: FILM, quantity: 2, unitPrice: 1, reason: "sua" }, "PATCH"),
+          request(
+            {
+              buyer: "van_phat",
+              materialId: FILM,
+              quantity: 2,
+              unitPrice: 1,
+              reason: "sua",
+            },
+            "PATCH",
+          ),
           sale.id,
           NOW,
         ),
       ),
     ).toMatchObject({ status: 400, error: "settled_month_locked" });
-    expect(await answered(await cancelFilmSale(env, request({ reason: "huy" }), sale.id, NOW))).toMatchObject({
+    expect(
+      await answered(
+        await cancelFilmSale(env, request({ reason: "huy" }), sale.id, NOW),
+      ),
+    ).toMatchObject({
       status: 400,
       error: "settled_month_locked",
     });
-    expect(db.prepare("select state from blowing_film_sale where id = ?").get(sale.id)).toEqual({ state: "posted" });
+    expect(
+      db
+        .prepare("select state from blowing_film_sale where id = ?")
+        .get(sale.id),
+    ).toEqual({ state: "posted" });
   });
 
   it("refuses a role without voucher authority", async () => {
     signIn("sales");
     const response = await createFilmSale(
       env,
-      request({ buyer: "van_phat", materialId: FILM, quantity: 1, unitPrice: 1 }),
+      request({
+        buyer: "van_phat",
+        materialId: FILM,
+        quantity: 1,
+        unitPrice: 1,
+      }),
       NOW,
     );
     expect(response.status).toBe(403);
-    expect(db.prepare("select count(*) as total from blowing_film_sale").get()).toEqual({ total: 0 });
+    expect(
+      db.prepare("select count(*) as total from blowing_film_sale").get(),
+    ).toEqual({ total: 0 });
   });
 
   it("accepts seller/customerId aliases and exposes them on the view", async () => {
     const internal = await answered(
-      await createFilmSale(env, request({ seller: "van_phat", customerId: null, materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          seller: "van_phat",
+          customerId: null,
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
     );
     expect(internal.status).toBe(201);
-    expect(internal.sale).toMatchObject({ buyer: "van_phat", seller: "van_phat", partnerId: null, customerId: null });
+    expect(internal.sale).toMatchObject({
+      buyer: "van_phat",
+      seller: "van_phat",
+      partnerId: null,
+      customerId: null,
+    });
 
     const resell = await answered(
-      await createFilmSale(env, request({ seller: "van_phat", customerId: PARTNER, materialId: FILM, quantity: 10, unitPrice: 10_000 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          seller: "van_phat",
+          customerId: PARTNER,
+          materialId: FILM,
+          quantity: 10,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
     );
     expect(resell.status).toBe(201);
-    expect(resell.sale).toMatchObject({ buyer: "van_phat", seller: "van_phat", partnerId: PARTNER, customerId: PARTNER });
+    expect(resell.sale).toMatchObject({
+      buyer: "van_phat",
+      seller: "van_phat",
+      partnerId: PARTNER,
+      customerId: PARTNER,
+    });
 
     const tn = await answered(
-      await createFilmSale(env, request({ seller: "tue_nhi", customerId: PARTNER, materialId: FILM, quantity: 5, unitPrice: 10_000 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          seller: "tue_nhi",
+          customerId: PARTNER,
+          materialId: FILM,
+          quantity: 5,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
     );
     expect(tn.status).toBe(201);
-    expect(tn.sale).toMatchObject({ buyer: "tue_nhi", seller: "tue_nhi", partnerId: PARTNER, customerId: PARTNER });
+    expect(tn.sale).toMatchObject({
+      buyer: "tue_nhi",
+      seller: "tue_nhi",
+      partnerId: PARTNER,
+      customerId: PARTNER,
+    });
 
     const missing = await answered(
-      await createFilmSale(env, request({ seller: "tue_nhi", materialId: FILM, quantity: 5, unitPrice: 10_000 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          seller: "tue_nhi",
+          materialId: FILM,
+          quantity: 5,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
     );
     expect(missing).toMatchObject({ status: 400, error: "invalid_partner" });
   });
@@ -278,11 +550,24 @@ describe("optimistic locking on film sale edits", () => {
 
   it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
     const created = await answered(
-      await createFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
     );
     expect(created.status).toBe(201);
     const sale = created.sale as { id: string };
-    const row = db.prepare("select updated_at as updatedAt from blowing_film_sale where id = ?").get(sale.id) as {
+    const row = db
+      .prepare(
+        "select updated_at as updatedAt from blowing_film_sale where id = ?",
+      )
+      .get(sale.id) as {
       updatedAt: number;
     };
     const fresh = new Date(row.updatedAt * 1000).toISOString();
@@ -295,14 +580,38 @@ describe("optimistic locking on film sale edits", () => {
       ...(updatedAt === undefined ? {} : { updatedAt }),
     });
 
-    const saved = await answered(await updateFilmSale(env, request(editBody(fresh), "PATCH"), sale.id, NOW));
+    const saved = await answered(
+      await updateFilmSale(
+        env,
+        request(editBody(fresh), "PATCH"),
+        sale.id,
+        NOW,
+      ),
+    );
     expect(saved.status).toBe(200);
 
-    db.prepare("update blowing_film_sale set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, sale.id);
-    const stale = await answered(await updateFilmSale(env, request(editBody(fresh), "PATCH"), sale.id, NOW));
+    db.prepare("update blowing_film_sale set updated_at = ? where id = ?").run(
+      Date.parse(fresh) / 1000 + 60,
+      sale.id,
+    );
+    const stale = await answered(
+      await updateFilmSale(
+        env,
+        request(editBody(fresh), "PATCH"),
+        sale.id,
+        NOW,
+      ),
+    );
     expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
 
-    const legacy = await answered(await updateFilmSale(env, request(editBody(undefined), "PATCH"), sale.id, NOW));
+    const legacy = await answered(
+      await updateFilmSale(
+        env,
+        request(editBody(undefined), "PATCH"),
+        sale.id,
+        NOW,
+      ),
+    );
     expect(legacy.status).toBe(200);
   });
 });
@@ -327,10 +636,23 @@ describe("blowing film sale invoice tracking", () => {
 
   it("sets and clears invoice number on a posted sale, logs change_log, and rejects cancelled or unauthorized calls", async () => {
     const created = await answered(
-      await createFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
     );
     expect(created.status).toBe(201);
-    const sale = created.sale as { id: string; invoiced: boolean; invoiceNumber: string | null };
+    const sale = created.sale as {
+      id: string;
+      invoiced: boolean;
+      invoiceNumber: string | null;
+    };
     expect(sale.invoiced).toBe(false);
     expect(sale.invoiceNumber).toBeNull();
 
@@ -343,10 +665,16 @@ describe("blowing film sale invoice tracking", () => {
       ),
     );
     expect(setRes.status).toBe(200);
-    expect(setRes.sale).toMatchObject({ id: sale.id, invoiced: true, invoiceNumber: "0009876" });
+    expect(setRes.sale).toMatchObject({
+      id: sale.id,
+      invoiced: true,
+      invoiceNumber: "0009876",
+    });
 
     const logs = db
-      .prepare("select field, before, after from change_log where entity = 'blowing_film_sale' and entity_id = ? order by rowid")
+      .prepare(
+        "select field, before, after from change_log where entity = 'blowing_film_sale' and entity_id = ? order by rowid",
+      )
       .all(sale.id);
     expect(logs).toEqual([
       { field: "invoiced", before: "false", after: "true" },
@@ -362,23 +690,45 @@ describe("blowing film sale invoice tracking", () => {
       ),
     );
     expect(clearRes.status).toBe(200);
-    expect(clearRes.sale).toMatchObject({ id: sale.id, invoiced: false, invoiceNumber: null });
+    expect(clearRes.sale).toMatchObject({
+      id: sale.id,
+      invoiced: false,
+      invoiceNumber: null,
+    });
 
     signIn("sales");
     const forbiddenRes = await answered(
-      await toggleFilmSaleInvoiced(env, request({ invoiced: true, invoiceNumber: "0001111" }), sale.id, LATER),
+      await toggleFilmSaleInvoiced(
+        env,
+        request({ invoiced: true, invoiceNumber: "0001111" }),
+        sale.id,
+        LATER,
+      ),
     );
     expect(forbiddenRes.status).toBe(403);
 
     signIn("accountant");
     const cancelRes = await answered(
-      await cancelFilmSale(env, request({ reason: "sai so lieu" }), sale.id, NOW),
+      await cancelFilmSale(
+        env,
+        request({ reason: "sai so lieu" }),
+        sale.id,
+        NOW,
+      ),
     );
     expect(cancelRes.status).toBe(200);
 
     const onCancelled = await answered(
-      await toggleFilmSaleInvoiced(env, request({ invoiced: true, invoiceNumber: "0002222" }), sale.id, LATER),
+      await toggleFilmSaleInvoiced(
+        env,
+        request({ invoiced: true, invoiceNumber: "0002222" }),
+        sale.id,
+        LATER,
+      ),
     );
-    expect(onCancelled).toMatchObject({ status: 400, error: "invalid_film_sale_state" });
+    expect(onCancelled).toMatchObject({
+      status: 400,
+      error: "invalid_film_sale_state",
+    });
   });
 });

@@ -11,10 +11,10 @@ Read `features/README.md` for the map. Each screen file names the exact `control
 
 ## Where this sits
 
-| Layer | Owns | Here |
-| :--- | :--- | :--- |
-| Static | `pnpm check`, every step in `scripts/check.mjs` | CI owns it; this skill does not re-run it |
-| Runtime | One user path, role, viewport, and its artifacts | This skill |
+| Layer   | Owns                                             | Here                                      |
+| :------ | :----------------------------------------------- | :---------------------------------------- |
+| Static  | `pnpm check`, every step in `scripts/check.mjs`  | CI owns it; this skill does not re-run it |
+| Runtime | One user path, role, viewport, and its artifacts | This skill                                |
 
 A passing screen proves one executed path. It is not a proof of every entry point, and a screenshot is not a proof of intent.
 
@@ -37,11 +37,11 @@ When targeting a live dev instance (`pnpm dev` at `http://localhost:5173`), pass
 
 Two evidence paths, one explorer:
 
-| Path | Use | Record |
-| :--- | :--- | :--- |
-| Playwright spec (`tests/e2e/`) | A regression that CI owns | CI result plus uploaded screenshots |
-| `control-v3` | Health, one screen, one role, console/network audit | `.json`, `.exit`, `.png` under `.audit/` |
-| `agent-browser` | Interactive exploration, role handoff, visual debugging | No exit/JSON contract; not final evidence |
+| Path                           | Use                                                     | Record                                    |
+| :----------------------------- | :------------------------------------------------------ | :---------------------------------------- |
+| Playwright spec (`tests/e2e/`) | A regression that CI owns                               | CI result plus uploaded screenshots       |
+| `control-v3`                   | Health, one screen, one role, console/network audit     | `.json`, `.exit`, `.png` under `.audit/`  |
+| `agent-browser`                | Interactive exploration, role handoff, visual debugging | No exit/JSON contract; not final evidence |
 
 ## Flow evidence: `pnpm test:e2e`
 

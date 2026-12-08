@@ -17,11 +17,7 @@ import {
   type EmployeeWithLockout,
   type Me,
 } from "../../access/public.ts";
-import {
-  apiFetch,
-  ChangeLog,
-  readJson,
-} from "../../platform/public.ts";
+import { apiFetch, ChangeLog, readJson } from "../../platform/public.ts";
 import type { MaterialRow } from "../model/material.ts";
 import type { PartnerRow } from "../model/partner.ts";
 import type { PrintToolRow } from "../model/print-tool.ts";
@@ -89,18 +85,29 @@ export async function catalogLoader(): Promise<CatalogData> {
       employees: [],
     };
   }
-  const [partnerResponse, materialResponse, productResponse, printToolResponse, employees] =
-    await Promise.all([
-      loadList("/api/catalog/partners"),
-      loadList("/api/catalog/materials"),
-      loadList("/api/catalog/products"),
-      loadList("/api/catalog/print-tools"),
-      loadEmployees(),
-    ]);
+  const [
+    partnerResponse,
+    materialResponse,
+    productResponse,
+    printToolResponse,
+    employees,
+  ] = await Promise.all([
+    loadList("/api/catalog/partners"),
+    loadList("/api/catalog/materials"),
+    loadList("/api/catalog/products"),
+    loadList("/api/catalog/print-tools"),
+    loadEmployees(),
+  ]);
   const partnerBody = await readJson<PartnerBody>(partnerResponse);
-  const materialBody = await readJson<{ materials: MaterialRow[] }>(materialResponse);
-  const productBody = await readJson<{ products: ProductRow[] }>(productResponse);
-  const printToolBody = await readJson<{ printTools: PrintToolRow[] }>(printToolResponse);
+  const materialBody = await readJson<{ materials: MaterialRow[] }>(
+    materialResponse,
+  );
+  const productBody = await readJson<{ products: ProductRow[] }>(
+    productResponse,
+  );
+  const printToolBody = await readJson<{ printTools: PrintToolRow[] }>(
+    printToolResponse,
+  );
 
   return {
     screen: "ok",
@@ -117,7 +124,11 @@ const CATALOG_TABS = [
   { id: "partner", label: LABEL.partner, testId: "catalog-tab-partner" },
   { id: "material", label: LABEL.material, testId: "catalog-tab-material" },
   { id: "product", label: LABEL.product, testId: "catalog-tab-product" },
-  { id: "print-tool", label: LABEL.printTool, testId: "catalog-tab-print-tool" },
+  {
+    id: "print-tool",
+    label: LABEL.printTool,
+    testId: "catalog-tab-print-tool",
+  },
   { id: "employee", label: LABEL.employee, testId: "catalog-tab-employee" },
 ] as const;
 
@@ -167,7 +178,10 @@ export default function CatalogPage() {
     setDraft(next);
   }
 
-  function writeCatalog(patch: { tab?: CatalogTab; query?: string }, opts?: { replace?: boolean }): void {
+  function writeCatalog(
+    patch: { tab?: CatalogTab; query?: string },
+    opts?: { replace?: boolean },
+  ): void {
     const draft = draftRef.current;
     const base = baseParams();
     const fullPatch = draft === null ? patch : { ...patch, query: draft };
@@ -185,21 +199,30 @@ export default function CatalogPage() {
   const isSales = role === "sales";
   const actions = me?.actions ?? [];
   const canUnlock = actions.includes("unlock_locked_account");
-  const canEditCustomer = actions.includes("create_or_edit_partner_customer_role");
-  const canEditSupplier = actions.includes("create_or_edit_partner_supplier_role_or_material");
+  const canEditCustomer = actions.includes(
+    "create_or_edit_partner_customer_role",
+  );
+  const canEditSupplier = actions.includes(
+    "create_or_edit_partner_supplier_role_or_material",
+  );
   const canEditPartner = canEditCustomer || canEditSupplier;
   const canDeactivatePartner = actions.includes("deactivate_partner");
-  const canEditMasters = actions.includes("create_or_edit_partner_supplier_role_or_material");
+  const canEditMasters = actions.includes(
+    "create_or_edit_partner_supplier_role_or_material",
+  );
   const canEditProduct = actions.includes("create_or_edit_product_spec_or_bom");
   const canEditPrintTool =
     role === "director" || role === "workshop_manager" || role === "accountant";
   const canManageEmployee =
-    actions.includes("unlock_locked_account") || actions.includes("create_employee");
+    actions.includes("unlock_locked_account") ||
+    actions.includes("create_employee");
 
   return (
     <div className="page page--catalog">
       <div className="catalog-tabs-bar">
-        <h1 className="page__title sr-only" data-testid="catalog-title">{labelFor("screen", "catalog")}</h1>
+        <h1 className="page__title sr-only" data-testid="catalog-title">
+          {labelFor("screen", "catalog")}
+        </h1>
         <div className="tabs" role="tablist" data-testid="catalog-tabs">
           {CATALOG_TABS.filter((item) => {
             if (isSales) return item.id === "partner";
@@ -222,7 +245,11 @@ export default function CatalogPage() {
           ))}
         </div>
 
-        <div onBlur={commitDraft} onKeyDown={commitOnEnter} style={{ display: "contents" }}>
+        <div
+          onBlur={commitDraft}
+          onKeyDown={commitOnEnter}
+          style={{ display: "contents" }}
+        >
           {tab === "partner" ? (
             <PartnerToolbar
               key={tabReset}

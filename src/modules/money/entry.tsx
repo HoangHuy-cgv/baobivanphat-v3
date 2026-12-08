@@ -6,34 +6,37 @@ export const routes: RouteObject[] = [
   {
     path: "money",
     lazy: () =>
-      Promise.all([import("./views/MoneyPage.tsx"), import("./views/post.ts")]).then(
-        ([page, post]) => ({
-          Component: page.default,
-          loader: post.moneyLoader,
-          action: post.moneyAction,
-        }),
-      ),
+      Promise.all([
+        import("./views/MoneyPage.tsx"),
+        import("./views/post.ts"),
+      ]).then(([page, post]) => ({
+        Component: page.default,
+        loader: post.moneyLoader,
+        action: post.moneyAction,
+      })),
   },
   {
     path: "blowing",
     lazy: () =>
-      Promise.all([import("./views/BlowingPage.tsx"), import("./views/post.ts")]).then(
-        ([page, post]) => ({
-          Component: page.BlowingCashPage,
-          loader: post.blowingLoader,
-          action: post.blowingAction,
-        }),
-      ),
+      Promise.all([
+        import("./views/BlowingPage.tsx"),
+        import("./views/post.ts"),
+      ]).then(([page, post]) => ({
+        Component: page.BlowingCashPage,
+        loader: post.blowingLoader,
+        action: post.blowingAction,
+      })),
   },
   {
     path: "blowing-documents",
     lazy: () =>
-      Promise.all([import("./views/BlowingPage.tsx"), import("./views/post.ts")]).then(
-        ([page, post]) => ({
-          Component: page.BlowingDocumentsPage,
-          loader: post.blowingLoader,
-          action: post.blowingAction,
-        }),
-      ),
+      Promise.all([
+        import("./views/BlowingPage.tsx"),
+        import("./views/post.ts"),
+      ]).then(([page, post]) => ({
+        Component: page.BlowingDocumentsPage,
+        loader: post.blowingLoader,
+        action: post.blowingAction,
+      })),
   },
 ];

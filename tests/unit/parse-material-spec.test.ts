@@ -8,10 +8,19 @@ import {
 describe("parseMaterialSpec", () => {
   it("reads width and thickness patterns from legacy spec text", () => {
     expect(parseMaterialSpec("khổ 560")).toEqual({ widthMm: 560 });
-    expect(parseMaterialSpec("K460 60mic")).toEqual({ widthMm: 460, thicknessMic: 60 });
-    expect(parseMaterialSpec("460mm x 60mic")).toEqual({ widthMm: 460, thicknessMic: 60 });
+    expect(parseMaterialSpec("K460 60mic")).toEqual({
+      widthMm: 460,
+      thicknessMic: 60,
+    });
+    expect(parseMaterialSpec("460mm x 60mic")).toEqual({
+      widthMm: 460,
+      thicknessMic: 60,
+    });
     expect(parseMaterialSpec("60 mic")).toEqual({ thicknessMic: 60 });
-    expect(parseMaterialSpec("kho 1000 70mic")).toEqual({ widthMm: 1000, thicknessMic: 70 });
+    expect(parseMaterialSpec("kho 1000 70mic")).toEqual({
+      widthMm: 1000,
+      thicknessMic: 70,
+    });
     expect(parseMaterialSpec("PE 6000m/cuon")).toEqual({});
     expect(parseMaterialSpec("K460 K560 60mic")).toEqual({ thicknessMic: 60 });
     expect(parseMaterialSpec("")).toEqual({});
@@ -36,8 +45,19 @@ describe("planMaterialSpecBackfill", () => {
       film({}),
       film({ id: "mat-2", material_spec: "no numbers" }),
       film({ id: "mat-3", material_spec: "60 mic" }),
-      { id: "mat-4", material_group: "chemical", material_spec: "K460 60mic", width_mm: null, thickness_mic: null },
-      film({ id: "mat-5", material_spec: "", width_mm: null, thickness_mic: null }),
+      {
+        id: "mat-4",
+        material_group: "chemical",
+        material_spec: "K460 60mic",
+        width_mm: null,
+        thickness_mic: null,
+      },
+      film({
+        id: "mat-5",
+        material_spec: "",
+        width_mm: null,
+        thickness_mic: null,
+      }),
     ]);
     expect(plan.scanned).toBe(3);
     expect(plan.full).toBe(1);

@@ -1,10 +1,21 @@
 import { useState } from "react";
 
-import { EmployeePanel, type EmployeeWithLockout } from "../../../access/public.ts";
-import { Drawer, Pagination, matchesQuery, useTablePage } from "../../../platform/public.ts";
+import {
+  EmployeePanel,
+  type EmployeeWithLockout,
+} from "../../../access/public.ts";
+import {
+  Drawer,
+  Pagination,
+  matchesQuery,
+  useTablePage,
+} from "../../../platform/public.ts";
 import { EmployeeManageDrawer, EmployeeRoleForm } from "./Drawers.tsx";
 
-function filterEmployees(employees: EmployeeWithLockout[], query: string): EmployeeWithLockout[] {
+function filterEmployees(
+  employees: EmployeeWithLockout[],
+  query: string,
+): EmployeeWithLockout[] {
   return employees.filter((employee) =>
     matchesQuery(query, [employee.name, employee.fullName, employee.phone]),
   );
@@ -21,14 +32,25 @@ export function EmployeePage({
   canEdit: boolean;
   canUnlock: boolean;
 }) {
-  const [drawer, setDrawer] = useState<
-    { mode: "view" | "edit"; employee: EmployeeWithLockout } | null
-  >(null);
+  const [drawer, setDrawer] = useState<{
+    mode: "view" | "edit";
+    employee: EmployeeWithLockout;
+  } | null>(null);
   const visible = filterEmployees(employees, query);
-  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
-    useTablePage(visible.length, query);
+  const {
+    wrapRef,
+    padY,
+    pageSize,
+    safePage,
+    pageCount,
+    start,
+    setPage,
+    pageItems,
+  } = useTablePage(visible.length, query);
   const view =
-    drawer === null ? null : employees.find((employee) => employee.id === drawer.employee.id);
+    drawer === null
+      ? null
+      : employees.find((employee) => employee.id === drawer.employee.id);
 
   return (
     <>
@@ -65,7 +87,9 @@ export function EmployeePage({
           <EmployeeManageDrawer
             employee={drawer.employee}
             canEdit={canEdit}
-            onEdit={() => setDrawer({ mode: "edit", employee: drawer.employee })}
+            onEdit={() =>
+              setDrawer({ mode: "edit", employee: drawer.employee })
+            }
           />
         ) : null}
       </Drawer>

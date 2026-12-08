@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer, formatGroupedInput, formatSmartDate, InlineField, parseGroupedInput } from "../../platform/public.ts";
+import {
+  Drawer,
+  formatGroupedInput,
+  formatSmartDate,
+  InlineField,
+  parseGroupedInput,
+} from "../../platform/public.ts";
 import { errorText, formatQuantity } from "./format.ts";
 import type { ProductionOptionsData } from "./types.ts";
 
@@ -50,11 +56,16 @@ export function CreateWorkOrderDrawer({
   const lines = options.salesOrders.flatMap((order) =>
     order.lines.map((line) => ({ order, line })),
   );
-  const selectedLine = lines.find((entry) => entry.line.id === lineId)?.line ?? null;
+  const selectedLine =
+    lines.find((entry) => entry.line.id === lineId)?.line ?? null;
   const isRework = rework !== null;
-  const showLaminate = isRework || selectedLine?.productGroup === "laminated_roll";
+  const showLaminate =
+    isRework || selectedLine?.productGroup === "laminated_roll";
   const reasonMissing = isRework && note.trim() === "";
-  const noteLabel = labelFor("field", isRework ? "rework_reason" : "work_order_note");
+  const noteLabel = labelFor(
+    "field",
+    isRework ? "rework_reason" : "work_order_note",
+  );
 
   const pickLine = (value: string) => {
     setLineId(value);
@@ -94,7 +105,9 @@ export function CreateWorkOrderDrawer({
         origin,
         ...(origin === "sales" ? { salesOrderLineId: lineId } : { productId }),
         quantity: amount,
-        ...(showLaminate && laminateText !== "" ? { laminateTargetMeters: Number(laminateText) } : {}),
+        ...(showLaminate && laminateText !== ""
+          ? { laminateTargetMeters: Number(laminateText) }
+          : {}),
         ...(note.trim() === "" ? {} : { note: note.trim() }),
         ...(rework === null ? {} : { reworkOfId: rework.orderId }),
       });
@@ -108,7 +121,11 @@ export function CreateWorkOrderDrawer({
   return (
     <Drawer
       isOpen={isOpen}
-      title={isRework ? labelFor("action", "rework") : labelFor("action", "create_work_order")}
+      title={
+        isRework
+          ? labelFor("action", "rework")
+          : labelFor("action", "create_work_order")
+      }
       onClose={onClose}
     >
       <div className="drawer-view">
@@ -159,7 +176,9 @@ export function CreateWorkOrderDrawer({
                   value={lineId}
                   onChange={(event) => pickLine(event.target.value)}
                 >
-                  <option value="">{labelFor("action", "pick_sales_line")}</option>
+                  <option value="">
+                    {labelFor("action", "pick_sales_line")}
+                  </option>
                   {lines.map((entry) => (
                     <option key={entry.line.id} value={entry.line.id}>
                       {`${entry.order.customerName} · ${entry.line.productName} · ${formatQuantity(entry.line.quantity, entry.line.unit)}`}
@@ -189,7 +208,9 @@ export function CreateWorkOrderDrawer({
                   placeholder={labelFor("field", "quantity")}
                   inputMode="decimal"
                   value={formatGroupedInput(quantity, true)}
-                  onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
+                  onChange={(event) =>
+                    setQuantity(parseGroupedInput(event.target.value, true))
+                  }
                 />
               </InlineField>
               {showLaminate ? (
@@ -201,7 +222,11 @@ export function CreateWorkOrderDrawer({
                     placeholder={labelFor("field", "laminate_target")}
                     inputMode="decimal"
                     value={formatGroupedInput(laminateTarget, true)}
-                    onChange={(event) => setLaminateTarget(parseGroupedInput(event.target.value, true))}
+                    onChange={(event) =>
+                      setLaminateTarget(
+                        parseGroupedInput(event.target.value, true),
+                      )
+                    }
                   />
                 </InlineField>
               ) : null}
@@ -215,14 +240,22 @@ export function CreateWorkOrderDrawer({
               />
             </div>
             {error === "" ? null : (
-              <p role="alert" className="production-alert" data-testid="production-alert">
+              <p
+                role="alert"
+                className="production-alert"
+                data-testid="production-alert"
+              >
                 {error}
               </p>
             )}
           </div>
         </div>
         <div className="drawer-footer">
-          <button type="button" className="button button--secondary" onClick={onClose}>
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={onClose}
+          >
             {labelFor("action", "cancel")}
           </button>
           <button

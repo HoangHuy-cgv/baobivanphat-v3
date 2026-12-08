@@ -17,11 +17,19 @@ function unitOf(context: ProductionContext, materialId: string): StockUnit {
   return context.catalogMaterials.get(materialId)?.unit ?? "kg";
 }
 
-function returnLines(context: ProductionContext, produced: number): ReturnLine[] {
-  const planByMaterial = new Map(context.materials.map((line) => [line.materialId, line]));
+function returnLines(
+  context: ProductionContext,
+  produced: number,
+): ReturnLine[] {
+  const planByMaterial = new Map(
+    context.materials.map((line) => [line.materialId, line]),
+  );
   const issued = new Map<string, number>();
   for (const issue of context.issues) {
-    issued.set(issue.materialId, (issued.get(issue.materialId) ?? 0) + issue.quantityMicros);
+    issued.set(
+      issue.materialId,
+      (issued.get(issue.materialId) ?? 0) + issue.quantityMicros,
+    );
   }
   const lines: ReturnLine[] = [];
   for (const [materialId, net] of issued) {
@@ -29,7 +37,11 @@ function returnLines(context: ProductionContext, produced: number): ReturnLine[]
     const required =
       line === undefined
         ? 0
-        : proratedRequirement(line.quantityMicros, produced, context.order.quantityMicros);
+        : proratedRequirement(
+            line.quantityMicros,
+            produced,
+            context.order.quantityMicros,
+          );
     const unused = unusedMicros(net, required);
     if (unused <= 0) continue;
     lines.push({
@@ -43,7 +55,13 @@ function returnLines(context: ProductionContext, produced: number): ReturnLine[]
   return lines;
 }
 
-function returnStatement(env: Env, id: string, line: ReturnLine, createdBy: string, seconds: number) {
+function returnStatement(
+  env: Env,
+  id: string,
+  line: ReturnLine,
+  createdBy: string,
+  seconds: number,
+) {
   return env.DB.prepare(
     "insert into work_order_issue (id, work_order_id, kind, material_id, product_id, unit, quantity_micros, note, created_by, created_at) " +
       "values (?, ?, 'issue_return', ?, ?, ?, ?, null, ?, ?)",
@@ -62,10 +80,23 @@ function returnStatement(env: Env, id: string, line: ReturnLine, createdBy: stri
 export async function closeOrderPlan(
   env: Env,
   context: ProductionContext,
-  input: { state: "done" | "cancel"; producedMicros: number; createdBy: string; seconds: number },
-): Promise<{ movements: ReturnType<typeof workOrderMovement>[]; statements: D1PreparedStatement[] }> {
+  input: {
+    state: "done" | "cancel";
+    producedMicros: number;
+    createdBy: string;
+    seconds: number;
+  },
+): Promise<{
+  movements: ReturnType<typeof workOrderMovement>[];
+  statements: D1PreparedStatement[];
+}> {
   const returns = returnLines(context, input.producedMicros);
-  const ledger = await lineLedgerStatements(env, context.order, { kind: "close" }, input.seconds);
+  const ledger = await lineLedgerStatements(
+    env,
+    context.order,
+    { kind: "close" },
+    input.seconds,
+  );
   const movements = returns.map((line) =>
     workOrderMovement({
       move: "issue_return",
@@ -79,7 +110,15 @@ export async function closeOrderPlan(
     }),
   );
   const statements: D1PreparedStatement[] = [
-    ...returns.map((line) => returnStatement(env, context.order.id, line, input.createdBy, input.seconds)),
+    ...returns.map((line) =>
+      returnStatement(
+        env,
+        context.order.id,
+        line,
+        input.createdBy,
+        input.seconds,
+      ),
+    ),
   ];
   if (input.state === "done") {
     statements.push(
@@ -89,10 +128,9 @@ export async function closeOrderPlan(
     );
   } else {
     statements.push(
-      env.DB.prepare("update work_order set state = 'cancel', updated_at = ? where id = ?").bind(
-        input.seconds,
-        context.order.id,
-      ),
+      env.DB.prepare(
+        "update work_order set state = 'cancel', updated_at = ? where id = ?",
+      ).bind(input.seconds, context.order.id),
     );
   }
   statements.push(...ledger);

@@ -26,10 +26,18 @@ export function MaterialTable({
       total={total}
       label="Danh sách vật tư"
       headers={[
-        <th scope="col" key="material-name">{labelFor("field", "material_name")}</th>,
-        <th scope="col" key="material-group">{labelFor("field", "material_group")}</th>,
-        <th scope="col" key="material-spec">{labelFor("field", "material_spec")}</th>,
-        <th scope="col" key="unit">{labelFor("field", "unit")}</th>,
+        <th scope="col" key="material-name">
+          {labelFor("field", "material_name")}
+        </th>,
+        <th scope="col" key="material-group">
+          {labelFor("field", "material_group")}
+        </th>,
+        <th scope="col" key="material-spec">
+          {labelFor("field", "material_spec")}
+        </th>,
+        <th scope="col" key="unit">
+          {labelFor("field", "unit")}
+        </th>,
       ]}
       colgroup={
         <colgroup>

@@ -12,7 +12,12 @@ import {
 } from "../../model/material.ts";
 import { isOneOf } from "../../model/record.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { DrawerFooter, formatGroupedInput, InlineField, parseGroupedInput } from "../../../platform/public.ts";
+import {
+  DrawerFooter,
+  formatGroupedInput,
+  InlineField,
+  parseGroupedInput,
+} from "../../../platform/public.ts";
 import {
   MATERIAL_GROUP_LABEL,
   MATERIAL_UNIT_LABEL,
@@ -36,7 +41,16 @@ function MaterialAttrNumber({
 }) {
   const [raw, setRaw] = useState(value === null ? "" : String(value));
   return (
-    <InlineField prefix={<label className="catalog-unit-box__prefix" htmlFor={`${scope}-${field}`}>{label}</label>}>
+    <InlineField
+      prefix={
+        <label
+          className="catalog-unit-box__prefix"
+          htmlFor={`${scope}-${field}`}
+        >
+          {label}
+        </label>
+      }
+    >
       <input type="hidden" name={name} value={raw} />
       <input
         className="inline-field__input num"
@@ -46,7 +60,9 @@ function MaterialAttrNumber({
         aria-label={label}
         placeholder="0"
         value={formatGroupedInput(raw, false)}
-        onChange={(event) => setRaw(parseGroupedInput(event.target.value, false))}
+        onChange={(event) =>
+          setRaw(parseGroupedInput(event.target.value, false))
+        }
         data-testid={`${scope}-${field}`}
       />
     </InlineField>
@@ -69,11 +85,19 @@ export function MaterialViewDrawer({
         <dl className="catalog-spec-grid">
           <div className="catalog-spec-item">
             <dt>{TERM.material_group}</dt>
-            <dd>{material.group === null ? "—" : MATERIAL_GROUP_LABEL[material.group]}</dd>
+            <dd>
+              {material.group === null
+                ? "—"
+                : MATERIAL_GROUP_LABEL[material.group]}
+            </dd>
           </div>
           <div className="catalog-spec-item">
             <dt>{TERM.material_unit}</dt>
-            <dd>{material.unit === null ? "—" : MATERIAL_UNIT_LABEL[material.unit]}</dd>
+            <dd>
+              {material.unit === null
+                ? "—"
+                : MATERIAL_UNIT_LABEL[material.unit]}
+            </dd>
           </div>
           {kindDisplay !== null ? (
             <div className="catalog-spec-item">
@@ -96,7 +120,9 @@ export function MaterialViewDrawer({
           {material.packKg !== null ? (
             <div className="catalog-spec-item">
               <dt>{TERM.pack_kg}</dt>
-              <dd className="num">{formatGroupedInput(String(material.packKg), false)}</dd>
+              <dd className="num">
+                {formatGroupedInput(String(material.packKg), false)}
+              </dd>
             </div>
           ) : null}
           {material.mixNote !== null ? (
@@ -323,7 +349,9 @@ function MaterialGroupFields({
               id={`${scope}-ply`}
               name="ply"
               aria-label={TERM.ply}
-              defaultValue={sameGroup && material.ply !== null ? String(material.ply) : ""}
+              defaultValue={
+                sameGroup && material.ply !== null ? String(material.ply) : ""
+              }
               data-testid={`${scope}-ply`}
             >
               <option value="">{TERM.ply}…</option>
@@ -398,17 +426,23 @@ export function MaterialForm({
   onCancel?: () => void;
 }) {
   const creating = material === null;
-  const [group, setGroup] = useState<MaterialGroup | null>(creating ? null : material.group);
+  const [group, setGroup] = useState<MaterialGroup | null>(
+    creating ? null : material.group,
+  );
 
   return (
     <Form method="post" className="partner-drawer-form" data-testid={scope}>
       <input type="hidden" name="intent" value={intent} />
       {creating ? null : <input type="hidden" name="id" value={material.id} />}
-      {creating ? null : <input type="hidden" name="updatedAt" value={material.updatedAt} />}
+      {creating ? null : (
+        <input type="hidden" name="updatedAt" value={material.updatedAt} />
+      )}
 
       <div className="drawer-form__body">
         <label className="field">
-          <span className="field__label">{labelFor("field", "material_name")}</span>
+          <span className="field__label">
+            {labelFor("field", "material_name")}
+          </span>
           <input
             className="field__input"
             name="name"
@@ -480,7 +514,12 @@ export function MaterialForm({
           </label>
         </div>
 
-        <MaterialGroupFields key={group ?? "none"} scope={scope} group={group} material={material} />
+        <MaterialGroupFields
+          key={group ?? "none"}
+          scope={scope}
+          group={group}
+          material={material}
+        />
 
         <label className="field">
           <span className="field__label">{TERM.material_spec}</span>

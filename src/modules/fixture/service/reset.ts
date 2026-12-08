@@ -2,10 +2,27 @@ import { seedPrintToolBaseline } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 
 const WIPE_GROUPS = [
-  ["film_purchase", "scrap_sale", "cash_voucher_line", "cash_voucher", "cash_transfer", "account_opening_balance", "blowing_film_sale", "blowing_month_close"],
+  [
+    "film_purchase",
+    "scrap_sale",
+    "cash_voucher_line",
+    "cash_voucher",
+    "cash_transfer",
+    "account_opening_balance",
+    "blowing_film_sale",
+    "blowing_month_close",
+  ],
   ["stock_ledger_entry"],
   ["delivery_line", "delivery"],
-  ["work_order_step_scrap", "work_order_step", "work_order_stage", "work_order_material", "work_order_issue", "work_order_flag", "work_order"],
+  [
+    "work_order_step_scrap",
+    "work_order_step",
+    "work_order_stage",
+    "work_order_material",
+    "work_order_issue",
+    "work_order_flag",
+    "work_order",
+  ],
   ["sales_tool_charge"],
   ["sales_line_ledger", "sales_order_line", "sales_order"],
   ["quotation_line", "quotation"],
@@ -68,7 +85,11 @@ type FixtureResetResult = {
     filmSales: number;
     monthCloses: number;
   };
-  inventoryDocumentsCleared: { adjustments: number; outputs: number; minStocks: number };
+  inventoryDocumentsCleared: {
+    adjustments: number;
+    outputs: number;
+    minStocks: number;
+  };
   productsCleared: number;
   printToolsCleared: number;
   printToolsSeeded: number;
@@ -76,7 +97,9 @@ type FixtureResetResult = {
 };
 
 async function countRows(env: Env, table: string): Promise<number> {
-  const row = await env.DB.prepare(`select count(*) as total from ${table}`).first<{ total: number }>();
+  const row = await env.DB.prepare(
+    `select count(*) as total from ${table}`,
+  ).first<{ total: number }>();
   return Number(row?.total ?? 0);
 }
 
@@ -112,14 +135,24 @@ export async function resetFixtureData(env: Env): Promise<FixtureResetResult> {
   ]);
 
   await env.DB.batch([
-    ...DELETE_GUARDS.map(({ name }) => env.DB.prepare(`drop trigger if exists ${name}`)),
-    ...RESET_OWNED_TABLES.map((table) => env.DB.prepare(`delete from ${table}`)),
+    ...DELETE_GUARDS.map(({ name }) =>
+      env.DB.prepare(`drop trigger if exists ${name}`),
+    ),
+    ...RESET_OWNED_TABLES.map((table) =>
+      env.DB.prepare(`delete from ${table}`),
+    ),
     ...DELETE_GUARDS.map(({ createSql }) => env.DB.prepare(createSql)),
   ]);
   const printToolsSeeded = await seedPrintToolBaseline(env);
   return {
     stockLedgerEntriesCleared,
-    cashDocumentsCleared: { voucherLines, vouchers, transfers, filmSales, monthCloses },
+    cashDocumentsCleared: {
+      voucherLines,
+      vouchers,
+      transfers,
+      filmSales,
+      monthCloses,
+    },
     inventoryDocumentsCleared: { adjustments, outputs, minStocks },
     productsCleared,
     printToolsCleared,

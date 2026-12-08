@@ -1,6 +1,10 @@
 import type { ChangeRecord } from "../public.ts";
 
-export function ChangeLog({ history }: { history: ChangeRecord[] | undefined }) {
+export function ChangeLog({
+  history,
+}: {
+  history: ChangeRecord[] | undefined;
+}) {
   if (history === undefined || history.length === 0) return null;
   return (
     <ul className="catalog-history" data-testid="change-log">

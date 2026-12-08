@@ -16,6 +16,7 @@ export async function readDeliveredMicros(
   )
     .bind(...unique)
     .all<{ lineId: string; delivered: number }>();
-  for (const row of result.results ?? []) delivered.set(row.lineId, Number(row.delivered));
+  for (const row of result.results ?? [])
+    delivered.set(row.lineId, Number(row.delivered));
   return delivered;
 }

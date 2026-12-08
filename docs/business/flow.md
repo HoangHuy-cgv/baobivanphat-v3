@@ -10,20 +10,20 @@ Independent request-for-price workflow strictly for **uncataloged custom specs (
 
 ### 1.1 Shape & rules
 
-* **Code**: `BG-YYMM-NNN` (allocated via `allocateCode`, never reused).
-* **Customer (`customer_id`)**: MUST be active and hold role `customer` (`400 invalid_customer`; `sales` restricted to `salesperson_id === me.id`).
-* **Custom Spec Cohesion vs Bulk Brand Cohesion (`quotation_line`)**:
-  * Every quote holds $\ge 1$ lines strictly sharing **one `product_group`** (`400 mixed_product_group`, excluding `tui_ngcs`) and **one `print_type`** (`400 mixed_print_type`). Once line 1 is added in UI, other group chips lock until lines are cleared.
-  * **Custom groups (`laminated_pouch`, `laminated_roll`)**: A single quotation represents **one identical physical specification** (`pouch_style`, `seal_type`, `closure`, `handle_type`, dimensions, `features`, `material_spec`). Multiple lines exist strictly for print-design variants sharing that exact physical spec (`400 invalid_spec` if lines differ physically) and share **one uniform quoted `unit_price` and `MOQ`**. `Thương hiệu` is required at quotation creation and **every newly minted custom `product_name` must contain that `Thương hiệu`** (`400 invalid_spec` / `missing_brand` otherwise); converted `Product` rows bind `product.customer_id = quotation.customer_id`.
-  * **Bulk group (`single_film_pouch`)**: Requires one quote-level `Thương hiệu` (`400 missing_brand`; different brands split into separate quotes). Lines under that shared brand **may carry different sizes/pouch specs**, each priced with its own `unit_price` and `MOQ`; converted `Product` rows keep `product.customer_id = null`.
-* **Existing SKU vs New Product Line**:
-  * Either selects an existing unpriced catalog `product_id` (`selling_price === null`, inheriting its name & spec; only for eligible `Xin giá` groups, never `tui_ngcs`),
-  * OR captures new uncataloged `product_name` (`1..200` chars, unique folded `name_key` checked immediately on quote creation/update against existing `product` rows -> `409 duplicate_name`) plus full physical `spec_json` including `material_spec` (validated against `catalog.md §3`).
-* **Print & Tool Capture**:
-  * `rotogravure`: Header stores `has_cylinder` (`Đã có trục | Chưa có trục`) and `color_count` (`Số màu`, integer $\ge 1$ mandatory when `Chưa có trục`). On pricing, when `Chưa có trục`, QLSX/Director enters `cylinder_unit_price` and `cylinder_quantity` defaults from `color_count` (`Trục in = cylinder_quantity × cylinder_unit_price`). When `Đã có trục`, `cylinder_quantity = 0`.
-  * `offset`: QLSX/Director enters optional one-time lump-sum `plate_fee` (`Khuôn in`).
-  * `silk_screen` / `no_print`: Zero cylinder or plate fields (`cylinder_quantity = 0`, `plate_fee = 0`).
-* **Quantity & Precision**: `quantity_micros` and quoted `moq_micros` follow the unit table in [glossary.md §3](glossary.md); a `piece` line is a whole integer and `kg` or `meter` allows decimals (`400 invalid_quantity`).
+- **Code**: `BG-YYMM-NNN` (allocated via `allocateCode`, never reused).
+- **Customer (`customer_id`)**: MUST be active and hold role `customer` (`400 invalid_customer`; `sales` restricted to `salesperson_id === me.id`).
+- **Custom Spec Cohesion vs Bulk Brand Cohesion (`quotation_line`)**:
+  - Every quote holds $\ge 1$ lines strictly sharing **one `product_group`** (`400 mixed_product_group`, excluding `tui_ngcs`) and **one `print_type`** (`400 mixed_print_type`). Once line 1 is added in UI, other group chips lock until lines are cleared.
+  - **Custom groups (`laminated_pouch`, `laminated_roll`)**: A single quotation represents **one identical physical specification** (`pouch_style`, `seal_type`, `closure`, `handle_type`, dimensions, `features`, `material_spec`). Multiple lines exist strictly for print-design variants sharing that exact physical spec (`400 invalid_spec` if lines differ physically) and share **one uniform quoted `unit_price` and `MOQ`**. `Thương hiệu` is required at quotation creation and **every newly minted custom `product_name` must contain that `Thương hiệu`** (`400 invalid_spec` / `missing_brand` otherwise); converted `Product` rows bind `product.customer_id = quotation.customer_id`.
+  - **Bulk group (`single_film_pouch`)**: Requires one quote-level `Thương hiệu` (`400 missing_brand`; different brands split into separate quotes). Lines under that shared brand **may carry different sizes/pouch specs**, each priced with its own `unit_price` and `MOQ`; converted `Product` rows keep `product.customer_id = null`.
+- **Existing SKU vs New Product Line**:
+  - Either selects an existing unpriced catalog `product_id` (`selling_price === null`, inheriting its name & spec; only for eligible `Xin giá` groups, never `tui_ngcs`),
+  - OR captures new uncataloged `product_name` (`1..200` chars, unique folded `name_key` checked immediately on quote creation/update against existing `product` rows -> `409 duplicate_name`) plus full physical `spec_json` including `material_spec` (validated against `catalog.md §3`).
+- **Print & Tool Capture**:
+  - `rotogravure`: Header stores `has_cylinder` (`Đã có trục | Chưa có trục`) and `color_count` (`Số màu`, integer $\ge 1$ mandatory when `Chưa có trục`). On pricing, when `Chưa có trục`, QLSX/Director enters `cylinder_unit_price` and `cylinder_quantity` defaults from `color_count` (`Trục in = cylinder_quantity × cylinder_unit_price`). When `Đã có trục`, `cylinder_quantity = 0`.
+  - `offset`: QLSX/Director enters optional one-time lump-sum `plate_fee` (`Khuôn in`).
+  - `silk_screen` / `no_print`: Zero cylinder or plate fields (`cylinder_quantity = 0`, `plate_fee = 0`).
+- **Quantity & Precision**: `quantity_micros` and quoted `moq_micros` follow the unit table in [glossary.md §3](glossary.md); a `piece` line is a whole integer and `kg` or `meter` allows decimals (`400 invalid_quantity`).
 
 ### 1.2 State machine & conversion
 
@@ -43,27 +43,27 @@ Independent request-for-price workflow strictly for **uncataloged custom specs (
                  └───────────────┘
 ```
 
-| State (`state`) | UI Label | Semantic Meaning & Transition Authority |
-| :--- | :--- | :--- |
-| `pending_price` | Chờ tính giá | Submitted by `sales` (own), `accountant`, or `director`. Spec editable while `pending_price`. QLSX (`workshop_manager`) or `director` enters line `unit_price > 0`, `moq > 0`, and cylinder/plate quote (`POST /api/sales/quotations/:id/price` -> `priced`), or rejects with `rejection_reason` (`pending_price -> rejected`). Creator/`sales`/`accountant`/`director` may cancel (`pending_price -> cancel`). |
-| `priced` | Đã có giá | Re-pricing/spec edits locked; stamps `priced_at` and `expires_at` = 15 calendar days in `Asia/Ho_Chi_Minh`. Unconverted quotes past `expires_at` evaluate & lazily persist as `expired` (`400 quotation_not_convertible`). Customer decline (`sales` own/`accountant`/`director`) marks `rejected` with reason; manual close marks `cancel`. |
-| `converted` | Đã chuyển đơn | Terminal. Converted via `POST /api/sales/quotations/:id/convert`. |
-| `rejected` | Từ chối | Terminal. Rejected during pricing or declined by customer; stays in `Xin giá`. |
-| `expired` | Hết hạn | Terminal after 15 days without conversion; stays in `Xin giá`. |
-| `cancel` | Đã hủy | Terminal manual cancellation; stays in `Xin giá`. |
+| State (`state`) | UI Label      | Semantic Meaning & Transition Authority                                                                                                                                                                                                                                                                                                                                                                         |
+| :-------------- | :------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pending_price` | Chờ tính giá  | Submitted by `sales` (own), `accountant`, or `director`. Spec editable while `pending_price`. QLSX (`workshop_manager`) or `director` enters line `unit_price > 0`, `moq > 0`, and cylinder/plate quote (`POST /api/sales/quotations/:id/price` -> `priced`), or rejects with `rejection_reason` (`pending_price -> rejected`). Creator/`sales`/`accountant`/`director` may cancel (`pending_price -> cancel`). |
+| `priced`        | Đã có giá     | Re-pricing/spec edits locked; stamps `priced_at` and `expires_at` = 15 calendar days in `Asia/Ho_Chi_Minh`. Unconverted quotes past `expires_at` evaluate & lazily persist as `expired` (`400 quotation_not_convertible`). Customer decline (`sales` own/`accountant`/`director`) marks `rejected` with reason; manual close marks `cancel`.                                                                    |
+| `converted`     | Đã chuyển đơn | Terminal. Converted via `POST /api/sales/quotations/:id/convert`.                                                                                                                                                                                                                                                                                                                                               |
+| `rejected`      | Từ chối       | Terminal. Rejected during pricing or declined by customer; stays in `Xin giá`.                                                                                                                                                                                                                                                                                                                                  |
+| `expired`       | Hết hạn       | Terminal after 15 days without conversion; stays in `Xin giá`.                                                                                                                                                                                                                                                                                                                                                  |
+| `cancel`        | Đã hủy        | Terminal manual cancellation; stays in `Xin giá`.                                                                                                                                                                                                                                                                                                                                                               |
 
-* **Conversion (`CONVERT_TO_ORDER` / ERPNext `make_sales_order`)**:
-  * Authorized for `director`, `accountant`, and `sales` (own customer).
-  * Enforces `state === 'priced'` and `!isExpired` (`400 quotation_not_convertible`), active customer (`400 invalid_customer`), `brand` when bulk (`400 missing_brand`), and requested order quantity per line $\ge$ quoted `moq` (`400 below_moq`).
-  * Atomically:
+- **Conversion (`CONVERT_TO_ORDER` / ERPNext `make_sales_order`)**:
+  - Authorized for `director`, `accountant`, and `sales` (own customer).
+  - Enforces `state === 'priced'` and `!isExpired` (`400 quotation_not_convertible`), active customer (`400 invalid_customer`), `brand` when bulk (`400 missing_brand`), and requested order quantity per line $\ge$ quoted `moq` (`400 below_moq`).
+  - Atomically:
     1. If `line.product_id` is null, creates active catalog `Product` (`SP-NNNNN`, `selling_price = line.unit_price`, carrying `material_spec` solely as a pre-BOM read-only reference, `customer_id = quotation.customer_id` with customer `Thương hiệu` in `name` for `laminated_pouch`/`laminated_roll` or `customer_id = null` for `single_film_pouch`, plus `pending_plate_fee = quotation.plate_fee` if `offset` and > 0). If `line.product_id` references an existing unpriced catalog row, sets its `selling_price = line.unit_price` (and `pending_plate_fee` if `offset`).
     2. Creates one `sales_order` (`DH-YYMM-NNN`) in `draft` linked via `quotation_id` (`sales_order.brand = null` on custom groups since brand sits in `product.name`; `sales_order.brand = quotation.brand` on `single_film_pouch`).
     3. Transfers tooling & initial `order_type`:
-       * `rotogravure` + `Chưa có trục` -> `order_type = 'new_print'`, `cylinder_quantity`, `cylinder_unit_price`.
-       * `rotogravure` + `Đã có trục` -> `order_type = 'reprint'`, `0` cylinder fee.
-       * `offset` -> `order_type = 'new_print'`, carries quoted `plate_fee` once (`0` on later direct orders).
-       * `silk_screen` -> `order_type = 'new_print'`, `0` tool charge.
-       * `no_print` -> `order_type = null`, `0` tool charge.
+       - `rotogravure` + `Chưa có trục` -> `order_type = 'new_print'`, `cylinder_quantity`, `cylinder_unit_price`.
+       - `rotogravure` + `Đã có trục` -> `order_type = 'reprint'`, `0` cylinder fee.
+       - `offset` -> `order_type = 'new_print'`, carries quoted `plate_fee` once (`0` on later direct orders).
+       - `silk_screen` -> `order_type = 'new_print'`, `0` tool charge.
+       - `no_print` -> `order_type = null`, `0` tool charge.
 
 ---
 
@@ -86,19 +86,19 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
                       └────────────┘
 ```
 
-| State (`state`) | Semantic Meaning | UI Label Logic |
-| :--- | :--- | :--- |
-| `draft` | Created (or converted from `Xin giá`) with priced catalog products; accepts `PT` deposit allocations on `prepaid`, blocked from `Tuyến`/`PO`/`IN`/`SX`. | Shows `Chờ cọc` while `prepaid` Gate 1 deposit is unpaid; shows `Nháp` (ready for `Chốt đơn`) on `postpaid`, `credit`, or once Gate 1 deposit clears. |
-| `sale` | Confirm + Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens and downstream fulfillment unlocks. | `Đã chốt` (until `full` / `completed`). |
-| `cancel` | Terminal state. Record cannot be revived or edited. `DH` code never reused. | `Đã hủy`. |
+| State (`state`) | Semantic Meaning                                                                                                                                        | UI Label Logic                                                                                                                                        |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `draft`         | Created (or converted from `Xin giá`) with priced catalog products; accepts `PT` deposit allocations on `prepaid`, blocked from `Tuyến`/`PO`/`IN`/`SX`. | Shows `Chờ cọc` while `prepaid` Gate 1 deposit is unpaid; shows `Nháp` (ready for `Chốt đơn`) on `postpaid`, `credit`, or once Gate 1 deposit clears. |
+| `sale`          | Confirm + Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens and downstream fulfillment unlocks.                                | `Đã chốt` (until `full` / `completed`).                                                                                                               |
+| `cancel`        | Terminal state. Record cannot be revived or edited. `DH` code never reused.                                                                             | `Đã hủy`.                                                                                                                                             |
 
 **State Transition Matrix**:
 
-| From | Action / Event | To | Required Preconditions |
-| :--- | :--- | :--- | :--- |
-| `draft` | `CONFIRM_ORDER` | `sale` | Refreshes `payment_mode` from `partner` if changed while `draft`; passes all Confirm Gate checks AND **Gate 1** (`prepaid` deposit met, or `postpaid`/`credit` bypass); clears `product.pending_plate_fee` on carried `offset` SKUs once confirmed. |
-| `draft` | `CANCEL_DRAFT` | `cancel` | Cancelled by creator, `sales` (own), `accountant`, or `director` (requires `order_paid === 0` after unlinking/cancelling `PT`; only `accountant` or `director` unlink a posted `PT`, [money.md §4](money.md)). Keeps `product.pending_plate_fee` intact because the order never reached `sale`. |
-| `sale` | `CANCEL_SALE` | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`IN`, `PO` and the `PN` under a `PO`, `SX`, and `PX`). Does not restore `product.pending_plate_fee` ([money.md §3.1](money.md) owns the plate rule). |
+| From    | Action / Event  | To       | Required Preconditions                                                                                                                                                                                                                                                                          |
+| :------ | :-------------- | :------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `draft` | `CONFIRM_ORDER` | `sale`   | Refreshes `payment_mode` from `partner` if changed while `draft`; passes all Confirm Gate checks AND **Gate 1** (`prepaid` deposit met, or `postpaid`/`credit` bypass); clears `product.pending_plate_fee` on carried `offset` SKUs once confirmed.                                             |
+| `draft` | `CANCEL_DRAFT`  | `cancel` | Cancelled by creator, `sales` (own), `accountant`, or `director` (requires `order_paid === 0` after unlinking/cancelling `PT`; only `accountant` or `director` unlink a posted `PT`, [money.md §4](money.md)). Keeps `product.pending_plate_fee` intact because the order never reached `sale`. |
+| `sale`  | `CANCEL_SALE`   | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`IN`, `PO` and the `PN` under a `PO`, `SX`, and `PX`). Does not restore `product.pending_plate_fee` ([money.md §3.1](money.md) owns the plate rule).                                     |
 
 The guard covers every kind in that list. A `PO` that is not `cancel`, an `IN` line of a job that is not `cancel`, an `SX` in `draft`, `ready`, or `in_progress`, and a `PX` in `delivery_draft` or `delivery_done` are live children now; a `PN` lives under its `PO`, so the `PO` carries it. `sales` builds the `SX` part of the guard from `work_order.sales_order_id` directly, because `production` depends on `sales` and a `production` import would close a cycle. A stock `SX` carries no `sales_order_id` and never blocks a cancel, and a `done` or `cancel` `SX` is not live.
 
@@ -107,24 +107,24 @@ The guard covers every kind in that list. A `PO` that is not `cancel`, an `IN` l
 1. **Active Customer**: Partner holds role `customer` and `status === 'active'` (`400 invalid_customer`).
 2. **Non-Empty & Priced Catalog Lines**: $\ge 1$ line (`400 empty_order`). Every product is `active`, priced (`unit_price > 0`, `400 line_missing_price`). On `draft`, `sales` inherits catalog `selling_price` and may only adjust `tui_ngcs` at or above list (`400 invalid_unit_price` below list); `accountant` and `director` preserve quoted/catalog prices cleanly unless explicitly overriding. There is one current `selling_price` per product, with no volume tier and no wholesale flag, so no wholesale branch exists. Every line follows one short-delivery rule: a customer never keeps part of a batch and then cancels, so no branch is built for that case.
 3. **Single Group, Single Print Type, Spec/Brand Cohesion & Customer Scope**:
-   * All lines MUST share **one `product_group`** (`400 mixed_product_group`) and **one `print_type`** (`400 mixed_print_type`). Enforced on `draft` save/update, on `CONFIRM_ORDER`, and on every confirmed `sale` edit (§2.3 item 2).
-   * **Custom orders (`laminated_pouch`, `laminated_roll`)**: Belong exclusively to their owning customer (`400 invalid_customer_product` if `product.customer_id !== null && product.customer_id !== order.customer_id`). Multi-line custom orders MUST share **one identical physical spec** (`material_spec`, `pouch_style`, `seal_type`, `closure`, `handle_type`, dimensions, `features`), differing only across print-design SKUs (`400 mixed_spec` when different physical custom sizes/specs mix).
-   * **Bulk orders (`tui_ngcs`, `single_film_pouch`)**: Lines may mix different sizes/colours under **one shared order-level `Thương hiệu`** (separate brand = separate order). Order views label `Sản phẩm · Thương hiệu` cleanly so customers' bulk orders remain distinguishable.
-   * Order-level `route` (`Tuyến`): applies to `laminated_pouch` ONLY, stays `null` on `draft` and at `Chốt đơn`, and is set/switched after `Chốt đơn` via `POST /api/sales/orders/:id/route` before live `PO`/`SX` (`400 missing_route` if `PO`/`SX` attempted without `route`; `/route` enforces active BOM `400 product_not_saleable` for `in_house`/`combine`/`trading+tag`, `>= 1` accessory on `combine`, and forbids `spout`/`handle` on `trading`). Stocked `tui_ngcs` enforces active BOM at `Chốt đơn` (`400 product_not_saleable`); `laminated_roll` enforces active BOM before `PO`/`SX` kickoff; `single_film_pouch` needs no BOM.
+   - All lines MUST share **one `product_group`** (`400 mixed_product_group`) and **one `print_type`** (`400 mixed_print_type`). Enforced on `draft` save/update, on `CONFIRM_ORDER`, and on every confirmed `sale` edit (§2.3 item 2).
+   - **Custom orders (`laminated_pouch`, `laminated_roll`)**: Belong exclusively to their owning customer (`400 invalid_customer_product` if `product.customer_id !== null && product.customer_id !== order.customer_id`). Multi-line custom orders MUST share **one identical physical spec** (`material_spec`, `pouch_style`, `seal_type`, `closure`, `handle_type`, dimensions, `features`), differing only across print-design SKUs (`400 mixed_spec` when different physical custom sizes/specs mix).
+   - **Bulk orders (`tui_ngcs`, `single_film_pouch`)**: Lines may mix different sizes/colours under **one shared order-level `Thương hiệu`** (separate brand = separate order). Order views label `Sản phẩm · Thương hiệu` cleanly so customers' bulk orders remain distinguishable.
+   - Order-level `route` (`Tuyến`): applies to `laminated_pouch` ONLY, stays `null` on `draft` and at `Chốt đơn`, and is set/switched after `Chốt đơn` via `POST /api/sales/orders/:id/route` before live `PO`/`SX` (`400 missing_route` if `PO`/`SX` attempted without `route`; `/route` enforces active BOM `400 product_not_saleable` for `in_house`/`combine`/`trading+tag`, `>= 1` accessory on `combine`, and forbids `spout`/`handle` on `trading`). Stocked `tui_ngcs` enforces active BOM at `Chốt đơn` (`400 product_not_saleable`); `laminated_roll` enforces active BOM before `PO`/`SX` kickoff; `single_film_pouch` needs no BOM.
 4. **UOM Quantity Rule**: the unit table in [glossary.md §3](glossary.md) owns the precision; a fractional `piece` line refuses `400 invalid_quantity`.
 5. **Thương hiệu (`brand`)**: Bulk groups (`tui_ngcs`, `single_film_pouch`) MUST specify single order-level `Thương hiệu` (`400 missing_brand`). Custom groups leave `brand` empty on `Đơn hàng` because their customer `Thương hiệu` already lives in `product.name`.
 6. **Tooling & Order Type (`order_type`) Rules**:
-   * `no_print`: No `order_type`, no `design_file_key`, and zero cylinder/plate fee.
-   * `silk_screen`: Requires `order_type` + `design_file_key`; zero cylinder or plate charge.
-   * `rotogravure`: Requires `order_type`. Cylinder fee billing follows [money.md §3.1](money.md). `sales` never enters arbitrary cylinder prices; `reprint` and `reprint_edit` refuse a nonzero cylinder charge with `400 invalid_tool_charge`. This field is the order's tool charge and freezes at `Chốt đơn`; a cylinder added after `sale` is a separate charge, never this field ([money.md §3.1](money.md) owns it).
-   * `offset`: Plate fee billing follows [money.md §3.1](money.md). This section owns the direct-reorder refusal: a reorder created directly on `Đơn hàng` carries `plate_fee = 0` and refuses a nonzero manual `plateFee` with `400 invalid_tool_charge`.
+   - `no_print`: No `order_type`, no `design_file_key`, and zero cylinder/plate fee.
+   - `silk_screen`: Requires `order_type` + `design_file_key`; zero cylinder or plate charge.
+   - `rotogravure`: Requires `order_type`. Cylinder fee billing follows [money.md §3.1](money.md). `sales` never enters arbitrary cylinder prices; `reprint` and `reprint_edit` refuse a nonzero cylinder charge with `400 invalid_tool_charge`. This field is the order's tool charge and freezes at `Chốt đơn`; a cylinder added after `sale` is a separate charge, never this field ([money.md §3.1](money.md) owns it).
+   - `offset`: Plate fee billing follows [money.md §3.1](money.md). This section owns the direct-reorder refusal: a reorder created directly on `Đơn hàng` carries `plate_fee = 0` and refuses a nonzero manual `plateFee` with `400 invalid_tool_charge`.
 7. **Design File (`design_file_key` header + per-line variant)**:
-   * `new_print` and `reprint_edit` MUST carry `design_file_key` (`400 missing_design_file`), either at order level or individually per line (`sales_order_line.design_file_key`) when multiple print-design variants share one custom order.
-   * `reprint`: Auto-resolves `design_file_key` from the latest `sale`/`completed` order matching `(customer_id, product_id)` (plus `brand` for bulk stock items). If no prior design exists in v3 history (e.g., carried v1 customers), user may attach/enter `design_file_key` directly on the order; still empty at Confirm refuses with `400 missing_design_file`.
-   * Uploading a design: the create/edit drawers offer a file picker (PNG, JPG, WebP, PDF, at most 10 MiB, magic-byte verified) that stores the file in R2 and fills `design_file_key` with an immutable `design-file-*` key; a typed `design/tên-file` legacy path keeps working for carried-over files. A forged or missing `design-file-*` key is refused (`400 invalid_design_file`); legacy text is never storage-checked. R2 design files are permanent, with no expiry, so `reprint` always resolves them and old orders keep opening.
+   - `new_print` and `reprint_edit` MUST carry `design_file_key` (`400 missing_design_file`), either at order level or individually per line (`sales_order_line.design_file_key`) when multiple print-design variants share one custom order.
+   - `reprint`: Auto-resolves `design_file_key` from the latest `sale`/`completed` order matching `(customer_id, product_id)` (plus `brand` for bulk stock items). If no prior design exists in v3 history (e.g., carried v1 customers), user may attach/enter `design_file_key` directly on the order; still empty at Confirm refuses with `400 missing_design_file`.
+   - Uploading a design: the create/edit drawers offer a file picker (PNG, JPG, WebP, PDF, at most 10 MiB, magic-byte verified) that stores the file in R2 and fills `design_file_key` with an immutable `design-file-*` key; a typed `design/tên-file` legacy path keeps working for carried-over files. A forged or missing `design-file-*` key is refused (`400 invalid_design_file`); legacy text is never storage-checked. R2 design files are permanent, with no expiry, so `reprint` always resolves them and old orders keep opening.
 8. **Gate 1 (`draft` → `sale`)**:
-   * `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
-   * `postpaid` and `credit`: Bypass Gate 1 unconditionally at `CONFIRM_ORDER`.
+   - `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
+   - `postpaid` and `credit`: Bypass Gate 1 unconditionally at `CONFIRM_ORDER`.
 9. **No stock gate**: `Chốt đơn` never checks or reserves stock. A `tui_ngcs` order may be confirmed at zero stock and waits for a stock `PO`; the PO's remaining quantity shows in the inventory `Đang về` column until its `PN` arrives. A confirmed order reserves no stock and never blocks a later silk dispatch, which checks physical free stock only ([supply.md §3](supply.md)).
 
 ### 2.3 Order modification rules
@@ -137,32 +137,32 @@ The guard covers every kind in that list. A `PO` that is not `cancel`, an `IN` l
 
 ### 2.4 Mathematical invariants & completion rules
 
-* **Line Amount (`line_amount`)**: Rounded per line so displayed line amounts equal `Tổng tiền` reliably:
+- **Line Amount (`line_amount`)**: Rounded per line so displayed line amounts equal `Tổng tiền` reliably:
   $$\text{line\_amount} = \text{round}(\text{qty} \times \text{unit\_price})$$
-* **Settled Quantity (`settled_qty`)**: The bill follows the quantity that will physically leave the factory, never the ordered quantity once output exists.
-  * A production line's quantity to be delivered is the good output on the terminal converting step (`cut` for a pouch, `laminate` for a roll) summed across every `SX` on the line. `settled_qty = produced_qty` when `produced_qty > 0`, otherwise `ordered_qty`.
-  * A stock `Túi NGCS` line and a supplier-purchase line always deliver exactly `ordered_qty`, so their `settled_qty` is `ordered_qty`.
-  * The line's produced quantity and its open `SX` count live in one `sales_line_ledger` row, written for the line by production through the sales command in the same batch as the work order change.
-* **Amount to Collect (`amount_to_collect`)**:
+- **Settled Quantity (`settled_qty`)**: The bill follows the quantity that will physically leave the factory, never the ordered quantity once output exists.
+  - A production line's quantity to be delivered is the good output on the terminal converting step (`cut` for a pouch, `laminate` for a roll) summed across every `SX` on the line. `settled_qty = produced_qty` when `produced_qty > 0`, otherwise `ordered_qty`.
+  - A stock `Túi NGCS` line and a supplier-purchase line always deliver exactly `ordered_qty`, so their `settled_qty` is `ordered_qty`.
+  - The line's produced quantity and its open `SX` count live in one `sales_line_ledger` row, written for the line by production through the sales command in the same batch as the work order change.
+- **Amount to Collect (`amount_to_collect`)**:
   $$\text{amount\_to\_collect} = \text{round}\big((\sum \text{line\_amount}(\text{settled\_qty}, \text{unit\_price}) + \text{tool\_cost}) \times (1 + \text{VAT\_RATE}/100)\big)$$
-* **Open Receivable (`order_receivable`) & Overpayment (`Cần hoàn khách`)**:
+- **Open Receivable (`order_receivable`) & Overpayment (`Cần hoàn khách`)**:
   $$\text{order\_receivable} = \max(0, \text{amount\_to\_collect} - \text{order\_paid})$$
   Opens for **`prepaid`, `postpaid`, and `credit`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment shows as `Cần hoàn khách`. A short production run is not an overpayment case, because the bill already follows the quantity to be delivered; an overpayment comes only from a cancellation or an explicit over-collection.
-* **Gate 2 (Accessory Steps)**: Owned by [money.md §3.3](money.md). Delivery payment is a separate rule in §4.1.
-* **Computed Completion Flags**:
-  * `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.
-  * `completed = true`: When `full === true` **AND** `order_receivable === 0`. A delivered `postpaid` or `credit` order with `order_receivable > 0` remains in `Đang xử lý` until paid in full.
+- **Gate 2 (Accessory Steps)**: Owned by [money.md §3.3](money.md). Delivery payment is a separate rule in §4.1.
+- **Computed Completion Flags**:
+  - `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.
+  - `completed = true`: When `full === true` **AND** `order_receivable === 0`. A delivered `postpaid` or `credit` order with `order_receivable > 0` remains in `Đang xử lý` until paid in full.
 
 ### 2.5 Sales report (`Báo cáo bán hàng`)
 
 The sales report answers what each customer bought in one month. It opens from `/sales` through a `Báo cáo` action on the toolbar; it is not a ninth Desktop nav hub. The route is `/sales/report` and the screen renders inside the sales module.
 
-* **Period.** One calendar month, chosen by the reader.
-* **Rows.** One row per customer. A dual-role partner is never netted against its supplier side, so its customer row stands alone.
-* **Columns.** Delivered quantity, revenue before VAT, VAT, and total. Revenue is before VAT with VAT in its own column.
-* **Source.** Every quantity and amount reads `delivery_done` `PX` only, never the confirmed order. A `delivery_draft` or a cancelled delivery contributes nothing.
-* **Empty months.** A customer with no delivery in the period has no row.
-* **Scope.** `sales` sees only its own customers; the director and the accountant see all ([roles.md §1](roles.md)).
+- **Period.** One calendar month, chosen by the reader.
+- **Rows.** One row per customer. A dual-role partner is never netted against its supplier side, so its customer row stands alone.
+- **Columns.** Delivered quantity, revenue before VAT, VAT, and total. Revenue is before VAT with VAT in its own column.
+- **Source.** Every quantity and amount reads `delivery_done` `PX` only, never the confirmed order. A `delivery_draft` or a cancelled delivery contributes nothing.
+- **Empty months.** A customer with no delivery in the period has no row.
+- **Scope.** `sales` sees only its own customers; the director and the accountant see all ([roles.md §1](roles.md)).
 
 ---
 
@@ -172,19 +172,19 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 
 ### 3.1 Origins
 
-* `sales`: Driven by a `sales_order_line_id`. Issues BOM & dispatches machine steps -> Terminal converting output (`laminate` on `laminated_roll`; `cut` on `in_house`) posts `production_in` -> Delivers finished output.
-* `stock`: Driven by stock replenishment (exclusive to `tui_ngcs`). Plain printed film laminated/cut into blank pouches posting `production_in` back into warehouse stock.
-* A work order copies its product, product group, print type, route, and quantity at creation. The step plan and the BOM issue plan freeze at creation; the customer price never moves with a work order.
+- `sales`: Driven by a `sales_order_line_id`. Issues BOM & dispatches machine steps -> Terminal converting output (`laminate` on `laminated_roll`; `cut` on `in_house`) posts `production_in` -> Delivers finished output.
+- `stock`: Driven by stock replenishment (exclusive to `tui_ngcs`). Plain printed film laminated/cut into blank pouches posting `production_in` back into warehouse stock.
+- A work order copies its product, product group, print type, route, and quantity at creation. The step plan and the BOM issue plan freeze at creation; the customer price never moves with a work order.
 
 ### 3.2 State machine
 
-| State (`state`) | Semantic Meaning |
-| :--- | :--- |
-| `draft` | `Nháp lệnh` created by Workshop Manager / Director; BOM issue quantities and the laminate target are editable, and nothing has left the warehouse. |
-| `ready` | `Sẵn sàng`; `Phát` moved the order here and issued every BOM line at once (`stock_ledger_entry.move = 'issue'`, no reservation). Insufficient stock refuses the whole approve (`400 insufficient_raw_material`) and the order stays `draft`. |
-| `in_progress` | `Đang làm`; at least one stage carries output. A supplementary `issue` may post here or in `ready` as soon as a shortage appears. |
-| `done` | `Xong`; every stage took its completion tick and `Đóng lệnh` posted one `issue_return` for the unused quantity of each material. |
-| `cancel` | `Đã hủy`; allowed from `draft`, or from `ready` before any stage carries output, and a `ready` cancel posts the atomic `issue_return` for every issued quantity (`400 work_order_has_output` otherwise). |
+| State (`state`) | Semantic Meaning                                                                                                                                                                                                                             |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `draft`         | `Nháp lệnh` created by Workshop Manager / Director; BOM issue quantities and the laminate target are editable, and nothing has left the warehouse.                                                                                           |
+| `ready`         | `Sẵn sàng`; `Phát` moved the order here and issued every BOM line at once (`stock_ledger_entry.move = 'issue'`, no reservation). Insufficient stock refuses the whole approve (`400 insufficient_raw_material`) and the order stays `draft`. |
+| `in_progress`   | `Đang làm`; at least one stage carries output. A supplementary `issue` may post here or in `ready` as soon as a shortage appears.                                                                                                            |
+| `done`          | `Xong`; every stage took its completion tick and `Đóng lệnh` posted one `issue_return` for the unused quantity of each material.                                                                                                             |
+| `cancel`        | `Đã hủy`; allowed from `draft`, or from `ready` before any stage carries output, and a `ready` cancel posts the atomic `issue_return` for every issued quantity (`400 work_order_has_output` otherwise).                                     |
 
 Rework uses a standard new `SX` started from the done order's `Lên bù` action (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on the overstated prior terminal stage so summed `produced_qty` never double-bills). The done order's drawer, still open after `Đóng lệnh`, is the entry point.
 
@@ -203,48 +203,48 @@ order is paused.
 
 ### 3.3 Desktop stage entry
 
-* The board has four columns, `Lệnh sản xuất` for draft orders plus `Ghép màng`, `Cắt túi`, and
+- The board has four columns, `Lệnh sản xuất` for draft orders plus `Ghép màng`, `Cắt túi`, and
   `Phụ kiện`. One card exists per order at its current stage: a draft card sits in `Lệnh sản xuất`,
   and a live order sits in exactly one stage column, moving forward as stages complete. An order
   whose plan has no laminate step never appears in `Ghép màng`. Done and cancelled orders carry no
   card, and there is no done column.
-* Draft column (`Lệnh sản xuất`): a flat list of draft orders. The `Phát` button (director,
+- Draft column (`Lệnh sản xuất`): a flat list of draft orders. The `Phát` button (director,
   workshop_manager) issues BOM materials and moves the card to the first stage waiting queue.
-* Stage columns: a waiting card carries `Nhận` (or `Tiếp tục` when the order is paused) for
+- Stage columns: a waiting card carries `Nhận` (or `Tiếp tục` when the order is paused) for
   director/workshop_manager; the accountant, who reports but never claims, reports on a waiting
   card directly through the same `Báo SL` modal. The accessories card of a `prepaid` or `postpaid`
   order with a receivable stays locked with `Khóa` under Gate 2 `Chờ tất toán`. An active card carries `Báo SL`
   for director/workshop_manager/accountant and `Dừng` for director/workshop_manager.
-* `Báo SL` adds the day's number cumulatively: `Lưu tạm` keeps the card active, while `Hoàn tất`
+- `Báo SL` adds the day's number cumulatively: `Lưu tạm` keeps the card active, while `Hoàn tất`
   closes the stage with one scrap weigh (zero allowed) and moves the card to the next stage waiting
   queue, or closes the order with `Hoàn tất & Đóng lệnh` on the final step. Completion is allowed
   even when the total lands below target; the shortfall is waste. Closing the order posts one
   `issue_return` per material for the unused quantity, removes the card, and opens the done
   order's drawer (`Xong`) so correction and `Lên bù` stay reachable.
-* `Dừng` requires a reason, clears the claim, and moves the card to the top of its stage waiting
+- `Dừng` requires a reason, clears the claim, and moves the card to the top of its stage waiting
   queue, newest-paused first. `Tiếp tục` re-claims it.
-* Each stage holds one running output total. The accountant types the day's number at day end and
+- Each stage holds one running output total. The accountant types the day's number at day end and
   the app adds it; no per-day row, time, machine, or operator is stored.
-* Units: `Lệnh sản xuất` follows the order unit; `Ghép màng` counts metres (m) against the laminate
+- Units: `Lệnh sản xuất` follows the order unit; `Ghép màng` counts metres (m) against the laminate
   target; `Cắt túi` and `Phụ kiện` count pieces (túi).
-* Sort order in each stage column: active cards first, then paused cards (newest first), then
+- Sort order in each stage column: active cards first, then paused cards (newest first), then
   priority cards, then normal waiting cards. The card border marks state: green while the card is
   active, red while it waits paused or with priority, no accent otherwise.
-* The workshop manager, the director, and the accountant may enter a stage number; only the
+- The workshop manager, the director, and the accountant may enter a stage number; only the
   director and the workshop manager may take the completion tick, mark `Ưu tiên`, pause, resume,
   claim, approve, or close. The priority tag covers the card of its order and is written into the
   order history. Pause stops the whole order.
-* Workers report outside the app. They claim no card, pause nothing, and resume nothing in the system.
-* `Phụ kiện` is one merged stage, not three. Its target is the `cut` running total, `cut` is entered first, an accessory total above the cut total is refused, and a cut correction below the reported accessories is refused. A `prepaid` or `postpaid` order with any receivable cannot report accessories and waits under `Chờ tất toán`; a `credit` order passes.
+- Workers report outside the app. They claim no card, pause nothing, and resume nothing in the system.
+- `Phụ kiện` is one merged stage, not three. Its target is the `cut` running total, `cut` is entered first, an accessory total above the cut total is refused, and a cut correction below the reported accessories is refused. A `prepaid` or `postpaid` order with any receivable cannot report accessories and waits under `Chờ tất toán`; a `credit` order passes.
 
 ### 3.4 Material issue, scrap, and finished output
 
-* **Issue.** Each `issue` is its own `stock_ledger_entry` row on its own date, keyed by the work order. Approving issues the whole BOM plan in one action; a supplementary issue posts one more row in the material's own unit. Issuing is refused whole when stock cannot cover it, and no reservation row exists.
-* **Unused return.** At `Đóng lệnh`, the unused quantity of a material is `issued - required(produced, BOM quantity)`, never below zero, and each material with an unused quantity posts one `issue_return` row. A cancel from `ready` returns every issued quantity instead.
-* **Scrap.** Scrap is weighed once, at a stage's completion tick, in kilograms, against one scrap kind (`blown_plastic`, `laminated_film`, `mono_film`). The tick stores the kind and the weight, including an explicit zero, which posts no ledger row because the ledger forbids a zero quantity. A work order runs only at `van_phat`, so its scrap lands there and reports in the `material` group; [supply.md §2](supply.md) owns the general rule that a scrap row carries the warehouse of the unit that produced it.
-* **Finished output.** Every terminal stage number posts one `production_in` for that number: `cut` for `laminated_pouch`, `tui_ngcs`, and a `stock` run; `laminate` for `laminated_roll`. Accessory numbers post no product quantity. `produced_qty` is the terminal stage's running total, and an accessory-only order (`combine`, `trading` with tag) produces `0` because its pouch entered through `PN`.
-* **Correction.** `correct_step_report` lowers a stage's running total, including a closed stage on a live or done order. A terminal-stage correction posts one compensating `production_in` for the signed difference, so the ledger equals the summed stage total.
-* **Waste.** The board no longer computes a per-card waste warning, because the day-end total has no single run, machine, or theoretical count. The 2% allowance survives only in the purchase suggestion for printed film ([supply.md §1.1](supply.md)).
+- **Issue.** Each `issue` is its own `stock_ledger_entry` row on its own date, keyed by the work order. Approving issues the whole BOM plan in one action; a supplementary issue posts one more row in the material's own unit. Issuing is refused whole when stock cannot cover it, and no reservation row exists.
+- **Unused return.** At `Đóng lệnh`, the unused quantity of a material is `issued - required(produced, BOM quantity)`, never below zero, and each material with an unused quantity posts one `issue_return` row. A cancel from `ready` returns every issued quantity instead.
+- **Scrap.** Scrap is weighed once, at a stage's completion tick, in kilograms, against one scrap kind (`blown_plastic`, `laminated_film`, `mono_film`). The tick stores the kind and the weight, including an explicit zero, which posts no ledger row because the ledger forbids a zero quantity. A work order runs only at `van_phat`, so its scrap lands there and reports in the `material` group; [supply.md §2](supply.md) owns the general rule that a scrap row carries the warehouse of the unit that produced it.
+- **Finished output.** Every terminal stage number posts one `production_in` for that number: `cut` for `laminated_pouch`, `tui_ngcs`, and a `stock` run; `laminate` for `laminated_roll`. Accessory numbers post no product quantity. `produced_qty` is the terminal stage's running total, and an accessory-only order (`combine`, `trading` with tag) produces `0` because its pouch entered through `PN`.
+- **Correction.** `correct_step_report` lowers a stage's running total, including a closed stage on a live or done order. A terminal-stage correction posts one compensating `production_in` for the signed difference, so the ledger equals the summed stage total.
+- **Waste.** The board no longer computes a per-card waste warning, because the day-end total has no single run, machine, or theoretical count. The 2% allowance survives only in the purchase suggestion for printed film ([supply.md §1.1](supply.md)).
 
 ## 4. Delivery note (`delivery`: `PX`)
 
@@ -252,24 +252,24 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 ### 4.1 Eligibility & state machine
 
-* **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, every work order on the line is `done`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
-* **Payment before delivery**: `prepaid` and `postpaid` require `order_paid >= amount_to_collect` before a `PX` may post (`400 delivery_unpaid`); `credit` skips the payment block and may deliver first. The `PX` route refuses `400 delivery_unpaid`. Gate 2 accessory rules stay in [money.md §3.3](money.md).
-* **Delivery source split**: A stock `Túi NGCS` line or a supplier-purchase line always delivers exactly the ordered quantity. A production line may deliver below, equal to, or above the ordered quantity, and its bill follows that delivered quantity ([§2.4](#24-mathematical-invariants--completion-rules)).
-* **One or several `PX` per source**: A stock `Túi NGCS` order and a supplier-purchase order carry exactly one `PX`, because the goods are already there in full. A production order may carry several `PX`, whose delivered quantity sums to its produced quantity.
-* **Delivery readiness**: `PX` for a `prepaid` or `postpaid` order requires every accessory step on the line done and `order_receivable = 0`. `PX` for a stock or supplier-purchase line must deliver exactly the ordered quantity.
+- **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, every work order on the line is `done`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
+- **Payment before delivery**: `prepaid` and `postpaid` require `order_paid >= amount_to_collect` before a `PX` may post (`400 delivery_unpaid`); `credit` skips the payment block and may deliver first. The `PX` route refuses `400 delivery_unpaid`. Gate 2 accessory rules stay in [money.md §3.3](money.md).
+- **Delivery source split**: A stock `Túi NGCS` line or a supplier-purchase line always delivers exactly the ordered quantity. A production line may deliver below, equal to, or above the ordered quantity, and its bill follows that delivered quantity ([§2.4](#24-mathematical-invariants--completion-rules)).
+- **One or several `PX` per source**: A stock `Túi NGCS` order and a supplier-purchase order carry exactly one `PX`, because the goods are already there in full. A production order may carry several `PX`, whose delivered quantity sums to its produced quantity.
+- **Delivery readiness**: `PX` for a `prepaid` or `postpaid` order requires every accessory step on the line done and `order_receivable = 0`. `PX` for a stock or supplier-purchase line must deliver exactly the ordered quantity.
 
-| State (`state`) | Semantic Meaning |
-| :--- | :--- |
-| `delivery_draft` | `Nháp phiếu giao`; `warehouse`, Accountant, or Director saves the counted quantities + the photo of the signed paper slip on Desktop; no stock deducted; only the employee who uploaded the photo may replace it while in this state. |
-| `delivery_done` | `Đã giao` (`Xác nhận giao`); reached when the `accountant` or `director` confirms a `delivery_draft` that already carries the `<= 5 MiB` photo of the signed slip; refused without the photo or for the `warehouse`; deducts stock & updates the delivered ledger; immutable once posted. For `prepaid`/`postpaid`, posting also requires the payment rule above. |
-| `cancel` | `Đã hủy`; cancelled by the accountant or the director only while `delivery_draft`. |
+| State (`state`)  | Semantic Meaning                                                                                                                                                                                                                                                                                                                                                  |
+| :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `delivery_draft` | `Nháp phiếu giao`; `warehouse`, Accountant, or Director saves the counted quantities + the photo of the signed paper slip on Desktop; no stock deducted; only the employee who uploaded the photo may replace it while in this state.                                                                                                                             |
+| `delivery_done`  | `Đã giao` (`Xác nhận giao`); reached when the `accountant` or `director` confirms a `delivery_draft` that already carries the `<= 5 MiB` photo of the signed slip; refused without the photo or for the `warehouse`; deducts stock & updates the delivered ledger; immutable once posted. For `prepaid`/`postpaid`, posting also requires the payment rule above. |
+| `cancel`         | `Đã hủy`; cancelled by the accountant or the director only while `delivery_draft`.                                                                                                                                                                                                                                                                                |
 
 **Proof of delivery**. No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The document names the employee who uploaded the photo. Only that employee may replace the photo while the note is `delivery_draft`; anyone else is refused. A `delivery_done` photo is never replaced or removed. Attaching the photo does not post the note: the accountant or the director confirms `delivery_done`, and the warehouse is refused. Payment before delivery follows the payment-mode rule above; any remaining receivable after a `credit` delivery stays open in the money book (`money.md §3.3`) until collected.
 
 ### 4.2 Returns handling (`is_return = true`: `Phiếu thu hồi hàng`)
 
-* Defective or rejected goods are returned via a `PX` with `is_return = true` (`return_qty <= delivered - prior_returns`) pointing to `return_against` on a `delivery_done` `PX`, requiring `Lý do trả` and a `<= 5 MiB` photo of the signed return slip. The photo rules of §4.1 apply unchanged.
-* Re-enters warehouse stock, reduces `net_delivered` count on sales order, and reduces receivable / opens `Cần hoàn khách` without cancelling the original sales order.
+- Defective or rejected goods are returned via a `PX` with `is_return = true` (`return_qty <= delivered - prior_returns`) pointing to `return_against` on a `delivery_done` `PX`, requiring `Lý do trả` and a `<= 5 MiB` photo of the signed return slip. The photo rules of §4.1 apply unchanged.
+- Re-enters warehouse stock, reduces `net_delivered` count on sales order, and reduces receivable / opens `Cần hoàn khách` without cancelling the original sales order.
 
 ---
 

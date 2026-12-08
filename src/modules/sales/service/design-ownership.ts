@@ -11,20 +11,27 @@ export type DesignFileOwner =
   | { kind: "order"; id: string; customerId: string }
   | { kind: "none" };
 
-export async function findDesignFileOwner(env: Env, key: string): Promise<DesignFileOwner> {
-  const db = drizzle(env.DB, { schema: { quotation, salesOrder, salesOrderLine } });
+export async function findDesignFileOwner(
+  env: Env,
+  key: string,
+): Promise<DesignFileOwner> {
+  const db = drizzle(env.DB, {
+    schema: { quotation, salesOrder, salesOrderLine },
+  });
   const quote = await db
     .select({ id: quotation.id, customerId: quotation.customerId })
     .from(quotation)
     .where(eq(quotation.designFileKey, key))
     .get();
-  if (quote) return { kind: "quotation", id: quote.id, customerId: quote.customerId };
+  if (quote)
+    return { kind: "quotation", id: quote.id, customerId: quote.customerId };
   const order = await db
     .select({ id: salesOrder.id, customerId: salesOrder.customerId })
     .from(salesOrder)
     .where(eq(salesOrder.designFileKey, key))
     .get();
-  if (order) return { kind: "order", id: order.id, customerId: order.customerId };
+  if (order)
+    return { kind: "order", id: order.id, customerId: order.customerId };
   const line = await db
     .select({ orderId: salesOrderLine.orderId })
     .from(salesOrderLine)
@@ -36,7 +43,8 @@ export async function findDesignFileOwner(env: Env, key: string): Promise<Design
       .from(salesOrder)
       .where(eq(salesOrder.id, line.orderId))
       .get();
-    if (parent) return { kind: "order", id: parent.id, customerId: parent.customerId };
+    if (parent)
+      return { kind: "order", id: parent.id, customerId: parent.customerId };
   }
   return { kind: "none" };
 }
@@ -54,7 +62,9 @@ export async function authorizeDesignFileRead(
       : { ok: false, status: 404 };
   }
   const customer = await readCustomer(env, owner.customerId);
-  if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
+  if (
+    !ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)
+  ) {
     return { ok: false, status: 403 };
   }
   return { ok: true };

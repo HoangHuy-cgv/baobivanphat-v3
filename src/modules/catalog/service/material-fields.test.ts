@@ -11,7 +11,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -104,7 +105,10 @@ describe("material detail fields", () => {
     expect(body.material.spec).toBe("khổ 560");
     expect(body.material.unit).toBe("roll");
 
-    const listed = await listMaterialMaster(env, get("http://local/api/catalog/materials"));
+    const listed = await listMaterialMaster(
+      env,
+      get("http://local/api/catalog/materials"),
+    );
     expect(listed.status).toBe(200);
     const listedBody = (await listed.json()) as { materials: MaterialBody[] };
     expect(listedBody.materials).toEqual([body.material]);
@@ -121,9 +125,18 @@ describe("material detail fields", () => {
     expect(body.material.unit).toBeNull();
 
     for (const attempt of [
-      { body: { name: "Sai nhóm", group: "fabric" }, error: "invalid_material_group" },
-      { body: { name: "Sai quy cách", spec: "s".repeat(201) }, error: "invalid_material_spec" },
-      { body: { name: "Sai đơn vị", unit: "box" }, error: "invalid_material_unit" },
+      {
+        body: { name: "Sai nhóm", group: "fabric" },
+        error: "invalid_material_group",
+      },
+      {
+        body: { name: "Sai quy cách", spec: "s".repeat(201) },
+        error: "invalid_material_spec",
+      },
+      {
+        body: { name: "Sai đơn vị", unit: "box" },
+        error: "invalid_material_unit",
+      },
     ]) {
       const refused = await createMaterialMaster(env, post(attempt.body));
       expect(refused.status).toBe(400);
@@ -143,11 +156,19 @@ describe("material detail fields", () => {
 
     const updated = await updateMaterialMaster(
       env,
-      patch(body.material.id, { name: "Màng PET", group: "film", spec: "khổ 560", unit: "roll" }),
+      patch(body.material.id, {
+        name: "Màng PET",
+        group: "film",
+        spec: "khổ 560",
+        unit: "roll",
+      }),
       body.material.id,
     );
     expect(updated.status).toBe(200);
-    const updatedBody = (await updated.json()) as { material: MaterialBody; changed: number };
+    const updatedBody = (await updated.json()) as {
+      material: MaterialBody;
+      changed: number;
+    };
     expect(updatedBody.changed).toBe(3);
     expect(updatedBody.material.group).toBe("film");
 
@@ -162,7 +183,11 @@ describe("material detail fields", () => {
     };
     expect(
       historyBody.history
-        .map((row) => ({ field: row.field, before: row.before, after: row.after }))
+        .map((row) => ({
+          field: row.field,
+          before: row.before,
+          after: row.after,
+        }))
         .sort((a, b) => (a.field < b.field ? -1 : 1)),
     ).toEqual([
       { field: "group", before: null, after: "film" },
@@ -175,27 +200,49 @@ describe("material detail fields", () => {
     signIn("accountant");
     const created = await createMaterialMaster(
       env,
-      post({ name: "PE K460 60mic", group: "film", spec: "K460 60mic", unit: "roll", widthMm: 460, thicknessMic: 60 }),
+      post({
+        name: "PE K460 60mic",
+        group: "film",
+        spec: "K460 60mic",
+        unit: "roll",
+        widthMm: 460,
+        thicknessMic: 60,
+      }),
     );
     const body = (await created.json()) as { material: MaterialBody };
 
     const same = await updateMaterialMaster(
       env,
-      patch(body.material.id, { name: "PE K460 60mic", group: "film", spec: "K460 60mic", unit: "roll" }),
+      patch(body.material.id, {
+        name: "PE K460 60mic",
+        group: "film",
+        spec: "K460 60mic",
+        unit: "roll",
+      }),
       body.material.id,
     );
-    const sameBody = (await same.json()) as { material: MaterialBody; changed: number };
+    const sameBody = (await same.json()) as {
+      material: MaterialBody;
+      changed: number;
+    };
     expect(sameBody.changed).toBe(0);
     expect(sameBody.material.widthMm).toBe(460);
     expect(sameBody.material.thicknessMic).toBe(60);
 
     const regrouped = await updateMaterialMaster(
       env,
-      patch(body.material.id, { name: "PE K460 60mic", group: "scrap", spec: "K460 60mic", unit: "kg" }),
+      patch(body.material.id, {
+        name: "PE K460 60mic",
+        group: "scrap",
+        spec: "K460 60mic",
+        unit: "kg",
+      }),
       body.material.id,
     );
     expect(regrouped.status).toBe(200);
-    const regroupedBody = (await regrouped.json()) as { material: MaterialBody };
+    const regroupedBody = (await regrouped.json()) as {
+      material: MaterialBody;
+    };
     expect(regroupedBody.material.widthMm).toBeNull();
     expect(regroupedBody.material.thicknessMic).toBeNull();
   });
@@ -272,7 +319,12 @@ describe("material detail fields", () => {
 
     const clash = await updateMaterialMaster(
       env,
-      patch(secondBody.material.id, { name: "màng  pet", group: "chemical", spec: null, unit: null }),
+      patch(secondBody.material.id, {
+        name: "màng  pet",
+        group: "chemical",
+        spec: null,
+        unit: null,
+      }),
       secondBody.material.id,
     );
     expect(clash.status).toBe(409);
@@ -310,18 +362,37 @@ describe("optimistic locking on material edits", () => {
     const createdBody = (await created.json()) as { material: MaterialBody };
     const materialId = createdBody.material.id;
     const fresh = new Date(
-      (db.prepare("select updated_at as updatedAt from material where id = ?").get(materialId) as { updatedAt: number }).updatedAt * 1000,
+      (
+        db
+          .prepare("select updated_at as updatedAt from material where id = ?")
+          .get(materialId) as { updatedAt: number }
+      ).updatedAt * 1000,
     ).toISOString();
 
-    const saved = await updateMaterialMaster(env, patch(materialId, { name: "Màng PET mới", updatedAt: fresh }), materialId);
+    const saved = await updateMaterialMaster(
+      env,
+      patch(materialId, { name: "Màng PET mới", updatedAt: fresh }),
+      materialId,
+    );
     expect(saved.status).toBe(200);
 
-    db.prepare("update material set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, materialId);
-    const stale = await updateMaterialMaster(env, patch(materialId, { name: "Tên cũ", updatedAt: fresh }), materialId);
+    db.prepare("update material set updated_at = ? where id = ?").run(
+      Date.parse(fresh) / 1000 + 60,
+      materialId,
+    );
+    const stale = await updateMaterialMaster(
+      env,
+      patch(materialId, { name: "Tên cũ", updatedAt: fresh }),
+      materialId,
+    );
     expect(stale.status).toBe(409);
     expect(await readError(stale)).toBe("concurrent_edit");
 
-    const legacy = await updateMaterialMaster(env, patch(materialId, { name: "Tên không token" }), materialId);
+    const legacy = await updateMaterialMaster(
+      env,
+      patch(materialId, { name: "Tên không token" }),
+      materialId,
+    );
     expect(legacy.status).toBe(200);
   });
 });

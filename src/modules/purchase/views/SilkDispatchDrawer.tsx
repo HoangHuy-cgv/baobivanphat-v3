@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import { isThanhTung } from "../../catalog/public.ts";
-import { Drawer, formatGroupedInput, InlineField, parseGroupedInput } from "../../platform/public.ts";
+import {
+  Drawer,
+  formatGroupedInput,
+  InlineField,
+  parseGroupedInput,
+} from "../../platform/public.ts";
 import type { PrintUnit } from "../../supply/public.ts";
 import { formatMoney, formatNumber } from "./format.ts";
 import type { SupplierOption } from "./types.ts";
@@ -62,7 +67,9 @@ export function SilkDispatchDrawer({
       const lines = selectedLines.map((line) => {
         const qty = Number(parseGroupedInput(line.quantity, true));
         const priceStr = prices[line.salesOrderLineId];
-        const price = priceStr ? Number(parseGroupedInput(priceStr, true)) : null;
+        const price = priceStr
+          ? Number(parseGroupedInput(priceStr, true))
+          : null;
         return {
           salesOrderLineId: line.salesOrderLineId,
           quantity: qty,
@@ -77,38 +84,49 @@ export function SilkDispatchDrawer({
       });
       onClose();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : labelFor("refusal", "unknown_error"));
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : labelFor("refusal", "unknown_error"),
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <Drawer
-      isOpen={isOpen}
-      title={title}
-      onClose={onClose}
-    >
+    <Drawer isOpen={isOpen} title={title} onClose={onClose}>
       <div className="purchase-drawer-body">
         <table className="purchase-drawer-lines-table">
           <thead>
             <tr>
               <th scope="col">{labelFor("entity", "product")}</th>
-              <th scope="col" className="num">{labelFor("field", "quantity")}</th>
-              <th scope="col" className="num">{labelFor("field", "silk_print_price")}</th>
+              <th scope="col" className="num">
+                {labelFor("field", "quantity")}
+              </th>
+              <th scope="col" className="num">
+                {labelFor("field", "silk_print_price")}
+              </th>
             </tr>
           </thead>
           <tbody>
             {selectedLines.map((line) => (
               <tr key={line.salesOrderLineId}>
-                <td>{line.brand ? `${line.productName} · ${line.brand}` : line.productName}</td>
+                <td>
+                  {line.brand
+                    ? `${line.productName} · ${line.brand}`
+                    : line.productName}
+                </td>
                 <td className="num">
-                  {formatNumber(Number(line.quantity))} {labelFor("unit", line.unit)}
+                  {formatNumber(Number(line.quantity))}{" "}
+                  {labelFor("unit", line.unit)}
                 </td>
                 <td className="num purchase-cell--input">
                   {line.unit === "piece" ? (
                     <span>
-                      {line.unitPrice !== null ? formatMoney(Number(line.unitPrice)) : "—"}
+                      {line.unitPrice !== null
+                        ? formatMoney(Number(line.unitPrice))
+                        : "—"}
                     </span>
                   ) : (
                     <InlineField size="sm">
@@ -117,11 +135,17 @@ export function SilkDispatchDrawer({
                         className="inline-field__input num"
                         inputMode="decimal"
                         placeholder={labelFor("field", "silk_print_price")}
-                        value={formatGroupedInput(prices[line.salesOrderLineId] ?? "", true)}
+                        value={formatGroupedInput(
+                          prices[line.salesOrderLineId] ?? "",
+                          true,
+                        )}
                         onChange={(e) =>
                           setPrices((prev) => ({
                             ...prev,
-                            [line.salesOrderLineId]: parseGroupedInput(e.target.value, true),
+                            [line.salesOrderLineId]: parseGroupedInput(
+                              e.target.value,
+                              true,
+                            ),
                           }))
                         }
                         data-testid={`silk-line-price-${line.salesOrderLineId}`}

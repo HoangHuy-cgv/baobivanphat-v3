@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatGroupedInput, formatTableMoney, parseGroupedInput } from "./format.ts";
+import {
+  formatGroupedInput,
+  formatTableMoney,
+  parseGroupedInput,
+} from "./format.ts";
 
 describe("formatTableMoney", () => {
   it("returns null for zero, null, undefined, and NaN", () => {
@@ -34,8 +38,12 @@ describe("formatGroupedInput", () => {
   });
 
   it("round-trips through parseGroupedInput", () => {
-    expect(parseGroupedInput(formatGroupedInput("9720000", false), false)).toBe("9720000");
-    expect(parseGroupedInput(formatGroupedInput("1200.5", true), true)).toBe("1200.5");
+    expect(parseGroupedInput(formatGroupedInput("9720000", false), false)).toBe(
+      "9720000",
+    );
+    expect(parseGroupedInput(formatGroupedInput("1200.5", true), true)).toBe(
+      "1200.5",
+    );
   });
 });
 
@@ -88,12 +96,16 @@ describe("parseGroupedInput", () => {
 
   it("keeps wire exact when backspacing inside grouped digits", () => {
     expect(parseGroupedInput("1.00", true)).toBe("100");
-    expect(formatGroupedInput(parseGroupedInput("1.00", true), true)).toBe("100");
+    expect(formatGroupedInput(parseGroupedInput("1.00", true), true)).toBe(
+      "100",
+    );
   });
 
   it("merges integer digits when the decimal comma is deleted", () => {
     expect(parseGroupedInput("1.2005", true)).toBe("12005");
-    expect(formatGroupedInput(parseGroupedInput("1.2005", true), true)).toBe("12.005");
+    expect(formatGroupedInput(parseGroupedInput("1.2005", true), true)).toBe(
+      "12.005",
+    );
   });
 
   it("types decimals through the comma without value corruption", () => {

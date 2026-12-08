@@ -10,7 +10,10 @@ import { describe, expect, it } from "vitest";
 import { resolveTarget, parseArgs } from "../../scripts/control-v3/cli.mjs";
 import { evidenceStem } from "../../scripts/control-v3/evidence.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
 const scriptPath = path.join(root, "scripts/control-v3.mjs");
 const at = new Date("2026-11-15T12:47:32.384Z");
 
@@ -47,12 +50,17 @@ describe("evidence stem", () => {
   });
 
   it("carries the viewport only when one was asked for", () => {
-    expect(evidenceStem({ command: "snapshot", slug: "sales", viewport: "mobile", at })).toBe(
-      "sales-snapshot-mobile-2026-11-15T12-47-32-384Z",
-    );
-    expect(evidenceStem({ command: "snapshot", slug: "sales", viewport: null, at })).toBe(
-      "sales-snapshot-2026-11-15T12-47-32-384Z",
-    );
+    expect(
+      evidenceStem({
+        command: "snapshot",
+        slug: "sales",
+        viewport: "mobile",
+        at,
+      }),
+    ).toBe("sales-snapshot-mobile-2026-11-15T12-47-32-384Z");
+    expect(
+      evidenceStem({ command: "snapshot", slug: "sales", viewport: null, at }),
+    ).toBe("sales-snapshot-2026-11-15T12-47-32-384Z");
   });
 
   it("names a session's phone, sanitized", () => {
@@ -65,8 +73,16 @@ describe("evidence stem", () => {
   });
 
   it("stays the same for the same route", () => {
-    const first = evidenceStem({ command: "network-log", slug: resolveTarget("/sales").slug, at });
-    const second = evidenceStem({ command: "network-log", slug: resolveTarget("sales").slug, at });
+    const first = evidenceStem({
+      command: "network-log",
+      slug: resolveTarget("/sales").slug,
+      at,
+    });
+    const second = evidenceStem({
+      command: "network-log",
+      slug: resolveTarget("sales").slug,
+      at,
+    });
     expect(first).toBe(second);
     expect(first).not.toContain("/");
   });
@@ -101,10 +117,14 @@ describe("control-v3 options", () => {
 
   it("rejects --before without --click before launching a browser", () => {
     const dir = tempDir();
-    const run = spawnSync(process.execPath, [scriptPath, "snapshot", "/sales", "--before", "--out", dir], {
-      encoding: "utf8",
-      timeout: 60000,
-    });
+    const run = spawnSync(
+      process.execPath,
+      [scriptPath, "snapshot", "/sales", "--before", "--out", dir],
+      {
+        encoding: "utf8",
+        timeout: 60000,
+      },
+    );
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("--before requires --click");
     expect(readdirSync(dir)).toEqual([]);
@@ -131,7 +151,12 @@ describe("control-v3 options", () => {
     );
     expect(run.status).toBe(0);
     const planReport = JSON.parse(run.stdout);
-    expect(planReport.expect).toEqual({ screen: "Đơn hàng", heading: null, text: [], noText: [] });
+    expect(planReport.expect).toEqual({
+      screen: "Đơn hàng",
+      heading: null,
+      text: [],
+      noText: [],
+    });
     expect(planReport.steps).toContain("capture before-click screenshot");
   });
 });
@@ -140,11 +165,15 @@ describe("evidence files", () => {
   it("writes json and the real exit code when the app is unreachable", async () => {
     const dir = tempDir();
     const port = await closedPort();
-    const run = spawnSync(process.execPath, [scriptPath, "console", "/sales", "--out", dir], {
-      encoding: "utf8",
-      timeout: 60000,
-      env: { ...process.env, CONTROL_BASE_URL: `http://127.0.0.1:${port}` },
-    });
+    const run = spawnSync(
+      process.execPath,
+      [scriptPath, "console", "/sales", "--out", dir],
+      {
+        encoding: "utf8",
+        timeout: 60000,
+        env: { ...process.env, CONTROL_BASE_URL: `http://127.0.0.1:${port}` },
+      },
+    );
 
     const names = readdirSync(dir).sort();
     expect(names).toEqual([
@@ -154,10 +183,14 @@ describe("evidence files", () => {
     expect(stemOf(names)).toHaveLength(1);
 
     const stem = stemOf(names)[0] ?? "";
-    expect(readFileSync(path.join(dir, `${stem}.exit`), "utf8")).toBe(`${run.status}\n`);
+    expect(readFileSync(path.join(dir, `${stem}.exit`), "utf8")).toBe(
+      `${run.status}\n`,
+    );
     expect(run.status).toBe(1);
 
-    const report = JSON.parse(readFileSync(path.join(dir, `${stem}.json`), "utf8"));
+    const report = JSON.parse(
+      readFileSync(path.join(dir, `${stem}.json`), "utf8"),
+    );
     expect(report.route).toBe("/sales");
     expect(report.url).toBe(`http://127.0.0.1:${port}/sales`);
     expect(report.error).toContain("not reachable");
@@ -176,7 +209,11 @@ describe("evidence files", () => {
     const planReport = JSON.parse(run.stdout);
     expect(planReport.out).toBe(dir);
     expect(planReport.stem).toMatch(/^sales-network-log-/);
-    expect(Object.keys(planReport.files).sort()).toEqual(["exit", "json", "png"]);
+    expect(Object.keys(planReport.files).sort()).toEqual([
+      "exit",
+      "json",
+      "png",
+    ]);
     for (const file of Object.values(planReport.files) as string[]) {
       expect(file.startsWith(path.join(dir, planReport.stem))).toBe(true);
     }

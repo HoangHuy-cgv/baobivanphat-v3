@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { displayName, isNameKeyConflict, isThanhTung, legalName, nameKey } from "./name.ts";
+import {
+  displayName,
+  isNameKeyConflict,
+  isThanhTung,
+  legalName,
+  nameKey,
+} from "./name.ts";
 
 describe("name fields", () => {
   it("keeps the typed case and collapses spacing", () => {
@@ -31,7 +37,9 @@ describe("name fields", () => {
     const inner = new Error("UNIQUE constraint failed: partner.name_key");
     const wrapped = new Error("insert failed", { cause: inner });
     expect(isNameKeyConflict(wrapped)).toBe(true);
-    expect(isNameKeyConflict(new Error("UNIQUE constraint failed: partner.code"))).toBe(false);
+    expect(
+      isNameKeyConflict(new Error("UNIQUE constraint failed: partner.code")),
+    ).toBe(false);
     expect(isNameKeyConflict(new Error("no such table: partner"))).toBe(false);
   });
 });

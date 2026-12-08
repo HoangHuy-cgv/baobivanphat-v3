@@ -62,7 +62,10 @@ export function parseQuotationState(value: unknown): QuotationState {
   for (const state of QUOTATION_STATES) {
     if (value === state) return state;
   }
-  throw new QuotationError("invalid_quotation_state", `${String(value)} is not a quotation state`);
+  throw new QuotationError(
+    "invalid_quotation_state",
+    `${String(value)} is not a quotation state`,
+  );
 }
 
 export function parseQuoteProductGroup(value: unknown): ProductGroup {
@@ -73,7 +76,10 @@ export function parseQuoteProductGroup(value: unknown): ProductGroup {
     }
     return group;
   } catch {
-    throw new QuotationError("mixed_product_group", `${String(value)} is not allowed on a quotation`);
+    throw new QuotationError(
+      "mixed_product_group",
+      `${String(value)} is not allowed on a quotation`,
+    );
   }
 }
 
@@ -81,23 +87,38 @@ export function parseQuotePrintType(value: unknown): PrintType {
   try {
     return parsePrintType(value);
   } catch {
-    throw new QuotationError("mixed_print_type", `${String(value)} is not a print type`);
+    throw new QuotationError(
+      "mixed_print_type",
+      `${String(value)} is not a print type`,
+    );
   }
 }
 
-export function parseQuoteQuantityMicros(value: unknown, productGroup: ProductGroup): number {
+export function parseQuoteQuantityMicros(
+  value: unknown,
+  productGroup: ProductGroup,
+): number {
   try {
     return parseQuantityMicros(value, productGroup);
   } catch {
-    throw new QuotationError("invalid_quantity", "invalid quotation quantity for group UOM");
+    throw new QuotationError(
+      "invalid_quantity",
+      "invalid quotation quantity for group UOM",
+    );
   }
 }
 
-export function parseQuoteMoqMicros(value: unknown, productGroup: ProductGroup): number {
+export function parseQuoteMoqMicros(
+  value: unknown,
+  productGroup: ProductGroup,
+): number {
   try {
     return parseQuantityMicros(value, productGroup);
   } catch {
-    throw new QuotationError("invalid_moq", "MOQ must be positive and follow group UOM rules");
+    throw new QuotationError(
+      "invalid_moq",
+      "MOQ must be positive and follow group UOM rules",
+    );
   }
 }
 
@@ -107,7 +128,10 @@ export function parseQuoteUnitPrice(value: unknown): number {
     if (parsed === null) throw new Error("required");
     return parsed;
   } catch {
-    throw new QuotationError("invalid_unit_price", "quoted unit price must be a positive integer");
+    throw new QuotationError(
+      "invalid_unit_price",
+      "quoted unit price must be a positive integer",
+    );
   }
 }
 
@@ -115,7 +139,10 @@ export function parseNonNegIntTool(value: unknown, label: string): number {
   if (value === null || value === undefined || value === "") return 0;
   const parsed: unknown = typeof value === "string" ? Number(value) : value;
   if (typeof parsed !== "number" || !Number.isInteger(parsed) || parsed < 0) {
-    throw new QuotationError("invalid_tool_charge", `${label} must be a non-negative integer`);
+    throw new QuotationError(
+      "invalid_tool_charge",
+      `${label} must be a non-negative integer`,
+    );
   }
   return parsed;
 }
@@ -127,16 +154,29 @@ export function parseColorCount(
 ): number | null {
   if (printType !== "rotogravure") return null;
   if (hasCylinder === true) {
-    if (rawColorCount === null || rawColorCount === undefined || rawColorCount === "") return null;
-    const count: unknown = typeof rawColorCount === "string" ? Number(rawColorCount) : rawColorCount;
+    if (
+      rawColorCount === null ||
+      rawColorCount === undefined ||
+      rawColorCount === ""
+    )
+      return null;
+    const count: unknown =
+      typeof rawColorCount === "string" ? Number(rawColorCount) : rawColorCount;
     if (typeof count !== "number" || !Number.isInteger(count) || count < 1) {
-      throw new QuotationError("invalid_color_count", "color count must be >= 1 when supplied");
+      throw new QuotationError(
+        "invalid_color_count",
+        "color count must be >= 1 when supplied",
+      );
     }
     return count;
   }
-  const count: unknown = typeof rawColorCount === "string" ? Number(rawColorCount) : rawColorCount;
+  const count: unknown =
+    typeof rawColorCount === "string" ? Number(rawColorCount) : rawColorCount;
   if (typeof count !== "number" || !Number.isInteger(count) || count < 1) {
-    throw new QuotationError("invalid_color_count", "rotogravure quote without cylinder requires >= 1 colors");
+    throw new QuotationError(
+      "invalid_color_count",
+      "rotogravure quote without cylinder requires >= 1 colors",
+    );
   }
   return count;
 }
@@ -154,7 +194,9 @@ export function expiresAtFromPriced(pricedAt: Date): Date {
   if (!y || !m || !d) {
     return new Date(pricedAt.getTime() + QUOTATION_VALIDITY_DAYS * 86_400_000);
   }
-  const endUtcMs = Date.UTC(y, m - 1, d + QUOTATION_VALIDITY_DAYS, 23, 59, 59, 999) - 7 * 3_600_000;
+  const endUtcMs =
+    Date.UTC(y, m - 1, d + QUOTATION_VALIDITY_DAYS, 23, 59, 59, 999) -
+    7 * 3_600_000;
   return new Date(endUtcMs);
 }
 
@@ -163,7 +205,11 @@ export function isQuotationExpired(
   expiresAt: Date | null,
   now = new Date(),
 ): boolean {
-  return state === "priced" && expiresAt !== null && now.getTime() > expiresAt.getTime();
+  return (
+    state === "priced" &&
+    expiresAt !== null &&
+    now.getTime() > expiresAt.getTime()
+  );
 }
 
 export type QuotationLineView = {
@@ -182,7 +228,12 @@ export type QuotationLineView = {
 export type QuotationView = {
   id: string;
   code: string;
-  customer: { id: string; code: string; name: string; paymentMode: PaymentMode };
+  customer: {
+    id: string;
+    code: string;
+    name: string;
+    paymentMode: PaymentMode;
+  };
   salesperson: string | null;
   brand: string | null;
   productGroup: ProductGroup;

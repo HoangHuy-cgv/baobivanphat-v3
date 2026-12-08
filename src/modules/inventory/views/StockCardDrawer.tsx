@@ -1,7 +1,15 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, Drawer, formatGroupedInput, InlineField, parseGroupedInput, SmartDate, tryReadJson } from "../../platform/public.ts";
+import {
+  apiFetch,
+  Drawer,
+  formatGroupedInput,
+  InlineField,
+  parseGroupedInput,
+  SmartDate,
+  tryReadJson,
+} from "../../platform/public.ts";
 import type { StockCardView } from "./shapes.ts";
 
 export function stockErrorLabel(code: string): string {
@@ -84,7 +92,8 @@ export function StockCardDrawer({
       : labelFor("accounting_unit", "van_phat");
 
   const typed = parseCount(actual);
-  const delta = actual.trim() === "" || Number.isNaN(typed) ? null : typed - bookQuantity;
+  const delta =
+    actual.trim() === "" || Number.isNaN(typed) ? null : typed - bookQuantity;
 
   const startCounting = () => {
     setActual("");
@@ -131,18 +140,30 @@ export function StockCardDrawer({
     <Drawer
       isOpen
       title={card.item.name}
-      status={<span className="inventory-pill inventory-pill--unit">{warehouseLabel}</span>}
+      status={
+        <span className="inventory-pill inventory-pill--unit">
+          {warehouseLabel}
+        </span>
+      }
       onClose={onClose}
     >
       <div className="drawer-view">
         <div className="drawer-view__body">
           {error === null ? null : (
-            <p className="strip strip--danger" role="alert" data-testid="inventory-card-error">
+            <p
+              className="strip strip--danger"
+              role="alert"
+              data-testid="inventory-card-error"
+            >
               {stockErrorLabel(error)}
             </p>
           )}
           {saved ? (
-            <p className="strip strip--success" role="status" data-testid="inventory-adjust-success">
+            <p
+              className="strip strip--success"
+              role="status"
+              data-testid="inventory-adjust-success"
+            >
               {labelFor("refusal", "stock_count_saved")}
             </p>
           ) : null}
@@ -157,7 +178,9 @@ export function StockCardDrawer({
                 </div>
                 <div className="property-item">
                   <dt>{labelFor("field", "delta")}</dt>
-                  <dd className="num">{delta === null ? "—" : `${signed(delta)} ${unitLabel}`}</dd>
+                  <dd className="num">
+                    {delta === null ? "—" : `${signed(delta)} ${unitLabel}`}
+                  </dd>
                 </div>
               </dl>
               <InlineField suffix={unitLabel}>
@@ -169,7 +192,9 @@ export function StockCardDrawer({
                   placeholder={labelFor("field", "actual_quantity")}
                   aria-label={labelFor("field", "actual_quantity")}
                   data-testid="inventory-adjust-input"
-                  onChange={(event) => setActual(parseGroupedInput(event.target.value, true))}
+                  onChange={(event) =>
+                    setActual(parseGroupedInput(event.target.value, true))
+                  }
                 />
               </InlineField>
               <input
@@ -183,13 +208,20 @@ export function StockCardDrawer({
               />
             </>
           ) : null}
-          <table className="catalog-table inventory-card-table" data-testid="inventory-card-table">
+          <table
+            className="catalog-table inventory-card-table"
+            data-testid="inventory-card-table"
+          >
             <thead>
               <tr>
                 <th scope="col">{labelFor("field", "date")}</th>
                 <th scope="col">{labelFor("field", "stock_move")}</th>
-                <th scope="col" className="num">{labelFor("field", "quantity")}</th>
-                <th scope="col" className="num">{labelFor("field", "running_balance")}</th>
+                <th scope="col" className="num">
+                  {labelFor("field", "quantity")}
+                </th>
+                <th scope="col" className="num">
+                  {labelFor("field", "running_balance")}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -201,13 +233,22 @@ export function StockCardDrawer({
                 </tr>
               ) : (
                 card.rows.map((row) => (
-                  <tr key={`${row.createdAt}-${row.referenceCode}-${String(row.quantity)}`} data-testid="inventory-card-row">
+                  <tr
+                    key={`${row.createdAt}-${row.referenceCode}-${String(row.quantity)}`}
+                    data-testid="inventory-card-row"
+                  >
                     <td>
                       <SmartDate at={row.createdAt} />
                     </td>
                     <td>{labelFor("stock_move", row.move)}</td>
                     <td className="num">
-                      <span className={row.quantity > 0 ? "inventory-qty--in" : "inventory-qty--out"}>
+                      <span
+                        className={
+                          row.quantity > 0
+                            ? "inventory-qty--in"
+                            : "inventory-qty--out"
+                        }
+                      >
                         {signed(row.quantity)}
                       </span>
                     </td>

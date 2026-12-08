@@ -6,7 +6,11 @@ import {
   type Route,
 } from "./order.ts";
 
-export const DELIVERY_STATES = ["delivery_draft", "delivery_done", "cancel"] as const;
+export const DELIVERY_STATES = [
+  "delivery_draft",
+  "delivery_done",
+  "cancel",
+] as const;
 
 export type DeliveryState = (typeof DELIVERY_STATES)[number];
 
@@ -69,7 +73,9 @@ export function deliveryQuantityRefusal(
   return line.quantityMicros === available ? null : "invalid_quantity";
 }
 
-export function silkDeliveryRefusal(outstandingMicros: number): "silk_job_pending" | null {
+export function silkDeliveryRefusal(
+  outstandingMicros: number,
+): "silk_job_pending" | null {
   return outstandingMicros > 0 ? "silk_job_pending" : null;
 }
 
@@ -93,7 +99,9 @@ export function deliverySource(line: DeliverySourceLine): DeliverySource {
   if (line.printType === "silk_screen") return "production";
   if (line.productGroup === "laminated_roll") return "production";
   if (line.productGroup === "laminated_pouch") {
-    return line.route === "in_house" || line.route === null ? "production" : "purchase";
+    return line.route === "in_house" || line.route === null
+      ? "production"
+      : "purchase";
   }
   return "stock";
 }
@@ -106,12 +114,16 @@ export type DeliveryLineFactsInput = DeliverySourceLine & {
   silkReturnedGoodMicros: number;
 };
 
-export function deliveryLineFacts(input: DeliveryLineFactsInput): DeliveryLineQuantity {
+export function deliveryLineFacts(
+  input: DeliveryLineFactsInput,
+): DeliveryLineQuantity {
   const source = deliverySource(input);
   let producedMicros = 0;
   if (source === "production") {
     producedMicros =
-      input.printType === "silk_screen" ? input.silkReturnedGoodMicros : input.producedMicros;
+      input.printType === "silk_screen"
+        ? input.silkReturnedGoodMicros
+        : input.producedMicros;
   }
   return {
     source,

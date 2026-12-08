@@ -3,7 +3,11 @@ import { Fragment } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import { InlineField } from "../../platform/public.ts";
 import type { OrderType } from "../model/order.ts";
-import { designFileUrl, isDesignPdf, isStoredDesignFile } from "./MediaThumb.tsx";
+import {
+  designFileUrl,
+  isDesignPdf,
+  isStoredDesignFile,
+} from "./MediaThumb.tsx";
 import type { MoneyLine } from "./frame.ts";
 
 type OrderPaySheetProps = {
@@ -97,10 +101,18 @@ export function OrderPaySheet({
       <div className="order-pay">
         {previewLines.map((line) => (
           <Fragment key={line.label}>
-            <span className={line.strong ? "order-pay__label order-pay__total" : "order-pay__label"}>
+            <span
+              className={
+                line.strong
+                  ? "order-pay__label order-pay__total"
+                  : "order-pay__label"
+              }
+            >
               {line.label}
             </span>
-            <span className={line.strong ? "num order-pay__total" : "num"}>{line.value}</span>
+            <span className={line.strong ? "num order-pay__total" : "num"}>
+              {line.value}
+            </span>
             {line.underline ? <div className="order-pay__rule" /> : null}
           </Fragment>
         ))}

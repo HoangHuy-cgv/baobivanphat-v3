@@ -7,13 +7,29 @@ export type StockUnit = "meter" | "kg" | "piece" | "roll";
 export const WORK_ORDER_ORIGINS = ["sales", "stock"] as const;
 export type WorkOrderOrigin = (typeof WORK_ORDER_ORIGINS)[number];
 
-export const WORK_ORDER_STATES = ["draft", "ready", "in_progress", "done", "cancel"] as const;
+export const WORK_ORDER_STATES = [
+  "draft",
+  "ready",
+  "in_progress",
+  "done",
+  "cancel",
+] as const;
 export type WorkOrderState = (typeof WORK_ORDER_STATES)[number];
 
-export const WORK_STEPS = ["laminate", "cut", "fit_spout", "fit_handle", "fit_tag"] as const;
+export const WORK_STEPS = [
+  "laminate",
+  "cut",
+  "fit_spout",
+  "fit_handle",
+  "fit_tag",
+] as const;
 export type WorkStep = (typeof WORK_STEPS)[number];
 
-export const ACCESSORY_STEPS: readonly WorkStep[] = ["fit_spout", "fit_handle", "fit_tag"];
+export const ACCESSORY_STEPS: readonly WorkStep[] = [
+  "fit_spout",
+  "fit_handle",
+  "fit_tag",
+];
 
 export const STAGES = ["laminate", "cut", "accessories"] as const;
 export type Stage = (typeof STAGES)[number];
@@ -34,11 +50,18 @@ export function stagePlan(steps: readonly WorkStep[]): Stage[] {
   return plan;
 }
 
-export function accessoryTargetMicros(orderQuantityMicros: number, cutMicros: number | null): number {
+export function accessoryTargetMicros(
+  orderQuantityMicros: number,
+  cutMicros: number | null,
+): number {
   return cutMicros === null ? orderQuantityMicros : cutMicros;
 }
 
-export const SCRAP_KINDS = ["blown_plastic", "laminated_film", "mono_film"] as const;
+export const SCRAP_KINDS = [
+  "blown_plastic",
+  "laminated_film",
+  "mono_film",
+] as const;
 export type ScrapKind = (typeof SCRAP_KINDS)[number];
 
 const PRODUCT_UNITS: Record<string, StockUnit> = {
@@ -48,7 +71,12 @@ const PRODUCT_UNITS: Record<string, StockUnit> = {
   tui_ngcs: "piece",
 };
 
-const NOT_FOUND = new Set(["work_order_not_found", "order_not_found", "line_not_found", "product_not_found"]);
+const NOT_FOUND = new Set([
+  "work_order_not_found",
+  "order_not_found",
+  "line_not_found",
+  "product_not_found",
+]);
 
 export type ProductionErrorCode =
   | "work_order_not_found"
@@ -100,17 +128,27 @@ export function isWholeUnit(unit: StockUnit): boolean {
   return unit === "piece" || unit === "roll";
 }
 
-export function parseQuantityMicros(value: unknown, unit: StockUnit, allowZero = false): number {
+export function parseQuantityMicros(
+  value: unknown,
+  unit: StockUnit,
+  allowZero = false,
+): number {
   const number = typeof value === "string" ? Number(value.trim()) : value;
   if (typeof number !== "number" || !Number.isFinite(number) || number < 0) {
-    throw new ProductionError("invalid_quantity", "a quantity is a finite number");
+    throw new ProductionError(
+      "invalid_quantity",
+      "a quantity is a finite number",
+    );
   }
   const micros = Math.round(number * MICROS);
   if (!allowZero && micros === 0) {
     throw new ProductionError("invalid_quantity", "a quantity is above zero");
   }
   if (isWholeUnit(unit) && micros % MICROS !== 0) {
-    throw new ProductionError("invalid_quantity", `a ${unit} quantity is a whole number`);
+    throw new ProductionError(
+      "invalid_quantity",
+      `a ${unit} quantity is a whole number`,
+    );
   }
   return micros;
 }
@@ -125,41 +163,68 @@ export type StepPlanInput = {
 };
 
 export function stepPlan(input: StepPlanInput): WorkStep[] {
-  if (input.origin === "sales" && input.route === null && input.productGroup === "laminated_pouch") {
-    throw new ProductionError("missing_route", "a laminated pouch order needs its route before production");
+  if (
+    input.origin === "sales" &&
+    input.route === null &&
+    input.productGroup === "laminated_pouch"
+  ) {
+    throw new ProductionError(
+      "missing_route",
+      "a laminated pouch order needs its route before production",
+    );
   }
   if (input.productGroup === "single_film_pouch") {
-    throw new ProductionError("no_work_steps", "a single film pouch runs through silk printing, not a work order");
+    throw new ProductionError(
+      "no_work_steps",
+      "a single film pouch runs through silk printing, not a work order",
+    );
   }
   const plan: WorkStep[] = [];
   if (input.productGroup === "laminated_roll") {
     plan.push("laminate");
   } else if (input.origin === "stock") {
     plan.push("cut");
-  } else if (input.productGroup === "laminated_pouch" && input.route === "in_house") {
+  } else if (
+    input.productGroup === "laminated_pouch" &&
+    input.route === "in_house"
+  ) {
     plan.push("cut");
   }
   if (input.closure === "spout") plan.push("fit_spout");
   if (input.handleType === "fit_handle") plan.push("fit_handle");
   if (input.hasTag) plan.push("fit_tag");
   if (plan.length === 0) {
-    throw new ProductionError("no_work_steps", "this product has no workshop step to run");
+    throw new ProductionError(
+      "no_work_steps",
+      "this product has no workshop step to run",
+    );
   }
   return plan;
 }
 
-export function requiredMicros(bomQuantityMicros: number, producedMicros: number): number {
+export function requiredMicros(
+  bomQuantityMicros: number,
+  producedMicros: number,
+): number {
   if (producedMicros <= 0) return 0;
   return Math.round((bomQuantityMicros * producedMicros) / MICROS);
 }
 
-export function suggestLaminateTargetMicros(quantityMicros: number, cutPitchMm: number | null): number | null {
-  if (cutPitchMm === null || !Number.isFinite(cutPitchMm) || cutPitchMm <= 0) return null;
+export function suggestLaminateTargetMicros(
+  quantityMicros: number,
+  cutPitchMm: number | null,
+): number | null {
+  if (cutPitchMm === null || !Number.isFinite(cutPitchMm) || cutPitchMm <= 0)
+    return null;
   if (quantityMicros <= 0) return null;
   return Math.round((quantityMicros * cutPitchMm) / 1000);
 }
 
-export function proratedRequirement(planMicros: number, producedMicros: number, orderedMicros: number): number {
+export function proratedRequirement(
+  planMicros: number,
+  producedMicros: number,
+  orderedMicros: number,
+): number {
   if (producedMicros <= 0 || orderedMicros <= 0) return 0;
   return Math.round((planMicros * producedMicros) / orderedMicros);
 }
@@ -168,7 +233,9 @@ export function unusedMicros(issuedMicros: number, required: number): number {
   return Math.max(0, issuedMicros - required);
 }
 
-export function allStagesDone(stages: readonly { doneAt: Date | null }[]): boolean {
+export function allStagesDone(
+  stages: readonly { doneAt: Date | null }[],
+): boolean {
   return stages.length > 0 && stages.every((stage) => stage.doneAt !== null);
 }
 
@@ -187,16 +254,26 @@ export function lineCounts(orders: readonly LineOrderFacts[]): LineCounts {
   for (const order of orders) {
     if (order.state === "cancel") continue;
     producedMicros += order.producedMicros;
-    if (order.state === "draft" || order.state === "ready" || order.state === "in_progress") {
+    if (
+      order.state === "draft" ||
+      order.state === "ready" ||
+      order.state === "in_progress"
+    ) {
       openWorkOrders += 1;
     }
   }
   return { producedMicros, openWorkOrders };
 }
 
-export function applyLineChange(counts: LineCounts, change: LineCountChange): LineCounts {
+export function applyLineChange(
+  counts: LineCounts,
+  change: LineCountChange,
+): LineCounts {
   if (change.kind === "open") {
-    return { producedMicros: counts.producedMicros, openWorkOrders: counts.openWorkOrders + 1 };
+    return {
+      producedMicros: counts.producedMicros,
+      openWorkOrders: counts.openWorkOrders + 1,
+    };
   }
   if (change.kind === "close") {
     return {

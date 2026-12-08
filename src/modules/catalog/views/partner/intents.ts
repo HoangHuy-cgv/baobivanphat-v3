@@ -12,11 +12,14 @@ function partnerPayload(form: FormData): string {
     fullName: fullNameRaw === null ? undefined : String(fullNameRaw),
     taxCode: String(form.get("taxCode") ?? ""),
     contactName: contactNameRaw === null ? undefined : String(contactNameRaw),
-    contactPhone: contactPhoneRaw === null ? undefined : String(contactPhoneRaw),
-    shippingAddress: shippingAddressRaw === null ? undefined : String(shippingAddressRaw),
+    contactPhone:
+      contactPhoneRaw === null ? undefined : String(contactPhoneRaw),
+    shippingAddress:
+      shippingAddressRaw === null ? undefined : String(shippingAddressRaw),
     roles,
   };
-  if (typeof updatedAtRaw === "string" && updatedAtRaw !== "") payload.updatedAt = updatedAtRaw;
+  if (typeof updatedAtRaw === "string" && updatedAtRaw !== "")
+    payload.updatedAt = updatedAtRaw;
   if (roles.includes("customer")) {
     payload.customerPaymentMode = String(form.get("customerPaymentMode") ?? "");
     payload.salespersonId = String(form.get("salespersonId") ?? "");

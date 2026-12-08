@@ -5,7 +5,10 @@ type BlowingOwner = (typeof BLOWING_OWNERS)[number];
 
 export function parseOwner(value: unknown): BlowingOwner {
   if (value === "van_phat" || value === "tue_nhi") return value;
-  throw new MoneyError("invalid_owner", `${String(value)} is not a blowing owner`);
+  throw new MoneyError(
+    "invalid_owner",
+    `${String(value)} is not a blowing owner`,
+  );
 }
 
 export function ownerOfPartner(partnerId: string | null): BlowingOwner {
@@ -45,7 +48,13 @@ export function settlementOf(
     if (row.kind === "pay") paid += row.amount;
     else contributed += row.amount;
   }
-  return { owner, share, paid, contributed, remaining: share - paid + contributed };
+  return {
+    owner,
+    share,
+    paid,
+    contributed,
+    remaining: share - paid + contributed,
+  };
 }
 
 type SettlementEvent = { kind: "pay" | "receive"; cap: number };

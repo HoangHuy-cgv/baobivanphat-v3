@@ -24,15 +24,24 @@ describe("computeFit", () => {
 
 describe("fitRows", () => {
   const thead = 37;
-  const tenRows = Array.from({ length: 10 }, () => ({ content: 21, detail: false }));
+  const tenRows = Array.from({ length: 10 }, () => ({
+    content: 21,
+    detail: false,
+  }));
 
   it("keeps the plain-table page and pad when there is no detail row", () => {
     const frame = thead + 6 + 49 * 10;
-    expect(fitRows(frame, thead, tenRows, 10)).toEqual({ pageSize: 10, padY: 14 });
+    expect(fitRows(frame, thead, tenRows, 10)).toEqual({
+      pageSize: 10,
+      padY: 14,
+    });
   });
 
   it("recomputes comfortable pageSize and padY instead of staying stuck at stale previousPageSize", () => {
-    const nineteenRows = Array.from({ length: 19 }, () => ({ content: 21, detail: false }));
+    const nineteenRows = Array.from({ length: 19 }, () => ({
+      content: 21,
+      detail: false,
+    }));
     const fitted = fitRows(600, thead, nineteenRows, 19);
     expect(fitted.pageSize).toBeLessThan(19);
     expect(fitted.pageSize).toBe(11);

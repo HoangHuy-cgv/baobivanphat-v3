@@ -14,11 +14,19 @@ import { labelFor } from "../../../../labels/index.ts";
 import { DrawerFooter } from "../../../platform/public.ts";
 import { LABEL, PAYMENT_LABEL, SUPPLIER_KIND_LABEL, TERM } from "../labels.ts";
 
-function PartnerIdentityFields({ scope, partner }: { scope: string; partner: PartnerRow | null }) {
+function PartnerIdentityFields({
+  scope,
+  partner,
+}: {
+  scope: string;
+  partner: PartnerRow | null;
+}) {
   return (
     <>
       <label className="field">
-        <span className="field__label">{labelFor("field", "partner_name")}</span>
+        <span className="field__label">
+          {labelFor("field", "partner_name")}
+        </span>
         <input
           className="field__input"
           id={`${scope}-name`}
@@ -228,7 +236,11 @@ function PartnerCustomerFields({
 
         {isSales && salespeople[0] ? (
           <>
-            <input type="hidden" name="salespersonId" value={salespersonId || salespeople[0].id} />
+            <input
+              type="hidden"
+              name="salespersonId"
+              value={salespersonId || salespeople[0].id}
+            />
             <label className="field">
               <span className="field__label">Phụ trách</span>
               <input
@@ -309,7 +321,9 @@ function PartnerSupplierFields({
   return (
     <div data-role="supplier" className="catalog-grid-2">
       <label className="field">
-        <span className="field__label">{labelFor("field", "partner_kind")}</span>
+        <span className="field__label">
+          {labelFor("field", "partner_kind")}
+        </span>
         <select
           id={`${scope}-supplier-kind`}
           name="supplierKind"
@@ -319,7 +333,9 @@ function PartnerSupplierFields({
           onChange={() => {}}
           data-testid={`${scope}-supplier-kind`}
         >
-          <option value={kindForSave}>{SUPPLIER_KIND_LABEL[kindForSave]}</option>
+          <option value={kindForSave}>
+            {SUPPLIER_KIND_LABEL[kindForSave]}
+          </option>
         </select>
       </label>
 
@@ -374,18 +390,23 @@ export function PartnerForm({
   );
 
   const creating = partner === null;
-  const kindForSave: SupplierKind = partner?.supplier?.kind === "silk" ? "silk" : "material";
+  const kindForSave: SupplierKind =
+    partner?.supplier?.kind === "silk" ? "silk" : "material";
 
   const toggleRole = (role: PartnerRole) => {
     setRoles((current) =>
-      current.includes(role) ? current.filter((item) => item !== role) : [...current, role],
+      current.includes(role)
+        ? current.filter((item) => item !== role)
+        : [...current, role],
     );
   };
 
   return (
     <Form method="post" className="partner-drawer-form" data-testid={scope}>
       <input type="hidden" name="intent" value={intent} />
-      {partner === null ? null : <input type="hidden" name="id" value={partner.id} />}
+      {partner === null ? null : (
+        <input type="hidden" name="id" value={partner.id} />
+      )}
       {partner === null ? null : (
         <input type="hidden" name="updatedAt" value={partner.updatedAt} />
       )}
@@ -394,10 +415,15 @@ export function PartnerForm({
         {isSales ? (
           <input type="hidden" name="roles" value="customer" />
         ) : (
-          <PartnerRolePicker scope={scope} roles={roles} onToggle={toggleRole} />
+          <PartnerRolePicker
+            scope={scope}
+            roles={roles}
+            onToggle={toggleRole}
+          />
         )}
 
-        {roles.includes("customer") && (canEditCustomer || partner?.customer !== null) ? (
+        {roles.includes("customer") &&
+        (canEditCustomer || partner?.customer !== null) ? (
           <PartnerCustomerFields
             scope={scope}
             customerMode={customerMode}
@@ -410,7 +436,9 @@ export function PartnerForm({
           />
         ) : null}
 
-        {!isSales && roles.includes("supplier") && (canEditSupplier || partner?.supplier !== null) ? (
+        {!isSales &&
+        roles.includes("supplier") &&
+        (canEditSupplier || partner?.supplier !== null) ? (
           <PartnerSupplierFields
             scope={scope}
             supplierMode={supplierMode}

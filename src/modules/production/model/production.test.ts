@@ -24,20 +24,26 @@ const base = {
 
 describe("work step plan", () => {
   it("runs cut then the accessories of an in-house pouch", () => {
-    expect(stepPlan({ ...base, closure: "spout", handleType: "fit_handle", hasTag: true })).toEqual([
-      "cut",
-      "fit_spout",
-      "fit_handle",
-      "fit_tag",
-    ]);
+    expect(
+      stepPlan({
+        ...base,
+        closure: "spout",
+        handleType: "fit_handle",
+        hasTag: true,
+      }),
+    ).toEqual(["cut", "fit_spout", "fit_handle", "fit_tag"]);
   });
 
   it("runs one laminate step for a roll", () => {
-    expect(stepPlan({ ...base, productGroup: "laminated_roll", route: null })).toEqual(["laminate"]);
+    expect(
+      stepPlan({ ...base, productGroup: "laminated_roll", route: null }),
+    ).toEqual(["laminate"]);
   });
 
   it("runs cut for a stock replenishment run", () => {
-    expect(stepPlan({ ...base, origin: "stock", productGroup: "tui_ngcs" })).toEqual(["cut"]);
+    expect(
+      stepPlan({ ...base, origin: "stock", productGroup: "tui_ngcs" }),
+    ).toEqual(["cut"]);
   });
 
   it("refuses a laminated pouch with no route", () => {
@@ -46,7 +52,9 @@ describe("work step plan", () => {
   });
 
   it("refuses a plan with no workshop step", () => {
-    expect(() => stepPlan({ ...base, route: "trading" })).toThrow("no workshop step");
+    expect(() => stepPlan({ ...base, route: "trading" })).toThrow(
+      "no workshop step",
+    );
   });
 });
 
@@ -66,7 +74,9 @@ describe("quantities", () => {
   });
 
   it("prorates the plan by the produced output", () => {
-    expect(proratedRequirement(1_200_000_000, 900_000_000, 1_000_000_000)).toBe(1_080_000_000);
+    expect(proratedRequirement(1_200_000_000, 900_000_000, 1_000_000_000)).toBe(
+      1_080_000_000,
+    );
     expect(proratedRequirement(1_200_000_000, 0, 1_000_000_000)).toBe(0);
     expect(unusedMicros(1_200_000_000, 1_080_000_000)).toBe(120_000_000);
     expect(unusedMicros(1_000, 1_080)).toBe(0);
@@ -94,17 +104,37 @@ describe("line production report", () => {
   });
 
   it("opens, closes, and corrects one line without losing the other count", () => {
-    const opened = applyLineChange({ producedMicros: 0, openWorkOrders: 0 }, { kind: "open" });
+    const opened = applyLineChange(
+      { producedMicros: 0, openWorkOrders: 0 },
+      { kind: "open" },
+    );
     expect(opened).toEqual({ producedMicros: 0, openWorkOrders: 1 });
-    const reported = applyLineChange(opened, { kind: "output", deltaMicros: 900_000_000 });
-    expect(reported).toEqual({ producedMicros: 900_000_000, openWorkOrders: 1 });
-    const corrected = applyLineChange(reported, { kind: "output", deltaMicros: -100_000_000 });
-    expect(corrected).toEqual({ producedMicros: 800_000_000, openWorkOrders: 1 });
+    const reported = applyLineChange(opened, {
+      kind: "output",
+      deltaMicros: 900_000_000,
+    });
+    expect(reported).toEqual({
+      producedMicros: 900_000_000,
+      openWorkOrders: 1,
+    });
+    const corrected = applyLineChange(reported, {
+      kind: "output",
+      deltaMicros: -100_000_000,
+    });
+    expect(corrected).toEqual({
+      producedMicros: 800_000_000,
+      openWorkOrders: 1,
+    });
     expect(applyLineChange(corrected, { kind: "close" })).toEqual({
       producedMicros: 800_000_000,
       openWorkOrders: 0,
     });
-    expect(applyLineChange({ producedMicros: 0, openWorkOrders: 0 }, { kind: "close" })).toEqual({
+    expect(
+      applyLineChange(
+        { producedMicros: 0, openWorkOrders: 0 },
+        { kind: "close" },
+      ),
+    ).toEqual({
       producedMicros: 0,
       openWorkOrders: 0,
     });
@@ -113,7 +143,9 @@ describe("line production report", () => {
 
 describe("suggestLaminateTargetMicros", () => {
   it("converts the run size through the cut pitch into metres", () => {
-    expect(suggestLaminateTargetMicros(40_000_000_000, 100)).toBe(4_000_000_000);
+    expect(suggestLaminateTargetMicros(40_000_000_000, 100)).toBe(
+      4_000_000_000,
+    );
     expect(suggestLaminateTargetMicros(1_000_000, 100)).toBe(100_000);
   });
 

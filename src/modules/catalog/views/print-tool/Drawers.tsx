@@ -13,7 +13,9 @@ export function printToolCustomers(
   partners: PartnerRow[],
   currentId: string | null,
 ): PartnerRow[] {
-  return partners.filter((partner) => partner.customer !== null || partner.id === currentId);
+  return partners.filter(
+    (partner) => partner.customer !== null || partner.id === currentId,
+  );
 }
 
 export function PrintToolViewDrawer({
@@ -90,7 +92,9 @@ export function PrintToolForm({
     <Form method="post" className="partner-drawer-form" data-testid={scope}>
       <input type="hidden" name="intent" value={intent} />
       {tool === null ? null : <input type="hidden" name="id" value={tool.id} />}
-      {tool === null ? null : <input type="hidden" name="updatedAt" value={tool.updatedAt} />}
+      {tool === null ? null : (
+        <input type="hidden" name="updatedAt" value={tool.updatedAt} />
+      )}
       <div className="drawer-form__body">
         <div className="catalog-grid-2">
           <label className="field">

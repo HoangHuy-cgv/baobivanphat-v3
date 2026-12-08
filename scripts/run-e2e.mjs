@@ -3,16 +3,32 @@ import path from "node:path";
 
 import { resolveDatabaseName } from "./control-v3/worktree.mjs";
 import { portOffset } from "./e2e-port.mjs";
-import { bootIsolatedServer, dbInfo, stopProcessTree } from "./lib/local-server.mjs";
+import {
+  bootIsolatedServer,
+  dbInfo,
+  stopProcessTree,
+} from "./lib/local-server.mjs";
 
 if (process.platform === "linux" && !process.env.CI) {
   if (process.env.ALLOW_LOCAL_E2E !== "1") {
-    console.error("e2e is left to GitHub CI on Linux/VPS; pass ALLOW_LOCAL_E2E=1 with a single spec or -g filter.");
+    console.error(
+      "e2e is left to GitHub CI on Linux/VPS; pass ALLOW_LOCAL_E2E=1 with a single spec or -g filter.",
+    );
     process.exit(2);
   }
-  const targeted = process.argv.slice(2).some((a) => a.endsWith(".spec.ts") || a === "-g" || a === "--grep" || a.startsWith("--grep="));
+  const targeted = process.argv
+    .slice(2)
+    .some(
+      (a) =>
+        a.endsWith(".spec.ts") ||
+        a === "-g" ||
+        a === "--grep" ||
+        a.startsWith("--grep="),
+    );
   if (!targeted) {
-    console.error("full e2e suite is blocked on Linux/VPS; name a *.spec.ts file or -g filter.");
+    console.error(
+      "full e2e suite is blocked on Linux/VPS; name a *.spec.ts file or -g filter.",
+    );
     process.exit(2);
   }
 }
@@ -38,7 +54,9 @@ function cleanupAll(graceMs = 5000) {
   if (shutdownPromise !== null) return shutdownPromise;
   const children = [...activeChildren];
   activeChildren.clear();
-  shutdownPromise = Promise.allSettled(children.map((child) => stopProcessTree(child, graceMs)));
+  shutdownPromise = Promise.allSettled(
+    children.map((child) => stopProcessTree(child, graceMs)),
+  );
   return shutdownPromise;
 }
 
@@ -68,11 +86,20 @@ async function runPlaywright(server, args) {
   const dev = await dbInfo("http://localhost:5173", databaseName);
   if (dev) console.log(`dev db ${dev.name} ${dev.uuid}`);
   console.log(`e2e db ${server.database.name} ${server.database.uuid}`);
-  const globalTimeout = Number(process.env.E2E_GLOBAL_TIMEOUT_MS ?? 25 * 60 * 1000);
+  const globalTimeout = Number(
+    process.env.E2E_GLOBAL_TIMEOUT_MS ?? 25 * 60 * 1000,
+  );
   const child = trackChild(
     spawn(
       "pnpm",
-      ["exec", "playwright", "test", "--global-timeout", String(globalTimeout), ...args],
+      [
+        "exec",
+        "playwright",
+        "test",
+        "--global-timeout",
+        String(globalTimeout),
+        ...args,
+      ],
       {
         cwd: root,
         shell,
@@ -98,7 +125,9 @@ async function runPlaywright(server, args) {
     clearTimeout(hardTimeout);
   });
   if (timedOut || result.signal) {
-    console.error(`e2e playwright did not exit ${globalTimeout / 1000}s after its own global timeout and was killed (${result.signal ?? "SIGTERM"})`);
+    console.error(
+      `e2e playwright did not exit ${globalTimeout / 1000}s after its own global timeout and was killed (${result.signal ?? "SIGTERM"})`,
+    );
   }
   return result.status ?? 1;
 }
@@ -110,7 +139,8 @@ const tail = separator >= 0 ? argv.slice(separator + 1) : [];
 const playwrightArgs = [...head, ...tail];
 const basePort = Number(process.env.E2E_PORT ?? 5175);
 const startPort =
-  (Number.isInteger(basePort) && basePort > 0 ? basePort : 5175) + portOffset(process.env.GITHUB_RUN_ID);
+  (Number.isInteger(basePort) && basePort > 0 ? basePort : 5175) +
+  portOffset(process.env.GITHUB_RUN_ID);
 const stateDir = process.env.CF_STATE_DIR ?? ".cloudflare/state-e2e";
 
 let server;
@@ -145,6 +175,8 @@ try {
 }
 
 if (!shuttingDown) {
-  console.log(`e2e done in ${Math.round((Date.now() - begun) / 1000)}s exit ${code}`);
+  console.log(
+    `e2e done in ${Math.round((Date.now() - begun) / 1000)}s exit ${code}`,
+  );
   process.exit(code);
 }

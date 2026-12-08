@@ -10,10 +10,16 @@ const MAX_ROWS = 30;
 const THEAD_FALLBACK = 37;
 const FALLBACK = { pageSize: 14, padY: 12 };
 
-export function computeFit(availH: number, theadH: number): { pageSize: number; padY: number } {
+export function computeFit(
+  availH: number,
+  theadH: number,
+): { pageSize: number; padY: number } {
   const avail = availH - theadH - FIT_SAFETY_BUFFER;
   if (avail <= 0) return { pageSize: MIN_ROWS, padY: 0 };
-  const pageSize = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.floor(avail / ROW_BASE)));
+  const pageSize = Math.min(
+    MAX_ROWS,
+    Math.max(MIN_ROWS, Math.floor(avail / ROW_BASE)),
+  );
   const rawPad = (avail / pageSize - ROW_CONTENT - 1) / 2;
   return { pageSize, padY: Math.min(MAX_PAD_Y, Math.max(MIN_PAD_Y, rawPad)) };
 }
@@ -44,7 +50,10 @@ export function fitRows(
       ? contents.reduce((s, c) => s + minRowStep(c), 0) / contents.length
       : ROW_BASE;
   const minPage = detailRows.length > 0 ? 1 : MIN_ROWS;
-  const pageSize = Math.min(MAX_ROWS, Math.max(minPage, Math.floor(usable / avgStep)));
+  const pageSize = Math.min(
+    MAX_ROWS,
+    Math.max(minPage, Math.floor(usable / avgStep)),
+  );
   const totalSlots = pageSize + detailRows.length;
   const avgContent =
     contents.length > 0
@@ -66,21 +75,28 @@ export function useFitPagination(active: boolean, watch = "") {
     let raf = 0;
     const fitOnce = () => {
       const table = el.querySelector("table");
-      const theadH = table?.tHead?.getBoundingClientRect().height || THEAD_FALLBACK;
+      const theadH =
+        table?.tHead?.getBoundingClientRect().height || THEAD_FALLBACK;
       const body = table?.tBodies[0];
       const rows: FitRow[] = body
         ? [...body.rows].map((row) => {
             const cell = row.querySelector("td");
-            const livePad = cell ? Number.parseFloat(getComputedStyle(cell).paddingTop) || 0 : 0;
+            const livePad = cell
+              ? Number.parseFloat(getComputedStyle(cell).paddingTop) || 0
+              : 0;
             return {
               content: row.getBoundingClientRect().height - 2 * livePad,
-              detail: row.querySelector("table") !== null || row.hasAttribute("data-detail"),
+              detail:
+                row.querySelector("table") !== null ||
+                row.hasAttribute("data-detail"),
             };
           })
         : [];
       const next = fitRows(el.clientHeight, theadH, rows, fit.pageSize);
       setFit((prev) =>
-        prev.pageSize === next.pageSize && Math.abs(prev.padY - next.padY) < 0.1 ? prev : next,
+        prev.pageSize === next.pageSize && Math.abs(prev.padY - next.padY) < 0.1
+          ? prev
+          : next,
       );
     };
     fitOnce();

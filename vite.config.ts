@@ -60,7 +60,9 @@ function typstWasmPlugin(): Plugin {
       if (!isBuild) {
         return `export default ${JSON.stringify(TYPST_COMPILER_WASM_SERVE_PATH)};`;
       }
-      const gz = zlib.gzipSync(fs.readFileSync(TYPST_COMPILER_WASM_SOURCE), { level: 9 });
+      const gz = zlib.gzipSync(fs.readFileSync(TYPST_COMPILER_WASM_SOURCE), {
+        level: 9,
+      });
       const refId = this.emitFile({
         type: "asset",
         name: "typst-compiler.bin",
@@ -70,7 +72,10 @@ function typstWasmPlugin(): Plugin {
     },
     configureServer(server) {
       server.middlewares.use(TYPST_COMPILER_WASM_SERVE_PATH, (_req, res) => {
-        cachedDevGz ??= zlib.gzipSync(fs.readFileSync(TYPST_COMPILER_WASM_SOURCE), { level: 1 });
+        cachedDevGz ??= zlib.gzipSync(
+          fs.readFileSync(TYPST_COMPILER_WASM_SOURCE),
+          { level: 1 },
+        );
         res.setHeader("Content-Type", "application/octet-stream");
         res.setHeader("Cache-Control", "no-cache");
         res.end(cachedDevGz);
@@ -108,19 +113,15 @@ export default defineConfig({
     cloudflare({
       inspectorPort: false,
       persistState:
-        process.env.CF_STATE_DIR !== undefined && process.env.CF_STATE_DIR !== ""
+        process.env.CF_STATE_DIR !== undefined &&
+        process.env.CF_STATE_DIR !== ""
           ? { path: process.env.CF_STATE_DIR }
           : true,
     }),
   ],
   server: {
     watch: {
-      ignored: [
-        "**/.*.tmpdir/**",
-        "**/.*.tmpdir",
-        "**/.audit/**",
-        "**/.audit",
-      ],
+      ignored: ["**/.*.tmpdir/**", "**/.*.tmpdir", "**/.audit/**", "**/.audit"],
     },
   },
 });

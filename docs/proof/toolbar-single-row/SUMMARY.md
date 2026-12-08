@@ -50,10 +50,10 @@ no page errors, and no failed requests. No code defect was found for the 500.
 - `pnpm check:fast` — exit 0 (comments, architecture, labels, refusal codes,
   features, binding types, typecheck, lint, build).
 - `pnpm exec vitest run tests/unit/csv-export.test.ts
-  tests/unit/shell-responsive-nav.test.ts tests/unit/ui-page-titles.test.ts
-  tests/unit/bundle-splitting.test.ts` — 4 files, 32 passed, 2 skipped.
+tests/unit/shell-responsive-nav.test.ts tests/unit/ui-page-titles.test.ts
+tests/unit/bundle-splitting.test.ts` — 4 files, 32 passed, 2 skipped.
 - `ALLOW_LOCAL_E2E=1 pnpm test:e2e tests/e2e/toolbar-single-row.spec.ts
-  tests/e2e/table-csv-export.spec.ts tests/e2e/money.spec.ts` — 10 passed
+tests/e2e/table-csv-export.spec.ts tests/e2e/money.spec.ts` — 10 passed
   (toolbar `@CSV2` 16.9s + `@CSV1`/money journey 1.0m), including the
   delivery-notes step; the fixture runtime guard fails on any
   console.error or HTTP 5xx across all audited routes.

@@ -23,7 +23,10 @@ function devSessionPositions(source: string): number[] {
 function expectDevGated(relative: string): void {
   const source = readSource(relative);
   const positions = devSessionPositions(source);
-  expect(positions.length, `${relative} should keep its dev-session call site`).toBeGreaterThan(0);
+  expect(
+    positions.length,
+    `${relative} should keep its dev-session call site`,
+  ).toBeGreaterThan(0);
   for (const index of positions) {
     const guardWindow = source.slice(Math.max(0, index - 200), index);
     expect(
@@ -43,7 +46,10 @@ function listJsFiles(dir: string): string[] {
   return found;
 }
 
-const clientAssetsDir = path.join(root, ".cloudflare/output/v0/workers/default/assets");
+const clientAssetsDir = path.join(
+  root,
+  ".cloudflare/output/v0/workers/default/assets",
+);
 
 describe("production skips POST /api/dev/session", () => {
   it("gates the main.tsx dev-session warmup behind import.meta.env.DEV", () => {
@@ -54,15 +60,21 @@ describe("production skips POST /api/dev/session", () => {
     expectDevGated("src/modules/access/views/ShellLayout.tsx");
   });
 
-  describe.runIf(existsSync(clientAssetsDir))("production client bundle", () => {
-    it("contains no /api/dev/session call", () => {
-      const files = listJsFiles(clientAssetsDir);
-      expect(files.length, "expected built client js assets").toBeGreaterThan(0);
-      for (const file of files) {
-        expect(readFileSync(file, "utf8"), path.relative(root, file)).not.toContain(
-          "/api/dev/session",
+  describe.runIf(existsSync(clientAssetsDir))(
+    "production client bundle",
+    () => {
+      it("contains no /api/dev/session call", () => {
+        const files = listJsFiles(clientAssetsDir);
+        expect(files.length, "expected built client js assets").toBeGreaterThan(
+          0,
         );
-      }
-    });
-  });
+        for (const file of files) {
+          expect(
+            readFileSync(file, "utf8"),
+            path.relative(root, file),
+          ).not.toContain("/api/dev/session");
+        }
+      });
+    },
+  );
 });

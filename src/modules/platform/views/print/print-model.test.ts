@@ -29,11 +29,15 @@ describe("numberToVietnameseWords", () => {
   });
 
   it("keeps zero-hundred digits explicit inside non-zero groups", () => {
-    expect(numberToVietnameseWords(1_005_000_000)).toBe("một tỷ không trăm lẻ năm triệu");
+    expect(numberToVietnameseWords(1_005_000_000)).toBe(
+      "một tỷ không trăm lẻ năm triệu",
+    );
     expect(numberToVietnameseWords(1_050_000_005)).toBe(
       "một tỷ không trăm năm mươi triệu lẻ năm",
     );
-    expect(numberToVietnameseWords(1_015_000)).toBe("một triệu không trăm mười lăm nghìn");
+    expect(numberToVietnameseWords(1_015_000)).toBe(
+      "một triệu không trăm mười lăm nghìn",
+    );
     expect(numberToVietnameseWords(37_098_000)).toBe(
       "ba mươi bảy triệu không trăm chín mươi tám nghìn",
     );

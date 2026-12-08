@@ -42,12 +42,15 @@ export function ProductViewDrawer({
           </div>
           <div className="catalog-spec-item">
             <dt>{TERM.pouch_style}</dt>
-            <dd>{product.pouchStyle ? POUCH_STYLE_LABEL[product.pouchStyle] : "—"}</dd>
+            <dd>
+              {product.pouchStyle ? POUCH_STYLE_LABEL[product.pouchStyle] : "—"}
+            </dd>
           </div>
           <div className="catalog-spec-item">
             <dt>{TERM.selling_price}</dt>
             <dd className="num">
-              {product.sellingPrice !== null && product.sellingPrice !== undefined
+              {product.sellingPrice !== null &&
+              product.sellingPrice !== undefined
                 ? `${product.sellingPrice.toLocaleString("vi-VN")} đ`
                 : "—"}
             </dd>
@@ -68,7 +71,8 @@ export function ProductViewDrawer({
             <div className="catalog-spec-item">
               <dt>Khổ màng / TP</dt>
               <dd className="num">
-                {product.webWidthMm ?? "—"} / {product.finishedWidthMm ?? "—"} mm
+                {product.webWidthMm ?? "—"} / {product.finishedWidthMm ?? "—"}{" "}
+                mm
               </dd>
             </div>
           ) : null}
@@ -76,7 +80,9 @@ export function ProductViewDrawer({
             <div className="catalog-spec-item catalog-spec-item--full">
               <dt>Bước phụ kiện</dt>
               <dd>
-                {product.accessorySteps.map((step) => ACCESSORY_STEP_LABEL[step]).join(", ")}
+                {product.accessorySteps
+                  .map((step) => ACCESSORY_STEP_LABEL[step])
+                  .join(", ")}
               </dd>
             </div>
           ) : null}
@@ -94,7 +100,11 @@ export function ProductViewDrawer({
           ) : null}
         </dl>
 
-        <BomPanel product={product} materials={materials} canEditProduct={canEditProduct} />
+        <BomPanel
+          product={product}
+          materials={materials}
+          canEditProduct={canEditProduct}
+        />
       </div>
 
       {canEditProduct ? (

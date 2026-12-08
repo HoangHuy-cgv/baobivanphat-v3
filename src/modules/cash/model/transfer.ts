@@ -27,10 +27,16 @@ export function parseTransferState(value: unknown): TransferState {
   for (const state of TRANSFER_STATES) {
     if (value === state) return state;
   }
-  throw new MoneyError("invalid_voucher_state", `${String(value)} is not a transfer state`);
+  throw new MoneyError(
+    "invalid_voucher_state",
+    `${String(value)} is not a transfer state`,
+  );
 }
 
-export function parseTransferLegs(from: unknown, to: unknown): {
+export function parseTransferLegs(
+  from: unknown,
+  to: unknown,
+): {
   fromAccount: FinancialAccount;
   toAccount: FinancialAccount;
 } {
@@ -51,7 +57,10 @@ export function parseTransferInput(raw: Record<string, unknown>): {
   unit: AccountingUnit;
   amount: number;
 } {
-  const { fromAccount, toAccount } = parseTransferLegs(raw.fromAccount, raw.toAccount);
+  const { fromAccount, toAccount } = parseTransferLegs(
+    raw.fromAccount,
+    raw.toAccount,
+  );
   return {
     fromAccount,
     toAccount,

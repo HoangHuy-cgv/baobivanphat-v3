@@ -3,7 +3,12 @@ import type { RefObject } from "react";
 import type { ProductRow } from "../../model/product.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { CatalogTable } from "../../../platform/public.ts";
-import { ACCESSORY_STEP_LABEL, LABEL, PRODUCT_GROUP_LABEL, TERM } from "../labels.ts";
+import {
+  ACCESSORY_STEP_LABEL,
+  LABEL,
+  PRODUCT_GROUP_LABEL,
+  TERM,
+} from "../labels.ts";
 
 export function ProductTable({
   products,
@@ -26,8 +31,12 @@ export function ProductTable({
       total={total}
       label="Danh sách sản phẩm"
       headers={[
-        <th scope="col" key="product">{LABEL.product}</th>,
-        <th scope="col" key="product-group">{TERM.product_group}</th>,
+        <th scope="col" key="product">
+          {LABEL.product}
+        </th>,
+        <th scope="col" key="product-group">
+          {TERM.product_group}
+        </th>,
         <th scope="col" key="lanes" className="center">
           {labelFor("field", "lanes")}
         </th>,
@@ -48,7 +57,9 @@ export function ProductTable({
         const stepsLabel =
           product.accessorySteps.length === 0
             ? null
-            : product.accessorySteps.map((step) => ACCESSORY_STEP_LABEL[step]).join(", ");
+            : product.accessorySteps
+                .map((step) => ACCESSORY_STEP_LABEL[step])
+                .join(", ");
         return (
           <tr
             key={product.id}

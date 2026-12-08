@@ -2,11 +2,15 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
+const root = path.resolve(
+  process.argv[2] ?? path.join(import.meta.dirname, ".."),
+);
 const modulesDir = path.join(root, "src", "modules");
 
 function stripComments(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:\\])\/\/.*$/gm, "$1");
 }
 
 function extractRelativeImportSites(src) {
@@ -17,7 +21,8 @@ function extractRelativeImportSites(src) {
     const at = m.index + m[0].lastIndexOf(m[1]);
     if (!sites.has(m[1])) sites.set(m[1], { index: at, typeOnly: false });
   }
-  const staticRe = /(?:^|[\n;])\s*(?:import|export)\s+(?:type\s+)?[^;]*?\bfrom\s*["']([^"']+)["']/g;
+  const staticRe =
+    /(?:^|[\n;])\s*(?:import|export)\s+(?:type\s+)?[^;]*?\bfrom\s*["']([^"']+)["']/g;
   for (const m of clean.matchAll(staticRe)) {
     const at = m.index + m[0].lastIndexOf(m[1]);
     if (!sites.has(m[1])) {
@@ -30,11 +35,17 @@ function extractRelativeImportSites(src) {
     const at = m.index + m[0].indexOf(m[1]);
     if (!sites.has(m[1])) sites.set(m[1], { index: at, typeOnly: false });
   }
-  return [...sites].map(([spec, { index, typeOnly }]) => ({ spec, index, typeOnly }));
+  return [...sites].map(([spec, { index, typeOnly }]) => ({
+    spec,
+    index,
+    typeOnly,
+  }));
 }
 
 function stripCssComments(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
+  return src.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
+    comment.replace(/[^\n]/g, " "),
+  );
 }
 
 function walkFiles(dir, test, out = []) {
@@ -83,7 +94,9 @@ function lineAt(src, index) {
 }
 
 function published(subpath) {
-  return subpath === "public.ts" || subpath === "public" || subpath === "public.css";
+  return (
+    subpath === "public.ts" || subpath === "public" || subpath === "public.css"
+  );
 }
 
 function moduleTarget(file, spec) {
@@ -124,14 +137,17 @@ for (const mod of moduleDirs) {
     }
   }
 
-  for (const file of walkFiles(modRoot, (entry) => /\.(css|scss|sass)$/.test(entry))) {
+  for (const file of walkFiles(modRoot, (entry) =>
+    /\.(css|scss|sass)$/.test(entry),
+  )) {
     const rel = path.relative(root, file).replaceAll("\\", "/");
     const src = readFileSync(file, "utf8");
     for (const { spec, index } of extractStylesheetImports(src)) {
       if (!spec.startsWith(".")) continue;
       const target = moduleTarget(file, spec);
       if (target === null || target.targetMod === mod) continue;
-      if (target.subpath === "public.css" || target.subpath === "public") continue;
+      if (target.subpath === "public.css" || target.subpath === "public")
+        continue;
       failures.push(
         `${rel}:${lineAt(src, index)}: imports "${target.targetMod}/${target.subpath}", but another module's stylesheet may only be imported as "${target.targetMod}/public.css". Import the published surface or move the shared rules.`,
       );
@@ -144,7 +160,8 @@ for (const mod of moduleDirs) {
     for (const { spec, index } of extractRelativeImportSites(src)) {
       if (!spec.startsWith(".")) continue;
       if (!/\.(css|scss|sass)(\?.*)?$/i.test(spec)) continue;
-      if (path.basename(file) === "entry.tsx" && spec === "./public.css") continue;
+      if (path.basename(file) === "entry.tsx" && spec === "./public.css")
+        continue;
       failures.push(
         `${rel}:${lineAt(src, index)}: imports stylesheet "${spec}". Only src/modules/${mod}/entry.tsx may import a stylesheet, and only as "./public.css". Move the rules into src/modules/${mod}/public.css and import it from entry.tsx.`,
       );
@@ -158,7 +175,9 @@ function dfs(mod, trail) {
   if (state === 1) {
     const start = trail.indexOf(mod);
     const cycle = [...trail.slice(start), mod].join(" -> ");
-    failures.push(`Module dependency cycle detected: ${cycle}. Break the cycle so module imports form a DAG.`);
+    failures.push(
+      `Module dependency cycle detected: ${cycle}. Break the cycle so module imports form a DAG.`,
+    );
     return;
   }
   if (state === 2) return;
@@ -170,7 +189,9 @@ for (const mod of graph.keys()) dfs(mod, []);
 
 const testsDir = path.join(root, "tests");
 if (statSync(testsDir, { throwIfNoEntry: false })) {
-  for (const file of walkFiles(testsDir, (entry) => /\.(ts|tsx)$/.test(entry))) {
+  for (const file of walkFiles(testsDir, (entry) =>
+    /\.(ts|tsx)$/.test(entry),
+  )) {
     const rel = path.relative(root, file).replaceAll("\\", "/");
     const src = readFileSync(file, "utf8");
     for (const { spec, index } of extractRelativeImportSites(src)) {
@@ -238,14 +259,16 @@ const GROUP_DIRECTION_NOTE = {
     "Discovery flows root -> module through import.meta.glob; a module importing the browser root inverts it.",
   "src/modules -> api":
     "Discovery flows root -> module through import.meta.glob; a module importing the server root inverts it.",
-  "src/modules -> scripts": "Modules ship to the Worker; node tooling is not a runtime dependency.",
+  "src/modules -> scripts":
+    "Modules ship to the Worker; node tooling is not a runtime dependency.",
 };
 
 function groupOf(rel) {
   if (rel === "app" || rel.startsWith("app/")) return "app";
   if (rel === "api" || rel.startsWith("api/")) return "api";
   if (rel === "scripts" || rel.startsWith("scripts/")) return "scripts";
-  if (rel === "src/modules" || rel.startsWith("src/modules/")) return "src/modules";
+  if (rel === "src/modules" || rel.startsWith("src/modules/"))
+    return "src/modules";
   return null;
 }
 
@@ -257,14 +280,21 @@ function boundaryTargetRel(file, spec) {
 }
 
 function isServerFile(rel) {
-  const match = rel.match(/^src\/modules\/[^/]+\/(service\/.*|routes\.ts|schema\.ts)$/);
-  return match !== null && !rel.endsWith(".test.ts") && !rel.endsWith(".test.tsx");
+  const match = rel.match(
+    /^src\/modules\/[^/]+\/(service\/.*|routes\.ts|schema\.ts)$/,
+  );
+  return (
+    match !== null && !rel.endsWith(".test.ts") && !rel.endsWith(".test.tsx")
+  );
 }
 
 const boundaryRoots = [
   { dir: path.join(root, "app"), test: (entry) => /\.(ts|tsx)$/.test(entry) },
   { dir: path.join(root, "api"), test: (entry) => /\.(ts|tsx)$/.test(entry) },
-  { dir: path.join(root, "scripts"), test: (entry) => /\.(mjs|mts|ts|tsx|js)$/.test(entry) },
+  {
+    dir: path.join(root, "scripts"),
+    test: (entry) => /\.(mjs|mts|ts|tsx|js)$/.test(entry),
+  },
   { dir: modulesDir, test: (entry) => /\.(ts|tsx)$/.test(entry) },
 ];
 
@@ -299,7 +329,11 @@ for (const { dir, test } of boundaryRoots) {
         targetRel.startsWith("src/modules/") &&
         targetRel !== "src/modules"
       ) {
-        const subpath = targetRel.slice("src/modules/".length).split("/").slice(1).join("/");
+        const subpath = targetRel
+          .slice("src/modules/".length)
+          .split("/")
+          .slice(1)
+          .join("/");
         if (!published(subpath)) {
           failures.push(
             `${rel}:${lineAt(src, index)}: registers module "${targetRel}" from a root file. Discover modules with import.meta.glob and reach another module only through its public.ts.`,
@@ -308,8 +342,15 @@ for (const { dir, test } of boundaryRoots) {
         }
       }
       if (isServerFile(rel) && targetRel.startsWith("src/modules/")) {
-        const subpath = targetRel.slice("src/modules/".length).split("/").slice(1).join("/");
-        const isEntry = subpath === "entry.tsx" || subpath === "entry.ts" || subpath === "entry";
+        const subpath = targetRel
+          .slice("src/modules/".length)
+          .split("/")
+          .slice(1)
+          .join("/");
+        const isEntry =
+          subpath === "entry.tsx" ||
+          subpath === "entry.ts" ||
+          subpath === "entry";
         const isView = subpath === "views" || subpath.startsWith("views/");
         if (isEntry || (isView && !typeOnly)) {
           failures.push(
@@ -324,8 +365,12 @@ for (const { dir, test } of boundaryRoots) {
 for (const mod of moduleDirs) {
   const stylesheet = path.join(modulesDir, mod, "public.css");
   if (!statSync(stylesheet, { throwIfNoEntry: false })) continue;
-  const loader = mod === "platform" ? path.join(root, "app", "main.tsx") : path.join(modulesDir, mod, "entry.tsx");
-  const expected = mod === "platform" ? "../src/modules/platform/public.css" : "./public.css";
+  const loader =
+    mod === "platform"
+      ? path.join(root, "app", "main.tsx")
+      : path.join(modulesDir, mod, "entry.tsx");
+  const expected =
+    mod === "platform" ? "../src/modules/platform/public.css" : "./public.css";
   let loaded = false;
   try {
     const src = readFileSync(loader, "utf8");
@@ -338,7 +383,8 @@ for (const mod of moduleDirs) {
     loaded = false;
   }
   if (!loaded) {
-    const importer = mod === "platform" ? "app/main.tsx" : `src/modules/${mod}/entry.tsx`;
+    const importer =
+      mod === "platform" ? "app/main.tsx" : `src/modules/${mod}/entry.tsx`;
     failures.push(
       `src/modules/${mod}/public.css exists but ${importer} does not import "${expected}". Import it from ${importer} so the published stylesheet loads once.`,
     );
@@ -356,7 +402,10 @@ if (statSync(gitignorePath, { throwIfNoEntry: false })) {
       ".gitignore: does not ignore .cloudflare/. The Miniflare state, e2e state, and generated types inside the checkout stay untracked.",
     );
   }
-  const tracked = spawnSync("git", ["ls-files", "--", ".cloudflare"], { cwd: root, encoding: "utf8" });
+  const tracked = spawnSync("git", ["ls-files", "--", ".cloudflare"], {
+    cwd: root,
+    encoding: "utf8",
+  });
   if (tracked.status === 0 && tracked.stdout.trim() !== "") {
     failures.push(
       `.cloudflare/: tracks "${tracked.stdout.trim().split("\n")[0]}". Host and toolchain state inside the checkout stays untracked.`,
@@ -378,9 +427,16 @@ if (statSync(e2eDir, { throwIfNoEntry: false })) {
 }
 
 if (failures.length > 0) {
-  console.error("Architecture check failed:\n" + failures.map((f) => `- ${f}`).join("\n"));
+  console.error(
+    "Architecture check failed:\n" + failures.map((f) => `- ${f}`).join("\n"),
+  );
   process.exit(1);
 }
 
-const edgeCount = [...graph.values()].reduce((sum, edges) => sum + edges.size, 0);
-console.log(`Architecture OK: ${moduleDirs.length} modules form an acyclic DAG over ${edgeCount} import edges.`);
+const edgeCount = [...graph.values()].reduce(
+  (sum, edges) => sum + edges.size,
+  0,
+);
+console.log(
+  `Architecture OK: ${moduleDirs.length} modules form an acyclic DAG over ${edgeCount} import edges.`,
+);

@@ -18,14 +18,20 @@ import {
 } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
 
-export async function listOpeningBalanceRows(env: Env): Promise<OpeningBalanceMap> {
+export async function listOpeningBalanceRows(
+  env: Env,
+): Promise<OpeningBalanceMap> {
   return listOpeningBalances(env);
 }
 
-export async function listOpeningBalancesRoute(env: Env, request: Request): Promise<Response> {
+export async function listOpeningBalancesRoute(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_payment_voucher") !== "allow")
+    return forbidden();
   return json({ openings: await listOpeningBalanceRows(env) }, 200);
 }
 
@@ -37,13 +43,17 @@ export async function setOpeningBalanceRoute(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "set_opening_balance") !== "allow") return forbidden();
+  if (permissionLevel(session, "set_opening_balance") !== "allow")
+    return forbidden();
 
   try {
     const account: FinancialAccount = parseAccount(accountParam);
     const raw = await readJsonRecord(request);
     if (raw === null) {
-      throw new MoneyError("invalid_opening_balance", "an opening balance needs an amount");
+      throw new MoneyError(
+        "invalid_opening_balance",
+        "an opening balance needs an amount",
+      );
     }
     const amount = parseOpeningBalance(raw.amount);
     const stored = await setOpeningBalance(
@@ -55,7 +65,12 @@ export async function setOpeningBalanceRoute(
       now,
     );
     return json(
-      { opening: { account: stored.account, openingBalance: stored.openingBalance } },
+      {
+        opening: {
+          account: stored.account,
+          openingBalance: stored.openingBalance,
+        },
+      },
       200,
     );
   } catch (error) {

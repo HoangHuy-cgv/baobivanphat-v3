@@ -1,9 +1,18 @@
 import { useId, useState } from "react";
 import { Form } from "react-router";
 
-import { PRINT_TYPES, allowsDecimalQuantity, type PrintType, type ProductGroup } from "../model/order.ts";
+import {
+  PRINT_TYPES,
+  allowsDecimalQuantity,
+  type PrintType,
+  type ProductGroup,
+} from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
-import { InlineField, formatGroupedInput, parseGroupedInput } from "../../platform/public.ts";
+import {
+  InlineField,
+  formatGroupedInput,
+  parseGroupedInput,
+} from "../../platform/public.ts";
 import { MediaThumb } from "./MediaThumb.tsx";
 import type { FrameAlert } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL } from "./labels.ts";
@@ -76,7 +85,8 @@ export function QuotationFormDrawer({
   const groupsLocked = draft.lines.length > 0;
   const spec = draft.spec;
 
-  const selectedCustomer = customers.find((c) => c.id === draft.customerId) ?? null;
+  const selectedCustomer =
+    customers.find((c) => c.id === draft.customerId) ?? null;
   const customerBrands = selectedCustomer?.brands ?? [];
 
   const unpricedMatches = products.filter((product) => {
@@ -94,7 +104,9 @@ export function QuotationFormDrawer({
     return true;
   });
   const pickedExisting =
-    unpricedMatches.find((entry) => entry.id === existingId) ?? unpricedMatches[0] ?? null;
+    unpricedMatches.find((entry) => entry.id === existingId) ??
+    unpricedMatches[0] ??
+    null;
 
   function patchSpec(patch: Partial<QuoteSpecDraft>) {
     onDraft({ ...draft, spec: { ...draft.spec, ...patch } });
@@ -103,7 +115,11 @@ export function QuotationFormDrawer({
   function switchGroup(group: ProductGroup) {
     if (groupsLocked) return;
     const nextPrint: PrintType =
-      group === "single_film_pouch" ? "silk_screen" : draft.printType === "silk_screen" ? "rotogravure" : draft.printType;
+      group === "single_film_pouch"
+        ? "silk_screen"
+        : draft.printType === "silk_screen"
+          ? "rotogravure"
+          : draft.printType;
     onDraft({
       ...draft,
       productGroup: group,
@@ -116,8 +132,13 @@ export function QuotationFormDrawer({
   function switchPouchStyle(style: string) {
     const current = uiClosureOf(spec);
     const allowed = allowedClosuresForStyle(style);
-    const nextUi = allowed.includes(current) ? current : defaultUiClosureForStyle(style);
-    patchSpec({ pouchStyle: style, ...defaultsForStyleClosure(draft.productGroup, style, nextUi) });
+    const nextUi = allowed.includes(current)
+      ? current
+      : defaultUiClosureForStyle(style);
+    patchSpec({
+      pouchStyle: style,
+      ...defaultsForStyleClosure(draft.productGroup, style, nextUi),
+    });
   }
 
   function toggleException(chip: ExceptionChip) {
@@ -135,7 +156,9 @@ export function QuotationFormDrawer({
     }
     onDraft({
       ...draft,
-      note: active ? noteRemove(draft.note, chip.note) : noteAdd(draft.note, chip.note),
+      note: active
+        ? noteRemove(draft.note, chip.note)
+        : noteAdd(draft.note, chip.note),
       spec: nextSpec,
     });
   }
@@ -151,7 +174,11 @@ export function QuotationFormDrawer({
 
   function addSpecLine() {
     if (draft.primaryName.trim() === "") return;
-    const finalName = withBrandInName(draft.primaryName, draft.brand, isCustomGroup);
+    const finalName = withBrandInName(
+      draft.primaryName,
+      draft.brand,
+      isCustomGroup,
+    );
     const line: QuoteDraftLine = {
       ...emptyQuoteLine(draft.productGroup),
       productName: finalName,
@@ -183,7 +210,10 @@ export function QuotationFormDrawer({
   const needsSide = needsSideGusset(spec.pouchStyle);
   const layerChips = parseLayerChips(spec.materialSpec);
   const resolvedPreviewName =
-    isCustomGroup && draft.primaryName.trim() !== "" && draft.brand.trim() !== "" && !nameHasBrand(draft.primaryName, draft.brand)
+    isCustomGroup &&
+    draft.primaryName.trim() !== "" &&
+    draft.brand.trim() !== "" &&
+    !nameHasBrand(draft.primaryName, draft.brand)
       ? withBrandInName(draft.primaryName, draft.brand, true)
       : null;
   const canSubmit =
@@ -199,22 +229,42 @@ export function QuotationFormDrawer({
           testId: `quote-closure-${key}`,
           active: uiClosure === key,
           onToggle: () =>
-            patchSpec({ ...defaultsForStyleClosure(draft.productGroup, spec.pouchStyle, key) }),
+            patchSpec({
+              ...defaultsForStyleClosure(
+                draft.productGroup,
+                spec.pouchStyle,
+                key,
+              ),
+            }),
         }))
       : [];
   const chips: QuoteChip[] =
-    draft.productGroup === "laminated_roll" ? [] : exceptionChips(draft, toggleException);
+    draft.productGroup === "laminated_roll"
+      ? []
+      : exceptionChips(draft, toggleException);
 
   return (
     <Form method="post" className="order-create">
-      <input type="hidden" name="intent" value={mode === "edit" ? "update-quote" : "create-quote"} />
-      {draft.quotationId ? <input type="hidden" name="id" value={draft.quotationId} /> : null}
-      {draft.updatedAt ? <input type="hidden" name="updatedAt" value={draft.updatedAt} /> : null}
+      <input
+        type="hidden"
+        name="intent"
+        value={mode === "edit" ? "update-quote" : "create-quote"}
+      />
+      {draft.quotationId ? (
+        <input type="hidden" name="id" value={draft.quotationId} />
+      ) : null}
+      {draft.updatedAt ? (
+        <input type="hidden" name="updatedAt" value={draft.updatedAt} />
+      ) : null}
       <input type="hidden" name="payload" value={buildQuotePayload(draft)} />
 
       <div className="drawer-form__body quote-v1-stack">
         {alert ? (
-          <div role="alert" className="sales-alert" data-testid="quote-form-alert">
+          <div
+            role="alert"
+            className="sales-alert"
+            data-testid="quote-form-alert"
+          >
             {alert.text}
           </div>
         ) : null}
@@ -225,7 +275,9 @@ export function QuotationFormDrawer({
             aria-label="Khách hàng xin giá"
             data-testid="quote-customer-select"
             value={draft.customerId}
-            onChange={(event) => onDraft({ ...draft, customerId: event.target.value })}
+            onChange={(event) =>
+              onDraft({ ...draft, customerId: event.target.value })
+            }
           >
             <option value="">Chọn khách hàng…</option>
             {customers.map((customer) => (
@@ -243,9 +295,15 @@ export function QuotationFormDrawer({
                 data-testid="quote-brand-input"
                 className="inline-field__input"
                 list={customerBrands.length > 0 ? brandListId : undefined}
-                placeholder={isCustomGroup ? "Thương hiệu (bắt buộc)..." : `${labelFor("entity", "brand")}...`}
+                placeholder={
+                  isCustomGroup
+                    ? "Thương hiệu (bắt buộc)..."
+                    : `${labelFor("entity", "brand")}...`
+                }
                 value={draft.brand}
-                onChange={(event) => onDraft({ ...draft, brand: event.target.value })}
+                onChange={(event) =>
+                  onDraft({ ...draft, brand: event.target.value })
+                }
               />
             </InlineField>
             {customerBrands.length > 0 ? (
@@ -258,7 +316,11 @@ export function QuotationFormDrawer({
           </div>
         </div>
 
-        <div className="quote-chips-3" role="group" aria-label="Nhóm hàng xin giá">
+        <div
+          className="quote-chips-3"
+          role="group"
+          aria-label="Nhóm hàng xin giá"
+        >
           {QUOTATION_GROUPS.map((group) => (
             <QuoteChipButton
               key={group}
@@ -274,7 +336,11 @@ export function QuotationFormDrawer({
 
         {draft.productGroup !== "laminated_roll" ? (
           <>
-            <div className={`quote-chips-${pouchOptions.length === 4 ? 4 : 3} quote-chips--wrap`} role="group" aria-label={labelFor("field", "pouch_style")}>
+            <div
+              className={`quote-chips-${pouchOptions.length === 4 ? 4 : 3} quote-chips--wrap`}
+              role="group"
+              aria-label={labelFor("field", "pouch_style")}
+            >
               {pouchOptions.map((style) => (
                 <QuoteChipButton
                   key={style}
@@ -287,11 +353,18 @@ export function QuotationFormDrawer({
               ))}
             </div>
 
-            <QuoteChipRow chips={closureChips} label={labelFor("field", "closure")} />
+            <QuoteChipRow
+              chips={closureChips}
+              label={labelFor("field", "closure")}
+            />
           </>
         ) : null}
 
-        <div className="quote-chips-4" role="group" aria-label="Kiểu in xin giá">
+        <div
+          className="quote-chips-4"
+          role="group"
+          aria-label="Kiểu in xin giá"
+        >
           {PRINT_TYPES.map((printType) => (
             <QuoteChipButton
               key={printType}
@@ -337,7 +410,9 @@ export function QuotationFormDrawer({
                   className="inline-field__input num"
                   placeholder="Số màu"
                   value={draft.colorCount}
-                  onChange={(event) => onDraft({ ...draft, colorCount: event.target.value })}
+                  onChange={(event) =>
+                    onDraft({ ...draft, colorCount: event.target.value })
+                  }
                 />
               </InlineField>
             ) : null}
@@ -419,7 +494,11 @@ export function QuotationFormDrawer({
 
         <div className="quote-structure-block">
           {draft.productGroup !== "single_film_pouch" ? (
-            <div className="quote-film-bar" role="group" aria-label="Cấu trúc màng">
+            <div
+              className="quote-film-bar"
+              role="group"
+              aria-label="Cấu trúc màng"
+            >
               {LAMINATED_STRUCTURE_LAYERS.map((layer, idx) => (
                 <div key={layer.key} className="quote-film-bar__layer">
                   {idx > 0 ? <span className="quote-sep">│</span> : null}
@@ -434,7 +513,11 @@ export function QuotationFormDrawer({
                         style={active ? { color: layer.color } : undefined}
                         onClick={() =>
                           patchSpec({
-                            materialSpec: toggleLaminatedMaterial(spec.materialSpec, layer.key, opt),
+                            materialSpec: toggleLaminatedMaterial(
+                              spec.materialSpec,
+                              layer.key,
+                              opt,
+                            ),
                           })
                         }
                       >
@@ -446,16 +529,26 @@ export function QuotationFormDrawer({
               ))}
             </div>
           ) : (
-            <div className="quote-film-bar" role="group" aria-label="Chất liệu màng đơn">
+            <div
+              className="quote-film-bar"
+              role="group"
+              aria-label="Chất liệu màng đơn"
+            >
               {SINGLE_FILM_MATERIALS.map((mat) => (
                 <button
                   key={mat}
                   type="button"
                   data-testid={`quote-film-${mat}`}
                   className={`quote-film-chip${spec.materialSpec === mat ? " is-on" : ""}`}
-                  style={spec.materialSpec === mat ? { color: "var(--primary)" } : undefined}
+                  style={
+                    spec.materialSpec === mat
+                      ? { color: "var(--primary)" }
+                      : undefined
+                  }
                   onClick={() =>
-                    patchSpec({ materialSpec: spec.materialSpec === mat ? "" : mat })
+                    patchSpec({
+                      materialSpec: spec.materialSpec === mat ? "" : mat,
+                    })
                   }
                 >
                   {mat}
@@ -463,7 +556,11 @@ export function QuotationFormDrawer({
               ))}
             </div>
           )}
-          <input type="hidden" data-testid="quote-spec-material" value={spec.materialSpec} />
+          <input
+            type="hidden"
+            data-testid="quote-spec-material"
+            value={spec.materialSpec}
+          />
         </div>
 
         <div className="quote-spec-detail-block">
@@ -479,7 +576,9 @@ export function QuotationFormDrawer({
                   : "Mô tả sản phẩm / dùng để làm gì (vd: Túi bún bò khô, thực phẩm sấy)..."
               }
               value={draft.primaryName}
-              onChange={(event) => onDraft({ ...draft, primaryName: event.target.value })}
+              onChange={(event) =>
+                onDraft({ ...draft, primaryName: event.target.value })
+              }
             />
 
             <InlineField
@@ -488,16 +587,26 @@ export function QuotationFormDrawer({
             >
               <input
                 type="text"
-                inputMode={allowsDecimalQuantity(draft.productGroup) ? "decimal" : "numeric"}
+                inputMode={
+                  allowsDecimalQuantity(draft.productGroup)
+                    ? "decimal"
+                    : "numeric"
+                }
                 aria-label="Số lượng dự kiến"
                 data-testid="quote-new-qty"
                 className="inline-field__input num"
                 placeholder={defaultQtyFor(draft.productGroup)}
-                value={formatGroupedInput(draft.primaryQty, allowsDecimalQuantity(draft.productGroup))}
+                value={formatGroupedInput(
+                  draft.primaryQty,
+                  allowsDecimalQuantity(draft.productGroup),
+                )}
                 onChange={(event) =>
                   onDraft({
                     ...draft,
-                    primaryQty: parseGroupedInput(event.target.value, allowsDecimalQuantity(draft.productGroup)),
+                    primaryQty: parseGroupedInput(
+                      event.target.value,
+                      allowsDecimalQuantity(draft.productGroup),
+                    ),
                   })
                 }
               />
@@ -514,7 +623,9 @@ export function QuotationFormDrawer({
             </button>
           </div>
           {resolvedPreviewName ? (
-            <div className="sales-hint quote-name-preview">Tên SP sẽ lưu: {resolvedPreviewName}</div>
+            <div className="sales-hint quote-name-preview">
+              Tên SP sẽ lưu: {resolvedPreviewName}
+            </div>
           ) : null}
         </div>
 
@@ -526,7 +637,9 @@ export function QuotationFormDrawer({
               data-testid="quote-source-existing"
               onClick={() => setPickExistingOpen((open) => !open)}
             >
-              {pickExistingOpen ? "Đóng danh sách chưa giá" : `Chọn SP danh mục chưa giá (${unpricedMatches.length})`}
+              {pickExistingOpen
+                ? "Đóng danh sách chưa giá"
+                : `Chọn SP danh mục chưa giá (${unpricedMatches.length})`}
             </button>
             {pickExistingOpen ? (
               <div className="order-add">
@@ -546,13 +659,25 @@ export function QuotationFormDrawer({
                 <InlineField>
                   <input
                     type="text"
-                    inputMode={allowsDecimalQuantity(draft.productGroup) ? "decimal" : "numeric"}
+                    inputMode={
+                      allowsDecimalQuantity(draft.productGroup)
+                        ? "decimal"
+                        : "numeric"
+                    }
                     aria-label="Số lượng dòng có sẵn"
                     data-testid="quote-existing-qty"
                     className="inline-field__input num"
-                    value={formatGroupedInput(existingQty, allowsDecimalQuantity(draft.productGroup))}
+                    value={formatGroupedInput(
+                      existingQty,
+                      allowsDecimalQuantity(draft.productGroup),
+                    )}
                     onChange={(event) =>
-                      setExistingQty(parseGroupedInput(event.target.value, allowsDecimalQuantity(draft.productGroup)))
+                      setExistingQty(
+                        parseGroupedInput(
+                          event.target.value,
+                          allowsDecimalQuantity(draft.productGroup),
+                        ),
+                      )
                     }
                   />
                 </InlineField>
@@ -575,23 +700,35 @@ export function QuotationFormDrawer({
             <thead>
               <tr>
                 <th scope="col">{labelFor("entity", "product")}</th>
-                <th scope="col" className="num">{labelFor("field", "quantity")}</th>
-                <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
+                <th scope="col" className="num">
+                  {labelFor("field", "quantity")}
+                </th>
+                <th scope="col" className="num">
+                  {labelFor("field", "unit_price")}
+                </th>
                 <th scope="col" className="num" style={{ width: 32 }}></th>
               </tr>
             </thead>
             <tbody>
               {draft.lines.map((line, index) => {
-                const shortName = shortProductName(line.productName, draft.brand);
+                const shortName = shortProductName(
+                  line.productName,
+                  draft.brand,
+                );
                 return (
                   <tr key={line.key} data-testid={`quote-line-item-${index}`}>
                     <td className="order-line__name">
                       <strong>{shortName}</strong>
-                      <span className="quote-line-brand-hidden">{line.productName}</span>
+                      <span className="quote-line-brand-hidden">
+                        {line.productName}
+                      </span>
                     </td>
                     <td className="num">
                       {Number(line.quantity) > 0
-                        ? quoteQtyLabel(Number(line.quantity) || 0, draft.productGroup)
+                        ? quoteQtyLabel(
+                            Number(line.quantity) || 0,
+                            draft.productGroup,
+                          )
                         : "Chưa có SL"}
                     </td>
                     <td className="num">
@@ -622,7 +759,10 @@ export function QuotationFormDrawer({
         ) : null}
 
         {chips.length > 0 ? (
-          <QuoteChipRow chips={chips} label={labelFor("field", "exception_chips")} />
+          <QuoteChipRow
+            chips={chips}
+            label={labelFor("field", "exception_chips")}
+          />
         ) : null}
 
         <div className="quote-media-split">
@@ -631,7 +771,9 @@ export function QuotationFormDrawer({
               printType={draft.printType}
               designFileKey={draft.designFileKey}
               editable
-              onDesignChange={(key) => onDraft({ ...draft, designFileKey: key })}
+              onDesignChange={(key) =>
+                onDraft({ ...draft, designFileKey: key })
+              }
             />
           </div>
 
@@ -642,7 +784,9 @@ export function QuotationFormDrawer({
             rows={5}
             placeholder="Ghi chú thêm (số màu in, số lượng khách cần, yêu cầu giao hàng...)"
             value={draft.note}
-            onChange={(event) => onDraft({ ...draft, note: event.target.value })}
+            onChange={(event) =>
+              onDraft({ ...draft, note: event.target.value })
+            }
           />
         </div>
       </div>

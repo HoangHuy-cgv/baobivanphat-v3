@@ -65,7 +65,13 @@ export function QuoteChipButton({
   );
 }
 
-export function QuoteChipRow({ chips, label }: { chips: QuoteChip[]; label: string }) {
+export function QuoteChipRow({
+  chips,
+  label,
+}: {
+  chips: QuoteChip[];
+  label: string;
+}) {
   if (chips.length === 0) return null;
   return (
     <div
@@ -122,7 +128,11 @@ export function exceptionChips(
   onToggle: (chip: ExceptionChip) => void,
 ): QuoteChip[] {
   const uiClosure = uiClosureOf(draft.spec);
-  return exceptionChipsFor(draft.productGroup, draft.spec.pouchStyle, uiClosure).map((chip) => ({
+  return exceptionChipsFor(
+    draft.productGroup,
+    draft.spec.pouchStyle,
+    uiClosure,
+  ).map((chip) => ({
     key: chip.key,
     label: chip.label,
     testId: chip.testId,

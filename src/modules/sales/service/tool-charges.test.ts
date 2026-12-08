@@ -11,11 +11,17 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return { ...actual, sessionFor: async () => holders.session };
 });
 
-import { approveToolCharge, cancelToolCharge, createToolCharge, updateToolCharge } from "./tool-charges.ts";
+import {
+  approveToolCharge,
+  cancelToolCharge,
+  createToolCharge,
+  updateToolCharge,
+} from "./tool-charges.ts";
 import { loadOrderView } from "./orders.ts";
 
 const NOW = new Date("2026-09-15T03:00:00.000Z");
@@ -40,8 +46,13 @@ function request(body: unknown = {}, method = "POST"): Request {
   });
 }
 
-async function answered(response: Response): Promise<Record<string, unknown> & { status: number; error?: string }> {
-  return { status: response.status, ...((await response.json().catch(() => ({}))) as Record<string, unknown>) };
+async function answered(
+  response: Response,
+): Promise<Record<string, unknown> & { status: number; error?: string }> {
+  return {
+    status: response.status,
+    ...((await response.json().catch(() => ({}))) as Record<string, unknown>),
+  };
 }
 
 let env: Env;
@@ -75,7 +86,9 @@ function markDelivered(): void {
     `insert into delivery_line (id, delivery_id, sales_order_line_id, product_id, quantity_micros, unit_price, created_at) values ` +
       `('delivery-line-1', 'delivery-1', '${LINE}', 'product-1', 1000000000, 5000, 1)`,
   );
-  db.exec(`update delivery set state = 'delivery_done' where id = 'delivery-1'`);
+  db.exec(
+    `update delivery set state = 'delivery_done' where id = 'delivery-1'`,
+  );
 }
 
 function markPaid(amount: number): void {
@@ -102,9 +115,16 @@ async function amountToCollect(): Promise<number> {
   return view.amountToCollect;
 }
 
-async function createCharge(amount = 1_000_000): Promise<Record<string, unknown> & { status: number; error?: string }> {
+async function createCharge(
+  amount = 1_000_000,
+): Promise<Record<string, unknown> & { status: number; error?: string }> {
   return answered(
-    await createToolCharge(env, request({ amount, printToolId: TOOL, note: "Trục mới phát sinh" }), ORDER, NOW),
+    await createToolCharge(
+      env,
+      request({ amount, printToolId: TOOL, note: "Trục mới phát sinh" }),
+      ORDER,
+      NOW,
+    ),
   );
 }
 
@@ -132,16 +152,31 @@ describe("post-sale tool charge service", () => {
     expect(await amountToCollect()).toBe(5_400_000);
 
     const self = await answered(
-      await approveToolCharge(env, request(), ORDER, String((created.charge as { id: string }).id), NOW),
+      await approveToolCharge(
+        env,
+        request(),
+        ORDER,
+        String((created.charge as { id: string }).id),
+        NOW,
+      ),
     );
     expect(self).toMatchObject({ status: 400, error: "self_approval" });
 
     signIn("director");
     const approved = await answered(
-      await approveToolCharge(env, request(), ORDER, String((created.charge as { id: string }).id), NOW),
+      await approveToolCharge(
+        env,
+        request(),
+        ORDER,
+        String((created.charge as { id: string }).id),
+        NOW,
+      ),
     );
     expect(approved.status).toBe(200);
-    expect(approved.charge).toMatchObject({ state: "approved", approvedBy: "employee-director" });
+    expect(approved.charge).toMatchObject({
+      state: "approved",
+      approvedBy: "employee-director",
+    });
 
     const view = await loadOrderView(env, ORDER);
     expect(view?.toolChargeAmount).toBe(1_000_000);
@@ -154,19 +189,51 @@ describe("post-sale tool charge service", () => {
     const created = await createCharge();
     const chargeId = String((created.charge as { id: string }).id);
     signIn("director");
-    expect((await answered(await approveToolCharge(env, request(), ORDER, chargeId, NOW))).status).toBe(200);
+    expect(
+      (
+        await answered(
+          await approveToolCharge(env, request(), ORDER, chargeId, NOW),
+        )
+      ).status,
+    ).toBe(200);
 
     expect(
-      await answered(await updateToolCharge(env, request({ amount: 2_000_000 }, "PATCH"), ORDER, chargeId, NOW)),
+      await answered(
+        await updateToolCharge(
+          env,
+          request({ amount: 2_000_000 }, "PATCH"),
+          ORDER,
+          chargeId,
+          NOW,
+        ),
+      ),
     ).toMatchObject({ status: 400, error: "invalid_tool_charge_state" });
     expect(
-      await answered(await cancelToolCharge(env, request({ reason: "Sai giá" }), ORDER, chargeId, NOW)),
+      await answered(
+        await cancelToolCharge(
+          env,
+          request({ reason: "Sai giá" }),
+          ORDER,
+          chargeId,
+          NOW,
+        ),
+      ),
     ).toMatchObject({ status: 400, error: "invalid_tool_charge_state" });
     expect(
-      await answered(await approveToolCharge(env, request(), ORDER, chargeId, NOW)),
+      await answered(
+        await approveToolCharge(env, request(), ORDER, chargeId, NOW),
+      ),
     ).toMatchObject({ status: 400, error: "invalid_tool_charge_state" });
     expect(
-      await answered(await cancelToolCharge(env, request({ reason: "Sai giá" }), ORDER, "missing", NOW)),
+      await answered(
+        await cancelToolCharge(
+          env,
+          request({ reason: "Sai giá" }),
+          ORDER,
+          "missing",
+          NOW,
+        ),
+      ),
     ).toMatchObject({ status: 404, error: "tool_charge_not_found" });
   });
 
@@ -174,11 +241,25 @@ describe("post-sale tool charge service", () => {
     const created = await createCharge();
     const chargeId = String((created.charge as { id: string }).id);
     expect(
-      await answered(await cancelToolCharge(env, request({ reason: "" }), ORDER, chargeId, NOW)),
+      await answered(
+        await cancelToolCharge(
+          env,
+          request({ reason: "" }),
+          ORDER,
+          chargeId,
+          NOW,
+        ),
+      ),
     ).toMatchObject({ status: 400, error: "missing_reason" });
 
     const cancelled = await answered(
-      await cancelToolCharge(env, request({ reason: "Khách đổi trục" }), ORDER, chargeId, NOW),
+      await cancelToolCharge(
+        env,
+        request({ reason: "Khách đổi trục" }),
+        ORDER,
+        chargeId,
+        NOW,
+      ),
     );
     expect(cancelled.status).toBe(200);
     expect(cancelled.charge).toMatchObject({ state: "cancel" });
@@ -187,7 +268,10 @@ describe("post-sale tool charge service", () => {
 
   it("refuses a settled charge month for create, approve, and cancel", async () => {
     closeMonth("2026-09");
-    expect(await createCharge()).toMatchObject({ status: 400, error: "settled_month_locked" });
+    expect(await createCharge()).toMatchObject({
+      status: 400,
+      error: "settled_month_locked",
+    });
 
     db.exec("delete from blowing_month_close");
     const created = await createCharge();
@@ -196,10 +280,20 @@ describe("post-sale tool charge service", () => {
 
     signIn("director");
     expect(
-      await answered(await approveToolCharge(env, request(), ORDER, chargeId, NOW)),
+      await answered(
+        await approveToolCharge(env, request(), ORDER, chargeId, NOW),
+      ),
     ).toMatchObject({ status: 400, error: "settled_month_locked" });
     expect(
-      await answered(await cancelToolCharge(env, request({ reason: "Sai" }), ORDER, chargeId, NOW)),
+      await answered(
+        await cancelToolCharge(
+          env,
+          request({ reason: "Sai" }),
+          ORDER,
+          chargeId,
+          NOW,
+        ),
+      ),
     ).toMatchObject({ status: 400, error: "settled_month_locked" });
   });
 
@@ -207,7 +301,13 @@ describe("post-sale tool charge service", () => {
     const created = await createCharge();
     const firstId = String((created.charge as { id: string }).id);
     signIn("director");
-    expect((await answered(await approveToolCharge(env, request(), ORDER, firstId, NOW))).status).toBe(200);
+    expect(
+      (
+        await answered(
+          await approveToolCharge(env, request(), ORDER, firstId, NOW),
+        )
+      ).status,
+    ).toBe(200);
 
     signIn("accountant");
     const second = await createCharge(250_000);
@@ -221,28 +321,48 @@ describe("post-sale tool charge service", () => {
 
     signIn("director");
     expect(
-      await answered(await approveToolCharge(env, request(), ORDER, secondId, NOW)),
+      await answered(
+        await approveToolCharge(env, request(), ORDER, secondId, NOW),
+      ),
     ).toMatchObject({ status: 400, error: "invalid_order_state" });
-    expect(await createCharge()).toMatchObject({ status: 400, error: "invalid_order_state" });
+    expect(await createCharge()).toMatchObject({
+      status: 400,
+      error: "invalid_order_state",
+    });
   });
 
   it("refuses a draft order and a missing print tool", async () => {
     db.exec(`update sales_order set state = 'draft' where id = '${ORDER}'`);
-    expect(await createCharge()).toMatchObject({ status: 400, error: "invalid_order_state" });
+    expect(await createCharge()).toMatchObject({
+      status: 400,
+      error: "invalid_order_state",
+    });
 
     db.exec(`update sales_order set state = 'sale' where id = '${ORDER}'`);
     expect(
       await answered(
-        await createToolCharge(env, request({ amount: 1_000, printToolId: "missing" }), ORDER, NOW),
+        await createToolCharge(
+          env,
+          request({ amount: 1_000, printToolId: "missing" }),
+          ORDER,
+          NOW,
+        ),
       ),
     ).toMatchObject({ status: 400, error: "invalid_tool_charge" });
-    expect(await createCharge(0)).toMatchObject({ status: 400, error: "invalid_tool_charge" });
+    expect(await createCharge(0)).toMatchObject({
+      status: 400,
+      error: "invalid_tool_charge",
+    });
   });
 });
 
 describe("optimistic locking on tool charge edits", () => {
   function storedUpdatedAt(chargeId: string): string {
-    const row = db.prepare("select updated_at as updatedAt from sales_tool_charge where id = ?").get(chargeId) as {
+    const row = db
+      .prepare(
+        "select updated_at as updatedAt from sales_tool_charge where id = ?",
+      )
+      .get(chargeId) as {
       updatedAt: number;
     };
     return new Date(row.updatedAt * 1000).toISOString();
@@ -256,18 +376,39 @@ describe("optimistic locking on tool charge edits", () => {
 
     signIn("accountant");
     const saved = await answered(
-      await updateToolCharge(env, request({ amount: 2_000_000, updatedAt: fresh }, "PATCH"), ORDER, chargeId, NOW),
+      await updateToolCharge(
+        env,
+        request({ amount: 2_000_000, updatedAt: fresh }, "PATCH"),
+        ORDER,
+        chargeId,
+        NOW,
+      ),
     );
     expect(saved.status).toBe(200);
 
-    db.prepare("update sales_tool_charge set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, chargeId);
+    db.prepare("update sales_tool_charge set updated_at = ? where id = ?").run(
+      Date.parse(fresh) / 1000 + 60,
+      chargeId,
+    );
     const stale = await answered(
-      await updateToolCharge(env, request({ amount: 3_000_000, updatedAt: fresh }, "PATCH"), ORDER, chargeId, NOW),
+      await updateToolCharge(
+        env,
+        request({ amount: 3_000_000, updatedAt: fresh }, "PATCH"),
+        ORDER,
+        chargeId,
+        NOW,
+      ),
     );
     expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
 
     const legacy = await answered(
-      await updateToolCharge(env, request({ amount: 4_000_000 }, "PATCH"), ORDER, chargeId, NOW),
+      await updateToolCharge(
+        env,
+        request({ amount: 4_000_000 }, "PATCH"),
+        ORDER,
+        chargeId,
+        NOW,
+      ),
     );
     expect(legacy.status).toBe(200);
   });

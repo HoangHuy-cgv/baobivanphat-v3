@@ -24,7 +24,12 @@ async function liveWorkOrdersForSalesOrders(
     .all<ChildRow>();
   for (const row of result.results ?? []) {
     const list = children.get(row.salesOrderId) ?? [];
-    list.push({ kind: "work_order", id: row.id, code: row.code, at: Number(row.at) });
+    list.push({
+      kind: "work_order",
+      id: row.id,
+      code: row.code,
+      at: Number(row.at),
+    });
     children.set(row.salesOrderId, list);
   }
   return children;
@@ -45,7 +50,12 @@ async function liveDeliveriesForSalesOrders(
     .all<ChildRow>();
   for (const row of result.results ?? []) {
     const list = children.get(row.salesOrderId) ?? [];
-    list.push({ kind: "delivery", id: row.id, code: row.code, at: Number(row.at) });
+    list.push({
+      kind: "delivery",
+      id: row.id,
+      code: row.code,
+      at: Number(row.at),
+    });
     children.set(row.salesOrderId, list);
   }
   return children;
@@ -76,6 +86,7 @@ export async function liveChildrenForSalesOrders(
   for (const [salesOrderId, list] of supply) push(salesOrderId, list);
   for (const [salesOrderId, list] of workOrders) push(salesOrderId, list);
   for (const [salesOrderId, list] of deliveries) push(salesOrderId, list);
-  for (const list of children.values()) list.sort((left, right) => right.at - left.at);
+  for (const list of children.values())
+    list.sort((left, right) => right.at - left.at);
   return children;
 }

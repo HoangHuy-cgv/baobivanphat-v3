@@ -6,10 +6,18 @@ export type PurchaseOrigin = (typeof PURCHASE_ORIGINS)[number];
 export const PURCHASE_UNITS = ["van_phat", "blowing_machine"] as const;
 export type PurchaseUnit = (typeof PURCHASE_UNITS)[number];
 
-export const PURCHASE_LINE_KINDS = ["printed_film", "plain_film", "pouch", "accessory"] as const;
+export const PURCHASE_LINE_KINDS = [
+  "printed_film",
+  "plain_film",
+  "pouch",
+  "accessory",
+] as const;
 export type PurchaseLineKind = (typeof PURCHASE_LINE_KINDS)[number];
 
-export const ORIGIN_LINE_KINDS: Record<PurchaseOrigin, readonly PurchaseLineKind[]> = {
+export const ORIGIN_LINE_KINDS: Record<
+  PurchaseOrigin,
+  readonly PurchaseLineKind[]
+> = {
   order: ["printed_film", "pouch"],
   stock: ["printed_film", "plain_film", "accessory"],
 };
@@ -20,7 +28,12 @@ export type StockUnit = (typeof STOCK_UNITS)[number];
 export const STOCK_WAREHOUSES = ["van_phat", "blowing_machine"] as const;
 export type StockWarehouse = (typeof STOCK_WAREHOUSES)[number];
 
-const PURCHASE_ORDER_STATES = ["ordered", "partial_receipt", "received", "cancel"] as const;
+const PURCHASE_ORDER_STATES = [
+  "ordered",
+  "partial_receipt",
+  "received",
+  "cancel",
+] as const;
 export type PurchaseOrderState = (typeof PURCHASE_ORDER_STATES)[number];
 
 const RECEIPT_STATES = ["receipt_draft", "receipt_done", "cancel"] as const;
@@ -29,7 +42,13 @@ export type ReceiptState = (typeof RECEIPT_STATES)[number];
 export const RETURN_REASONS = ["wrong_spec", "damaged", "print_error"] as const;
 export type ReturnReason = (typeof RETURN_REASONS)[number];
 
-const PRINT_JOB_STATES = ["job_draft", "sent", "partial", "closed", "cancel"] as const;
+const PRINT_JOB_STATES = [
+  "job_draft",
+  "sent",
+  "partial",
+  "closed",
+  "cancel",
+] as const;
 export type PrintJobState = (typeof PRINT_JOB_STATES)[number];
 
 const PRINT_UNITS = ["piece", "kg"] as const;
@@ -107,7 +126,10 @@ export class SupplyError extends Error {
   }
 }
 
-export function member<T extends string>(values: readonly T[], value: unknown): value is T {
+export function member<T extends string>(
+  values: readonly T[],
+  value: unknown,
+): value is T {
   return typeof value === "string" && values.some((entry) => entry === value);
 }
 
@@ -123,7 +145,11 @@ export function isOneOf<T extends string | number>(
   return list.some((entry) => entry === value);
 }
 
-function checkEnum<T extends string>(values: readonly T[], code: SupplyErrorCode, value: unknown): T {
+function checkEnum<T extends string>(
+  values: readonly T[],
+  code: SupplyErrorCode,
+  value: unknown,
+): T {
   if (!member(values, value)) {
     throw new SupplyError(code, `${String(value)} is not a known value`);
   }
@@ -167,15 +193,30 @@ function wholeUnit(unit: StockUnit): boolean {
   return unit === "piece" || unit === "roll";
 }
 
-export function parseMicros(value: unknown, unit: StockUnit, allowZero = false): number {
+export function parseMicros(
+  value: unknown,
+  unit: StockUnit,
+  allowZero = false,
+): number {
   const num = typeof value === "string" ? Number(value.trim()) : value;
-  if (typeof num !== "number" || !Number.isFinite(num) || num < 0 || (!allowZero && num === 0)) {
-    throw new SupplyError("invalid_quantity", "quantity must be a finite number above zero");
+  if (
+    typeof num !== "number" ||
+    !Number.isFinite(num) ||
+    num < 0 ||
+    (!allowZero && num === 0)
+  ) {
+    throw new SupplyError(
+      "invalid_quantity",
+      "quantity must be a finite number above zero",
+    );
   }
   const scaled = num * MICROS;
   const micros = Math.round(scaled);
   if (Math.abs(scaled - micros) > 1e-4) {
-    throw new SupplyError("invalid_quantity", "quantity supports at most 6 decimal places");
+    throw new SupplyError(
+      "invalid_quantity",
+      "quantity supports at most 6 decimal places",
+    );
   }
   if (wholeUnit(unit) && micros % MICROS !== 0) {
     throw new SupplyError("invalid_quantity", `${unit} takes a whole quantity`);
@@ -186,7 +227,10 @@ export function parseMicros(value: unknown, unit: StockUnit, allowZero = false):
 export function parsePrice(value: unknown): number {
   const num = typeof value === "string" ? Number(value.trim()) : value;
   if (typeof num !== "number" || !Number.isInteger(num) || num <= 0) {
-    throw new SupplyError("invalid_unit_price", "unit price is a whole number above zero");
+    throw new SupplyError(
+      "invalid_unit_price",
+      "unit price is a whole number above zero",
+    );
   }
   return num;
 }
@@ -203,7 +247,10 @@ export function withVatRate(exVat: number, vatRate: number): number {
   return Math.round((exVat * (100 + vatRate)) / 100);
 }
 
-type PurchaseLineProgress = { orderedMicros: number; netReceivedMicros: number };
+type PurchaseLineProgress = {
+  orderedMicros: number;
+  netReceivedMicros: number;
+};
 
 type PurchaseOrderFlags = { closed: boolean; cancelled: boolean };
 
@@ -213,14 +260,21 @@ export function purchaseOrderState(
 ): PurchaseOrderState {
   if (flags.cancelled) return "cancel";
   if (flags.closed) return "received";
-  if (lines.length > 0 && lines.every((line) => line.netReceivedMicros >= line.orderedMicros)) {
+  if (
+    lines.length > 0 &&
+    lines.every((line) => line.netReceivedMicros >= line.orderedMicros)
+  ) {
     return "received";
   }
-  if (lines.some((line) => line.netReceivedMicros > 0)) return "partial_receipt";
+  if (lines.some((line) => line.netReceivedMicros > 0))
+    return "partial_receipt";
   return "ordered";
 }
 
-export function purchaseLineBasis(state: PurchaseOrderState, line: PurchaseLineProgress): number {
+export function purchaseLineBasis(
+  state: PurchaseOrderState,
+  line: PurchaseLineProgress,
+): number {
   if (state === "cancel") return 0;
   if (state === "received") return line.netReceivedMicros;
   return Math.max(line.orderedMicros, line.netReceivedMicros);
@@ -232,18 +286,29 @@ export function purchaseOrderAmount(
   lines: readonly (PurchaseLineProgress & { unitPrice: number })[],
 ): number {
   const exVat = lines.reduce(
-    (sum, line) => sum + lineAmount(purchaseLineBasis(state, line), line.unitPrice),
+    (sum, line) =>
+      sum + lineAmount(purchaseLineBasis(state, line), line.unitPrice),
     0,
   );
   return withVatRate(exVat, vatRate);
 }
 
-type PrintLineProgress = { sentMicros: number; returnedMicros: number; damagedMicros: number };
+type PrintLineProgress = {
+  sentMicros: number;
+  returnedMicros: number;
+  damagedMicros: number;
+};
 
-export function printJobStateAfterReturns(lines: readonly PrintLineProgress[]): PrintJobState {
-  const done = lines.every((line) => line.returnedMicros + line.damagedMicros >= line.sentMicros);
+export function printJobStateAfterReturns(
+  lines: readonly PrintLineProgress[],
+): PrintJobState {
+  const done = lines.every(
+    (line) => line.returnedMicros + line.damagedMicros >= line.sentMicros,
+  );
   if (done) return "closed";
-  return lines.some((line) => line.returnedMicros + line.damagedMicros > 0) ? "partial" : "sent";
+  return lines.some((line) => line.returnedMicros + line.damagedMicros > 0)
+    ? "partial"
+    : "sent";
 }
 
 export function printJobAmount(
@@ -251,12 +316,22 @@ export function printJobAmount(
   lines: readonly (PrintLineProgress & { unitPrice: number | null })[],
 ): number {
   if (state === "cancel") return 0;
-  return lines.reduce((sum, line) => sum + lineAmount(line.returnedMicros, line.unitPrice ?? 0), 0);
+  return lines.reduce(
+    (sum, line) => sum + lineAmount(line.returnedMicros, line.unitPrice ?? 0),
+    0,
+  );
 }
 
 export function printOutstandingMicros(line: PrintLineProgress): number {
   return line.sentMicros - line.returnedMicros - line.damagedMicros;
 }
 
-export const ACTIVE_PURCHASE_STATES: readonly PurchaseOrderState[] = ["ordered", "partial_receipt"];
-export const ACTIVE_PRINT_JOB_STATES: readonly PrintJobState[] = ["job_draft", "sent", "partial"];
+export const ACTIVE_PURCHASE_STATES: readonly PurchaseOrderState[] = [
+  "ordered",
+  "partial_receipt",
+];
+export const ACTIVE_PRINT_JOB_STATES: readonly PrintJobState[] = [
+  "job_draft",
+  "sent",
+  "partial",
+];

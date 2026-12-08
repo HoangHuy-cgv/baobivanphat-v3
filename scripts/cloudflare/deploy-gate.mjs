@@ -11,7 +11,12 @@ const repo = "baobivanphat-v3";
 // PR head before the deploy may skip the duplicate pnpm check. browser_gate
 // carries the matrix verdict, but the shards themselves are checked separately
 // below (fail closed: no shard may be missing or off-green).
-export const REQUIRED_GATE_CHECKS = ["scope", "check", "browser_gate", "evidence"];
+export const REQUIRED_GATE_CHECKS = [
+  "scope",
+  "check",
+  "browser_gate",
+  "evidence",
+];
 
 const green = (run) => ["success", "skipped"].includes(run.conclusion);
 
@@ -29,21 +34,30 @@ export function namedCheckFailures(runs) {
 // second run for the same name, so read the newest. Returns [] when the shards
 // are complete and green, ["browser"] otherwise.
 export function browserShardFailures(runs) {
-  const shards = runs.filter((entry) => entry.name === "browser" || entry.name.startsWith("browser ("));
+  const shards = runs.filter(
+    (entry) => entry.name === "browser" || entry.name.startsWith("browser ("),
+  );
   if (!shards.length) {
     return ["browser"];
   }
   const newest = new Map();
   for (const entry of shards) {
     const prev = newest.get(entry.name);
-    if (!prev || entry.started_at >= prev.started_at) newest.set(entry.name, entry);
+    if (!prev || entry.started_at >= prev.started_at)
+      newest.set(entry.name, entry);
   }
   const exact = newest.get("browser");
   if (exact && !green(exact)) return ["browser"];
-  const numbered = [...newest.values()].filter((entry) => entry.name !== "browser");
+  const numbered = [...newest.values()].filter(
+    (entry) => entry.name !== "browser",
+  );
   const parsed = numbered.map((entry) => {
     const match = /^browser \((\d+), (\d+)\)$/.exec(entry.name);
-    return { entry, index: match ? Number(match[1]) : 0, total: match ? Number(match[2]) : 0 };
+    return {
+      entry,
+      index: match ? Number(match[1]) : 0,
+      total: match ? Number(match[2]) : 0,
+    };
   });
   if (parsed.some((part) => !part.index || !part.total)) {
     return ["browser"];
@@ -55,7 +69,8 @@ export function browserShardFailures(runs) {
       parsed.length === total &&
       parsed.every((part) => part.total === total) &&
       indices.every((value, position) => value === position + 1);
-    if (!complete || parsed.some((part) => !green(part.entry))) return ["browser"];
+    if (!complete || parsed.some((part) => !green(part.entry)))
+      return ["browser"];
   }
   return [];
 }
@@ -68,8 +83,10 @@ const runCheck = (reason) => {
 async function main() {
   const sha = process.env.WORKERS_CI_COMMIT_SHA || "";
   const token = process.env.GITHUB_READ_TOKEN || "";
-  if (!sha) runCheck("deploy gate: WORKERS_CI_COMMIT_SHA is missing; run pnpm check");
-  if (!token) runCheck("deploy gate: GITHUB_READ_TOKEN is missing; run pnpm check");
+  if (!sha)
+    runCheck("deploy gate: WORKERS_CI_COMMIT_SHA is missing; run pnpm check");
+  if (!token)
+    runCheck("deploy gate: GITHUB_READ_TOKEN is missing; run pnpm check");
 
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -90,20 +107,31 @@ async function main() {
   try {
     const pulls = await get(`/repos/${owner}/${repo}/commits/${sha}/pulls`);
     const sameCommit = (value) => value === sha || value.startsWith(sha);
-    const pr = pulls.find((entry) => entry.merged_at && sameCommit(entry.merge_commit_sha));
-    if (!pr) runCheck(`deploy gate: ${sha} is not a merged PR commit; run pnpm check`);
+    const pr = pulls.find(
+      (entry) => entry.merged_at && sameCommit(entry.merge_commit_sha),
+    );
+    if (!pr)
+      runCheck(`deploy gate: ${sha} is not a merged PR commit; run pnpm check`);
 
-    const data = await get(`/repos/${owner}/${repo}/commits/${pr.head.sha}/check-runs?per_page=100`);
+    const data = await get(
+      `/repos/${owner}/${repo}/commits/${pr.head.sha}/check-runs?per_page=100`,
+    );
     const runs = data.check_runs || [];
     const failed = [...namedCheckFailures(runs), ...browserShardFailures(runs)];
 
     if (failed.length) {
-      runCheck(`deploy gate: ${failed.join(", ")} not green on ${pr.head.sha}; run pnpm check`);
+      runCheck(
+        `deploy gate: ${failed.join(", ")} not green on ${pr.head.sha}; run pnpm check`,
+      );
     }
-    console.log(`deploy gate: PR #${pr.number} head ${pr.head.sha} is green; skip pnpm check`);
+    console.log(
+      `deploy gate: PR #${pr.number} head ${pr.head.sha} is green; skip pnpm check`,
+    );
     process.exit(0);
   } catch (error) {
-    runCheck(`deploy gate: GitHub read failed (${error.message}); run pnpm check`);
+    runCheck(
+      `deploy gate: GitHub read failed (${error.message}); run pnpm check`,
+    );
   }
 }
 

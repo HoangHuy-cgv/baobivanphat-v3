@@ -39,7 +39,7 @@ kèm `—` ở cột số lượng và đơn giá dù tiền trục vẫn tính 
   `control-v3 network-log /sales` — exit `0`, không request lỗi
   (`console.log`, `network.log`).
 - Ảnh 1920x1080: `drawer-before-1920.png` (`Trục in (2 trục) | — | — |
-  4.000.000 đ`, chụp trên `main` sạch) và `drawer-after-1920.png`
+4.000.000 đ`, chụp trên `main` sạch) và `drawer-after-1920.png`
   (`Trục in | 2 trục | 2.000.000 đ | 4.000.000 đ`, chụp trên nhánh này),
   kèm `tool-row-before-1920.png` / `tool-row-after-1920.png` cận cảnh.
 

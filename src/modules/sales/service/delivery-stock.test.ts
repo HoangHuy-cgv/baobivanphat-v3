@@ -36,8 +36,12 @@ function delivery(quantityMicros: number): StockMovement {
 
 describe("delivery stock guard", () => {
   it("covers an exact delivery and refuses one that drives the balance below zero", async () => {
-    await expect(assertStockCovers(env, [delivery(-1_000 * PIECE)])).resolves.toBeUndefined();
-    await expect(assertStockCovers(env, [delivery(-1_001 * PIECE)])).rejects.toMatchObject({
+    await expect(
+      assertStockCovers(env, [delivery(-1_000 * PIECE)]),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertStockCovers(env, [delivery(-1_001 * PIECE)]),
+    ).rejects.toMatchObject({
       code: "negative_stock",
     });
   });

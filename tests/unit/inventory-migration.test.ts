@@ -27,7 +27,15 @@ function through(db: DatabaseSync, last: number): void {
   }
 }
 
-function ledger(db: DatabaseSync, input: { id: string; move: string; referenceType: string; referenceId: string }): void {
+function ledger(
+  db: DatabaseSync,
+  input: {
+    id: string;
+    move: string;
+    referenceType: string;
+    referenceId: string;
+  },
+): void {
   db.exec(
     `insert into stock_ledger_entry (id, move, material_id, product_id, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values ` +
       `('${input.id}', '${input.move}', 'material-1', null, 'meter', 1000000, '${input.referenceType}', '${input.referenceId}', null, 'employee-accountant', 10)`,
@@ -44,9 +52,24 @@ describe("inventory migration", () => {
     db.exec(
       "insert into receipt (id, code, purchase_order_id, state, posted_at, created_by, created_at, updated_at) values ('receipt-1', 'PN-2611-001', 'po-1', 'receipt_done', 5, 'employee-accountant', 5, 5)",
     );
-    ledger(db, { id: "ledger-receipt", move: "receipt", referenceType: "receipt", referenceId: "receipt-1" });
-    ledger(db, { id: "ledger-print", move: "print_writeoff", referenceType: "print_job", referenceId: "job-1" });
-    ledger(db, { id: "ledger-production", move: "production_in", referenceType: "receipt", referenceId: "missing-receipt" });
+    ledger(db, {
+      id: "ledger-receipt",
+      move: "receipt",
+      referenceType: "receipt",
+      referenceId: "receipt-1",
+    });
+    ledger(db, {
+      id: "ledger-print",
+      move: "print_writeoff",
+      referenceType: "print_job",
+      referenceId: "job-1",
+    });
+    ledger(db, {
+      id: "ledger-production",
+      move: "production_in",
+      referenceType: "receipt",
+      referenceId: "missing-receipt",
+    });
 
     applyFile(db, "0040_inventory_stock.sql");
 
@@ -82,9 +105,21 @@ describe("inventory migration", () => {
     db.exec(
       "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values ('ledger-keep', 'receipt', 'material-1', null, 'van_phat', 'meter', 1000000, 'receipt', 'receipt-1', null, 'employee-accountant', 10)",
     );
-    expect(() => db.exec("update stock_ledger_entry set quantity_micros = 2000000 where id = 'ledger-keep'")).toThrow();
-    expect(() => db.exec("delete from stock_ledger_entry where id = 'ledger-keep'")).toThrow();
-    expect(db.prepare("select quantity_micros from stock_ledger_entry where id = 'ledger-keep'").get()).toEqual({
+    expect(() =>
+      db.exec(
+        "update stock_ledger_entry set quantity_micros = 2000000 where id = 'ledger-keep'",
+      ),
+    ).toThrow();
+    expect(() =>
+      db.exec("delete from stock_ledger_entry where id = 'ledger-keep'"),
+    ).toThrow();
+    expect(
+      db
+        .prepare(
+          "select quantity_micros from stock_ledger_entry where id = 'ledger-keep'",
+        )
+        .get(),
+    ).toEqual({
       quantity_micros: 1000000,
     });
   });
@@ -92,7 +127,12 @@ describe("inventory migration", () => {
   it("adds a real blowing output reference and keeps both tables append-only", () => {
     const db = new DatabaseSync(":memory:");
     through(db, 47);
-    ledger(db, { id: "ledger-keep", move: "receipt", referenceType: "receipt", referenceId: "receipt-1" });
+    ledger(db, {
+      id: "ledger-keep",
+      move: "receipt",
+      referenceType: "receipt",
+      referenceId: "receipt-1",
+    });
     applyFile(db, "0048_blowing_documents.sql");
     db.exec(
       "insert into blowing_output (id, code, material_id, quantity_micros, unit, warehouse, created_by, created_at) values " +
@@ -102,16 +142,32 @@ describe("inventory migration", () => {
       "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values " +
         "('ledger-output', 'production_in', 'material-1', null, 'blowing_machine', 'kg', 120500000, 'blowing_output', 'output-1', null, 'employee-accountant', 10)",
     );
-    expect(db.prepare("select id, warehouse from stock_ledger_entry order by id").all()).toEqual([
+    expect(
+      db
+        .prepare("select id, warehouse from stock_ledger_entry order by id")
+        .all(),
+    ).toEqual([
       { id: "ledger-keep", warehouse: "van_phat" },
       { id: "ledger-output", warehouse: "blowing_machine" },
     ]);
     for (const id of ["ledger-keep", "ledger-output"]) {
-      expect(() => db.exec(`update stock_ledger_entry set quantity_micros = 1 where id = '${id}'`)).toThrow();
-      expect(() => db.exec(`delete from stock_ledger_entry where id = '${id}'`)).toThrow();
+      expect(() =>
+        db.exec(
+          `update stock_ledger_entry set quantity_micros = 1 where id = '${id}'`,
+        ),
+      ).toThrow();
+      expect(() =>
+        db.exec(`delete from stock_ledger_entry where id = '${id}'`),
+      ).toThrow();
     }
-    expect(() => db.exec("update blowing_output set quantity_micros = 1 where id = 'output-1'")).toThrow();
-    expect(() => db.exec("delete from blowing_output where id = 'output-1'")).toThrow();
+    expect(() =>
+      db.exec(
+        "update blowing_output set quantity_micros = 1 where id = 'output-1'",
+      ),
+    ).toThrow();
+    expect(() =>
+      db.exec("delete from blowing_output where id = 'output-1'"),
+    ).toThrow();
     expect(() =>
       db.exec(
         "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values " +
@@ -161,15 +217,80 @@ describe("inventory migration", () => {
       );
     }
 
-    expect(() => insertSale({ id: "sale-vp", code: "BM-2609-001", buyer: "van_phat", partnerId: null })).not.toThrow();
-    expect(() => insertSale({ id: "sale-tn", code: "BM-2609-002", buyer: "tue_nhi", partnerId: "partner-tn" })).not.toThrow();
-    expect(() => insertSale({ id: "sale-vp-partner", code: "BM-2609-003", buyer: "van_phat", partnerId: "partner-tn" })).toThrow();
-    expect(() => insertSale({ id: "sale-tn-missing", code: "BM-2609-004", buyer: "tue_nhi", partnerId: null })).toThrow();
-    expect(() => insertSale({ id: "sale-vat-rate", code: "BM-2609-005", buyer: "van_phat", partnerId: null, vatRate: 10, vatAmount: 10_000, total: 110_000 })).toThrow();
-    expect(() => insertSale({ id: "sale-vat-amount", code: "BM-2609-006", buyer: "van_phat", partnerId: null, vatAmount: 8_001, total: 108_001 })).toThrow();
-    expect(() => insertSale({ id: "sale-subtotal", code: "BM-2609-007", buyer: "van_phat", partnerId: null, subtotal: 100_001 })).toThrow();
-    expect(() => insertSale({ id: "sale-total", code: "BM-2609-008", buyer: "van_phat", partnerId: null, total: 108_001 })).toThrow();
-    expect(db.prepare("select count(*) as total from blowing_film_sale").get()).toEqual({ total: 2 });
+    expect(() =>
+      insertSale({
+        id: "sale-vp",
+        code: "BM-2609-001",
+        buyer: "van_phat",
+        partnerId: null,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      insertSale({
+        id: "sale-tn",
+        code: "BM-2609-002",
+        buyer: "tue_nhi",
+        partnerId: "partner-tn",
+      }),
+    ).not.toThrow();
+    expect(() =>
+      insertSale({
+        id: "sale-vp-partner",
+        code: "BM-2609-003",
+        buyer: "van_phat",
+        partnerId: "partner-tn",
+      }),
+    ).toThrow();
+    expect(() =>
+      insertSale({
+        id: "sale-tn-missing",
+        code: "BM-2609-004",
+        buyer: "tue_nhi",
+        partnerId: null,
+      }),
+    ).toThrow();
+    expect(() =>
+      insertSale({
+        id: "sale-vat-rate",
+        code: "BM-2609-005",
+        buyer: "van_phat",
+        partnerId: null,
+        vatRate: 10,
+        vatAmount: 10_000,
+        total: 110_000,
+      }),
+    ).toThrow();
+    expect(() =>
+      insertSale({
+        id: "sale-vat-amount",
+        code: "BM-2609-006",
+        buyer: "van_phat",
+        partnerId: null,
+        vatAmount: 8_001,
+        total: 108_001,
+      }),
+    ).toThrow();
+    expect(() =>
+      insertSale({
+        id: "sale-subtotal",
+        code: "BM-2609-007",
+        buyer: "van_phat",
+        partnerId: null,
+        subtotal: 100_001,
+      }),
+    ).toThrow();
+    expect(() =>
+      insertSale({
+        id: "sale-total",
+        code: "BM-2609-008",
+        buyer: "van_phat",
+        partnerId: null,
+        total: 108_001,
+      }),
+    ).toThrow();
+    expect(
+      db.prepare("select count(*) as total from blowing_film_sale").get(),
+    ).toEqual({ total: 2 });
   });
 
   it("moves min stock onto item x warehouse and makes a pair adjustable", () => {
@@ -190,7 +311,9 @@ describe("inventory migration", () => {
     applyFile(db, "0041_inventory_units.sql");
 
     const thresholds = db
-      .prepare("select item_id, warehouse, min_stock from stock_min_stock order by item_id")
+      .prepare(
+        "select item_id, warehouse, min_stock from stock_min_stock order by item_id",
+      )
       .all();
     expect(thresholds).toEqual([
       { item_id: "m-additive", warehouse: "blowing_machine", min_stock: 3 },
@@ -198,15 +321,25 @@ describe("inventory migration", () => {
       { item_id: "m-resin", warehouse: "blowing_machine", min_stock: 25 },
       { item_id: "p-1", warehouse: "van_phat", min_stock: 4 },
     ]);
-    const materialColumns = db.prepare("select name from pragma_table_info('material')").all() as { name: string }[];
-    const productColumns = db.prepare("select name from pragma_table_info('product')").all() as { name: string }[];
-    expect(materialColumns.map((column) => column.name)).not.toContain("min_stock");
-    expect(productColumns.map((column) => column.name)).not.toContain("min_stock");
+    const materialColumns = db
+      .prepare("select name from pragma_table_info('material')")
+      .all() as { name: string }[];
+    const productColumns = db
+      .prepare("select name from pragma_table_info('product')")
+      .all() as { name: string }[];
+    expect(materialColumns.map((column) => column.name)).not.toContain(
+      "min_stock",
+    );
+    expect(productColumns.map((column) => column.name)).not.toContain(
+      "min_stock",
+    );
 
     db.exec(
       "insert into stock_adjustment (id, code, material_id, product_id, warehouse, unit, book_quantity_micros, actual_quantity_micros, delta_micros, note, created_by, created_at) values " +
         "('a-1', 'KK-2611-001', 'm-film', 'p-1', 'van_phat', 'meter', 1000000, 2000000, 1000000, null, 'employee-accountant', 10)",
     );
-    expect(db.prepare("select count(*) as n from stock_adjustment").get()).toEqual({ n: 1 });
+    expect(
+      db.prepare("select count(*) as n from stock_adjustment").get(),
+    ).toEqual({ n: 1 });
   });
 });

@@ -25,11 +25,22 @@ export async function liveSupplyChildren(
     children.set(salesOrderId, list);
   };
   for (const order of orders) {
-    push(order.salesOrderId, { kind: "purchase_order", id: order.id, code: order.code, at: order.createdAt.getTime() });
+    push(order.salesOrderId, {
+      kind: "purchase_order",
+      id: order.id,
+      code: order.code,
+      at: order.createdAt.getTime(),
+    });
   }
   for (const line of lines) {
-    push(line.salesOrderId, { kind: "print_job_line", id: line.id, code: line.code, at: line.createdAt.getTime() });
+    push(line.salesOrderId, {
+      kind: "print_job_line",
+      id: line.id,
+      code: line.code,
+      at: line.createdAt.getTime(),
+    });
   }
-  for (const list of children.values()) list.sort((left, right) => right.at - left.at);
+  for (const list of children.values())
+    list.sort((left, right) => right.at - left.at);
   return children;
 }

@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Form, Link, NavLink, Outlet, redirect, useLoaderData } from "react-router";
+import {
+  Form,
+  Link,
+  NavLink,
+  Outlet,
+  redirect,
+  useLoaderData,
+} from "react-router";
 
 import { apiFetch, readJson } from "../../platform/public.ts";
 import { labelFor } from "../../../labels/index.ts";
@@ -68,7 +75,9 @@ export default function ShellLayout() {
         >
           <span className="shell__nav-toggle-bars" aria-hidden />
         </button>
-        <span className="shell__topbar-wordmark">{labelFor("accounting_unit", "van_phat")}</span>
+        <span className="shell__topbar-wordmark">
+          {labelFor("accounting_unit", "van_phat")}
+        </span>
       </header>
       {navOpen ? (
         <button
@@ -79,11 +88,21 @@ export default function ShellLayout() {
           onClick={() => setNavOpen(false)}
         />
       ) : null}
-      <aside id="shell-nav" className={navOpen ? "sidebar sidebar--open" : "sidebar"}>
+      <aside
+        id="shell-nav"
+        className={navOpen ? "sidebar sidebar--open" : "sidebar"}
+      >
         <div className="sidebar__top">
           <Link className="sidebar__brand" to="/">
-            <img className="sidebar__mark" src="/brand/logo-vanphat-mark.svg" alt="" aria-hidden />
-            <span className="sidebar__wordmark">{labelFor("accounting_unit", "van_phat")}</span>
+            <img
+              className="sidebar__mark"
+              src="/brand/logo-vanphat-mark.svg"
+              alt=""
+              aria-hidden
+            />
+            <span className="sidebar__wordmark">
+              {labelFor("accounting_unit", "van_phat")}
+            </span>
           </Link>
           <nav className="nav" onClick={() => setNavOpen(false)}>
             {me.screens.map((screen) => {
@@ -97,7 +116,9 @@ export default function ShellLayout() {
                       <span className="nav__icon">
                         <ScreenIcon screen="blowing" />
                       </span>
-                      <span>{labelFor("accounting_unit", "blowing_machine")}</span>
+                      <span>
+                        {labelFor("accounting_unit", "blowing_machine")}
+                      </span>
                     </div>
                     <NavLink
                       to="/blowing"
@@ -112,7 +133,9 @@ export default function ShellLayout() {
                       <span className="nav__icon">
                         <ScreenIcon screen="money" />
                       </span>
-                      <span className="nav__label">{labelFor("money", "cashbook")}</span>
+                      <span className="nav__label">
+                        {labelFor("money", "cashbook")}
+                      </span>
                     </NavLink>
                     <NavLink
                       to="/blowing-documents"
@@ -153,7 +176,9 @@ export default function ShellLayout() {
                 <NavLink
                   key={screen}
                   to={path}
-                  className={({ isActive }) => (isActive ? "nav__item nav__item--active" : "nav__item")}
+                  className={({ isActive }) =>
+                    isActive ? "nav__item nav__item--active" : "nav__item"
+                  }
                   data-screen={screen}
                 >
                   <span className="nav__icon">

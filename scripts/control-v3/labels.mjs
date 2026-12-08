@@ -15,7 +15,8 @@ export const WCAG_NAVIGATION = [
     id: "3.2.3",
     title: "Consistent Navigation",
     level: "AA",
-    covers: "every sidebar destination opens the same screen in the same order for every role",
+    covers:
+      "every sidebar destination opens the same screen in the same order for every role",
   },
   {
     id: "3.2.4",
@@ -33,7 +34,8 @@ export const WCAG_NAVIGATION = [
     id: "4.1.2",
     title: "Name, Role, Value",
     level: "A",
-    covers: "each sidebar link exposes its name and current state to assistive technology",
+    covers:
+      "each sidebar link exposes its name and current state to assistive technology",
   },
 ];
 
@@ -43,7 +45,10 @@ export const LABEL_WORDING_NOTE =
   "Label wording guidance (short, clear, no vague verbs) is advisory only and is not asserted by this check.";
 
 export function normalizeLabel(value) {
-  return String(value ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+  return String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase();
 }
 
 // A sidebar entry matches when its declared label names the landed screen or
@@ -58,7 +63,10 @@ export function normalizeLabel(value) {
 // cannot silence a real drift.
 export const VIEW_TITLES = {
   "/blowing": { declared: "Sổ quỹ", headings: ["Sổ quỹ Máy thổi"] },
-  "/blowing-documents": { declared: "Chứng từ", headings: ["Chứng từ Máy thổi"] },
+  "/blowing-documents": {
+    declared: "Chứng từ",
+    headings: ["Chứng từ Máy thổi"],
+  },
 };
 
 export function compareEntry(entry) {
@@ -66,13 +74,25 @@ export function compareEntry(entry) {
   const screen = normalizeLabel(entry.screen);
   const heading = normalizeLabel(entry.heading);
   if (declared === "") {
-    return { ...entry, match: false, reason: "the sidebar entry has no label text" };
+    return {
+      ...entry,
+      match: false,
+      reason: "the sidebar entry has no label text",
+    };
   }
   if (declared === screen) {
-    return { ...entry, match: true, reason: "declared label matches the landed screen" };
+    return {
+      ...entry,
+      match: true,
+      reason: "declared label matches the landed screen",
+    };
   }
   if (heading !== "" && declared === heading) {
-    return { ...entry, match: true, reason: "declared label matches the landed heading" };
+    return {
+      ...entry,
+      match: true,
+      reason: "declared label matches the landed heading",
+    };
   }
   const accepted = VIEW_TITLES[entry.route];
   if (
@@ -81,7 +101,11 @@ export function compareEntry(entry) {
     normalizeLabel(accepted.declared) === declared &&
     accepted.headings.some((title) => normalizeLabel(title) === heading)
   ) {
-    return { ...entry, match: true, reason: "declared sidebar entry opens its documented view title" };
+    return {
+      ...entry,
+      match: true,
+      reason: "declared sidebar entry opens its documented view title",
+    };
   }
   return {
     ...entry,

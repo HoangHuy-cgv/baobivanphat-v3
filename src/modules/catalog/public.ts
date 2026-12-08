@@ -19,7 +19,12 @@ export {
   clearProductPendingPlateFees,
   mintOrPriceCatalogProductFromQuote,
 } from "./service/products.ts";
-export type { CatalogMaterial, CatalogPartner, CatalogPrintTool, CatalogProduct } from "./service/catalog-read.ts";
+export type {
+  CatalogMaterial,
+  CatalogPartner,
+  CatalogPrintTool,
+  CatalogProduct,
+} from "./service/catalog-read.ts";
 export {
   listCustomers,
   listMaterials,

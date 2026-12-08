@@ -20,7 +20,9 @@ function run(files: Record<string, string>) {
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, source);
   }
-  return spawnSync(process.execPath, [script, fixtureRoot], { encoding: "utf8" });
+  return spawnSync(process.execPath, [script, fixtureRoot], {
+    encoding: "utf8",
+  });
 }
 
 const ALLOWED = `// SPDX-License-Identifier: MIT
@@ -60,7 +62,14 @@ describe("check-comments", () => {
     const result = run({ "src/refused.ts": REFUSED });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("7 comment(s) with no allowed reason");
-    for (const text of ["this explains", "@ts-ignore", "@ts-nocheck", "#needle", "@generated", "Internal helper"]) {
+    for (const text of [
+      "this explains",
+      "@ts-ignore",
+      "@ts-nocheck",
+      "#needle",
+      "@generated",
+      "Internal helper",
+    ]) {
       expect(result.stderr).toContain(text);
     }
   });
@@ -68,7 +77,9 @@ describe("check-comments", () => {
   it("names every allowed reason when it refuses", () => {
     const result = run({ "src/refused.ts": "// a note\n" });
     expect(result.stderr).toContain("a legal header");
-    expect(result.stderr).toContain("a JSDoc contract on an exported declaration");
+    expect(result.stderr).toContain(
+      "a JSDoc contract on an exported declaration",
+    );
     expect(result.stderr).toContain("a lint/type suppression with a reason");
     expect(result.stderr).toContain("an issue link explaining the constraint");
   });

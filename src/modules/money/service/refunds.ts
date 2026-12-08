@@ -13,8 +13,19 @@ import {
 import { isInputError, textOrNull, type Env } from "../../platform/public.ts";
 import { listOrderViews } from "../../sales/public.ts";
 import type { RefundTarget } from "../model/refund.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
-import { buildVoucherView, moneyFail, remainingRefundCredit } from "./vouchers.ts";
+import {
+  forbidden,
+  json,
+  permissionLevel,
+  readJsonRecord,
+  sessionFor,
+  unauthorized,
+} from "./session.ts";
+import {
+  buildVoucherView,
+  moneyFail,
+  remainingRefundCredit,
+} from "./vouchers.ts";
 
 type RefundSource = {
   referenceType: "sales_order" | "cash_voucher";
@@ -30,17 +41,28 @@ function resolveTarget(raw: Record<string, unknown>): RefundSource {
   if (voucherId !== "") {
     return { referenceType: "cash_voucher", referenceId: voucherId };
   }
-  throw new MoneyError("refund_target_missing", "a refund names the order or receipt it pays back");
+  throw new MoneyError(
+    "refund_target_missing",
+    "a refund names the order or receipt it pays back",
+  );
 }
 
-export async function listRefundTargets(env: Env, partnerId: string): Promise<RefundTarget[]> {
+export async function listRefundTargets(
+  env: Env,
+  partnerId: string,
+): Promise<RefundTarget[]> {
   const [orders, receipts] = await Promise.all([
     listOrderViews(env),
     listUnallocatedCustomerReceipts(env, partnerId),
   ]);
   const targets: RefundTarget[] = [];
   for (const order of orders) {
-    if (order.customer.id !== partnerId || order.state !== "sale" || order.refundDue <= 0) continue;
+    if (
+      order.customer.id !== partnerId ||
+      order.state !== "sale" ||
+      order.refundDue <= 0
+    )
+      continue;
     const credit = Math.max(
       0,
       order.refundDue - (await refundedAgainst(env, "sales_order", order.id)),
@@ -64,17 +86,27 @@ export async function listRefundTargets(env: Env, partnerId: string): Promise<Re
       createdAt: receipt.createdAt,
     });
   }
-  return targets.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  return targets.sort((left, right) =>
+    right.createdAt.localeCompare(left.createdAt),
+  );
 }
 
-export async function listRefundTargetsRoute(env: Env, request: Request): Promise<Response> {
+export async function listRefundTargetsRoute(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "create_cash_refund") !== "allow") return forbidden();
+  if (permissionLevel(session, "create_cash_refund") !== "allow")
+    return forbidden();
   try {
-    const partnerId = new URL(request.url).searchParams.get("partnerId")?.trim() ?? "";
+    const partnerId =
+      new URL(request.url).searchParams.get("partnerId")?.trim() ?? "";
     if (partnerId === "") {
-      throw new MoneyError("invalid_partner", "a refund target list names its customer");
+      throw new MoneyError(
+        "invalid_partner",
+        "a refund target list names its customer",
+      );
     }
     return json({ targets: await listRefundTargets(env, partnerId) }, 200);
   } catch (error) {
@@ -91,18 +123,24 @@ export async function createCashRefund(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "create_cash_refund") !== "allow") return forbidden();
+  if (permissionLevel(session, "create_cash_refund") !== "allow")
+    return forbidden();
 
   try {
     const raw = await readJsonRecord(request);
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_partner", "a refund names its customer");
     }
-    const partnerId = typeof raw.partnerId === "string" ? raw.partnerId.trim() : "";
-    if (partnerId === "") throw new MoneyError("invalid_partner", "a refund names its customer");
+    const partnerId =
+      typeof raw.partnerId === "string" ? raw.partnerId.trim() : "";
+    if (partnerId === "")
+      throw new MoneyError("invalid_partner", "a refund names its customer");
     const customer = await readCustomer(env, partnerId);
     if (!customer || !customer.active) {
-      throw new MoneyError("invalid_partner", `${partnerId} is no active customer`);
+      throw new MoneyError(
+        "invalid_partner",
+        `${partnerId} is no active customer`,
+      );
     }
     const amount = parseVoucherAmount(raw.amount);
     const account = parseAccount(raw.account);

@@ -46,7 +46,8 @@ function stageRows(
       claimed: stage.claimedAt !== null,
       doneAt: stage.doneAt === null ? null : stage.doneAt.toISOString(),
       scrapKind: stage.scrapKind,
-      scrapQuantity: stage.scrapMicros === null ? null : toQuantity(stage.scrapMicros),
+      scrapQuantity:
+        stage.scrapMicros === null ? null : toQuantity(stage.scrapMicros),
     };
   });
 }
@@ -69,7 +70,10 @@ export function workOrderView(
   const { order, materials, issues, stages } = context;
   const names = context.catalogMaterials;
   const unit = productUnit(order.productGroup);
-  const issuedOf = (line: (typeof materials)[number], kind: "issue" | "issue_return"): number =>
+  const issuedOf = (
+    line: (typeof materials)[number],
+    kind: "issue" | "issue_return",
+  ): number =>
     issues
       .filter(
         (issue) =>
@@ -126,7 +130,8 @@ export function workOrderView(
     pauseReason: context.flag.pauseReason,
     awaitingSettlement: extras.awaitingSettlement,
     createdAt: order.createdAt.toISOString(),
-    approvedAt: order.approvedAt === null ? null : order.approvedAt.toISOString(),
+    approvedAt:
+      order.approvedAt === null ? null : order.approvedAt.toISOString(),
     doneAt: order.doneAt === null ? null : order.doneAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),
     materials: materialRows,
@@ -136,9 +141,13 @@ export function workOrderView(
     allStagesDone: allStagesDone(stages),
     canApprove: order.state === "draft",
     canClose:
-      (order.state === "ready" || order.state === "in_progress") && allStagesDone(stages),
+      (order.state === "ready" || order.state === "in_progress") &&
+      allStagesDone(stages),
     canCancel:
       order.state === "draft" ||
-      (order.state === "ready" && stages.every((stage) => stage.outputMicros === 0 && stage.doneAt === null)),
+      (order.state === "ready" &&
+        stages.every(
+          (stage) => stage.outputMicros === 0 && stage.doneAt === null,
+        )),
   };
 }

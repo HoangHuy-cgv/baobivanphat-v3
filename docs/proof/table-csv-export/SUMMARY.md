@@ -15,7 +15,7 @@ Zero new npm dependencies. Whoever can view a screen can export it.
   `downloadCsv`), `src/modules/platform/views/ExportCsvButton.tsx`;
   exports via `src/modules/platform/public.ts`.
 - Wired into 13 tables: `SalesFrame`, money `ledger/receivable/payable/
-  accounts/blowing Table` + `blowing/DocumentsTable`, purchase
+accounts/blowing Table` + `blowing/DocumentsTable`, purchase
   `Order/Stock/Silk` tabs, `InventoryPage` stock table, `DeliveryPanel`
   (2 tables), `ScrapSalePanel`.
 - Label: `docs/business/glossary.md` + regenerated `src/labels/labels.ts`
@@ -33,7 +33,7 @@ Zero new npm dependencies. Whoever can view a screen can export it.
 - `pnpm check:fast` — exit `0` (comments, architecture, labels, refusal
   codes, features, binding types, typecheck, lint, build all pass).
 - `pnpm exec vitest run tests/unit/csv-export.test.ts
-  tests/unit/bundle-splitting.test.ts --maxWorkers=2` — 16 passed
+tests/unit/bundle-splitting.test.ts --maxWorkers=2` — 16 passed
   (bundle entry chunk stays split, regression ceiling green).
 - `ALLOW_LOCAL_E2E=1 pnpm test:e2e tests/e2e/table-csv-export.spec.ts` —
   exit `0`, 1 passed (3.5 s).

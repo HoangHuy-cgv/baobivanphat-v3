@@ -65,7 +65,9 @@ export function usePdfPreview(): UsePdfPreview {
     } catch (error: unknown) {
       if (seqRef.current !== seq) return;
       const message =
-        error instanceof Error ? error.message : labelFor("refusal", "unknown_error");
+        error instanceof Error
+          ? error.message
+          : labelFor("refusal", "unknown_error");
       setState({
         kind: "error",
         title: spec.title,
@@ -131,7 +133,9 @@ export function PdfPreviewModal({
     (node: HTMLDivElement | null) => {
       if (node === null) return;
       openerRef.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
       node.focus();
 
       const onKey = (event: KeyboardEvent): void => {
@@ -141,7 +145,10 @@ export function PdfPreviewModal({
           handleClose();
           return;
         }
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p") {
+        if (
+          (event.ctrlKey || event.metaKey) &&
+          event.key.toLowerCase() === "p"
+        ) {
           event.preventDefault();
           event.stopPropagation();
           if (readyRef.current) printRef.current();
@@ -182,13 +189,12 @@ export function PdfPreviewModal({
   if (state.kind === "closed" || typeof document === "undefined") return null;
 
   const isReady = state.kind === "ready";
-  const pageCountLabel = isReady ? `${String(state.svgPages.length)} trang` : "";
+  const pageCountLabel = isReady
+    ? `${String(state.svgPages.length)} trang`
+    : "";
 
   return createPortal(
-    <div
-      className="pdf-preview-backdrop"
-      onClick={handleClose}
-    >
+    <div className="pdf-preview-backdrop" onClick={handleClose}>
       <div
         className="pdf-preview-modal"
         data-testid="pdf-preview-modal"
@@ -240,10 +246,15 @@ export function PdfPreviewModal({
         </div>
         <div className="pdf-preview-body">
           {state.kind === "loading" ? (
-            <div className="pdf-preview-state">Đang tạo bản xem trước PDF...</div>
+            <div className="pdf-preview-state">
+              Đang tạo bản xem trước PDF...
+            </div>
           ) : null}
           {state.kind === "error" ? (
-            <div className="pdf-preview-state pdf-preview-state--error" role="alert">
+            <div
+              className="pdf-preview-state pdf-preview-state--error"
+              role="alert"
+            >
               {state.message}
             </div>
           ) : null}

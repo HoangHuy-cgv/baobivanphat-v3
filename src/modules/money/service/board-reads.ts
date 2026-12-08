@@ -8,10 +8,18 @@ import {
   type FilmSaleRow,
   type SupplierAllocation,
 } from "../../cash/public.ts";
-import { listMaterials, listPartners, type CatalogMaterial, type CatalogPartner } from "../../catalog/public.ts";
+import {
+  listMaterials,
+  listPartners,
+  type CatalogMaterial,
+  type CatalogPartner,
+} from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { listOrderViews, type OrderView } from "../../sales/public.ts";
-import { listSupplierDocuments, type SupplierDocument } from "../../supply/public.ts";
+import {
+  listSupplierDocuments,
+  type SupplierDocument,
+} from "../../supply/public.ts";
 
 /** Every whole-table read the money board needs, fetched once per board load. */
 export type BoardReads = {

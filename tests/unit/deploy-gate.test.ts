@@ -6,7 +6,11 @@ import {
   REQUIRED_GATE_CHECKS,
 } from "../../scripts/cloudflare/deploy-gate.mjs";
 
-const run = (name: string, conclusion: string, started_at = "2026-12-02T16:25:00Z") => ({
+const run = (
+  name: string,
+  conclusion: string,
+  started_at = "2026-12-02T16:25:00Z",
+) => ({
   name,
   conclusion,
   started_at,
@@ -24,7 +28,12 @@ const greenHead = () => [
 
 describe("REQUIRED_GATE_CHECKS", () => {
   it("names the real check.yml jobs, not the removed ui_review", () => {
-    expect(REQUIRED_GATE_CHECKS).toEqual(["scope", "check", "browser_gate", "evidence"]);
+    expect(REQUIRED_GATE_CHECKS).toEqual([
+      "scope",
+      "check",
+      "browser_gate",
+      "evidence",
+    ]);
   });
 });
 
@@ -71,7 +80,9 @@ describe("browserShardFailures", () => {
   });
 
   it("fails when no shard ran", () => {
-    const runs = greenHead().filter((entry) => !entry.name.startsWith("browser ("));
+    const runs = greenHead().filter(
+      (entry) => !entry.name.startsWith("browser ("),
+    );
     expect(browserShardFailures(runs)).toEqual(["browser"]);
   });
 
@@ -82,7 +93,9 @@ describe("browserShardFailures", () => {
 
   it("fails when a shard failed", () => {
     const runs = greenHead().map((entry) =>
-      entry.name === "browser (2, 3)" ? run("browser (2, 3)", "failure") : entry,
+      entry.name === "browser (2, 3)"
+        ? run("browser (2, 3)", "failure")
+        : entry,
     );
     expect(browserShardFailures(runs)).toEqual(["browser"]);
   });

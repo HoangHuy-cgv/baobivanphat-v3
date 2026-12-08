@@ -8,14 +8,19 @@ import { describe, expect, it } from "vitest";
 import type { Env } from "../src/modules/platform/public.ts";
 import { createApp, type ModuleRoutes } from "./app.ts";
 
-const discovered = import.meta.glob<ModuleRoutes>("../src/modules/*/routes.ts", { eager: true });
+const discovered = import.meta.glob<ModuleRoutes>(
+  "../src/modules/*/routes.ts",
+  { eager: true },
+);
 
 const root = path.resolve(import.meta.dirname, "..");
 let databaseSequence = 0;
 
 function applyMigrations(db: DatabaseSync): void {
   db.exec("begin");
-  for (const name of readdirSync(path.join(root, "drizzle")).filter((file) => file.endsWith(".sql")).sort()) {
+  for (const name of readdirSync(path.join(root, "drizzle"))
+    .filter((file) => file.endsWith(".sql"))
+    .sort()) {
     const sql = readFileSync(path.join(root, "drizzle", name), "utf8");
     for (const statement of sql.split("--> statement-breakpoint")) {
       const trimmed = statement.trim();
@@ -34,7 +39,8 @@ function envFor(db: DatabaseSync): Env {
         db.exec("begin");
         try {
           const results: unknown[] = [];
-          for (const statement of statements) results.push(await statement.run());
+          for (const statement of statements)
+            results.push(await statement.run());
           db.exec("commit");
           return results;
         } catch (error) {
@@ -55,7 +61,10 @@ function envFor(db: DatabaseSync): Env {
               const info = statement.run(...values);
               return {
                 success: true,
-                meta: { last_row_id: Number(info.lastInsertRowid), changes: Number(info.changes) },
+                meta: {
+                  last_row_id: Number(info.lastInsertRowid),
+                  changes: Number(info.changes),
+                },
               };
             },
             async all<T>(): Promise<{ results: T[] }> {
@@ -64,7 +73,9 @@ function envFor(db: DatabaseSync): Env {
             async raw() {
               return statement
                 .all(...values)
-                .map((row) => columns.map((name) => (row as Record<string, unknown>)[name]));
+                .map((row) =>
+                  columns.map((name) => (row as Record<string, unknown>)[name]),
+                );
             },
           };
         };
@@ -93,18 +104,29 @@ function openDatabase(): DatabaseSync {
 }
 
 function count(db: DatabaseSync, table: string): number {
-  return (db.prepare(`select count(*) as total from ${table}`).get() as { total: number }).total;
+  return (
+    db.prepare(`select count(*) as total from ${table}`).get() as {
+      total: number;
+    }
+  ).total;
 }
 
 function expectOwnedGraphCleared(db: DatabaseSync): void {
-  for (const table of ["sales_order", "sales_order_line", "delivery", "delivery_line", "work_order", "quotation", "quotation_line", "sign_in_attempt"]) {
+  for (const table of [
+    "sales_order",
+    "sales_order_line",
+    "delivery",
+    "delivery_line",
+    "work_order",
+    "quotation",
+    "quotation_line",
+    "sign_in_attempt",
+  ]) {
     expect(count(db, table), table).toBe(0);
   }
-  expect(db.prepare("select code from print_tool order by code").all()).toEqual([
-    { code: "G4010806" },
-    { code: "G5021903" },
-    { code: "Z437761" },
-  ]);
+  expect(db.prepare("select code from print_tool order by code").all()).toEqual(
+    [{ code: "G4010806" }, { code: "G5021903" }, { code: "Z437761" }],
+  );
 }
 
 function seedOwnedGraph(db: DatabaseSync): void {
@@ -148,7 +170,9 @@ function seedOwnedGraph(db: DatabaseSync): void {
 describe("dev seed guard", () => {
   it("refuses with 409 when the database holds real data", async () => {
     const db = openDatabase();
-    db.exec("insert into import_marker (id, source, imported_at) values (1, 'v1-export-2026-10-22', 0)");
+    db.exec(
+      "insert into import_marker (id, source, imported_at) values (1, 'v1-export-2026-10-22', 0)",
+    );
     const app = createApp(Object.values(discovered));
     const response = await app.request(
       "/api/dev/seed",
@@ -156,17 +180,27 @@ describe("dev seed guard", () => {
       envFor(db),
     );
     expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toEqual({ error: "real_data_present" });
+    await expect(response.json()).resolves.toEqual({
+      error: "real_data_present",
+    });
     db.close();
   });
 
   it("refuses with 409 on a database holding real data even where no seed key exists", async () => {
     const db = openDatabase();
-    db.exec("insert into import_marker (id, source, imported_at) values (1, 'v1-export-2026-10-22', 0)");
+    db.exec(
+      "insert into import_marker (id, source, imported_at) values (1, 'v1-export-2026-10-22', 0)",
+    );
     const env = { ...envFor(db), DEV_SEED_KEY: undefined } as unknown as Env;
-    const response = await appFor().request("/api/dev/seed", { method: "POST" }, env);
+    const response = await appFor().request(
+      "/api/dev/seed",
+      { method: "POST" },
+      env,
+    );
     expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toEqual({ error: "real_data_present" });
+    await expect(response.json()).resolves.toEqual({
+      error: "real_data_present",
+    });
     db.close();
   });
 });
@@ -200,11 +234,22 @@ describe("dev seed reset", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       stockLedgerEntriesCleared: 1,
-      cashDocumentsCleared: { voucherLines: 0, vouchers: 1, transfers: 0, filmSales: 0, monthCloses: 1 },
+      cashDocumentsCleared: {
+        voucherLines: 0,
+        vouchers: 1,
+        transfers: 0,
+        filmSales: 0,
+        monthCloses: 1,
+      },
       inventoryDocumentsCleared: { adjustments: 0, outputs: 1, minStocks: 0 },
       supplierDocumentsCleared: { purchaseOrders: 0, printJobs: 0 },
     });
-    for (const table of ["cash_voucher", "blowing_month_close", "blowing_output", "stock_ledger_entry"]) {
+    for (const table of [
+      "cash_voucher",
+      "blowing_month_close",
+      "blowing_output",
+      "stock_ledger_entry",
+    ]) {
       expect(count(db, table), table).toBe(0);
     }
     db.close();
@@ -227,7 +272,13 @@ describe("dev seed reset", () => {
     ].sort();
     const cleared = {
       stockLedgerEntriesCleared: 0,
-      cashDocumentsCleared: { voucherLines: 0, vouchers: 0, transfers: 0, filmSales: 0, monthCloses: 0 },
+      cashDocumentsCleared: {
+        voucherLines: 0,
+        vouchers: 0,
+        transfers: 0,
+        filmSales: 0,
+        monthCloses: 0,
+      },
       inventoryDocumentsCleared: { adjustments: 0, outputs: 0, minStocks: 0 },
       productsCleared: 0,
       supplierDocumentsCleared: { purchaseOrders: 0, printJobs: 0 },
@@ -238,7 +289,12 @@ describe("dev seed reset", () => {
 
     expect(firstResponse.status).toBe(200);
     const firstBody = (await firstResponse.json()) as Record<string, unknown>;
-    expect(firstBody).toEqual({ created: 5, ...cleared, printToolsCleared: 0, printToolsSeeded: 3 });
+    expect(firstBody).toEqual({
+      created: 5,
+      ...cleared,
+      printToolsCleared: 0,
+      printToolsSeeded: 3,
+    });
     expect(Object.keys(firstBody).sort()).toEqual(responseKeys);
     expectOwnedGraphCleared(db);
 
@@ -247,7 +303,12 @@ describe("dev seed reset", () => {
 
     expect(secondResponse.status).toBe(200);
     const secondBody = (await secondResponse.json()) as Record<string, unknown>;
-    expect(secondBody).toEqual({ created: 0, ...cleared, printToolsCleared: 3, printToolsSeeded: 3 });
+    expect(secondBody).toEqual({
+      created: 0,
+      ...cleared,
+      printToolsCleared: 3,
+      printToolsSeeded: 3,
+    });
     expect(Object.keys(secondBody).sort()).toEqual(responseKeys);
     expectOwnedGraphCleared(db);
     db.close();

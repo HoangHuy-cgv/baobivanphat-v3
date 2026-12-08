@@ -41,7 +41,11 @@ export {
   type SupplyErrorCode,
 } from "./model/supply.ts";
 export { liveSupplyChildren, type SupplyChild } from "./service/children.ts";
-export { listSupplierDocuments, readSupplierDocumentCodes, type SupplierDocument } from "./service/payables.ts";
+export {
+  listSupplierDocuments,
+  readSupplierDocumentCodes,
+  type SupplierDocument,
+} from "./service/payables.ts";
 export {
   cancelPrintJobRecord,
   createPrintJobRecord,

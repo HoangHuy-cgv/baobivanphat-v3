@@ -25,7 +25,10 @@ import {
   summarize,
 } from "../../scripts/control-v3/perf.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
 const scriptPath = path.join(root, "scripts/control-v3.mjs");
 
 function tempDir(): string {
@@ -41,7 +44,13 @@ describe("latency math", () => {
 
   it("summarizes twenty samples", () => {
     const samples = Array.from({ length: 20 }, (_, index) => (index + 1) * 10);
-    expect(summarize(samples)).toEqual({ n: 20, min: 10, p50: 100, p75: 150, max: 200 });
+    expect(summarize(samples)).toEqual({
+      n: 20,
+      min: 10,
+      p50: 100,
+      p75: 150,
+      max: 200,
+    });
   });
 
   it("rejects an empty sample list", () => {
@@ -121,22 +130,27 @@ describe("sidebar label comparison", () => {
   });
 
   it("covers the four normative WCAG criteria and keeps wording advice separate", () => {
-    expect(WCAG_NAVIGATION.map((entry) => `${entry.id} ${entry.level}`)).toEqual([
-      "3.2.3 AA",
-      "3.2.4 AA",
-      "2.4.6 AA",
-      "4.1.2 A",
-    ]);
+    expect(
+      WCAG_NAVIGATION.map((entry) => `${entry.id} ${entry.level}`),
+    ).toEqual(["3.2.3 AA", "3.2.4 AA", "2.4.6 AA", "4.1.2 A"]);
     expect(LABEL_WORDING_NOTE).toContain("advisory only");
   });
 });
 
 describe("control-v3 labels and measure options", () => {
   it("parses the new flags", () => {
-    const labels = parseArgs(["--phone", "0901000003", "--simulate-mismatch", "/sales"], "labels");
+    const labels = parseArgs(
+      ["--phone", "0901000003", "--simulate-mismatch", "/sales"],
+      "labels",
+    );
     expect(labels.options.simulateMismatch).toBe("/sales");
     const measure = parseArgs(
-      ["--interactions", "sales-confirm,production-board", "--repetitions", "20"],
+      [
+        "--interactions",
+        "sales-confirm,production-board",
+        "--repetitions",
+        "20",
+      ],
       "measure",
     );
     expect(measure.options.interactions).toBe("sales-confirm,production-board");
@@ -154,7 +168,12 @@ describe("control-v3 labels and measure options", () => {
     expect(readdirSync(dir)).toEqual([]);
     const plan = JSON.parse(run.stdout);
     expect(plan.steps.length).toBeGreaterThan(0);
-    expect(plan.wcag.map((entry: { id: string }) => entry.id)).toEqual(["3.2.3", "3.2.4", "2.4.6", "4.1.2"]);
+    expect(plan.wcag.map((entry: { id: string }) => entry.id)).toEqual([
+      "3.2.3",
+      "3.2.4",
+      "2.4.6",
+      "4.1.2",
+    ]);
   });
 
   it("prints a dry-run plan for measure without a browser", () => {

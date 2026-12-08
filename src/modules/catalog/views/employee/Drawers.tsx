@@ -11,7 +11,11 @@ import {
 
 export function EmployeeCreateForm({ onCancel }: { onCancel: () => void }) {
   return (
-    <Form method="post" className="partner-drawer-form" data-testid="create-employee">
+    <Form
+      method="post"
+      className="partner-drawer-form"
+      data-testid="create-employee"
+    >
       <input type="hidden" name="intent" value="create_employee" />
       <div className="drawer-form__body">
         <div className="catalog-grid-2">
@@ -29,7 +33,9 @@ export function EmployeeCreateForm({ onCancel }: { onCancel: () => void }) {
             />
           </label>
           <label className="field">
-            <span className="field__label">{EMPLOYEE_LABEL.employee_full_name}</span>
+            <span className="field__label">
+              {EMPLOYEE_LABEL.employee_full_name}
+            </span>
             <input
               className="field__input"
               id="create-employee-full-name"
@@ -74,7 +80,11 @@ export function EmployeeCreateForm({ onCancel }: { onCancel: () => void }) {
         </div>
       </div>
       <div className="drawer-footer">
-        <button type="button" className="button button--ghost" onClick={onCancel}>
+        <button
+          type="button"
+          className="button button--ghost"
+          onClick={onCancel}
+        >
           {EMPLOYEE_LABEL.cancel}
         </button>
         <button
@@ -98,7 +108,11 @@ export function EmployeeRoleForm({
 }) {
   const factory = isFactoryRole(employee.role);
   return (
-    <Form method="post" className="partner-drawer-form" data-testid="edit-employee">
+    <Form
+      method="post"
+      className="partner-drawer-form"
+      data-testid="edit-employee"
+    >
       <input type="hidden" name="intent" value="update_employee_role" />
       <input type="hidden" name="id" value={employee.id} />
       <div className="drawer-form__body">
@@ -112,24 +126,32 @@ export function EmployeeRoleForm({
             defaultValue={employee.role}
             data-testid="edit-employee-role"
           >
-          {factory ? (
-            <option value={employee.role} disabled>
-              {ROLE_LABEL[employee.role]}
-            </option>
-          ) : null}
-          {ASSIGNABLE_ROLES.map((role) => (
-            <option key={role} value={role}>
-              {ROLE_LABEL[role]}
-            </option>
-          ))}
-        </select>
+            {factory ? (
+              <option value={employee.role} disabled>
+                {ROLE_LABEL[employee.role]}
+              </option>
+            ) : null}
+            {ASSIGNABLE_ROLES.map((role) => (
+              <option key={role} value={role}>
+                {ROLE_LABEL[role]}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
       <div className="drawer-footer">
-        <button type="button" className="button button--ghost" onClick={onCancel}>
+        <button
+          type="button"
+          className="button button--ghost"
+          onClick={onCancel}
+        >
           {EMPLOYEE_LABEL.cancel}
         </button>
-        <button type="submit" className="button button--primary" data-testid="save-employee">
+        <button
+          type="submit"
+          className="button button--primary"
+          data-testid="save-employee"
+        >
           {EMPLOYEE_LABEL.save}
         </button>
       </div>
@@ -168,7 +190,11 @@ export function EmployeeManageDrawer({
             </Form>
           </div>
           <div className="drawer-footer__actions">
-            <button type="button" className="button button--primary" onClick={onEdit}>
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={onEdit}
+            >
               {EMPLOYEE_LABEL.change_role}
             </button>
           </div>

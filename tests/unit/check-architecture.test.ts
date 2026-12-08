@@ -20,14 +20,17 @@ function run(files: Record<string, string>) {
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, source);
   }
-  return spawnSync(process.execPath, [script, fixtureRoot], { encoding: "utf8" });
+  return spawnSync(process.execPath, [script, fixtureRoot], {
+    encoding: "utf8",
+  });
 }
 
 describe("check-architecture", () => {
   it("accepts a cross-module import through public.ts", () => {
     const result = run({
       "src/modules/a/public.ts": "export const a = 1;\n",
-      "src/modules/b/public.ts": 'import { a } from "../a/public";\nexport const b = a;\n',
+      "src/modules/b/public.ts":
+        'import { a } from "../a/public";\nexport const b = a;\n',
     });
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain("Architecture OK");
@@ -45,8 +48,10 @@ describe("check-architecture", () => {
 
   it("refuses a cycle across public surfaces", () => {
     const result = run({
-      "src/modules/a/public.ts": 'import { b } from "../b/public";\nexport const a = b;\n',
-      "src/modules/b/public.ts": 'import { a } from "../a/public";\nexport const b = a;\n',
+      "src/modules/a/public.ts":
+        'import { b } from "../b/public";\nexport const a = b;\n',
+      "src/modules/b/public.ts":
+        'import { a } from "../a/public";\nexport const b = a;\n',
     });
     expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain("cycle");

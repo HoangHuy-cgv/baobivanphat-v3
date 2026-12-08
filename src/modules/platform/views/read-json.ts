@@ -3,7 +3,10 @@ type ApiRequestInit = Omit<RequestInit, "body"> & {
   json?: unknown;
 };
 
-export function apiFetch(input: string, init: ApiRequestInit = {}): Promise<Response> {
+export function apiFetch(
+  input: string,
+  init: ApiRequestInit = {},
+): Promise<Response> {
   const { json, headers, body, ...rest } = init;
   const resolvedHeaders =
     json !== undefined
@@ -13,7 +16,11 @@ export function apiFetch(input: string, init: ApiRequestInit = {}): Promise<Resp
     credentials: "include",
     ...rest,
     ...(resolvedHeaders === undefined ? {} : { headers: resolvedHeaders }),
-    ...(json !== undefined ? { body: JSON.stringify(json) } : body === undefined ? {} : { body }),
+    ...(json !== undefined
+      ? { body: JSON.stringify(json) }
+      : body === undefined
+        ? {}
+        : { body }),
   });
 }
 

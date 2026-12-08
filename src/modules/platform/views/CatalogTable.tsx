@@ -25,16 +25,22 @@ export function CatalogTable({
 }) {
   return (
     <div
-      className={wrapClassName === undefined ? "catalog-table-wrap" : `catalog-table-wrap ${wrapClassName}`}
+      className={
+        wrapClassName === undefined
+          ? "catalog-table-wrap"
+          : `catalog-table-wrap ${wrapClassName}`
+      }
       ref={wrapRef}
-      style={padY === undefined ? undefined : ({ "--row-pad": `${padY}px` } as CSSProperties)}
+      style={
+        padY === undefined
+          ? undefined
+          : ({ "--row-pad": `${padY}px` } as CSSProperties)
+      }
     >
       <table className="catalog-table" data-testid={testId} aria-label={label}>
         {colgroup}
         <thead>
-          <tr>
-            {headers}
-          </tr>
+          <tr>{headers}</tr>
         </thead>
         <tbody>
           {total === 0 ? (

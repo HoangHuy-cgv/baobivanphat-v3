@@ -62,14 +62,26 @@ function authFor(env: Env): Auth {
   return auth;
 }
 
-export async function handleAuth(env: Env, request: Request): Promise<Response> {
+export async function handleAuth(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   return authFor(env).handler(request);
 }
 
-export async function readSession(env: Env, request: Request): Promise<Actor | null> {
-  const session = await authFor(env).api.getSession({ headers: request.headers });
+export async function readSession(
+  env: Env,
+  request: Request,
+): Promise<Actor | null> {
+  const session = await authFor(env).api.getSession({
+    headers: request.headers,
+  });
   if (!session) return null;
-  const user: { id: string; name: string; phoneNumber?: string | null | undefined } = session.user;
+  const user: {
+    id: string;
+    name: string;
+    phoneNumber?: string | null | undefined;
+  } = session.user;
   return { userId: user.id, phone: user.phoneNumber ?? null, name: user.name };
 }
 
@@ -95,16 +107,28 @@ export async function createCredentialUser(
   const credential = await db
     .select({ password: schema.account.password })
     .from(schema.account)
-    .where(and(eq(schema.account.userId, userId), eq(schema.account.providerId, "credential")))
+    .where(
+      and(
+        eq(schema.account.userId, userId),
+        eq(schema.account.providerId, "credential"),
+      ),
+    )
     .get();
   if (stored?.phoneNumber !== input.phone || !credential?.password) {
-    throw new Error("createCredentialUser did not leave a phone number and a credential account");
+    throw new Error(
+      "createCredentialUser did not leave a phone number and a credential account",
+    );
   }
   return { userId };
 }
 
-export async function revokeUserSessions(env: Env, userId: string): Promise<void> {
-  await dbFor(env).delete(schema.session).where(eq(schema.session.userId, userId));
+export async function revokeUserSessions(
+  env: Env,
+  userId: string,
+): Promise<void> {
+  await dbFor(env)
+    .delete(schema.session)
+    .where(eq(schema.session.userId, userId));
 }
 
 export async function resetCredentialPassword(
@@ -117,7 +141,10 @@ export async function resetCredentialPassword(
     .select({ id: schema.account.id })
     .from(schema.account)
     .where(
-      and(eq(schema.account.userId, input.userId), eq(schema.account.providerId, "credential")),
+      and(
+        eq(schema.account.userId, input.userId),
+        eq(schema.account.providerId, "credential"),
+      ),
     )
     .get();
   if (!credential) {
@@ -125,6 +152,9 @@ export async function resetCredentialPassword(
   }
   await db
     .update(schema.account)
-    .set({ password: await hashPassword(input.password), updatedAt: new Date() })
+    .set({
+      password: await hashPassword(input.password),
+      updatedAt: new Date(),
+    })
     .where(eq(schema.account.id, credential.id));
 }

@@ -1,14 +1,23 @@
 import type { RouteObject } from "react-router";
 
 import "./public.css";
-import ChangePasswordPage, { changePasswordAction } from "./views/ChangePasswordPage.tsx";
+import ChangePasswordPage, {
+  changePasswordAction,
+} from "./views/ChangePasswordPage.tsx";
 import HomePage from "./views/HomePage.tsx";
-import ShellLayout, { shellLoader, signOutAction } from "./views/ShellLayout.tsx";
+import ShellLayout, {
+  shellLoader,
+  signOutAction,
+} from "./views/ShellLayout.tsx";
 import SignInPage, { signInAction } from "./views/SignInPage.tsx";
 
 export const publicRoutes: RouteObject[] = [
   { path: "/sign-in", Component: SignInPage, action: signInAction },
-  { path: "/change-password", Component: ChangePasswordPage, action: changePasswordAction },
+  {
+    path: "/change-password",
+    Component: ChangePasswordPage,
+    action: changePasswordAction,
+  },
 ];
 
 export const shell = {

@@ -28,12 +28,22 @@ import {
   type VoucherKind,
   type VoucherView,
 } from "../../cash/public.ts";
-import { listPartners, partnerLegalName, readPartner } from "../../catalog/public.ts";
+import {
+  listPartners,
+  partnerLegalName,
+  readPartner,
+} from "../../catalog/public.ts";
 import { isInputError, listChanges, type Env } from "../../platform/public.ts";
 import { readOrderCodes } from "../../sales/public.ts";
 import { readSupplierDocumentCodes } from "../../supply/public.ts";
 import { moneyFail } from "./voucher-common.ts";
-import { forbidden, json, permissionLevel, sessionFor, unauthorized } from "./session.ts";
+import {
+  forbidden,
+  json,
+  permissionLevel,
+  sessionFor,
+  unauthorized,
+} from "./session.ts";
 
 async function resolveReferenceCodes(
   env: Env,
@@ -45,7 +55,8 @@ async function resolveReferenceCodes(
   const out = new Map<string, string>();
   const orderCodes = await readOrderCodes(env, orderIds);
   for (const [id, code] of orderCodes) out.set(`sales_order:${id}`, code);
-  for (const [key, code] of await readSupplierDocumentCodes(env, lines)) out.set(key, code);
+  for (const [key, code] of await readSupplierDocumentCodes(env, lines))
+    out.set(key, code);
   for (const line of lines) {
     if (line.referenceType === "cash_voucher") {
       const voucher = await readVoucherRow(env, line.referenceId);
@@ -61,10 +72,16 @@ export async function buildVoucherView(
 ): Promise<VoucherView> {
   const kind = row.kind === "receive" ? "receive" : "pay";
   const lines = await listVoucherLines(env, row.id);
-  const allocatedAmount = lines.reduce((sum, entry) => sum + entry.allocatedAmount, 0);
-  const refunded = row.kind === "receive" ? await refundedForVoucher(env, row.id) : 0;
+  const allocatedAmount = lines.reduce(
+    (sum, entry) => sum + entry.allocatedAmount,
+    0,
+  );
+  const refunded =
+    row.kind === "receive" ? await refundedForVoucher(env, row.id) : 0;
   const unallocatedAmount =
-    row.state === "cancel" ? 0 : computeUnallocatedAmount(row.amount, allocatedAmount, refunded);
+    row.state === "cancel"
+      ? 0
+      : computeUnallocatedAmount(row.amount, allocatedAmount, refunded);
   const [partner, employee, creator, poster, refCodes] = await Promise.all([
     row.partnerId === null ? null : readPartner(env, row.partnerId),
     row.employeeId === null ? null : readEmployeeById(env, row.employeeId),
@@ -78,7 +95,8 @@ export async function buildVoucherView(
       id: line.id,
       referenceType,
       referenceId: line.referenceId,
-      referenceCode: refCodes.get(`${referenceType}:${line.referenceId}`) ?? null,
+      referenceCode:
+        refCodes.get(`${referenceType}:${line.referenceId}`) ?? null,
       allocatedAmount: line.allocatedAmount,
     };
   });
@@ -130,10 +148,12 @@ export async function getVoucher(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_payment_voucher") !== "allow")
+    return forbidden();
   try {
     const row = await readVoucherRow(env, voucherId);
-    if (!row) throw new MoneyError("voucher_not_found", `${voucherId} not found`);
+    if (!row)
+      throw new MoneyError("voucher_not_found", `${voucherId} not found`);
     return json({ voucher: await buildVoucherView(env, row) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
@@ -163,10 +183,14 @@ export async function listVoucherPage(
   return paginate(filterLedger(rows, kind, state, query, span, now), page);
 }
 
-export async function listVouchersRoute(env: Env, request: Request): Promise<Response> {
+export async function listVouchersRoute(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_payment_voucher") !== "allow")
+    return forbidden();
   try {
     const url = new URL(request.url);
     const rawKind = url.searchParams.get("kind") ?? "";
@@ -180,7 +204,10 @@ export async function listVouchersRoute(env: Env, request: Request): Promise<Res
         if (rawState === candidate) state = candidate;
       }
       if (state === "all") {
-        throw new MoneyError("invalid_voucher_state", `${rawState} is not a voucher state`);
+        throw new MoneyError(
+          "invalid_voucher_state",
+          `${rawState} is not a voucher state`,
+        );
       }
     }
     const page = parsePageQuery(url.searchParams);
@@ -204,14 +231,21 @@ export async function listVouchersRoute(env: Env, request: Request): Promise<Res
   }
 }
 
-export async function listUnallocatedReceiptsRoute(env: Env, request: Request): Promise<Response> {
+export async function listUnallocatedReceiptsRoute(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "unlink_voucher_allocation") !== "allow") return forbidden();
+  if (permissionLevel(session, "unlink_voucher_allocation") !== "allow")
+    return forbidden();
   const url = new URL(request.url);
   const partnerId = url.searchParams.get("partnerId")?.trim() ?? "";
   if (partnerId === "") return json({ vouchers: [] }, 200);
-  return json({ vouchers: await listUnallocatedCustomerReceipts(env, partnerId) }, 200);
+  return json(
+    { vouchers: await listUnallocatedCustomerReceipts(env, partnerId) },
+    200,
+  );
 }
 
 type VoucherRow = LedgerRow;
@@ -225,7 +259,9 @@ export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
     listPartners(env),
     listEmployeeNames(env),
   ]);
-  const partners = new Map(partnerList.map((partner) => [partner.id, partner.name]));
+  const partners = new Map(
+    partnerList.map((partner) => [partner.id, partner.name]),
+  );
   const people = new Map(peopleList.map((person) => [person.id, person.name]));
 
   return [...rows]
@@ -246,11 +282,16 @@ export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
         id: row.id,
         code: row.code,
         kind: row.kind === "receive" ? "receive" : "pay",
-        category: parseCategoryOf(row.kind === "receive" ? "receive" : "pay", row.category),
+        category: parseCategoryOf(
+          row.kind === "receive" ? "receive" : "pay",
+          row.category,
+        ),
         partnerId: row.partnerId,
-        partnerName: row.partnerId === null ? null : (partners.get(row.partnerId) ?? null),
+        partnerName:
+          row.partnerId === null ? null : (partners.get(row.partnerId) ?? null),
         employeeId: row.employeeId,
-        employeeName: row.employeeId === null ? null : (people.get(row.employeeId) ?? null),
+        employeeName:
+          row.employeeId === null ? null : (people.get(row.employeeId) ?? null),
         account: parseAccount(row.account),
         unit: parseAccountingUnit(row.unit),
         amount: row.amount,

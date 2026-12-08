@@ -6,7 +6,10 @@ export declare class PortTakenError extends Error {
 
 export declare function isPortFree(port: number): Promise<boolean>;
 
-export declare function stopProcessTree(child: ChildProcess | null | undefined, graceMs?: number): Promise<void>;
+export declare function stopProcessTree(
+  child: ChildProcess | null | undefined,
+  graceMs?: number,
+): Promise<void>;
 
 export declare function dbInfo(
   baseUrl: string,
@@ -37,7 +40,11 @@ export declare function runDbMigrate(
   },
 ): Promise<void>;
 
-export declare function resolveSafeStateDir(root: string, stateDir: string, label?: string): string;
+export declare function resolveSafeStateDir(
+  root: string,
+  stateDir: string,
+  label?: string,
+): string;
 
 export declare function startViteServer(options: {
   root: string;
@@ -74,7 +81,10 @@ export declare function bootIsolatedServer(options: {
   stop: (graceMs?: number) => Promise<void>;
 }>;
 
-export declare function readDevSeedKey(root: string, env?: NodeJS.ProcessEnv): string;
+export declare function readDevSeedKey(
+  root: string,
+  env?: NodeJS.ProcessEnv,
+): string;
 
 export declare function ensureDevSeeded(
   baseUrl: string,

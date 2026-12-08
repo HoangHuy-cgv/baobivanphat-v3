@@ -1,11 +1,17 @@
-import { Form, redirect, useActionData, type ActionFunctionArgs } from "react-router";
+import {
+  Form,
+  redirect,
+  useActionData,
+  type ActionFunctionArgs,
+} from "react-router";
 
 import { apiFetch, tryReadJson } from "../../platform/public.ts";
 
 import { LABEL } from "./labels.ts";
 
 type ChangePasswordActionData = {
-  error: "password_mismatch" | "current_password_wrong" | "change_password_failed";
+  error:
+    "password_mismatch" | "current_password_wrong" | "change_password_failed";
 };
 
 export async function changePasswordAction({ request }: ActionFunctionArgs) {
@@ -25,7 +31,9 @@ export async function changePasswordAction({ request }: ActionFunctionArgs) {
   if (response.status === 400) {
     const payload = await tryReadJson<{ code?: string }>(response);
     if (payload?.code === "INVALID_PASSWORD") {
-      return { error: "current_password_wrong" } satisfies ChangePasswordActionData;
+      return {
+        error: "current_password_wrong",
+      } satisfies ChangePasswordActionData;
     }
   }
   return { error: "change_password_failed" } satisfies ChangePasswordActionData;

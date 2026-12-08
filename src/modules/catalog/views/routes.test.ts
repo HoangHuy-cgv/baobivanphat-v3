@@ -10,11 +10,17 @@ const me = {
 
 function stubFetch(handler: (request: Request) => Response) {
   const calls: Request[] = [];
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(new URL(String(input), "http://localhost:5173").href, init);
-    calls.push(request);
-    return handler(request);
-  });
+  vi.stubGlobal(
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(
+        new URL(String(input), "http://localhost:5173").href,
+        init,
+      );
+      calls.push(request);
+      return handler(request);
+    },
+  );
   return calls;
 }
 
@@ -103,14 +109,20 @@ describe("catalog route data functions", () => {
     });
     const loaded = await catalogLoader();
     expect(loaded.screen).toBe("ok");
-    expect(calls.map((c) => pathOf(c))).toEqual(["/api/access/me", "/api/catalog/partners"]);
+    expect(calls.map((c) => pathOf(c))).toEqual([
+      "/api/access/me",
+      "/api/catalog/partners",
+    ]);
     vi.unstubAllGlobals();
   });
 
   it("sends both roles and both payment modes for a partner create", async () => {
     const calls = stubFetch((request) =>
       new URL(request.url).pathname === "/api/catalog/partners"
-        ? json({ partner: { id: "p1", code: "DT-00001", status: "active" } }, 201)
+        ? json(
+            { partner: { id: "p1", code: "DT-00001", status: "active" } },
+            201,
+          )
         : json({ history: [] }),
     );
     const form = new FormData();
@@ -123,7 +135,10 @@ describe("catalog route data functions", () => {
     form.set("supplierKind", "silk");
     form.set("supplierPaymentMode", "postpaid");
     const result = await catalogAction({
-      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      request: new Request("http://localhost:5173/catalog", {
+        method: "POST",
+        body: form,
+      }),
       params: {},
       context: {},
     } as never);
@@ -150,7 +165,10 @@ describe("catalog route data functions", () => {
   it("sends a tax code and no field of an unticked role for a partner create", async () => {
     const calls = stubFetch((request) =>
       new URL(request.url).pathname === "/api/catalog/partners"
-        ? json({ partner: { id: "p1", code: "DT-00001", status: "active" } }, 201)
+        ? json(
+            { partner: { id: "p1", code: "DT-00001", status: "active" } },
+            201,
+          )
         : json({ history: [] }),
     );
     const form = new FormData();
@@ -163,7 +181,10 @@ describe("catalog route data functions", () => {
     form.set("supplierKind", "silk");
     form.set("supplierPaymentMode", "postpaid");
     await catalogAction({
-      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      request: new Request("http://localhost:5173/catalog", {
+        method: "POST",
+        body: form,
+      }),
       params: {},
       context: {},
     } as never);
@@ -182,7 +203,11 @@ describe("catalog route data functions", () => {
       const path = new URL(request.url).pathname;
       if (path === "/api/catalog/products") {
         return json(
-          { product: { id: "p1", code: "SP-00001" }, changed: 0, priceRefused: true },
+          {
+            product: { id: "p1", code: "SP-00001" },
+            changed: 0,
+            priceRefused: true,
+          },
           201,
         );
       }
@@ -210,7 +235,10 @@ describe("catalog route data functions", () => {
     form.set("colour", "red");
     form.set("sellingPrice", "9400");
     const result = await catalogAction({
-      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      request: new Request("http://localhost:5173/catalog", {
+        method: "POST",
+        body: form,
+      }),
       params: {},
       context: {},
     } as never);
@@ -260,7 +288,10 @@ describe("catalog route data functions", () => {
     form.set("partnerId", "p1");
     form.set("location", "vanphat");
     const result = await catalogAction({
-      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      request: new Request("http://localhost:5173/catalog", {
+        method: "POST",
+        body: form,
+      }),
       params: {},
       context: {},
     } as never);
@@ -307,7 +338,10 @@ describe("catalog route data functions", () => {
     form.set("partnerId", "p1");
     form.set("location", "tue_nhi");
     const result = await catalogAction({
-      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      request: new Request("http://localhost:5173/catalog", {
+        method: "POST",
+        body: form,
+      }),
       params: {},
       context: {},
     } as never);
@@ -322,14 +356,22 @@ describe("catalog route data functions", () => {
     expect(result).toMatchObject({
       status: 200,
       code: "G4010806",
-      history: [expect.objectContaining({ field: "location", before: "vanphat", after: "tue_nhi" })],
+      history: [
+        expect.objectContaining({
+          field: "location",
+          before: "vanphat",
+          after: "tue_nhi",
+        }),
+      ],
     });
     vi.unstubAllGlobals();
   });
 
   it("sends an anonymous load to sign-in", async () => {
     stubFetch(() => json({ error: "unauthorized" }, 401));
-    const thrown = await (catalogLoader() as Promise<unknown>).catch((error: unknown) => error);
+    const thrown = await (catalogLoader() as Promise<unknown>).catch(
+      (error: unknown) => error,
+    );
     expect(thrown).toBeInstanceOf(Response);
     expect((thrown as Response).headers.get("location")).toBe("/sign-in");
     vi.unstubAllGlobals();
@@ -339,7 +381,13 @@ describe("catalog route data functions", () => {
     stubFetch((request) => {
       const path = new URL(request.url).pathname;
       if (path === "/api/access/employees") {
-        return json({ employee: { id: "e1", code: "NV-00036" }, tempPassword: "K7mQ9xR2pT4w" }, 201);
+        return json(
+          {
+            employee: { id: "e1", code: "NV-00036" },
+            tempPassword: "K7mQ9xR2pT4w",
+          },
+          201,
+        );
       }
       return json({ history: [] });
     });
@@ -349,7 +397,10 @@ describe("catalog route data functions", () => {
     form.set("phone", "0901000020");
     form.set("role", "warehouse");
     const result = await catalogAction({
-      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      request: new Request("http://localhost:5173/catalog", {
+        method: "POST",
+        body: form,
+      }),
       params: {},
       context: {},
     } as never);
@@ -395,7 +446,9 @@ describe("catalog route data functions", () => {
   });
 
   it("carries the endpoint refusal for a role without the unlock action", async () => {
-    stubFetch(() => json({ error: "no_permission", action: "unlock_locked_account" }, 403));
+    stubFetch(() =>
+      json({ error: "no_permission", action: "unlock_locked_account" }, 403),
+    );
     await expect(
       catalogAction({
         request: new Request("http://localhost:5173/catalog", {

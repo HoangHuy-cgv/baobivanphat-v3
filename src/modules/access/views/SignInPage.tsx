@@ -1,11 +1,20 @@
-import { Form, redirect, useActionData, type ActionFunctionArgs } from "react-router";
+import {
+  Form,
+  redirect,
+  useActionData,
+  type ActionFunctionArgs,
+} from "react-router";
 
 import { apiFetch, tryReadJson } from "../../platform/public.ts";
 
 import { LABEL } from "./labels.ts";
 
 type SignInActionData = {
-  error: "wrong_credentials" | "account_locked" | "inactive_employee" | "no_permission";
+  error:
+    | "wrong_credentials"
+    | "account_locked"
+    | "inactive_employee"
+    | "no_permission";
 };
 
 export async function signInAction({ request }: ActionFunctionArgs) {
@@ -21,7 +30,8 @@ export async function signInAction({ request }: ActionFunctionArgs) {
   const result = await tryReadJson<{ error?: string }>(response);
   const error = result?.error;
   if (error === "account_locked") return { error } satisfies SignInActionData;
-  if (error === "inactive_employee") return { error } satisfies SignInActionData;
+  if (error === "inactive_employee")
+    return { error } satisfies SignInActionData;
   if (error === "no_permission") return { error } satisfies SignInActionData;
   return { error: "wrong_credentials" } satisfies SignInActionData;
 }
@@ -33,7 +43,12 @@ export default function SignInPage() {
       <Form className="sign-in__card" method="post">
         <h1 className="sign-in__title">{LABEL.sign_in}</h1>
         <div className="sign-in__brand">
-          <img className="sign-in__mark" src="/brand/logo-vanphat-mark.svg" alt="" aria-hidden />
+          <img
+            className="sign-in__mark"
+            src="/brand/logo-vanphat-mark.svg"
+            alt=""
+            aria-hidden
+          />
           <span className="sign-in__wordmark">BAO BÌ VẠN PHÁT</span>
         </div>
         <div className="field">

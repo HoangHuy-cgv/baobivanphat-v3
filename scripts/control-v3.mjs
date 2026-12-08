@@ -45,7 +45,11 @@ import {
 } from "./control-v3/perf.mjs";
 import { schemaDrift } from "./control-v3/schema.mjs";
 import { resolveDatabaseName } from "./control-v3/worktree.mjs";
-import { bootIsolatedServer, ensureDevSeeded, stopProcessTree } from "./lib/local-server.mjs";
+import {
+  bootIsolatedServer,
+  ensureDevSeeded,
+  stopProcessTree,
+} from "./lib/local-server.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const runDir = path.join(root, DEFAULT_OUT);
@@ -53,7 +57,8 @@ const CONTROL_STATE_DIR = ".cloudflare/state-control";
 const SIGNAL_EXIT_CODE = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
 
 async function withTargetServer(options, fn) {
-  const explicitEnvUrl = process.env.CONTROL_BASE_URL || process.env.VERIFY_BASE_URL || null;
+  const explicitEnvUrl =
+    process.env.CONTROL_BASE_URL || process.env.VERIFY_BASE_URL || null;
   if (options.baseUrl !== null) {
     setBaseUrl(options.baseUrl);
     return await fn({ isolated: false });
@@ -114,7 +119,8 @@ async function withTargetServer(options, fn) {
     const startPort = Number(process.env.CONTROL_PORT ?? 5175);
     server = await bootIsolatedServer({
       root,
-      startPort: Number.isInteger(startPort) && startPort > 0 ? startPort : 5175,
+      startPort:
+        Number.isInteger(startPort) && startPort > 0 ? startPort : 5175,
       stateDir: CONTROL_STATE_DIR,
       databaseName: resolveDatabaseName(),
       fresh: options.fresh,
@@ -128,7 +134,9 @@ async function withTargetServer(options, fn) {
     try {
       await ensureDevSeeded(server.baseUrl, { root, phone: DEFAULT_PHONE });
     } catch (error) {
-      throw new ControlError(error instanceof Error ? error.message : String(error));
+      throw new ControlError(
+        error instanceof Error ? error.message : String(error),
+      );
     }
     setBaseUrl(server.baseUrl);
     return await fn({ isolated: true, server });
@@ -168,11 +176,16 @@ async function runDoctor(rest) {
   const { flags, options, positionals } = parseArgs(rest, "doctor");
   if (flags.has("help")) return printHelp();
   if (positionals.length > 0) {
-    throw new ControlError('doctor takes no arguments — run "node scripts/control-v3.mjs --help"');
+    throw new ControlError(
+      'doctor takes no arguments — run "node scripts/control-v3.mjs --help"',
+    );
   }
   return withTargetServer(options, async () => {
     const databaseName = resolveDatabaseName();
-    const [reached, browser] = await Promise.all([reach(baseUrl), browserStatus()]);
+    const [reached, browser] = await Promise.all([
+      reach(baseUrl),
+      browserStatus(),
+    ]);
     const schema = reached.reachable
       ? await schemaDrift(baseUrl, databaseName)
       : { databaseId: null, applied: 0, pending: [] };
@@ -188,7 +201,11 @@ async function runDoctor(rest) {
       browser,
       schema,
       seeded,
-      usable: reached.reachable && browser.available && schema.pending.length === 0 && seeded,
+      usable:
+        reached.reachable &&
+        browser.available &&
+        schema.pending.length === 0 &&
+        seeded,
     };
     console.log(JSON.stringify(report, null, 2));
     if (!reached.reachable) throw new ControlError(unreachableMessage());
@@ -209,16 +226,31 @@ async function runDoctor(rest) {
 async function runOpen(rest) {
   const { flags, options, positionals } = parseArgs(rest, "open");
   if (flags.has("help")) return printHelp();
-  if (options.before) throw new ControlError("--before is only valid with snapshot plus an action (--click, --fill, --select, --press)");
+  if (options.before)
+    throw new ControlError(
+      "--before is only valid with snapshot plus an action (--click, --fill, --select, --press)",
+    );
   const target = resolveTarget(positionals[0]);
   if (flags.has("dry-run")) {
     if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
-    console.log(JSON.stringify(plan(target, options, ["print route, url, and screen name"]), null, 2));
+    console.log(
+      JSON.stringify(
+        plan(target, options, ["print route, url, and screen name"]),
+        null,
+        2,
+      ),
+    );
     return;
   }
   return withTargetServer(options, async () => {
-    const landed = await withScreen(target, options, async (_page, result) => result);
-    console.log(JSON.stringify({ route: target.entryPath, ...landed }, null, 2));
+    const landed = await withScreen(
+      target,
+      options,
+      async (_page, result) => result,
+    );
+    console.log(
+      JSON.stringify({ route: target.entryPath, ...landed }, null, 2),
+    );
   });
 }
 
@@ -237,8 +269,14 @@ async function runSnapshot(rest) {
       dir: outDir(options),
       stem: stemFor("snapshot", target, options),
       dryRun: true,
-      plan: plan(target, options, ["collect the ARIA snapshot", "capture the screenshot"]),
-      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      plan: plan(target, options, [
+        "collect the ARIA snapshot",
+        "capture the screenshot",
+      ]),
+      summary: {
+        route: target.entryPath,
+        url: new URL(target.entryPath, baseUrl).href,
+      },
       run: async () => ({ report: {}, code: 0 }),
     });
   }
@@ -248,22 +286,36 @@ async function runSnapshot(rest) {
       stem: stemFor("snapshot", target, options),
       dryRun: false,
       plan: null,
-      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      summary: {
+        route: target.entryPath,
+        url: new URL(target.entryPath, baseUrl).href,
+      },
       run: async ({ files }) => {
-        const beforePng = options.before ? files.png.replace(/\.png$/, ".before.png") : null;
-        const captured = await withScreen(target, { ...options, beforePath: beforePng }, async (page, landed) => {
-          await page.screenshot({ path: files.png });
-          const aria = await page.ariaSnapshotJSON();
-          return {
-            route: target.entryPath,
-            ...landed,
-            capturedAt: new Date().toISOString(),
-            viewport: page.viewportSize(),
-            aria,
-          };
-        });
+        const beforePng = options.before
+          ? files.png.replace(/\.png$/, ".before.png")
+          : null;
+        const captured = await withScreen(
+          target,
+          { ...options, beforePath: beforePng },
+          async (page, landed) => {
+            await page.screenshot({ path: files.png });
+            const aria = await page.ariaSnapshotJSON();
+            return {
+              route: target.entryPath,
+              ...landed,
+              capturedAt: new Date().toISOString(),
+              viewport: page.viewportSize(),
+              aria,
+            };
+          },
+        );
         return {
-          report: { ...captured, png: files.png, json: files.json, ...(beforePng === null ? {} : { beforePng }) },
+          report: {
+            ...captured,
+            png: files.png,
+            json: files.json,
+            ...(beforePng === null ? {} : { beforePng }),
+          },
           code: 0,
         };
       },
@@ -274,7 +326,10 @@ async function runSnapshot(rest) {
 async function runConsole(rest) {
   const { flags, options, positionals } = parseArgs(rest, "console");
   if (flags.has("help")) return printHelp();
-  if (options.before) throw new ControlError("--before is only valid with snapshot plus an action (--click, --fill, --select, --press)");
+  if (options.before)
+    throw new ControlError(
+      "--before is only valid with snapshot plus an action (--click, --fill, --select, --press)",
+    );
   const target = resolveTarget(positionals[0]);
   if (flags.has("dry-run")) {
     if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
@@ -282,8 +337,14 @@ async function runConsole(rest) {
       dir: outDir(options),
       stem: stemFor("console", target, options),
       dryRun: true,
-      plan: plan(target, options, ["collect console messages", "collect page errors"]),
-      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      plan: plan(target, options, [
+        "collect console messages",
+        "collect page errors",
+      ]),
+      summary: {
+        route: target.entryPath,
+        url: new URL(target.entryPath, baseUrl).href,
+      },
       run: async () => ({ report: {}, code: 0 }),
     });
   }
@@ -293,19 +354,28 @@ async function runConsole(rest) {
       stem: stemFor("console", target, options),
       dryRun: false,
       plan: null,
-      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      summary: {
+        route: target.entryPath,
+        url: new URL(target.entryPath, baseUrl).href,
+      },
       run: async ({ summary }) => {
-        const report = await withScreen(target, options, async (_page, landed, sink) => ({
-          route: target.entryPath,
-          url: landed.url,
-          screen: landed.screen,
-          screenSource: landed.screenSource,
-          heading: landed.heading,
-          auth: landed.auth,
-          messages: sink.console,
-          pageErrors: sink.pageErrors,
-        }));
-        const errors = report.messages.filter((message) => message.type === "error").length;
+        const report = await withScreen(
+          target,
+          options,
+          async (_page, landed, sink) => ({
+            route: target.entryPath,
+            url: landed.url,
+            screen: landed.screen,
+            screenSource: landed.screenSource,
+            heading: landed.heading,
+            auth: landed.auth,
+            messages: sink.console,
+            pageErrors: sink.pageErrors,
+          }),
+        );
+        const errors = report.messages.filter(
+          (message) => message.type === "error",
+        ).length;
         const failed = errors > 0 || report.pageErrors.length > 0;
         return {
           report,
@@ -322,7 +392,10 @@ async function runConsole(rest) {
 async function runNetworkLog(rest) {
   const { flags, options, positionals } = parseArgs(rest, "network-log");
   if (flags.has("help")) return printHelp();
-  if (options.before) throw new ControlError("--before is only valid with snapshot plus an action (--click, --fill, --select, --press)");
+  if (options.before)
+    throw new ControlError(
+      "--before is only valid with snapshot plus an action (--click, --fill, --select, --press)",
+    );
   const target = resolveTarget(positionals[0]);
   if (flags.has("dry-run")) {
     if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
@@ -331,7 +404,10 @@ async function runNetworkLog(rest) {
       stem: stemFor("network-log", target, options),
       dryRun: true,
       plan: plan(target, options, ["collect failed and 4xx/5xx requests"]),
-      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      summary: {
+        route: target.entryPath,
+        url: new URL(target.entryPath, baseUrl).href,
+      },
       run: async () => ({ report: {}, code: 0 }),
     });
   }
@@ -341,17 +417,24 @@ async function runNetworkLog(rest) {
       stem: stemFor("network-log", target, options),
       dryRun: false,
       plan: null,
-      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      summary: {
+        route: target.entryPath,
+        url: new URL(target.entryPath, baseUrl).href,
+      },
       run: async ({ summary }) => {
-        const report = await withScreen(target, options, async (_page, landed, sink) => ({
-          route: target.entryPath,
-          url: landed.url,
-          screen: landed.screen,
-          screenSource: landed.screenSource,
-          heading: landed.heading,
-          auth: landed.auth,
-          requests: sink.requests,
-        }));
+        const report = await withScreen(
+          target,
+          options,
+          async (_page, landed, sink) => ({
+            route: target.entryPath,
+            url: landed.url,
+            screen: landed.screen,
+            screenSource: landed.screenSource,
+            heading: landed.heading,
+            auth: landed.auth,
+            requests: sink.requests,
+          }),
+        );
         const failed = report.requests.length > 0;
         return {
           report,
@@ -380,7 +463,9 @@ async function runMaintain(rest) {
     options.expectText.length > 0 ||
     options.expectNoText.length > 0
   ) {
-    throw new ControlError("maintain takes no --before or --expect-* options; use open or snapshot");
+    throw new ControlError(
+      "maintain takes no --before or --expect-* options; use open or snapshot",
+    );
   }
   if (flags.has("dry-run")) {
     if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
@@ -399,57 +484,81 @@ async function runMaintain(rest) {
   }
   return withTargetServer(options, async () => {
     const reached = await reach();
-  if (!reached.reachable) throw new ControlError(unreachableMessage());
-  const offered = await withScreen(
-    resolveTarget("/"),
-    { phone: options.phone, click: null, actions: [], viewport: options.viewport, allowEmpty: true },
-    async (page) => shellScreens(page),
-  );
-  const home = MAINTAIN_ANCHORS.filter((entry) => entry.route === "/");
-  const listed = offered
-    .filter((entry) => entry.route !== "/" && entry.route !== "/sign-in")
-    .map((entry) => ({ ...entry, phone: options.phone }));
-  const entries = [...home, ...listed, ...MAINTAIN_ANCHORS.filter((entry) => entry.route === "/sign-in")];
-  if (listed.length === 0) {
-    throw new ControlError(
-      `the shell offered no screen to the account ${options.phone} — a maintain run that drives nothing is worse than no run`,
+    if (!reached.reachable) throw new ControlError(unreachableMessage());
+    const offered = await withScreen(
+      resolveTarget("/"),
+      {
+        phone: options.phone,
+        click: null,
+        actions: [],
+        viewport: options.viewport,
+        allowEmpty: true,
+      },
+      async (page) => shellScreens(page),
     );
-  }
-  const results = [];
-  for (const entry of entries) {
-    const target = resolveTarget(entry.route);
-    const landed = await withScreen(
-      target,
-      { phone: entry.phone, click: null, actions: [], viewport: options.viewport, allowEmpty: true },
-      async (
-      _page,
-      result,
-      sink,
-    ) => ({
-      route: target.entryPath,
-      phone: entry.phone,
-      declared: entry.label,
-      url: result.url,
-      screen: result.screen,
-      screenSource: result.screenSource,
-      pageErrors: sink.pageErrors.length,
-      consoleErrors: sink.console.filter((message) => message.type === "error").length,
-    }));
-    results.push(landed);
-  }
-  const errors = results.reduce((total, result) => total + result.pageErrors, 0);
-  console.log(JSON.stringify({ routes: results, pageErrors: errors }, null, 2));
-  const broken = results.filter(
-    (result) =>
-      result.pageErrors > 0 || result.screenSource === "title" || result.screen === "unknown",
-  );
-  if (broken.length > 0) {
-    throw new ControlError(
-      `${broken.length} screen(s) the shell offers landed on no screen or logged an error: ${broken
-        .map((result) => result.route)
-        .join(", ")} — a title fallback means the route refused or its loader failed`,
+    const home = MAINTAIN_ANCHORS.filter((entry) => entry.route === "/");
+    const listed = offered
+      .filter((entry) => entry.route !== "/" && entry.route !== "/sign-in")
+      .map((entry) => ({ ...entry, phone: options.phone }));
+    const entries = [
+      ...home,
+      ...listed,
+      ...MAINTAIN_ANCHORS.filter((entry) => entry.route === "/sign-in"),
+    ];
+    if (listed.length === 0) {
+      throw new ControlError(
+        `the shell offered no screen to the account ${options.phone} — a maintain run that drives nothing is worse than no run`,
+      );
+    }
+    const results = [];
+    for (const entry of entries) {
+      const target = resolveTarget(entry.route);
+      const landed = await withScreen(
+        target,
+        {
+          phone: entry.phone,
+          click: null,
+          actions: [],
+          viewport: options.viewport,
+          allowEmpty: true,
+        },
+        async (_page, result, sink) => ({
+          route: target.entryPath,
+          phone: entry.phone,
+          declared: entry.label,
+          url: result.url,
+          screen: result.screen,
+          screenSource: result.screenSource,
+          pageErrors: sink.pageErrors.length,
+          consoleErrors: sink.console.filter(
+            (message) => message.type === "error",
+          ).length,
+        }),
+      );
+      results.push(landed);
+    }
+    const errors = results.reduce(
+      (total, result) => total + result.pageErrors,
+      0,
     );
-  }
+    console.log(
+      JSON.stringify({ routes: results, pageErrors: errors }, null, 2),
+    );
+    const broken = results.filter(
+      (result) =>
+        result.pageErrors > 0 ||
+        result.screenSource === "title" ||
+        result.screen === "unknown",
+    );
+    if (broken.length > 0) {
+      throw new ControlError(
+        `${broken.length} screen(s) the shell offers landed on no screen or logged an error: ${broken
+          .map((result) => result.route)
+          .join(
+            ", ",
+          )} — a title fallback means the route refused or its loader failed`,
+      );
+    }
   });
 }
 
@@ -463,10 +572,14 @@ async function runSession(rest) {
     options.expectText.length > 0 ||
     options.expectNoText.length > 0
   ) {
-    throw new ControlError("session takes no --before or --expect-* options; use open or snapshot");
+    throw new ControlError(
+      "session takes no --before or --expect-* options; use open or snapshot",
+    );
   }
   if (positionals.length > 0) {
-    throw new ControlError('session takes no positional arguments — run "node scripts/control-v3.mjs --help"');
+    throw new ControlError(
+      'session takes no positional arguments — run "node scripts/control-v3.mjs --help"',
+    );
   }
   if (flags.has("dry-run")) {
     if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
@@ -515,7 +628,9 @@ async function runLabels(rest) {
     options.click !== null ||
     options.actions.length > 0
   ) {
-    throw new ControlError("labels takes no --before, --expect-*, or form verbs; it compares every sidebar label itself");
+    throw new ControlError(
+      "labels takes no --before, --expect-*, or form verbs; it compares every sidebar label itself",
+    );
   }
   if (flags.has("dry-run")) {
     if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
@@ -543,37 +658,9 @@ async function runLabels(rest) {
   }
   return withTargetServer(options, async () => {
     const reached = await reach();
-  if (!reached.reachable) throw new ControlError(unreachableMessage());
-  const offered = await withScreen(
-    resolveTarget("/"),
-    {
-      phone: options.phone,
-      click: null,
-      actions: [],
-      viewport: options.viewport,
-      allowEmpty: true,
-    },
-    async (page) => shellScreens(page),
-  );
-  const listed = offered.filter((entry) => entry.route !== "/" && entry.route !== "/sign-in");
-  if (listed.length === 0) {
-    throw new ControlError(
-      `the shell offered no screen to the account ${options.phone} — a labels run that checks nothing is worse than no run`,
-    );
-  }
-  if (options.simulateMismatch !== null && !listed.some((entry) => entry.route === options.simulateMismatch)) {
-    throw new ControlError(
-      `--simulate-mismatch ${options.simulateMismatch} names no sidebar destination the shell offers`,
-    );
-  }
-  const FAULT_LABEL = "Nhãn sai cố ý";
-  const results = [];
-  for (const entry of listed) {
-    const target = resolveTarget(entry.route);
-    const declared =
-      options.simulateMismatch === entry.route ? FAULT_LABEL : entry.label;
-    const landed = await withScreen(
-      target,
+    if (!reached.reachable) throw new ControlError(unreachableMessage());
+    const offered = await withScreen(
+      resolveTarget("/"),
       {
         phone: options.phone,
         click: null,
@@ -581,52 +668,93 @@ async function runLabels(rest) {
         viewport: options.viewport,
         allowEmpty: true,
       },
-      async (_page, result, sink) => ({
-        route: target.entryPath,
-        declared,
-        url: result.url,
-        screen: result.screen,
-        screenSource: result.screenSource,
-        heading: result.heading,
-        pageErrors: sink.pageErrors.length,
-        consoleErrors: sink.console.filter((message) => message.type === "error").length,
-      }),
+      async (page) => shellScreens(page),
     );
-    results.push(compareEntry(landed));
-  }
-  const broken = results.filter(
-    (result) => result.pageErrors > 0 || result.screenSource === "title" || result.screen === "unknown",
-  );
-  const mismatched = results.filter((result) => !result.match);
-  return record({
-    dir: outDir(options),
-    stem: stemFor("labels", null, options),
-    dryRun: false,
-    plan: null,
-    summary: { phone: options.phone, url: baseUrl },
-    run: async () => {
-      const report = {
-        phone: options.phone,
-        url: baseUrl,
-        routes: results,
-        mismatched: mismatched.map((result) => result.route),
-        pageErrors: results.reduce((total, result) => total + result.pageErrors, 0),
-        anchors: "not checked: / and /sign-in carry no sidebar label",
-        wcag: WCAG_NAVIGATION,
-        wcagSource: WCAG_SOURCE,
-        advisory: LABEL_WORDING_NOTE,
-        simulatedMismatch: options.simulateMismatch,
-      };
-      const failed = mismatched.length > 0 || broken.length > 0;
-      return {
-        report,
-        code: failed ? 1 : 0,
-        reason: failed
-          ? `${mismatched.length} sidebar label(s) land on another screen (${mismatched.map((result) => result.route).join(", ") || "none"}) and ${broken.length} screen(s) land on no recognisable screen`
-          : undefined,
-      };
-    },
-  });
+    const listed = offered.filter(
+      (entry) => entry.route !== "/" && entry.route !== "/sign-in",
+    );
+    if (listed.length === 0) {
+      throw new ControlError(
+        `the shell offered no screen to the account ${options.phone} — a labels run that checks nothing is worse than no run`,
+      );
+    }
+    if (
+      options.simulateMismatch !== null &&
+      !listed.some((entry) => entry.route === options.simulateMismatch)
+    ) {
+      throw new ControlError(
+        `--simulate-mismatch ${options.simulateMismatch} names no sidebar destination the shell offers`,
+      );
+    }
+    const FAULT_LABEL = "Nhãn sai cố ý";
+    const results = [];
+    for (const entry of listed) {
+      const target = resolveTarget(entry.route);
+      const declared =
+        options.simulateMismatch === entry.route ? FAULT_LABEL : entry.label;
+      const landed = await withScreen(
+        target,
+        {
+          phone: options.phone,
+          click: null,
+          actions: [],
+          viewport: options.viewport,
+          allowEmpty: true,
+        },
+        async (_page, result, sink) => ({
+          route: target.entryPath,
+          declared,
+          url: result.url,
+          screen: result.screen,
+          screenSource: result.screenSource,
+          heading: result.heading,
+          pageErrors: sink.pageErrors.length,
+          consoleErrors: sink.console.filter(
+            (message) => message.type === "error",
+          ).length,
+        }),
+      );
+      results.push(compareEntry(landed));
+    }
+    const broken = results.filter(
+      (result) =>
+        result.pageErrors > 0 ||
+        result.screenSource === "title" ||
+        result.screen === "unknown",
+    );
+    const mismatched = results.filter((result) => !result.match);
+    return record({
+      dir: outDir(options),
+      stem: stemFor("labels", null, options),
+      dryRun: false,
+      plan: null,
+      summary: { phone: options.phone, url: baseUrl },
+      run: async () => {
+        const report = {
+          phone: options.phone,
+          url: baseUrl,
+          routes: results,
+          mismatched: mismatched.map((result) => result.route),
+          pageErrors: results.reduce(
+            (total, result) => total + result.pageErrors,
+            0,
+          ),
+          anchors: "not checked: / and /sign-in carry no sidebar label",
+          wcag: WCAG_NAVIGATION,
+          wcagSource: WCAG_SOURCE,
+          advisory: LABEL_WORDING_NOTE,
+          simulatedMismatch: options.simulateMismatch,
+        };
+        const failed = mismatched.length > 0 || broken.length > 0;
+        return {
+          report,
+          code: failed ? 1 : 0,
+          reason: failed
+            ? `${mismatched.length} sidebar label(s) land on another screen (${mismatched.map((result) => result.route).join(", ") || "none"}) and ${broken.length} screen(s) land on no recognisable screen`
+            : undefined,
+        };
+      },
+    });
   });
 }
 
@@ -646,20 +774,34 @@ async function apiJson(request, method, urlPath, body) {
 
 function needStatus(reply, want, what) {
   if (reply.status !== want) {
-    const code = typeof reply.data.error === "string" ? ` ${reply.data.error}` : "";
-    throw new ControlError(`measure setup: ${what} answered ${reply.status}${code}, want ${want}`);
+    const code =
+      typeof reply.data.error === "string" ? ` ${reply.data.error}` : "";
+    throw new ControlError(
+      `measure setup: ${what} answered ${reply.status}${code}, want ${want}`,
+    );
   }
   return reply.data;
 }
 
 async function setupMeasureOrders(request, count) {
   const stamp = Date.now();
-  const roster = needStatus(await apiJson(request, "GET", "/api/access/employees", undefined), 200, "employees");
-  const seller = (roster.employees ?? []).find((entry) => entry.phone === "0901000004");
-  if (!seller) throw new ControlError("measure setup: sales employee 0901000004 not found after seed");
+  const roster = needStatus(
+    await apiJson(request, "GET", "/api/access/employees", undefined),
+    200,
+    "employees",
+  );
+  const seller = (roster.employees ?? []).find(
+    (entry) => entry.phone === "0901000004",
+  );
+  if (!seller)
+    throw new ControlError(
+      "measure setup: sales employee 0901000004 not found after seed",
+    );
   const materialName = `Vật liệu đo ${stamp}`;
   const material = needStatus(
-    await apiJson(request, "POST", "/api/catalog/materials", { name: materialName }),
+    await apiJson(request, "POST", "/api/catalog/materials", {
+      name: materialName,
+    }),
     201,
     "material create",
   ).material;
@@ -710,7 +852,14 @@ async function setupMeasureOrders(request, count) {
         brand: "Đo",
         orderType: "new_print",
         designFileKey: `design/do-${stamp}-${index}.png`,
-        lines: [{ productId: product.id, quantity: 1000, unitPrice: 9400, designFileKey: `design/do-${stamp}-${index}.png` }],
+        lines: [
+          {
+            productId: product.id,
+            quantity: 1000,
+            unitPrice: 9400,
+            designFileKey: `design/do-${stamp}-${index}.png`,
+          },
+        ],
       }),
       201,
       `order create ${index + 1}/${count}`,
@@ -721,19 +870,27 @@ async function setupMeasureOrders(request, count) {
 }
 
 async function observeProgress(page) {
-  return page.evaluate(() => {
-    if (document.querySelector('[role="progressbar"], [aria-busy="true"], .spinner, .loading, .skeleton')) {
-      return true;
-    }
-    return false;
-  }).catch(() => false);
+  return page
+    .evaluate(() => {
+      if (
+        document.querySelector(
+          '[role="progressbar"], [aria-busy="true"], .spinner, .loading, .skeleton',
+        )
+      ) {
+        return true;
+      }
+      return false;
+    })
+    .catch(() => false);
 }
 
 // Poll-based timing: 100 ms quantization, documented in the report.
 async function timeSalesConfirm(context, orderId) {
   const page = await context.newPage();
   try {
-    await page.goto(`${baseUrl}/sales?open=${orderId}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${baseUrl}/sales?open=${orderId}`, {
+      waitUntil: "domcontentloaded",
+    });
     const confirm = page.getByTestId("sales-confirm");
     await confirm.waitFor({ state: "visible", timeout: 30000 });
     const pill = page.getByTestId("sales-view-pill");
@@ -745,7 +902,9 @@ async function timeSalesConfirm(context, orderId) {
       if (text.replace(/\s+/g, " ").trim() === "Đã chốt") break;
       if (await observeProgress(page)) progressObserved = true;
       if (performance.now() - started > 30000) {
-        throw new ControlError(`measure: confirm on ${orderId} never landed on Đã chốt within 30 s`);
+        throw new ControlError(
+          `measure: confirm on ${orderId} never landed on Đã chốt within 30 s`,
+        );
       }
       await page.waitForTimeout(POLL_MS);
     }
@@ -764,10 +923,19 @@ async function timeBoardLoad(context) {
     const board = page.getByTestId("production-board");
     let progressObserved = false;
     for (;;) {
-      if ((await board.count()) > 0 && (await board.first().isVisible().catch(() => false))) break;
+      if (
+        (await board.count()) > 0 &&
+        (await board
+          .first()
+          .isVisible()
+          .catch(() => false))
+      )
+        break;
       if (await observeProgress(page)) progressObserved = true;
       if (performance.now() - started > 30000) {
-        throw new ControlError("measure: /production never showed its board within 30 s");
+        throw new ControlError(
+          "measure: /production never showed its board within 30 s",
+        );
       }
       await page.waitForTimeout(POLL_MS);
     }
@@ -808,9 +976,14 @@ async function runMeasure(rest) {
     options.click !== null ||
     options.actions.length > 0
   ) {
-    throw new ControlError("measure takes no --before, --expect-*, or form verbs; it drives its own interactions");
+    throw new ControlError(
+      "measure takes no --before, --expect-*, or form verbs; it drives its own interactions",
+    );
   }
-  const wanted = options.interactions === null ? MEASURE_INTERACTIONS : options.interactions.split(",");
+  const wanted =
+    options.interactions === null
+      ? MEASURE_INTERACTIONS
+      : options.interactions.split(",");
   const unknown = wanted.filter((name) => !MEASURE_INTERACTIONS.includes(name));
   if (wanted.length === 0 || unknown.length > 0) {
     throw new ControlError(
@@ -819,7 +992,9 @@ async function runMeasure(rest) {
   }
   const repetitions = options.repetitions ?? MIN_REPETITIONS;
   if (!Number.isInteger(repetitions) || repetitions < MIN_REPETITIONS) {
-    throw new ControlError(`measure needs --repetitions ${MIN_REPETITIONS} or more; a percentile over fewer runs is noise`);
+    throw new ControlError(
+      `measure needs --repetitions ${MIN_REPETITIONS} or more; a percentile over fewer runs is noise`,
+    );
   }
   if (flags.has("dry-run")) {
     if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
@@ -835,7 +1010,9 @@ async function runMeasure(rest) {
             "launch chromium",
             `POST ${baseUrl}/api/dev/session as ${options.phone}`,
             ...(wanted.includes("sales-confirm")
-              ? [`create ${repetitions} postpaid draft orders through the API on seeded data`]
+              ? [
+                  `create ${repetitions} postpaid draft orders through the API on seeded data`,
+                ]
               : []),
             ...wanted.map((name) =>
               name === "sales-confirm"
@@ -859,89 +1036,101 @@ async function runMeasure(rest) {
   }
   return withTargetServer(options, async () => {
     const reached = await reach();
-  if (!reached.reachable) throw new ControlError(unreachableMessage());
-  const { devices } = await import("@playwright/test");
-  const managed = await launchManagedBrowser();
-  const { browser } = managed;
-  try {
-    const viewport = options.viewport ?? { name: "desktop", width: 1920, height: 1080 };
-    const context = await browser.newContext({
-      ...devices["Desktop Chrome"],
-      viewport: { width: viewport.width, height: viewport.height },
-    });
-    await postDevSession(context.request, options.phone);
-    let orderIds = [];
-    if (wanted.includes("sales-confirm")) {
-      orderIds = await setupMeasureOrders(context.request, repetitions);
-    }
-    const interactions = {};
-    if (wanted.includes("sales-confirm")) {
-      const samples = [];
-      for (const orderId of orderIds) {
-        samples.push(await timeSalesConfirm(context, orderId));
+    if (!reached.reachable) throw new ControlError(unreachableMessage());
+    const { devices } = await import("@playwright/test");
+    const managed = await launchManagedBrowser();
+    const { browser } = managed;
+    try {
+      const viewport = options.viewport ?? {
+        name: "desktop",
+        width: 1920,
+        height: 1080,
+      };
+      const context = await browser.newContext({
+        ...devices["Desktop Chrome"],
+        viewport: { width: viewport.width, height: viewport.height },
+      });
+      await postDevSession(context.request, options.phone);
+      let orderIds = [];
+      if (wanted.includes("sales-confirm")) {
+        orderIds = await setupMeasureOrders(context.request, repetitions);
       }
-      interactions["sales-confirm"] = reportInteraction(
-        "sales-confirm",
-        samples,
-        samples.filter((sample) => sample.progressObserved).length,
-        "click Chốt đơn → pill Đã chốt visible (API round-trip plus React re-render)",
-      );
-    }
-    if (wanted.includes("production-board")) {
-      const samples = [];
-      for (let index = 0; index < repetitions; index += 1) {
-        samples.push(await timeBoardLoad(context));
+      const interactions = {};
+      if (wanted.includes("sales-confirm")) {
+        const samples = [];
+        for (const orderId of orderIds) {
+          samples.push(await timeSalesConfirm(context, orderId));
+        }
+        interactions["sales-confirm"] = reportInteraction(
+          "sales-confirm",
+          samples,
+          samples.filter((sample) => sample.progressObserved).length,
+          "click Chốt đơn → pill Đã chốt visible (API round-trip plus React re-render)",
+        );
       }
-      interactions["production-board"] = reportInteraction(
-        "production-board",
-        samples,
-        samples.filter((sample) => sample.progressObserved).length,
-        "open /production → board visible (loader plus fetch plus render)",
-      );
-    }
-    await context.close();
-    return record({
-      dir: outDir(options),
-      stem: stemFor("measure", null, options),
-      dryRun: false,
-      plan: null,
-      summary: { phone: options.phone, url: baseUrl, interactions: wanted, repetitions },
-      run: async () => {
-        const attention = checkLimits(
-          Object.values(interactions).flatMap((entry) => entry.samples),
+      if (wanted.includes("production-board")) {
+        const samples = [];
+        for (let index = 0; index < repetitions; index += 1) {
+          samples.push(await timeBoardLoad(context));
+        }
+        interactions["production-board"] = reportInteraction(
+          "production-board",
+          samples,
+          samples.filter((sample) => sample.progressObserved).length,
+          "open /production → board visible (loader plus fetch plus render)",
         );
-        const slow = Object.values(interactions).reduce(
-          (total, entry) => total + entry.overOneSecondWithoutProgress,
-          0,
-        );
-        const report = {
+      }
+      await context.close();
+      return record({
+        dir: outDir(options),
+        stem: stemFor("measure", null, options),
+        dryRun: false,
+        plan: null,
+        summary: {
           phone: options.phone,
           url: baseUrl,
+          interactions: wanted,
           repetitions,
-          interactions,
-          thresholds: {
-            inpGoodMs: INP_GOOD_MS,
-            inpNeedsImprovementMs: INP_NEEDS_IMPROVEMENT_MS,
-            progressMs: PROGRESS_LIMIT_MS,
-            attentionMs: ATTENTION_LIMIT_MS,
-          },
-          sources: THRESHOLD_SOURCES,
-          note: "Lab numbers from one PC (100 ms poll quantization), not field CrUX data. Bands categorize; only the NN/g limits fail a run.",
-          limits: { overOneSecondWithoutProgress: slow, overTenSeconds: attention.overAttention },
-        };
-        const failed = slow > 0 || attention.overAttention > 0;
-        return {
-          report,
-          code: failed ? 1 : 0,
-          reason: failed
-            ? `${slow} sample(s) past ${PROGRESS_LIMIT_MS} ms with no visible progress state and ${attention.overAttention} past ${ATTENTION_LIMIT_MS} ms`
-            : undefined,
-        };
-      },
-    });
-  } finally {
-    await managed.close();
-  }
+        },
+        run: async () => {
+          const attention = checkLimits(
+            Object.values(interactions).flatMap((entry) => entry.samples),
+          );
+          const slow = Object.values(interactions).reduce(
+            (total, entry) => total + entry.overOneSecondWithoutProgress,
+            0,
+          );
+          const report = {
+            phone: options.phone,
+            url: baseUrl,
+            repetitions,
+            interactions,
+            thresholds: {
+              inpGoodMs: INP_GOOD_MS,
+              inpNeedsImprovementMs: INP_NEEDS_IMPROVEMENT_MS,
+              progressMs: PROGRESS_LIMIT_MS,
+              attentionMs: ATTENTION_LIMIT_MS,
+            },
+            sources: THRESHOLD_SOURCES,
+            note: "Lab numbers from one PC (100 ms poll quantization), not field CrUX data. Bands categorize; only the NN/g limits fail a run.",
+            limits: {
+              overOneSecondWithoutProgress: slow,
+              overTenSeconds: attention.overAttention,
+            },
+          };
+          const failed = slow > 0 || attention.overAttention > 0;
+          return {
+            report,
+            code: failed ? 1 : 0,
+            reason: failed
+              ? `${slow} sample(s) past ${PROGRESS_LIMIT_MS} ms with no visible progress state and ${attention.overAttention} past ${ATTENTION_LIMIT_MS} ms`
+              : undefined,
+          };
+        },
+      });
+    } finally {
+      await managed.close();
+    }
   });
 }
 

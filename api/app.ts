@@ -1,6 +1,10 @@
 import { Hono } from "hono";
 
-import type { ApiGateEntry, ApiRoute, Env } from "../src/modules/platform/public.ts";
+import type {
+  ApiGateEntry,
+  ApiRoute,
+  Env,
+} from "../src/modules/platform/public.ts";
 import { isInputError } from "../src/modules/platform/public.ts";
 
 export type ModuleRoutes = { gates?: ApiGateEntry[]; routes?: ApiRoute[] };
@@ -38,11 +42,24 @@ function withSecurityHeaders(response: Response): Response {
   }
 }
 
-const UNSAFE_METHODS: ReadonlySet<string> = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const UNSAFE_METHODS: ReadonlySet<string> = new Set([
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+]);
 
-export type RateLimitConfig = { authMax: number; mutateMax: number; windowMs: number };
+export type RateLimitConfig = {
+  authMax: number;
+  mutateMax: number;
+  windowMs: number;
+};
 
-const DEFAULT_RATE_LIMITS: RateLimitConfig = { authMax: 60, mutateMax: 600, windowMs: 60_000 };
+const DEFAULT_RATE_LIMITS: RateLimitConfig = {
+  authMax: 60,
+  mutateMax: 600,
+  windowMs: 60_000,
+};
 
 let rateLimitConfig: RateLimitConfig = { ...DEFAULT_RATE_LIMITS };
 
@@ -61,21 +78,36 @@ function clientKey(context: { req: { raw: Request } }): string {
   const headers = context.req.raw.headers;
   const connecting = headers.get("cf-connecting-ip")?.trim();
   if (connecting) return connecting.toLowerCase();
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim().toLowerCase();
+  const forwarded = headers
+    .get("x-forwarded-for")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
   if (forwarded) return forwarded;
   return "local";
 }
 
-function rateLimitBucket(path: string, method: string): "auth" | "mutate" | null {
+function rateLimitBucket(
+  path: string,
+  method: string,
+): "auth" | "mutate" | null {
   if (!isApiPath(path)) return null;
-  if (method === "POST" && (/^\/api\/auth\//.test(path) || path === "/api/access/unlock")) {
+  if (
+    method === "POST" &&
+    (/^\/api\/auth\//.test(path) || path === "/api/access/unlock")
+  ) {
     return "auth";
   }
-  if (UNSAFE_METHODS.has(method) && !/^\/api\/dev\//.test(path)) return "mutate";
+  if (UNSAFE_METHODS.has(method) && !/^\/api\/dev\//.test(path))
+    return "mutate";
   return null;
 }
 
-function takeRateLimitSlot(bucket: string, key: string, now: number): number | null {
+function takeRateLimitSlot(
+  bucket: string,
+  key: string,
+  now: number,
+): number | null {
   const { authMax, mutateMax, windowMs } = rateLimitConfig;
   const max = bucket === "auth" ? authMax : mutateMax;
   const mapKey = `${bucket}:${key}`;
@@ -106,7 +138,11 @@ function hostOf(value: string): string | null {
   }
 }
 
-function requestHosts(url: string, headers: Headers, authUrl: unknown): string[] {
+function requestHosts(
+  url: string,
+  headers: Headers,
+  authUrl: unknown,
+): string[] {
   const hosts: string[] = [];
   const requestHost = hostOf(url);
   if (requestHost) hosts.push(requestHost);
@@ -128,12 +164,21 @@ function hostAllowed(origin: URL, hosts: string[]): boolean {
 export function createApp(modules: ModuleRoutes[]) {
   const app = new Hono<{ Bindings: Env }>();
   app.use(async (context, next) => {
-    const bucket = rateLimitBucket(context.req.path, context.req.method.toUpperCase());
+    const bucket = rateLimitBucket(
+      context.req.path,
+      context.req.method.toUpperCase(),
+    );
     if (bucket !== null) {
-      const retryAfter = takeRateLimitSlot(bucket, clientKey(context), Date.now());
+      const retryAfter = takeRateLimitSlot(
+        bucket,
+        clientKey(context),
+        Date.now(),
+      );
       if (retryAfter !== null) {
         context.header("Retry-After", String(retryAfter));
-        return withSecurityHeaders(context.json({ error: "too_many_requests" }, 429));
+        return withSecurityHeaders(
+          context.json({ error: "too_many_requests" }, 429),
+        );
       }
     }
     await next();
@@ -202,7 +247,8 @@ export function createApp(modules: ModuleRoutes[]) {
   });
   for (const module of modules) {
     for (const gate of module.gates ?? []) app.use(gate.path, gate.handler);
-    for (const route of module.routes ?? []) app.on(route.method, route.path, route.handler);
+    for (const route of module.routes ?? [])
+      app.on(route.method, route.path, route.handler);
   }
   return app;
 }

@@ -11,7 +11,12 @@ import {
   parseReturnReason,
   parseStockUnit,
 } from "../model/supply.ts";
-import { purchaseOrder, purchaseOrderLine, receipt, receiptLine } from "../schema.ts";
+import {
+  purchaseOrder,
+  purchaseOrderLine,
+  receipt,
+  receiptLine,
+} from "../schema.ts";
 import { dbFor } from "./db.ts";
 import type {
   LineRow,
@@ -23,7 +28,10 @@ import type {
   ReceiptRow,
 } from "./purchase-order-types.ts";
 
-function toReceipt(row: ReceiptRow, lines: readonly ReceiptLineRow[]): ReceiptRecord {
+function toReceipt(
+  row: ReceiptRow,
+  lines: readonly ReceiptLineRow[],
+): ReceiptRecord {
   return {
     id: row.id,
     code: row.code,
@@ -40,7 +48,11 @@ function toReceipt(row: ReceiptRow, lines: readonly ReceiptLineRow[]): ReceiptRe
     createdAt: row.createdAt,
     lines: lines
       .filter((line) => line.receiptId === row.id)
-      .map((line) => ({ id: line.id, purchaseOrderLineId: line.purchaseOrderLineId, quantityMicros: line.quantityMicros })),
+      .map((line) => ({
+        id: line.id,
+        purchaseOrderLineId: line.purchaseOrderLineId,
+        quantityMicros: line.quantityMicros,
+      })),
   };
 }
 
@@ -104,17 +116,30 @@ function assemble(
     amount: purchaseOrderAmount(state, order.vatRate, lines),
     hasPostedReceipts: posted.length > 0,
     lines,
-    receipts: [...receipts].sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime()),
+    receipts: [...receipts].sort(
+      (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
+    ),
   };
 }
 
-async function loadRecords(env: Env, orders: readonly OrderRow[]): Promise<PurchaseOrderRecord[]> {
+async function loadRecords(
+  env: Env,
+  orders: readonly OrderRow[],
+): Promise<PurchaseOrderRecord[]> {
   if (orders.length === 0) return [];
   const db = dbFor(env);
   const ids = orders.map((order) => order.id);
   const [lineRows, receiptRows] = await Promise.all([
-    db.select().from(purchaseOrderLine).where(inArray(purchaseOrderLine.purchaseOrderId, ids)).all(),
-    db.select().from(receipt).where(inArray(receipt.purchaseOrderId, ids)).all(),
+    db
+      .select()
+      .from(purchaseOrderLine)
+      .where(inArray(purchaseOrderLine.purchaseOrderId, ids))
+      .all(),
+    db
+      .select()
+      .from(receipt)
+      .where(inArray(receipt.purchaseOrderId, ids))
+      .all(),
   ]);
   const receiptLineRows =
     receiptRows.length === 0
@@ -122,7 +147,12 @@ async function loadRecords(env: Env, orders: readonly OrderRow[]): Promise<Purch
       : await db
           .select()
           .from(receiptLine)
-          .where(inArray(receiptLine.receiptId, receiptRows.map((row) => row.id)))
+          .where(
+            inArray(
+              receiptLine.receiptId,
+              receiptRows.map((row) => row.id),
+            ),
+          )
           .all();
   const receipts = receiptRows.map((row) => toReceipt(row, receiptLineRows));
   return orders.map((order) =>
@@ -134,20 +164,34 @@ async function loadRecords(env: Env, orders: readonly OrderRow[]): Promise<Purch
   );
 }
 
-export async function listPurchaseOrderRecords(env: Env): Promise<PurchaseOrderRecord[]> {
+export async function listPurchaseOrderRecords(
+  env: Env,
+): Promise<PurchaseOrderRecord[]> {
   const orders = await dbFor(env).select().from(purchaseOrder).all();
   const records = await loadRecords(env, orders);
-  return records.sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
+  return records.sort(
+    (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
+  );
 }
 
-export async function readPurchaseOrderRecord(env: Env, id: string): Promise<PurchaseOrderRecord | null> {
-  const found = await dbFor(env).select().from(purchaseOrder).where(eq(purchaseOrder.id, id)).get();
+export async function readPurchaseOrderRecord(
+  env: Env,
+  id: string,
+): Promise<PurchaseOrderRecord | null> {
+  const found = await dbFor(env)
+    .select()
+    .from(purchaseOrder)
+    .where(eq(purchaseOrder.id, id))
+    .get();
   if (!found) return null;
   const [record] = await loadRecords(env, [found]);
   return record ?? null;
 }
 
-export async function findPurchaseOrderIdForReceipt(env: Env, receiptId: string): Promise<string | null> {
+export async function findPurchaseOrderIdForReceipt(
+  env: Env,
+  receiptId: string,
+): Promise<string | null> {
   const found = await dbFor(env)
     .select({ purchaseOrderId: receipt.purchaseOrderId })
     .from(receipt)
@@ -161,7 +205,11 @@ export async function findReceiptByPhotoKey(
   photoKey: string,
 ): Promise<{ id: string; purchaseOrderId: string; createdBy: string } | null> {
   const found = await dbFor(env)
-    .select({ id: receipt.id, purchaseOrderId: receipt.purchaseOrderId, createdBy: receipt.createdBy })
+    .select({
+      id: receipt.id,
+      purchaseOrderId: receipt.purchaseOrderId,
+      createdBy: receipt.createdBy,
+    })
     .from(receipt)
     .where(eq(receipt.proofPhotoKey, photoKey))
     .get();
@@ -171,7 +219,9 @@ export async function findReceiptByPhotoKey(
 export async function livePurchaseOrdersForSalesOrders(
   env: Env,
   salesOrderIds: readonly string[],
-): Promise<{ salesOrderId: string; id: string; code: string; createdAt: Date }[]> {
+): Promise<
+  { salesOrderId: string; id: string; code: string; createdAt: Date }[]
+> {
   if (salesOrderIds.length === 0) return [];
   const rows = await dbFor(env)
     .select({
@@ -181,7 +231,16 @@ export async function livePurchaseOrdersForSalesOrders(
       createdAt: purchaseOrder.createdAt,
     })
     .from(purchaseOrder)
-    .where(and(inArray(purchaseOrder.salesOrderId, [...salesOrderIds]), isNull(purchaseOrder.cancelledAt)))
+    .where(
+      and(
+        inArray(purchaseOrder.salesOrderId, [...salesOrderIds]),
+        isNull(purchaseOrder.cancelledAt),
+      ),
+    )
     .all();
-  return rows.flatMap((row) => (row.salesOrderId === null ? [] : [{ ...row, salesOrderId: row.salesOrderId }]));
+  return rows.flatMap((row) =>
+    row.salesOrderId === null
+      ? []
+      : [{ ...row, salesOrderId: row.salesOrderId }],
+  );
 }

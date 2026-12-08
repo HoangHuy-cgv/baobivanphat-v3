@@ -27,7 +27,12 @@ import {
   type EditLine,
   type FrameAlert,
 } from "./frame.ts";
-import { GROUP_LABEL, GROUP_UNIT, ORDER_TYPE_LABEL, PRINT_TYPE_LABEL } from "./labels.ts";
+import {
+  GROUP_LABEL,
+  GROUP_UNIT,
+  ORDER_TYPE_LABEL,
+  PRINT_TYPE_LABEL,
+} from "./labels.ts";
 import { useDesignUpload } from "./MediaThumb.tsx";
 import { OrderPaySheet } from "./order-pay-sheet.tsx";
 import type { OptionCustomer, OptionProduct } from "./types.ts";
@@ -47,10 +52,10 @@ type SharedFormBase = {
   onCancel: () => void;
 };
 
-type SharedFormProps = SharedFormBase & (
-  | { mode: "create"; draft: CreateDraft }
-  | { mode: "edit"; draft: EditDraft }
-) & { onDraft: (next: CreateDraft | EditDraft) => void };
+type SharedFormProps = SharedFormBase &
+  (
+    { mode: "create"; draft: CreateDraft } | { mode: "edit"; draft: EditDraft }
+  ) & { onDraft: (next: CreateDraft | EditDraft) => void };
 
 export function OrderFormBody({
   mode,
@@ -86,38 +91,60 @@ export function OrderFormBody({
   const needsReason = editDraft?.needsReason ?? false;
   const orderPaid = editDraft?.orderPaid ?? 0;
 
-  const selectedCustomer = customers.find((customer) => customer.id === draft.customerId) ?? null;
+  const selectedCustomer =
+    customers.find((customer) => customer.id === draft.customerId) ?? null;
   const customerBrands = selectedCustomer?.brands ?? [];
 
-  const canEditPrices = !isSaleEdit && (role === "director" || role === "accountant");
+  const canEditPrices =
+    !isSaleEdit && (role === "director" || role === "accountant");
   const canEditTool = canEditPrices;
-  const isNoPrint = activePrint === "no_print" || (!groupsLocked && noPrintSelected);
+  const isNoPrint =
+    activePrint === "no_print" || (!groupsLocked && noPrintSelected);
   const isNewPrint = draft.orderType === "new_print";
   const hasPendingPlate = draft.lines.some(
     (line) => (byProductId.get(line.productId)?.pendingPlateFee ?? 0) > 0,
   );
   const showRotoTool = activePrint === "rotogravure" && isNewPrint;
   const showOffsetPlate =
-    activePrint === "offset" && isNewPrint && (hasPendingPlate || Number(draft.plateFee) > 0);
+    activePrint === "offset" &&
+    isNewPrint &&
+    (hasPendingPlate || Number(draft.plateFee) > 0);
   const toolAmount = draftToolAmount(draft, activePrint);
   const previewCylQty = Number(draft.cylinderQuantity);
   const previewCylPrice = Number(draft.cylinderUnitPrice);
   const previewCylQtyText =
-    activePrint !== "offset" && Number.isInteger(previewCylQty) && previewCylQty > 0
+    activePrint !== "offset" &&
+    Number.isInteger(previewCylQty) &&
+    previewCylQty > 0
       ? `${previewCylQty.toLocaleString("vi-VN")} trục`
       : "—";
   const previewCylPriceText =
-    activePrint !== "offset" && Number.isInteger(previewCylPrice) && previewCylPrice > 0
+    activePrint !== "offset" &&
+    Number.isInteger(previewCylPrice) &&
+    previewCylPrice > 0
       ? formatAmount(previewCylPrice)
       : "—";
   const showBulkBrand = activeGroup !== null && !isCustomGroup(activeGroup);
 
-  const pricedCatalog = products.filter((product) => product.sellingPrice !== null);
+  const pricedCatalog = products.filter(
+    (product) => product.sellingPrice !== null,
+  );
   const filteredCatalog = pricedCatalog.filter((product) => {
-    if (activeGroup !== null && product.productGroup !== activeGroup) return false;
+    if (activeGroup !== null && product.productGroup !== activeGroup)
+      return false;
     if (activePrint !== null && product.printType !== activePrint) return false;
-    if (activePrint === null && noPrintSelected && product.printType !== "no_print") return false;
-    if (activePrint === null && !noPrintSelected && draft.orderType !== "" && product.printType === "no_print") {
+    if (
+      activePrint === null &&
+      noPrintSelected &&
+      product.printType !== "no_print"
+    )
+      return false;
+    if (
+      activePrint === null &&
+      !noPrintSelected &&
+      draft.orderType !== "" &&
+      product.printType === "no_print"
+    ) {
       return false;
     }
     if (
@@ -132,7 +159,9 @@ export function OrderFormBody({
   });
 
   const resolvedAddProduct =
-    filteredCatalog.find((product) => product.id === addProductId) ?? filteredCatalog[0] ?? null;
+    filteredCatalog.find((product) => product.id === addProductId) ??
+    filteredCatalog[0] ??
+    null;
 
   const postFields =
     mode === "edit"
@@ -151,7 +180,9 @@ export function OrderFormBody({
   function patchLine(index: number, patch: Partial<CreateLine>) {
     onDraft({
       ...draft,
-      lines: draft.lines.map((line, at) => (at === index ? { ...line, ...patch } : line)),
+      lines: draft.lines.map((line, at) =>
+        at === index ? { ...line, ...patch } : line,
+      ),
     });
   }
 
@@ -175,7 +206,12 @@ export function OrderFormBody({
   function addLine() {
     if (!resolvedAddProduct) return;
     const price = resolvedAddProduct.sellingPrice ?? 0;
-    const qty = addQty.trim() === "" ? (allowsDecimalQuantity(resolvedAddProduct.productGroup) ? "10" : "100") : addQty.trim();
+    const qty =
+      addQty.trim() === ""
+        ? allowsDecimalQuantity(resolvedAddProduct.productGroup)
+          ? "10"
+          : "100"
+        : addQty.trim();
     const isFirst = draft.lines.length === 0;
     const nextOrderType: OrderType | "" =
       resolvedAddProduct.printType === "no_print"
@@ -203,7 +239,8 @@ export function OrderFormBody({
     onDraft({
       ...draft,
       orderType: nextOrderType,
-      designFileKey: resolvedAddProduct.printType === "no_print" ? "" : draft.designFileKey,
+      designFileKey:
+        resolvedAddProduct.printType === "no_print" ? "" : draft.designFileKey,
       plateFee: nextPlateFee,
       lines: [...draft.lines, nextLine],
     });
@@ -223,11 +260,14 @@ export function OrderFormBody({
       return;
     }
     const maxPendingPlate = draft.lines.reduce(
-      (max, line) => Math.max(max, byProductId.get(line.productId)?.pendingPlateFee ?? 0),
+      (max, line) =>
+        Math.max(max, byProductId.get(line.productId)?.pendingPlateFee ?? 0),
       0,
     );
     const nextPlateFee =
-      activePrint === "offset" && (draft.plateFee === "" || draft.plateFee === "0") && maxPendingPlate > 0
+      activePrint === "offset" &&
+      (draft.plateFee === "" || draft.plateFee === "0") &&
+      maxPendingPlate > 0
         ? String(maxPendingPlate)
         : draft.plateFee;
     onDraft({ ...draft, orderType: nextType, plateFee: nextPlateFee });
@@ -257,7 +297,11 @@ export function OrderFormBody({
 
   return (
     <Form method="post" className="order-create">
-      <input type="hidden" name="intent" value={mode === "edit" ? "edit" : "create"} />
+      <input
+        type="hidden"
+        name="intent"
+        value={mode === "edit" ? "edit" : "create"}
+      />
       {editDraft ? (
         <>
           <input type="hidden" name="id" value={editDraft.orderId} />
@@ -268,27 +312,46 @@ export function OrderFormBody({
       <input type="hidden" name="customerId" value={postFields.customerId} />
       <input type="hidden" name="brand" value={postFields.brand} />
       <input type="hidden" name="orderType" value={postFields.orderType} />
-      <input type="hidden" name="designFileKey" value={postFields.designFileKey} />
+      <input
+        type="hidden"
+        name="designFileKey"
+        value={postFields.designFileKey}
+      />
       <input type="hidden" name="note" value={postFields.note} />
       <input type="hidden" name="lines" value={postFields.linesJson} />
-      {(mode === "create" || canEditTool) ? (
+      {mode === "create" || canEditTool ? (
         <>
-          <input type="hidden" name="cylinderQuantity" value={postFields.cylinderQuantity} />
-          <input type="hidden" name="cylinderUnitPrice" value={postFields.cylinderUnitPrice} />
+          <input
+            type="hidden"
+            name="cylinderQuantity"
+            value={postFields.cylinderQuantity}
+          />
+          <input
+            type="hidden"
+            name="cylinderUnitPrice"
+            value={postFields.cylinderUnitPrice}
+          />
           <input type="hidden" name="plateFee" value={postFields.plateFee} />
         </>
       ) : null}
 
       <div className="drawer-form__body">
         {alert ? (
-          <div role="alert" className="sales-alert" data-testid="sales-form-alert">
+          <div
+            role="alert"
+            className="sales-alert"
+            data-testid="sales-form-alert"
+          >
             {alert.text}
           </div>
         ) : null}
 
         <div className="order-pair">
           {lockCustomer ? (
-            <div className="sales-customer-locked" data-testid="sales-customer-locked">
+            <div
+              className="sales-customer-locked"
+              data-testid="sales-customer-locked"
+            >
               {selectedCustomer ? selectedCustomer.name : draft.customerId}
             </div>
           ) : (
@@ -319,7 +382,9 @@ export function OrderFormBody({
                   list={customerBrands.length > 0 ? brandListId : undefined}
                   placeholder={`${labelFor("entity", "brand")}...`}
                   value={draft.brand}
-                  onChange={(event) => onDraft({ ...draft, brand: event.target.value })}
+                  onChange={(event) =>
+                    onDraft({ ...draft, brand: event.target.value })
+                  }
                 />
               </InlineField>
               {customerBrands.length > 0 ? (
@@ -335,7 +400,11 @@ export function OrderFormBody({
           )}
         </div>
 
-        <div className="order-choices order-choices--4" role="group" aria-label="Nhóm hàng">
+        <div
+          className="order-choices order-choices--4"
+          role="group"
+          aria-label="Nhóm hàng"
+        >
           {PRODUCT_GROUPS.map((group) => (
             <button
               key={group}
@@ -343,14 +412,20 @@ export function OrderFormBody({
               data-testid={`sales-group-${group}`}
               className={activeGroup === group ? "is-on" : ""}
               disabled={groupsLocked && activeGroup !== group}
-              onClick={() => onSelectGroup(activeGroup === group ? null : group)}
+              onClick={() =>
+                onSelectGroup(activeGroup === group ? null : group)
+              }
             >
               {GROUP_LABEL[group]}
             </button>
           ))}
         </div>
 
-        <div className="order-choices order-choices--4" role="group" aria-label="Kiểu đơn">
+        <div
+          className="order-choices order-choices--4"
+          role="group"
+          aria-label="Kiểu đơn"
+        >
           {ORDER_TYPES.map((kind) => (
             <button
               key={kind}
@@ -391,34 +466,59 @@ export function OrderFormBody({
               ) : (
                 filteredCatalog.map((product) => (
                   <option key={product.id} value={product.id}>
-                    {product.name} ({PRINT_TYPE_LABEL[product.printType]} · {formatAmount(product.sellingPrice ?? 0)})
+                    {product.name} ({PRINT_TYPE_LABEL[product.printType]} ·{" "}
+                    {formatAmount(product.sellingPrice ?? 0)})
                   </option>
                 ))
               )}
             </select>
             <InlineField
-              suffix={GROUP_UNIT[resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs"]}
+              suffix={
+                GROUP_UNIT[
+                  resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs"
+                ]
+              }
             >
               <input
                 type="text"
                 inputMode={
-                  allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs")
+                  allowsDecimalQuantity(
+                    resolvedAddProduct?.productGroup ??
+                      activeGroup ??
+                      "tui_ngcs",
+                  )
                     ? "decimal"
                     : "numeric"
                 }
                 className="inline-field__input num"
                 aria-label="Số lượng thêm"
                 data-testid="sales-add-qty"
-                placeholder={allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs") ? "10,5" : "1.000"}
+                placeholder={
+                  allowsDecimalQuantity(
+                    resolvedAddProduct?.productGroup ??
+                      activeGroup ??
+                      "tui_ngcs",
+                  )
+                    ? "10,5"
+                    : "1.000"
+                }
                 value={formatFormattedNumber(
                   addQty,
-                  allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs"),
+                  allowsDecimalQuantity(
+                    resolvedAddProduct?.productGroup ??
+                      activeGroup ??
+                      "tui_ngcs",
+                  ),
                 )}
                 onChange={(event) =>
                   setAddQty(
                     parseFormattedNumber(
                       event.target.value,
-                      allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs"),
+                      allowsDecimalQuantity(
+                        resolvedAddProduct?.productGroup ??
+                          activeGroup ??
+                          "tui_ngcs",
+                      ),
                     ),
                   )
                 }
@@ -448,12 +548,18 @@ export function OrderFormBody({
             const group = product?.productGroup ?? activeGroup ?? "tui_ngcs";
             const allowDec = allowsDecimalQuantity(group);
             const unit = product ? GROUP_UNIT[product.productGroup] : "";
-            const lineLocked = mode === "edit" && "locked" in line && line.locked;
+            const lineLocked =
+              mode === "edit" && "locked" in line && line.locked;
             const unitPriceEditable =
               !isSaleEdit &&
-              (canEditPrices || (role === "sales" && product?.productGroup === "tui_ngcs"));
+              (canEditPrices ||
+                (role === "sales" && product?.productGroup === "tui_ngcs"));
             return (
-              <div className="order-line-edit" key={line.key} data-testid={`sales-line-row-${index}`}>
+              <div
+                className="order-line-edit"
+                key={line.key}
+                data-testid={`sales-line-row-${index}`}
+              >
                 <div className="order-line-title">
                   {lineLocked ? null : (
                     <button
@@ -467,9 +573,15 @@ export function OrderFormBody({
                   )}
                   <div className="order-line-title__text">
                     <span className="order-edit-name">
-                      {product?.name ?? ("productName" in line ? line.productName : undefined) ?? line.productId}
+                      {product?.name ??
+                        ("productName" in line
+                          ? line.productName
+                          : undefined) ??
+                        line.productId}
                     </span>
-                    {draft.lines.length > 1 && isCustomGroup(activeGroup) && !isNoPrint ? (
+                    {draft.lines.length > 1 &&
+                    isCustomGroup(activeGroup) &&
+                    !isNoPrint ? (
                       <InlineField>
                         <input
                           type="text"
@@ -479,7 +591,11 @@ export function OrderFormBody({
                           placeholder="File mẫu dòng (nếu khác)"
                           value={line.designFileKey ?? ""}
                           readOnly={lineLocked}
-                          onChange={(event) => patchLine(index, { designFileKey: event.target.value })}
+                          onChange={(event) =>
+                            patchLine(index, {
+                              designFileKey: event.target.value,
+                            })
+                          }
                         />
                       </InlineField>
                     ) : null}
@@ -494,7 +610,12 @@ export function OrderFormBody({
                     className="inline-field__input num"
                     value={formatFormattedNumber(line.quantity, allowDec)}
                     onChange={(event) =>
-                      patchLine(index, { quantity: parseFormattedNumber(event.target.value, allowDec) })
+                      patchLine(index, {
+                        quantity: parseFormattedNumber(
+                          event.target.value,
+                          allowDec,
+                        ),
+                      })
                     }
                     readOnly={lineLocked}
                   />
@@ -508,7 +629,12 @@ export function OrderFormBody({
                     className="inline-field__input num"
                     value={formatFormattedNumber(line.unitPrice, false)}
                     onChange={(event) =>
-                      patchLine(index, { unitPrice: parseFormattedNumber(event.target.value, false) })
+                      patchLine(index, {
+                        unitPrice: parseFormattedNumber(
+                          event.target.value,
+                          false,
+                        ),
+                      })
                     }
                     readOnly={lineLocked || !unitPriceEditable}
                   />
@@ -518,10 +644,21 @@ export function OrderFormBody({
           })}
 
           {toolAmount > 0 ? (
-            <div className="order-line-edit order-line-edit--tool" data-testid="sales-tool-preview-row">
-              <span>{activePrint === "offset" ? labelFor("work_tool", "plate") : labelFor("entity", "print_tool")}</span>
-              <span className="num">{activePrint === "offset" ? "—" : previewCylQtyText}</span>
-              <span className="num">{activePrint === "offset" ? "—" : previewCylPriceText}</span>
+            <div
+              className="order-line-edit order-line-edit--tool"
+              data-testid="sales-tool-preview-row"
+            >
+              <span>
+                {activePrint === "offset"
+                  ? labelFor("work_tool", "plate")
+                  : labelFor("entity", "print_tool")}
+              </span>
+              <span className="num">
+                {activePrint === "offset" ? "—" : previewCylQtyText}
+              </span>
+              <span className="num">
+                {activePrint === "offset" ? "—" : previewCylPriceText}
+              </span>
               <span className="num">{formatAmount(toolAmount)}</span>
             </div>
           ) : null}
@@ -540,7 +677,13 @@ export function OrderFormBody({
                 value={formatFormattedNumber(draft.cylinderQuantity, false)}
                 readOnly={!canEditTool}
                 onChange={(event) =>
-                  onDraft({ ...draft, cylinderQuantity: parseFormattedNumber(event.target.value, false) })
+                  onDraft({
+                    ...draft,
+                    cylinderQuantity: parseFormattedNumber(
+                      event.target.value,
+                      false,
+                    ),
+                  })
                 }
               />
             </InlineField>
@@ -555,7 +698,13 @@ export function OrderFormBody({
                 value={formatFormattedNumber(draft.cylinderUnitPrice, false)}
                 readOnly={!canEditTool}
                 onChange={(event) =>
-                  onDraft({ ...draft, cylinderUnitPrice: parseFormattedNumber(event.target.value, false) })
+                  onDraft({
+                    ...draft,
+                    cylinderUnitPrice: parseFormattedNumber(
+                      event.target.value,
+                      false,
+                    ),
+                  })
                 }
               />
             </InlineField>
@@ -575,7 +724,10 @@ export function OrderFormBody({
                 value={formatFormattedNumber(draft.plateFee, false)}
                 readOnly={!canEditTool}
                 onChange={(event) =>
-                  onDraft({ ...draft, plateFee: parseFormattedNumber(event.target.value, false) })
+                  onDraft({
+                    ...draft,
+                    plateFee: parseFormattedNumber(event.target.value, false),
+                  })
                 }
               />
             </InlineField>
@@ -624,7 +776,9 @@ export function OrderFormBody({
       <div className="drawer-footer">
         <button
           type="button"
-          data-testid={mode === "edit" ? "sales-edit-cancel" : "sales-create-cancel"}
+          data-testid={
+            mode === "edit" ? "sales-edit-cancel" : "sales-create-cancel"
+          }
           className="button button--ghost"
           onClick={onCancel}
           disabled={pending}
@@ -633,9 +787,13 @@ export function OrderFormBody({
         </button>
         <button
           type="submit"
-          data-testid={mode === "edit" ? "sales-edit-save" : "sales-create-save"}
+          data-testid={
+            mode === "edit" ? "sales-edit-save" : "sales-create-save"
+          }
           className="button button--primary"
-          disabled={pending || draft.lines.length === 0 || draft.customerId === ""}
+          disabled={
+            pending || draft.lines.length === 0 || draft.customerId === ""
+          }
         >
           {mode === "edit" ? labelFor("action", "save") : "Lưu đơn nháp"}
         </button>

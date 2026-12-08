@@ -53,7 +53,10 @@ export const quotation = sqliteTable(
       "quotation_tool_amounts",
       sql`${table.cylinderQuantity} >= 0 and ${table.cylinderUnitPrice} >= 0 and ${table.plateFee} >= 0`,
     ),
-    check("quotation_color_count", sql`${table.colorCount} is null or ${table.colorCount} >= 1`),
+    check(
+      "quotation_color_count",
+      sql`${table.colorCount} is null or ${table.colorCount} >= 1`,
+    ),
   ],
 );
 
@@ -77,8 +80,14 @@ export const quotationLine = sqliteTable(
   (table) => [
     index("quotation_line_quotation").on(table.quotationId),
     check("quotation_line_quantity_positive", sql`${table.quantityMicros} > 0`),
-    check("quotation_line_moq_positive", sql`${table.moqMicros} is null or ${table.moqMicros} > 0`),
-    check("quotation_line_price_positive", sql`${table.unitPrice} is null or ${table.unitPrice} > 0`),
+    check(
+      "quotation_line_moq_positive",
+      sql`${table.moqMicros} is null or ${table.moqMicros} > 0`,
+    ),
+    check(
+      "quotation_line_price_positive",
+      sql`${table.unitPrice} is null or ${table.unitPrice} > 0`,
+    ),
   ],
 );
 
@@ -110,7 +119,10 @@ export const salesOrder = sqliteTable(
     uniqueIndex("sales_order_quotation_unique")
       .on(table.quotationId)
       .where(sql`${table.quotationId} is not null`),
-    check("sales_order_state_allowed", sql`${table.state} in ('draft', 'sale', 'cancel')`),
+    check(
+      "sales_order_state_allowed",
+      sql`${table.state} in ('draft', 'sale', 'cancel')`,
+    ),
     check(
       "sales_order_payment_mode_allowed",
       sql`${table.paymentMode} in ('prepaid', 'postpaid', 'credit')`,
@@ -178,7 +190,10 @@ export const salesOrderLine = sqliteTable(
       sql`${table.route} is null or ${table.route} in ('in_house', 'combine', 'trading')`,
     ),
     check("sales_order_line_quantity_positive", sql`${table.quantity} > 0`),
-    check("sales_order_line_quantity_micros_positive", sql`${table.quantityMicros} > 0`),
+    check(
+      "sales_order_line_quantity_micros_positive",
+      sql`${table.quantityMicros} > 0`,
+    ),
     check(
       "sales_order_line_price_positive",
       sql`${table.unitPrice} is null or ${table.unitPrice} > 0`,
@@ -217,7 +232,10 @@ export const salesToolCharge = sqliteTable(
       "sales_tool_charge_vat_matches",
       sql`${table.vatAmount} = round(${table.amount} * 8 / 100.0)`,
     ),
-    check("sales_tool_charge_total_matches", sql`${table.total} = ${table.amount} + ${table.vatAmount}`),
+    check(
+      "sales_tool_charge_total_matches",
+      sql`${table.total} = ${table.amount} + ${table.vatAmount}`,
+    ),
     check(
       "sales_tool_charge_state_allowed",
       sql`${table.state} in ('draft', 'approved', 'cancel')`,
@@ -243,7 +261,9 @@ export const delivery = sqliteTable(
       .notNull()
       .references(() => salesOrder.id),
     state: text("state").notNull().default("delivery_draft"),
-    isReturn: integer("is_return", { mode: "boolean" }).notNull().default(false),
+    isReturn: integer("is_return", { mode: "boolean" })
+      .notNull()
+      .default(false),
     returnAgainst: text("return_against"),
     returnReason: text("return_reason"),
     photoKey: text("photo_key"),

@@ -3,7 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
 
 function source(rel: string): string {
   return readFileSync(path.join(repoRoot, rel), "utf8").replace(/\r\n/g, "\n");
@@ -139,9 +142,11 @@ describe("UI LBL-01: drawer forms expose persistent visible labels", () => {
   });
 
   it("partner and print-tool forms keep the ids E2E locators use", () => {
-    expect(source("src/modules/catalog/views/partner/Form.tsx")).toContain("${scope}-name");
-    expect(source("src/modules/catalog/views/print-tool/Drawers.tsx")).toContain(
-      "${scope}-code",
+    expect(source("src/modules/catalog/views/partner/Form.tsx")).toContain(
+      "${scope}-name",
     );
+    expect(
+      source("src/modules/catalog/views/print-tool/Drawers.tsx"),
+    ).toContain("${scope}-code");
   });
 });

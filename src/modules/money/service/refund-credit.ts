@@ -18,32 +18,58 @@ export async function refundCreditFor(
 ): Promise<number> {
   if (referenceType === "sales_order") {
     const order = await loadOrderView(env, referenceId);
-    if (!order) throw new MoneyError("order_not_found", `${referenceId} names no sales order`);
+    if (!order)
+      throw new MoneyError(
+        "order_not_found",
+        `${referenceId} names no sales order`,
+      );
     if (order.customer.id !== partnerId) {
-      throw new MoneyError("invalid_allocation", `${order.code} does not belong to this customer`);
+      throw new MoneyError(
+        "invalid_allocation",
+        `${order.code} does not belong to this customer`,
+      );
     }
     return Math.max(
       0,
-      order.refundDue - (await refundedAgainst(env, referenceType, referenceId, excludeVoucherId)),
+      order.refundDue -
+        (await refundedAgainst(
+          env,
+          referenceType,
+          referenceId,
+          excludeVoucherId,
+        )),
     );
   }
   if (referenceType === "cash_voucher") {
     const receipt = await readVoucherRow(env, referenceId);
-    if (!receipt) throw new MoneyError("voucher_not_found", `${referenceId} names no voucher`);
+    if (!receipt)
+      throw new MoneyError(
+        "voucher_not_found",
+        `${referenceId} names no voucher`,
+      );
     if (
       receipt.kind !== "receive" ||
       receipt.category !== "customer_receipt" ||
       receipt.partnerId !== partnerId
     ) {
-      throw new MoneyError("invalid_allocation", `${receipt.code} is not a receipt of this customer`);
+      throw new MoneyError(
+        "invalid_allocation",
+        `${receipt.code} is not a receipt of this customer`,
+      );
     }
     const lines = await listVoucherLines(env, receipt.id);
-    const allocated = lines.reduce((sum, line) => sum + line.allocatedAmount, 0);
+    const allocated = lines.reduce(
+      (sum, line) => sum + line.allocatedAmount,
+      0,
+    );
     return computeUnallocatedAmount(
       receipt.amount,
       allocated,
       await refundedAgainst(env, referenceType, referenceId, excludeVoucherId),
     );
   }
-  throw new MoneyError("invalid_reference", `${referenceType} cannot be refunded`);
+  throw new MoneyError(
+    "invalid_reference",
+    `${referenceType} cannot be refunded`,
+  );
 }

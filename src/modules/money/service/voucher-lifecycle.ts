@@ -8,12 +8,31 @@ import {
   updateVoucherStateRow,
 } from "../../cash/public.ts";
 import { readCustomer, readPartner } from "../../catalog/public.ts";
-import { isInputError, recordChange, textOrNull, type Env } from "../../platform/public.ts";
+import {
+  isInputError,
+  recordChange,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
 import { assertSupplierTargetsValid } from "./payables.ts";
-import { assertFilmSaleTargetsValid, assertOrderTargetsValid } from "./voucher-allocations.ts";
-import { moneyFail, ownCustomer, remainingRefundCredit } from "./voucher-common.ts";
+import {
+  assertFilmSaleTargetsValid,
+  assertOrderTargetsValid,
+} from "./voucher-allocations.ts";
+import {
+  moneyFail,
+  ownCustomer,
+  remainingRefundCredit,
+} from "./voucher-common.ts";
 import { buildVoucherView } from "./voucher-view.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import {
+  forbidden,
+  json,
+  permissionLevel,
+  readJsonRecord,
+  sessionFor,
+  unauthorized,
+} from "./session.ts";
 
 export async function approveVoucher(
   env: Env,
@@ -23,35 +42,69 @@ export async function approveVoucher(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "submit_money_in_voucher") !== "allow") return forbidden();
+  if (permissionLevel(session, "submit_money_in_voucher") !== "allow")
+    return forbidden();
 
   try {
     const current = await readVoucherRow(env, voucherId);
-    if (!current) throw new MoneyError("voucher_not_found", `${voucherId} not found`);
+    if (!current)
+      throw new MoneyError("voucher_not_found", `${voucherId} not found`);
     if (current.state !== "draft" && current.state !== "unapproved") {
-      throw new MoneyError("invalid_voucher_state", "only draft vouchers can be posted");
+      throw new MoneyError(
+        "invalid_voucher_state",
+        "only draft vouchers can be posted",
+      );
     }
     if (current.state === "unapproved" && current.kind !== "pay") {
-      throw new MoneyError("invalid_voucher_state", "only unapproved payments can be approved");
+      throw new MoneyError(
+        "invalid_voucher_state",
+        "only unapproved payments can be approved",
+      );
     }
     if (current.state === "unapproved") {
-      if (permissionLevel(session, "approve_payment_voucher") !== "allow") return forbidden();
+      if (permissionLevel(session, "approve_payment_voucher") !== "allow")
+        return forbidden();
       if (current.createdBy === session.employeeId) {
-        throw new MoneyError("voucher_self_approval", "the creator cannot approve their own payment");
+        throw new MoneyError(
+          "voucher_self_approval",
+          "the creator cannot approve their own payment",
+        );
       }
     }
-    if (current.category === "customer_refund" && permissionLevel(session, "approve_cash_refund") !== "allow") {
-      throw new MoneyError("no_permission_refund", "only director approves customer refund");
+    if (
+      current.category === "customer_refund" &&
+      permissionLevel(session, "approve_cash_refund") !== "allow"
+    ) {
+      throw new MoneyError(
+        "no_permission_refund",
+        "only director approves customer refund",
+      );
     }
     if (current.state === "draft" && current.settlementMonth !== null) {
-      throw new MoneyError("settled_month_locked", "settlement voucher is locked");
+      throw new MoneyError(
+        "settled_month_locked",
+        "settlement voucher is locked",
+      );
     }
-    await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
+    await assertBlowingMonthOpen(
+      env,
+      parseAccountingUnit(current.unit),
+      current.createdAt,
+    );
     if (current.category === "customer_refund") {
       const lines = await listVoucherLines(env, current.id);
       const line = lines[0];
-      if (!line) throw new MoneyError("refund_target_missing", "the refund target is missing");
-      const credit = await remainingRefundCredit(env, current.partnerId, line, current.id);
+      if (!line)
+        throw new MoneyError(
+          "refund_target_missing",
+          "the refund target is missing",
+        );
+      const credit = await remainingRefundCredit(
+        env,
+        current.partnerId,
+        line,
+        current.id,
+      );
       if (current.amount > credit) {
         throw new MoneyError(
           "over_refund_exceeds_credit",
@@ -62,7 +115,10 @@ export async function approveVoucher(
     if (current.partnerId !== null) {
       const partner = await readPartner(env, current.partnerId);
       if (!partner || !partner.active) {
-        throw new MoneyError("invalid_partner", `${current.partnerId} is no active partner`);
+        throw new MoneyError(
+          "invalid_partner",
+          `${current.partnerId} is no active partner`,
+        );
       }
       const lines = (await listVoucherLines(env, current.id)).map((line) => ({
         referenceType: parseVoucherRefType(line.referenceType),
@@ -70,8 +126,18 @@ export async function approveVoucher(
         allocatedAmount: line.allocatedAmount,
       }));
       await assertOrderTargetsValid(env, current.partnerId, lines);
-      await assertSupplierTargetsValid(env, current.partnerId, lines, current.id);
-      await assertFilmSaleTargetsValid(env, current.partnerId, lines, current.id);
+      await assertSupplierTargetsValid(
+        env,
+        current.partnerId,
+        lines,
+        current.id,
+      );
+      await assertFilmSaleTargetsValid(
+        env,
+        current.partnerId,
+        lines,
+        current.id,
+      );
     }
     await updateVoucherStateRow(
       env,
@@ -107,42 +173,77 @@ export async function cancelVoucher(
 
   try {
     const current = await readVoucherRow(env, voucherId);
-    if (!current) throw new MoneyError("voucher_not_found", `${voucherId} not found`);
+    if (!current)
+      throw new MoneyError("voucher_not_found", `${voucherId} not found`);
     if (current.state === "cancel") {
-      throw new MoneyError("invalid_voucher_state", "voucher is already cancelled");
+      throw new MoneyError(
+        "invalid_voucher_state",
+        "voucher is already cancelled",
+      );
     }
     if (current.category === "scrap_sale") {
-      throw new MoneyError("scrap_sale_linked", `${current.code} belongs to a scrap sale; cancel it from Kho`);
+      throw new MoneyError(
+        "scrap_sale_linked",
+        `${current.code} belongs to a scrap sale; cancel it from Kho`,
+      );
     }
     if (current.settlementMonth !== null && current.state !== "unapproved") {
-      throw new MoneyError("settled_month_locked", "settlement voucher cannot be cancelled");
+      throw new MoneyError(
+        "settled_month_locked",
+        "settlement voucher cannot be cancelled",
+      );
     }
-    await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
+    await assertBlowingMonthOpen(
+      env,
+      parseAccountingUnit(current.unit),
+      current.createdAt,
+    );
 
     const body = await readJsonRecord(request);
-    const reason = body !== null && typeof body === "object" ? textOrNull(body.reason) : null;
+    const reason =
+      body !== null && typeof body === "object"
+        ? textOrNull(body.reason)
+        : null;
 
     if (current.state === "draft") {
       const perm = permissionLevel(session, "cancel_draft_voucher");
       if (perm !== "allow" && perm !== "scoped") return forbidden();
       if (perm === "scoped") {
-        if (current.createdBy !== session.employeeId || current.kind !== "receive") return forbidden();
+        if (
+          current.createdBy !== session.employeeId ||
+          current.kind !== "receive"
+        )
+          return forbidden();
         if (current.partnerId !== null) {
           const customer = await readCustomer(env, current.partnerId);
-          if (!ownCustomer(session.role, session.employeeId, customer?.salespersonId ?? null)) {
+          if (
+            !ownCustomer(
+              session.role,
+              session.employeeId,
+              customer?.salespersonId ?? null,
+            )
+          ) {
             return forbidden();
           }
         }
       }
     } else if (current.state === "unapproved") {
-      if (permissionLevel(session, "approve_payment_voucher") !== "allow") return forbidden();
+      if (permissionLevel(session, "approve_payment_voucher") !== "allow")
+        return forbidden();
       if (reason === null) {
-        throw new MoneyError("missing_reason", "cancelling an unapproved voucher requires a reason");
+        throw new MoneyError(
+          "missing_reason",
+          "cancelling an unapproved voucher requires a reason",
+        );
       }
     } else {
-      if (permissionLevel(session, "submit_money_in_voucher") !== "allow") return forbidden();
+      if (permissionLevel(session, "submit_money_in_voucher") !== "allow")
+        return forbidden();
       if (reason === null) {
-        throw new MoneyError("missing_reason", "cancelling a posted voucher requires a reason");
+        throw new MoneyError(
+          "missing_reason",
+          "cancelling a posted voucher requires a reason",
+        );
       }
     }
 

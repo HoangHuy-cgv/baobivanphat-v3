@@ -4,7 +4,10 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it } from "vitest";
 
-const migrationsDirectory = path.resolve(import.meta.dirname, "../../../../drizzle");
+const migrationsDirectory = path.resolve(
+  import.meta.dirname,
+  "../../../../drizzle",
+);
 const FIRST = "0036_cash_supplier_refund.sql";
 
 function migrationFiles(): string[] {
@@ -64,14 +67,45 @@ function migratedWithLiveScrap(): DatabaseSync {
 describe("0036 cash voucher rebuild on a database with live vouchers", () => {
   it("keeps every voucher, its code, and its lines, with no foreign key violation", () => {
     const db = migratedWithLiveVouchers();
-    expect(db.prepare("select id, code, category, partner_id, amount, state from cash_voucher order by id").all()).toEqual([
-      { id: "v1", code: "PT-2611-001", category: "other", partner_id: "s1", amount: 500000, state: "posted" },
-      { id: "v2", code: "PC-2611-001", category: "operations", partner_id: null, amount: 300000, state: "posted" },
-      { id: "v3", code: "PT-2611-002", category: "customer_receipt", partner_id: "c1", amount: 900000, state: "draft" },
+    expect(
+      db
+        .prepare(
+          "select id, code, category, partner_id, amount, state from cash_voucher order by id",
+        )
+        .all(),
+    ).toEqual([
+      {
+        id: "v1",
+        code: "PT-2611-001",
+        category: "other",
+        partner_id: "s1",
+        amount: 500000,
+        state: "posted",
+      },
+      {
+        id: "v2",
+        code: "PC-2611-001",
+        category: "operations",
+        partner_id: null,
+        amount: 300000,
+        state: "posted",
+      },
+      {
+        id: "v3",
+        code: "PT-2611-002",
+        category: "customer_receipt",
+        partner_id: "c1",
+        amount: 900000,
+        state: "draft",
+      },
     ]);
-    expect(db.prepare("select id, cash_voucher_id, allocated_amount from cash_voucher_line").all()).toEqual([
-      { id: "l1", cash_voucher_id: "v3", allocated_amount: 900000 },
-    ]);
+    expect(
+      db
+        .prepare(
+          "select id, cash_voucher_id, allocated_amount from cash_voucher_line",
+        )
+        .all(),
+    ).toEqual([{ id: "l1", cash_voucher_id: "v3", allocated_amount: 900000 }]);
     expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
   });
 
@@ -104,12 +138,12 @@ describe("0057 cash voucher unapproved rebuild with live lines and scrap sales",
       { id: "v3", code: "PT-2611-002", state: "draft" },
       { id: "v4", code: "PT-2611-003", state: "posted" },
     ]);
-    expect(db.prepare("select id, cash_voucher_id from cash_voucher_line").all()).toEqual([
-      { id: "l1", cash_voucher_id: "v3" },
-    ]);
-    expect(db.prepare("select id, cash_voucher_id, state from scrap_sale").all()).toEqual([
-      { id: "s1", cash_voucher_id: "v4", state: "posted" },
-    ]);
+    expect(
+      db.prepare("select id, cash_voucher_id from cash_voucher_line").all(),
+    ).toEqual([{ id: "l1", cash_voucher_id: "v3" }]);
+    expect(
+      db.prepare("select id, cash_voucher_id, state from scrap_sale").all(),
+    ).toEqual([{ id: "s1", cash_voucher_id: "v4", state: "posted" }]);
     expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
   });
 

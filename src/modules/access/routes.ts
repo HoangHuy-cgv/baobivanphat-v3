@@ -1,18 +1,35 @@
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
-import { handleAuth, jsonResponse, readSession, routeParam } from "../platform/public.ts";
+import {
+  handleAuth,
+  jsonResponse,
+  readSession,
+  routeParam,
+} from "../platform/public.ts";
 import { openDevSession } from "./service/dev-session.ts";
-import { checkAction, listEmployees, readEmployeeByUserId, readMe } from "./service/employee.ts";
+import {
+  checkAction,
+  listEmployees,
+  readEmployeeByUserId,
+  readMe,
+} from "./service/employee.ts";
 import {
   createEmployeeMaster,
   deactivateEmployeeMaster,
   employeeHistory,
   updateEmployeeRole,
 } from "./service/employee-master.ts";
-import { clearPasswordChangeRequired, passwordGuard, passwordTooWeak, WEAK_PASSWORD } from "./service/password.ts";
+import {
+  clearPasswordChangeRequired,
+  passwordGuard,
+  passwordTooWeak,
+  WEAK_PASSWORD,
+} from "./service/password.ts";
 import { signIn } from "./service/sign-in.ts";
 import { unlockAccount } from "./service/unlock.ts";
 
-export const gates: ApiGateEntry[] = [{ path: "/api/access/*", handler: passwordGuard }];
+export const gates: ApiGateEntry[] = [
+  { path: "/api/access/*", handler: passwordGuard },
+];
 
 export const routes: ApiRoute[] = [
   {
@@ -33,8 +50,15 @@ export const routes: ApiRoute[] = [
       const raw = c.req.raw;
       let body: Record<string, unknown> | null = null;
       try {
-        const parsed = (await raw.clone().json()) as Record<string, unknown> | null;
-        if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const parsed = (await raw.clone().json()) as Record<
+          string,
+          unknown
+        > | null;
+        if (
+          parsed !== null &&
+          typeof parsed === "object" &&
+          !Array.isArray(parsed)
+        ) {
           body = parsed;
         }
       } catch {
@@ -50,11 +74,17 @@ export const routes: ApiRoute[] = [
               body: JSON.stringify({ ...body, revokeOtherSessions: true }),
             });
       const response = await handleAuth(c.env, authRequest);
-      if (response.ok) await clearPasswordChangeRequired(c.env, actor.userId, actor);
+      if (response.ok)
+        await clearPasswordChangeRequired(c.env, actor.userId, actor);
       return response;
     },
   },
-  { method: "GET", path: "/api/access/me", access: "authenticated", handler: (c) => readMe(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/access/me",
+    access: "authenticated",
+    handler: (c) => readMe(c.env, c.req.raw),
+  },
   {
     method: "POST",
     path: "/api/dev/session",
@@ -83,7 +113,8 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/access/employees/:id/deactivate",
     access: "employee",
-    handler: (c) => deactivateEmployeeMaster(c.env, c.req.raw, routeParam(c, "id")),
+    handler: (c) =>
+      deactivateEmployeeMaster(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",

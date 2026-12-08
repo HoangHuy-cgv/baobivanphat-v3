@@ -1,25 +1,51 @@
 import { labelFor } from "../../../labels/index.ts";
-import { CatalogTable, ExportCsvButton, formatTableMoney, Pagination, SmartDate, useTablePage, type CsvColumn } from "../../platform/public.ts";
+import {
+  CatalogTable,
+  ExportCsvButton,
+  formatTableMoney,
+  Pagination,
+  SmartDate,
+  useTablePage,
+  type CsvColumn,
+} from "../../platform/public.ts";
 import { formatNumber, purchaseOrderTone } from "./format.ts";
 import type { OrderQueueItem, OrderQueueNeed } from "./types.ts";
 
-export function filterOrderQueue(items: OrderQueueItem[], query: string): OrderQueueItem[] {
+export function filterOrderQueue(
+  items: OrderQueueItem[],
+  query: string,
+): OrderQueueItem[] {
   const normalized = query.trim().toLowerCase();
   return items.filter((item) => {
     if (!normalized) return true;
     if (item.kind === "need") {
-      const matchCustomer = item.salesOrder.customer.name.toLowerCase().includes(normalized);
-      const matchLines = item.lines.some((l) => l.name.toLowerCase().includes(normalized));
+      const matchCustomer = item.salesOrder.customer.name
+        .toLowerCase()
+        .includes(normalized);
+      const matchLines = item.lines.some((l) =>
+        l.name.toLowerCase().includes(normalized),
+      );
       return matchCustomer || matchLines;
     }
-    const matchSupplier = item.order.supplier.name.toLowerCase().includes(normalized);
-    const matchCustomer = item.order.customer?.name.toLowerCase().includes(normalized) ?? false;
-    const matchLines = item.order.lines.some((l) => l.name.toLowerCase().includes(normalized));
+    const matchSupplier = item.order.supplier.name
+      .toLowerCase()
+      .includes(normalized);
+    const matchCustomer =
+      item.order.customer?.name.toLowerCase().includes(normalized) ?? false;
+    const matchLines = item.order.lines.some((l) =>
+      l.name.toLowerCase().includes(normalized),
+    );
     return matchSupplier || matchCustomer || matchLines;
   });
 }
 
-export function OrderPurchaseExport({ items, query }: { items: OrderQueueItem[]; query: string }) {
+export function OrderPurchaseExport({
+  items,
+  query,
+}: {
+  items: OrderQueueItem[];
+  query: string;
+}) {
   return (
     <ExportCsvButton
       testId="export-order-purchase-csv"
@@ -27,18 +53,43 @@ export function OrderPurchaseExport({ items, query }: { items: OrderQueueItem[];
       rows={filterOrderQueue(items, query)}
       columns={
         [
-          { header: labelFor("field", "date"), value: (item) => item.createdAt.slice(0, 10) },
-          { header: labelFor("entity", "customer"), value: (item) => (item.kind === "need" ? item.salesOrder.customer.name : (item.order.customer?.name ?? null)) },
+          {
+            header: labelFor("field", "date"),
+            value: (item) => item.createdAt.slice(0, 10),
+          },
+          {
+            header: labelFor("entity", "customer"),
+            value: (item) =>
+              item.kind === "need"
+                ? item.salesOrder.customer.name
+                : (item.order.customer?.name ?? null),
+          },
           {
             header: labelFor("entity", "product"),
-            value: (item) => (item.kind === "need" ? item.lines.map((line) => line.name).join(", ") : item.order.lines.map((line) => line.name).join(", ")),
+            value: (item) =>
+              item.kind === "need"
+                ? item.lines.map((line) => line.name).join(", ")
+                : item.order.lines.map((line) => line.name).join(", "),
           },
           {
             header: labelFor("field", "quantity"),
-            value: (item) => (item.kind === "need" ? item.lines.reduce((sum, line) => sum + line.quantity, 0) : item.order.lines.reduce((sum, line) => sum + line.quantity, 0)),
+            value: (item) =>
+              item.kind === "need"
+                ? item.lines.reduce((sum, line) => sum + line.quantity, 0)
+                : item.order.lines.reduce(
+                    (sum, line) => sum + line.quantity,
+                    0,
+                  ),
           },
-          { header: labelFor("entity", "supplier"), value: (item) => (item.kind === "need" ? null : item.order.supplier.name) },
-          { header: labelFor("field", "amount"), value: (item) => (item.kind === "need" ? null : item.order.amount) },
+          {
+            header: labelFor("entity", "supplier"),
+            value: (item) =>
+              item.kind === "need" ? null : item.order.supplier.name,
+          },
+          {
+            header: labelFor("field", "amount"),
+            value: (item) => (item.kind === "need" ? null : item.order.amount),
+          },
           {
             header: labelFor("field", "status"),
             value: (item) =>
@@ -67,8 +118,16 @@ export function OrderPurchaseTab({
 }) {
   const filtered = filterOrderQueue(items, query);
 
-  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
-    useTablePage(filtered.length, `order:${query}`);
+  const {
+    wrapRef,
+    padY,
+    pageSize,
+    safePage,
+    pageCount,
+    start,
+    setPage,
+    pageItems,
+  } = useTablePage(filtered.length, `order:${query}`);
   const visible = filtered.slice(start, start + pageSize);
 
   return (
@@ -80,13 +139,27 @@ export function OrderPurchaseTab({
         total={filtered.length}
         label={labelFor("entity", "purchase_order")}
         headers={[
-          <th scope="col" key="date">{labelFor("field", "date")}</th>,
-          <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
-          <th scope="col" key="product">{labelFor("entity", "product")}</th>,
-          <th scope="col" key="quantity" className="num">{labelFor("field", "quantity")}</th>,
-          <th scope="col" key="supplier">{labelFor("entity", "supplier")}</th>,
-          <th scope="col" key="amount" className="num">{labelFor("field", "amount")}</th>,
-          <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
+          <th scope="col" key="date">
+            {labelFor("field", "date")}
+          </th>,
+          <th scope="col" key="customer">
+            {labelFor("entity", "customer")}
+          </th>,
+          <th scope="col" key="product">
+            {labelFor("entity", "product")}
+          </th>,
+          <th scope="col" key="quantity" className="num">
+            {labelFor("field", "quantity")}
+          </th>,
+          <th scope="col" key="supplier">
+            {labelFor("entity", "supplier")}
+          </th>,
+          <th scope="col" key="amount" className="num">
+            {labelFor("field", "amount")}
+          </th>,
+          <th scope="col" key="status" className="center">
+            {labelFor("field", "status")}
+          </th>,
         ]}
         colgroup={
           <colgroup>
@@ -103,7 +176,9 @@ export function OrderPurchaseTab({
         {visible.map((item) => {
           if (item.kind === "need") {
             const totalQty = item.lines.reduce((acc, l) => acc + l.quantity, 0);
-            const unit = item.lines[0]?.unit ? ` ${labelFor("unit", item.lines[0].unit)}` : "";
+            const unit = item.lines[0]?.unit
+              ? ` ${labelFor("unit", item.lines[0].unit)}`
+              : "";
             const productNames = item.lines.map((l) => l.name).join(", ");
             const isMissingRoute = item.blockedBy === "missing_route";
             return (
@@ -111,17 +186,30 @@ export function OrderPurchaseTab({
                 key={`need-${item.salesOrder.id}`}
                 className={isMissingRoute ? undefined : "catalog-table__row"}
                 data-testid={`need-row-${item.salesOrder.id}`}
-                onClick={isMissingRoute ? undefined : () => onCreateFromNeed(item)}
+                onClick={
+                  isMissingRoute ? undefined : () => onCreateFromNeed(item)
+                }
               >
-                <td className="cell-muted"><SmartDate at={item.createdAt} /></td>
-                <td className="cell-primary" title={item.salesOrder.customer.name}>{item.salesOrder.customer.name}</td>
+                <td className="cell-muted">
+                  <SmartDate at={item.createdAt} />
+                </td>
+                <td
+                  className="cell-primary"
+                  title={item.salesOrder.customer.name}
+                >
+                  {item.salesOrder.customer.name}
+                </td>
                 <td title={productNames}>{productNames}</td>
                 <td className="num">
                   {formatNumber(totalQty)}
                   {unit}
                 </td>
-                <td><span className="cell-faint">—</span></td>
-                <td className="num"><span className="cell-faint">—</span></td>
+                <td>
+                  <span className="cell-faint">—</span>
+                </td>
+                <td className="num">
+                  <span className="cell-faint">—</span>
+                </td>
                 <td className="center">
                   {isMissingRoute ? (
                     <span className="status-pill status-pill--warning">
@@ -146,10 +234,24 @@ export function OrderPurchaseTab({
           }
 
           const order = item.order;
-          const totalOrdered = order.lines.reduce((acc, l) => acc + l.quantity, 0);
-          const totalNetReceived = order.lines.reduce((acc, l) => acc + l.netReceived, 0);
-          const ratio = totalOrdered > 0 ? Math.min(100, Math.round((totalNetReceived / totalOrdered) * 100)) : 0;
-          const unit = order.lines[0]?.unit ? ` ${labelFor("unit", order.lines[0].unit)}` : "";
+          const totalOrdered = order.lines.reduce(
+            (acc, l) => acc + l.quantity,
+            0,
+          );
+          const totalNetReceived = order.lines.reduce(
+            (acc, l) => acc + l.netReceived,
+            0,
+          );
+          const ratio =
+            totalOrdered > 0
+              ? Math.min(
+                  100,
+                  Math.round((totalNetReceived / totalOrdered) * 100),
+                )
+              : 0;
+          const unit = order.lines[0]?.unit
+            ? ` ${labelFor("unit", order.lines[0].unit)}`
+            : "";
           const productNames = order.lines.map((l) => l.name).join(", ");
 
           return (
@@ -159,8 +261,13 @@ export function OrderPurchaseTab({
               data-testid={`po-row-${order.id}`}
               onClick={() => onSelectOrder(order.id)}
             >
-              <td className="cell-muted"><SmartDate at={order.createdAt} /></td>
-              <td className="cell-primary" title={order.customer?.name || undefined}>
+              <td className="cell-muted">
+                <SmartDate at={order.createdAt} />
+              </td>
+              <td
+                className="cell-primary"
+                title={order.customer?.name || undefined}
+              >
                 {order.customer?.name ?? <span className="cell-faint">—</span>}
               </td>
               <td title={productNames}>{productNames}</td>
@@ -182,9 +289,15 @@ export function OrderPurchaseTab({
                 </span>
               </td>
               <td title={order.supplier.name}>{order.supplier.name}</td>
-              <td className="num">{formatTableMoney(order.amount) ?? <span className="cell-faint">—</span>}</td>
+              <td className="num">
+                {formatTableMoney(order.amount) ?? (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
               <td className="center">
-                <span className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}>
+                <span
+                  className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}
+                >
                   {labelFor("purchase_order_state", order.state)}
                 </span>
               </td>

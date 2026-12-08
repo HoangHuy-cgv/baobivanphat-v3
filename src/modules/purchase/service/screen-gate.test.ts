@@ -10,12 +10,17 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("../../access/public.ts", async () => {
-  const actual = await vi.importActual<typeof import("../../access/public.ts")>("../../access/public.ts");
+  const actual = await vi.importActual<typeof import("../../access/public.ts")>(
+    "../../access/public.ts",
+  );
   return {
     ...actual,
     resolveEmployeeSession: async () => holders.session,
-    can: (...args: Parameters<typeof actual.can>): ReturnType<typeof actual.can> => {
-      if (holders.denyPrices && args[1] === "see_supplier_prices_and_payables") return "deny";
+    can: (
+      ...args: Parameters<typeof actual.can>
+    ): ReturnType<typeof actual.can> => {
+      if (holders.denyPrices && args[1] === "see_supplier_prices_and_payables")
+        return "deny";
       return actual.can(...args);
     },
   };
@@ -39,11 +44,19 @@ describe("purchase screen price gate enforcement", () => {
   const get = (path: string): Request => new Request(`http://local${path}`);
 
   it("denies the shared screen read when the price action is denied, exactly like the legacy board", async () => {
-    expect((await purchaseBoard(env, get("/api/purchase/board"))).status).toBe(200);
-    expect((await purchaseScreen(env, get("/api/purchase/screen"))).status).toBe(200);
+    expect((await purchaseBoard(env, get("/api/purchase/board"))).status).toBe(
+      200,
+    );
+    expect(
+      (await purchaseScreen(env, get("/api/purchase/screen"))).status,
+    ).toBe(200);
 
     holders.denyPrices = true;
-    expect((await purchaseBoard(env, get("/api/purchase/board"))).status).toBe(403);
-    expect((await purchaseScreen(env, get("/api/purchase/screen"))).status).toBe(403);
+    expect((await purchaseBoard(env, get("/api/purchase/board"))).status).toBe(
+      403,
+    );
+    expect(
+      (await purchaseScreen(env, get("/api/purchase/screen"))).status,
+    ).toBe(403);
   });
 });

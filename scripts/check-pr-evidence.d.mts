@@ -3,9 +3,15 @@ export interface RunInspection {
   headSha?: string | null;
 }
 
-export type RunInspector = (query: { repo: string; runId: string }) => RunInspection;
+export type RunInspector = (query: {
+  repo: string;
+  runId: string;
+}) => RunInspection;
 
-export declare function liveRunInspector(query: { repo: string; runId: string }): RunInspection;
+export declare function liveRunInspector(query: {
+  repo: string;
+  runId: string;
+}): RunInspection;
 
 export type FileState = "ok" | "missing" | "empty";
 

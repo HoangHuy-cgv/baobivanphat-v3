@@ -12,16 +12,23 @@ const DAY = 86400_000;
 
 type StoredObject = { uploaded: Date };
 
-function mockEnv(objects: Record<string, StoredObject>, deleted: string[]): Env {
+function mockEnv(
+  objects: Record<string, StoredObject>,
+  deleted: string[],
+): Env {
   return {
     MEDIA: {
       async list(options?: { cursor?: string }) {
         const keys = Object.keys(objects).sort();
-        const start = options?.cursor === undefined ? 0 : Number(options.cursor);
+        const start =
+          options?.cursor === undefined ? 0 : Number(options.cursor);
         const page = keys.slice(start, start + 2);
         const next = start + 2;
         return {
-          objects: page.map((key) => ({ key, uploaded: (objects[key] as StoredObject).uploaded })),
+          objects: page.map((key) => ({
+            key,
+            uploaded: (objects[key] as StoredObject).uploaded,
+          })),
           truncated: next < keys.length,
           cursor: next < keys.length ? String(next) : undefined,
         };
@@ -47,7 +54,9 @@ describe("resolveRetentionDays", () => {
 
   it("honours an explicit override above the floor", () => {
     expect(resolveRetentionDays({} as Env, 90)).toBe(90);
-    expect(resolveRetentionDays({ MEDIA_RETENTION_DAYS: "365" } as Env)).toBe(365);
+    expect(resolveRetentionDays({ MEDIA_RETENTION_DAYS: "365" } as Env)).toBe(
+      365,
+    );
   });
 });
 
@@ -66,7 +75,12 @@ describe("purgeExpiredMedia", () => {
     );
     const summary = await purgeExpiredMedia(env, { retentionDays: 730, now });
     expect(deleted).toEqual(["old-design"]);
-    expect(summary).toMatchObject({ checked: 3, deleted: 1, kept: 2, retentionDays: 730 });
+    expect(summary).toMatchObject({
+      checked: 3,
+      deleted: 1,
+      kept: 2,
+      retentionDays: 730,
+    });
   });
 
   it("pages through the whole bucket", async () => {
@@ -77,13 +91,22 @@ describe("purgeExpiredMedia", () => {
     }
     const env = mockEnv(objects, deleted);
     const summary = await purgeExpiredMedia(env, { retentionDays: 730, now });
-    expect(deleted.sort()).toEqual(["old-0", "old-1", "old-2", "old-3", "old-4"]);
+    expect(deleted.sort()).toEqual([
+      "old-0",
+      "old-1",
+      "old-2",
+      "old-3",
+      "old-4",
+    ]);
     expect(summary).toMatchObject({ checked: 5, deleted: 5, kept: 0 });
   });
 
   it("never wipes recent media even with a hostile configured window", async () => {
     const deleted: string[] = [];
-    const env = mockEnv({ "fresh-photo": { uploaded: new Date(now - 10 * DAY) } }, deleted);
+    const env = mockEnv(
+      { "fresh-photo": { uploaded: new Date(now - 10 * DAY) } },
+      deleted,
+    );
     const summary = await purgeExpiredMedia(env, { retentionDays: 1, now });
     expect(summary.retentionDays).toBe(30);
     expect(deleted).toEqual([]);

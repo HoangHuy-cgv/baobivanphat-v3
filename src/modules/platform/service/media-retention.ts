@@ -14,9 +14,13 @@ export type RetentionSummary = {
 
 export function resolveRetentionDays(env: Env, override?: number): number {
   const fromEnv =
-    env.MEDIA_RETENTION_DAYS === undefined ? Number.NaN : Number(env.MEDIA_RETENTION_DAYS);
+    env.MEDIA_RETENTION_DAYS === undefined
+      ? Number.NaN
+      : Number(env.MEDIA_RETENTION_DAYS);
   const wanted = override ?? fromEnv;
-  const days = Number.isFinite(wanted) ? Math.floor(wanted) : MEDIA_RETENTION_DAYS_DEFAULT;
+  const days = Number.isFinite(wanted)
+    ? Math.floor(wanted)
+    : MEDIA_RETENTION_DAYS_DEFAULT;
   return Math.max(MEDIA_RETENTION_DAYS_MIN, days);
 }
 
@@ -32,7 +36,9 @@ export async function purgeExpiredMedia(
   let kept = 0;
   let cursor: string | undefined;
   for (;;) {
-    const page = await env.MEDIA.list(cursor === undefined ? undefined : { cursor });
+    const page = await env.MEDIA.list(
+      cursor === undefined ? undefined : { cursor },
+    );
     for (const object of page.objects) {
       checked += 1;
       if (object.uploaded.getTime() < cutoff) {
@@ -45,5 +51,11 @@ export async function purgeExpiredMedia(
     if (page.truncated !== true || page.cursor === undefined) break;
     cursor = page.cursor;
   }
-  return { retentionDays, cutoff: new Date(cutoff).toISOString(), checked, deleted, kept };
+  return {
+    retentionDays,
+    cutoff: new Date(cutoff).toISOString(),
+    checked,
+    deleted,
+    kept,
+  };
 }

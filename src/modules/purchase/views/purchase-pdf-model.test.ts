@@ -39,11 +39,17 @@ function loadTestOverrides(): TypstRuntimeOverrides {
       ),
     ),
     fonts: [
-      new Uint8Array(readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-400.ttf"))),
       new Uint8Array(
-        readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-400-italic.ttf")),
+        readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-400.ttf")),
       ),
-      new Uint8Array(readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-700.ttf"))),
+      new Uint8Array(
+        readFileSync(
+          path.join(rootDir, "public/fonts/be-vietnam-pro-400-italic.ttf"),
+        ),
+      ),
+      new Uint8Array(
+        readFileSync(path.join(rootDir, "public/fonts/be-vietnam-pro-700.ttf")),
+      ),
     ],
     logoSvgBytes: new Uint8Array(
       readFileSync(path.join(rootDir, "public/brand/logo-vanphat-mark.svg")),
@@ -96,7 +102,13 @@ const ORDER: PurchaseOrderView = {
     },
   ],
   receipts: [],
-  actions: { edit: false, receive: false, close: false, cancel: false, return: false },
+  actions: {
+    edit: false,
+    receive: false,
+    close: false,
+    cancel: false,
+    return: false,
+  },
 };
 
 const PRINT_JOB: PrintJobView = {
@@ -140,7 +152,10 @@ describe("shouldIncludePurchaseImagePage", () => {
   it("reserves the image appendix for artwork-specific lines with a design key", () => {
     expect(shouldIncludePurchaseImagePage(ORDER)).toBe(false);
     expect(
-      shouldIncludePurchaseImagePage({ ...ORDER, designFileKey: "design-file-abc" }),
+      shouldIncludePurchaseImagePage({
+        ...ORDER,
+        designFileKey: "design-file-abc",
+      }),
     ).toBe(true);
     const stock: PurchaseOrderView = {
       ...ORDER,
@@ -190,7 +205,10 @@ describe("purchaseOrderPdfSpec", () => {
       "Thuế GTGT (8%):",
       "TỔNG GIÁ TRỊ ĐƠN MUA:",
     ]);
-    expect(spec.table.tfootRows?.at(0)).toMatchObject({ value: "50.000.000", plain: true });
+    expect(spec.table.tfootRows?.at(0)).toMatchObject({
+      value: "50.000.000",
+      plain: true,
+    });
     expect(spec.table.tfootRows?.at(-1)).toMatchObject({
       value: "54.000.000",
       highlightGrand: true,
@@ -207,7 +225,9 @@ describe("purchaseOrderPdfSpec", () => {
     expect(typst).toContain("Số đơn mua:");
     expect(typst).toContain("Cơ sở in Thanh Tùng (ANHTUNG)");
     expect(typst).toContain("Địa chỉ giao hàng:");
-    expect(typst).toContain("336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM");
+    expect(typst).toContain(
+      "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM",
+    );
     expect(typst).toContain("Thuế GTGT (8%):");
     expect(typst).toContain("TỔNG GIÁ TRỊ ĐƠN MUA:");
     expect(typst).toContain("Năm mươi bốn triệu đồng.");
@@ -215,12 +235,16 @@ describe("purchaseOrderPdfSpec", () => {
     expect(typst).toContain("Giao đúng quy cách, số lượng theo đơn mua.");
     expect(typst).toContain("1.000 kg");
     expect(typst).not.toContain("ĐVT");
-    expect(typst).not.toContain("336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM).");
+    expect(typst).not.toContain(
+      "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM).",
+    );
     expect(typst).not.toContain("VAT (8%):");
     expect(typst).not.toContain("Tổng Cộng Thanh Toán:");
 
     const compiled = await compilePdfSheet(spec, loadTestOverrides());
-    expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    expect(
+      Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1"),
+    ).toBe("%PDF-");
     const doc = await PDFDocument.load(compiled.pdfBytes);
     expect(doc.getPageCount()).toBe(1);
     const page = doc.getPage(0);
@@ -269,7 +293,9 @@ describe("printJobPdfSpec", () => {
     expect(typst).not.toContain("1.000.000");
 
     const compiled = await compilePdfSheet(spec, loadTestOverrides());
-    expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    expect(
+      Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1"),
+    ).toBe("%PDF-");
     const doc = await PDFDocument.load(compiled.pdfBytes);
     expect(doc.getPageCount()).toBe(1);
     const page = doc.getPage(0);
@@ -289,13 +315,18 @@ describe("purchase appendix rules", () => {
     });
     expect(spec.appendix).toBeUndefined();
     expect(spec.productAppendices).toHaveLength(1);
-    expect(spec.productAppendices?.[0]?.imageUrl).toBe("/api/sales/designs/design-file-l1");
+    expect(spec.productAppendices?.[0]?.imageUrl).toBe(
+      "/api/sales/designs/design-file-l1",
+    );
 
     const typst = buildTypstDocument(
       spec,
       null,
       new Map([
-        ["/api/sales/designs/design-file-l1", { virtualPath: "/appendix-2.png", pageCount: 1 }],
+        [
+          "/api/sales/designs/design-file-l1",
+          { virtualPath: "/appendix-2.png", pageCount: 1 },
+        ],
       ]),
     );
     expect(typst).toContain("PHỤ LỤC: HÌNH ẢNH SẢN PHẨM");
@@ -322,7 +353,10 @@ describe("purchase appendix rules", () => {
   });
 
   it("falls back to the single header artwork when no line carries an image", () => {
-    const spec = purchaseOrderPdfSpec({ ...ORDER, designFileKey: "design-file-abc" });
+    const spec = purchaseOrderPdfSpec({
+      ...ORDER,
+      designFileKey: "design-file-abc",
+    });
     expect(spec.productAppendices).toBeUndefined();
     expect(spec.appendix?.imageUrl).toBe("/api/sales/designs/design-file-abc");
   });
@@ -370,7 +404,9 @@ describe("purchaseReceiptPdfSpec", () => {
     expect(typst).toContain("400");
 
     const compiled = await compilePdfSheet(spec, loadTestOverrides());
-    expect(Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
+    expect(
+      Buffer.from(compiled.pdfBytes.subarray(0, 5)).toString("latin1"),
+    ).toBe("%PDF-");
     const doc = await PDFDocument.load(compiled.pdfBytes);
     expect(doc.getPageCount()).toBe(1);
     const page = doc.getPage(0);

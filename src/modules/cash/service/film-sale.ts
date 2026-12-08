@@ -2,7 +2,11 @@ import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { allocateCode, type Env } from "../../platform/public.ts";
-import { FILM_SALE_VAT_RATE, filmSaleTotals, type FilmSaleCreate } from "../model/film-sale.ts";
+import {
+  FILM_SALE_VAT_RATE,
+  filmSaleTotals,
+  type FilmSaleCreate,
+} from "../model/film-sale.ts";
 import { MoneyError } from "../model/voucher.ts";
 import { blowingFilmSale } from "../schema.ts";
 
@@ -49,13 +53,24 @@ export async function createFilmSaleRecord(
   return stored;
 }
 
-export async function readFilmSaleRecord(env: Env, id: string): Promise<FilmSaleRow | null> {
-  const row = await dbFor(env).select().from(blowingFilmSale).where(eq(blowingFilmSale.id, id)).get();
+export async function readFilmSaleRecord(
+  env: Env,
+  id: string,
+): Promise<FilmSaleRow | null> {
+  const row = await dbFor(env)
+    .select()
+    .from(blowingFilmSale)
+    .where(eq(blowingFilmSale.id, id))
+    .get();
   return row ?? null;
 }
 
 export async function listFilmSaleRecords(env: Env): Promise<FilmSaleRow[]> {
-  return dbFor(env).select().from(blowingFilmSale).orderBy(desc(blowingFilmSale.createdAt)).all();
+  return dbFor(env)
+    .select()
+    .from(blowingFilmSale)
+    .orderBy(desc(blowingFilmSale.createdAt))
+    .all();
 }
 
 export async function updateFilmSaleRecord(
@@ -84,9 +99,16 @@ export async function updateFilmSaleRecord(
   return stored;
 }
 
-export async function cancelFilmSaleRecord(env: Env, id: string, now: Date): Promise<FilmSaleRow> {
+export async function cancelFilmSaleRecord(
+  env: Env,
+  id: string,
+  now: Date,
+): Promise<FilmSaleRow> {
   const db = dbFor(env);
-  await db.update(blowingFilmSale).set({ state: "cancel", updatedAt: now }).where(eq(blowingFilmSale.id, id));
+  await db
+    .update(blowingFilmSale)
+    .set({ state: "cancel", updatedAt: now })
+    .where(eq(blowingFilmSale.id, id));
   const stored = await readFilmSaleRecord(env, id);
   if (!stored) throw new MoneyError("film_sale_not_found", id);
   return stored;

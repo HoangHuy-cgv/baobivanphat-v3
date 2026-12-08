@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { useActionData, useFetcher, useLoaderData, useNavigation, useSearchParams } from "react-router";
+import {
+  useActionData,
+  useFetcher,
+  useLoaderData,
+  useNavigation,
+  useSearchParams,
+} from "react-router";
 
 import { ScreenRefusal } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
@@ -7,7 +13,11 @@ import { SearchField } from "../../platform/public.ts";
 import { composeContext } from "./commands.ts";
 import { BlowingDrawer } from "./blowing/Drawer.tsx";
 import { BlowingExport, BlowingTable } from "./blowing/Table.tsx";
-import { BlowingDocumentsExport, BlowingDocumentsTable, type BlowingDocTab } from "./blowing/DocumentsTable.tsx";
+import {
+  BlowingDocumentsExport,
+  BlowingDocumentsTable,
+  type BlowingDocTab,
+} from "./blowing/DocumentsTable.tsx";
 import { FilmSaleDrawer } from "./blowing/FilmSaleDrawer.tsx";
 import { FilmTradeDrawer } from "./blowing/FilmTradeDrawer.tsx";
 import {
@@ -32,11 +42,27 @@ function knownPanel(raw: string | null): BlowingPanel | null {
   return null;
 }
 
-const DOC_TABS: readonly { id: BlowingDocTab; label: string; testId: string }[] = [
-  { id: "all", label: labelFor("time_span", "all"), testId: "blowing-doc-tab-all" },
+const DOC_TABS: readonly {
+  id: BlowingDocTab;
+  label: string;
+  testId: string;
+}[] = [
+  {
+    id: "all",
+    label: labelFor("time_span", "all"),
+    testId: "blowing-doc-tab-all",
+  },
   { id: "output", label: "Sản lượng", testId: "blowing-doc-tab-output" },
-  { id: "sale", label: labelFor("action", "create_film_sale"), testId: "blowing-doc-tab-sale" },
-  { id: "purchase", label: labelFor("action", "record_film_purchase"), testId: "blowing-doc-tab-purchase" },
+  {
+    id: "sale",
+    label: labelFor("action", "create_film_sale"),
+    testId: "blowing-doc-tab-sale",
+  },
+  {
+    id: "purchase",
+    label: labelFor("action", "record_film_purchase"),
+    testId: "blowing-doc-tab-purchase",
+  },
 ];
 
 export function BlowingCashPage() {
@@ -57,7 +83,11 @@ export function BlowingDocumentsPage() {
   );
 }
 
-export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "documents" }) {
+export default function BlowingPage({
+  mode = "cash",
+}: {
+  mode?: "cash" | "documents";
+}) {
   const desk = useLoaderData<typeof blowingLoader>();
   const actionData = useActionData<typeof blowingAction>();
   const [params, setParams] = useSearchParams();
@@ -65,8 +95,12 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
   const invoiceFetcher = useFetcher<typeof blowingAction>();
   const [query, setQuery] = useState("");
   const [docTab, setDocTab] = useState<BlowingDocTab>("all");
-  const [sellerFilter, setSellerFilter] = useState<"van_phat" | "tue_nhi" | null>(null);
-  const [statusFilter, setStatusFilter] = useState<"posted" | "unapproved" | null>(null);
+  const [sellerFilter, setSellerFilter] = useState<
+    "van_phat" | "tue_nhi" | null
+  >(null);
+  const [statusFilter, setStatusFilter] = useState<
+    "posted" | "unapproved" | null
+  >(null);
 
   if (desk.screen === "refused") {
     return <ScreenRefusal screen="blowing" />;
@@ -74,8 +108,12 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
 
   const submitting = navigation.state !== "idle";
   const error = actionData && "error" in actionData ? actionData.error : null;
-  const toggleCommand = invoiceFetcher.state !== "idle" ? invoiceFetcher.formData?.get("command") : null;
-  const toggleParsed: unknown = typeof toggleCommand === "string" ? JSON.parse(toggleCommand) : null;
+  const toggleCommand =
+    invoiceFetcher.state !== "idle"
+      ? invoiceFetcher.formData?.get("command")
+      : null;
+  const toggleParsed: unknown =
+    typeof toggleCommand === "string" ? JSON.parse(toggleCommand) : null;
   const togglingSaleId =
     toggleParsed !== null &&
     typeof toggleParsed === "object" &&
@@ -124,11 +162,15 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
     desk.outputs.map((output) => output.month),
   );
   const visibleRows =
-    statusFilter === null ? resolved.rows : resolved.rows.filter((row) => row.state === statusFilter);
+    statusFilter === null
+      ? resolved.rows
+      : resolved.rows.filter((row) => row.state === statusFilter);
   const visibleSales =
     sellerFilter === null
       ? resolved.sales
-      : resolved.sales.filter((sale) => (sale.seller ?? sale.buyer) === sellerFilter);
+      : resolved.sales.filter(
+          (sale) => (sale.seller ?? sale.buyer) === sellerFilter,
+        );
   const visibleTrades =
     sellerFilter === null
       ? desk.trades
@@ -228,9 +270,18 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
   }
 
   return (
-    <div className={view === "documents" ? "page money-page money-page--docs" : "page money-page"} data-testid="blowing-page">
+    <div
+      className={
+        view === "documents"
+          ? "page money-page money-page--docs"
+          : "page money-page"
+      }
+      data-testid="blowing-page"
+    >
       <h1 className="page__title sr-only" data-testid="blowing-title">
-        {view === "documents" ? labelFor("screen", "blowing_documents") : labelFor("screen", "blowing_cashbook")}
+        {view === "documents"
+          ? labelFor("screen", "blowing_documents")
+          : labelFor("screen", "blowing_cashbook")}
       </h1>
       {view === "cash" ? (
         <div className="money-filter">
@@ -249,7 +300,11 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
               className="money-span__chip"
               data-testid="blowing-status-unapproved"
               aria-pressed={statusFilter === "unapproved"}
-              onClick={() => setStatusFilter(statusFilter === "unapproved" ? null : "unapproved")}
+              onClick={() =>
+                setStatusFilter(
+                  statusFilter === "unapproved" ? null : "unapproved",
+                )
+              }
             >
               {labelFor("cash_voucher_state", "unapproved")}
             </button>
@@ -258,7 +313,9 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
               className="money-span__chip"
               data-testid="blowing-status-posted"
               aria-pressed={statusFilter === "posted"}
-              onClick={() => setStatusFilter(statusFilter === "posted" ? null : "posted")}
+              onClick={() =>
+                setStatusFilter(statusFilter === "posted" ? null : "posted")
+              }
             >
               {labelFor("cash_voucher_state", "posted")}
             </button>
@@ -345,7 +402,11 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
               query={query}
               onQuery={setQuery}
             />
-            <div className="seg-group" role="group" aria-label={labelFor("field", "film_seller")}>
+            <div
+              className="seg-group"
+              role="group"
+              aria-label={labelFor("field", "film_seller")}
+            >
               <button
                 type="button"
                 className="seg-btn"
@@ -360,7 +421,11 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
                 className="seg-btn"
                 data-testid="blowing-seller-van-phat"
                 aria-pressed={sellerFilter === "van_phat"}
-                onClick={() => setSellerFilter(sellerFilter === "van_phat" ? null : "van_phat")}
+                onClick={() =>
+                  setSellerFilter(
+                    sellerFilter === "van_phat" ? null : "van_phat",
+                  )
+                }
               >
                 Vạn Phát
               </button>
@@ -369,7 +434,9 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
                 className="seg-btn"
                 data-testid="blowing-seller-tue-nhi"
                 aria-pressed={sellerFilter === "tue_nhi"}
-                onClick={() => setSellerFilter(sellerFilter === "tue_nhi" ? null : "tue_nhi")}
+                onClick={() =>
+                  setSellerFilter(sellerFilter === "tue_nhi" ? null : "tue_nhi")
+                }
               >
                 Tuệ Nhi
               </button>
@@ -378,7 +445,15 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
               type="button"
               className="button button--primary"
               data-testid="blowing-open-compose-doc"
-              onClick={() => handlePanel(docTab === "purchase" ? "purchase" : docTab === "output" ? "output" : "sale")}
+              onClick={() =>
+                handlePanel(
+                  docTab === "purchase"
+                    ? "purchase"
+                    : docTab === "output"
+                      ? "output"
+                      : "sale",
+                )
+              }
             >
               Tạo chứng từ
             </button>
@@ -393,26 +468,45 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
         </div>
       )}
       {view === "cash" ? (
-        <div className="money-kpis" role="region" aria-label={labelFor("screen", "blowing")}>
+        <div
+          className="money-kpis"
+          role="region"
+          aria-label={labelFor("screen", "blowing")}
+        >
           <div className="money-kpi money-kpi--static" data-tone="receivable">
             <span className="money-kpi__label">Doanh thu</span>
-            <span className="money-kpi__value">{formatDong(resolved.totals.revenue)}</span>
+            <span className="money-kpi__value">
+              {formatDong(resolved.totals.revenue)}
+            </span>
           </div>
           <div className="money-kpi money-kpi--static" data-tone="payable">
             <span className="money-kpi__label">Chi phí</span>
-            <span className="money-kpi__value">{formatDong(resolved.totals.expense)}</span>
+            <span className="money-kpi__value">
+              {formatDong(resolved.totals.expense)}
+            </span>
           </div>
           <div className="money-kpi money-kpi--static" data-tone="cashbook">
-            <span className="money-kpi__label">{labelFor("accounting_unit", "unit_result")}</span>
-            <span className="money-kpi__value">{formatDong(resolved.totals.result)}</span>
+            <span className="money-kpi__label">
+              {labelFor("accounting_unit", "unit_result")}
+            </span>
+            <span className="money-kpi__value">
+              {formatDong(resolved.totals.result)}
+            </span>
           </div>
           <div className="money-kpi money-kpi--static" data-tone="accounts">
-            <span className="money-kpi__label">{labelFor("accounting_unit", "blowing_fund")}</span>
-            <span className="money-kpi__value">{formatDong(desk.board.blowing.fund)}</span>
+            <span className="money-kpi__label">
+              {labelFor("accounting_unit", "blowing_fund")}
+            </span>
+            <span className="money-kpi__value">
+              {formatDong(desk.board.blowing.fund)}
+            </span>
           </div>
         </div>
       ) : null}
-      {error !== null && resolved.focus.mode === "shut" && panel === null && selectedSale === undefined ? (
+      {error !== null &&
+      resolved.focus.mode === "shut" &&
+      panel === null &&
+      selectedSale === undefined ? (
         <p className="strip strip--danger" role="alert">
           {moneyErrorLabel(error)}
         </p>
@@ -460,7 +554,9 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
           onDocumentChange={handleDocChange}
         />
       ) : null}
-      {selectedSale !== undefined && panel === null && resolved.focus.mode === "shut" ? (
+      {selectedSale !== undefined &&
+      panel === null &&
+      resolved.focus.mode === "shut" ? (
         <FilmSaleDrawer
           key={selectedSale.id}
           sale={selectedSale}
@@ -469,11 +565,17 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
           error={error}
           onClose={handleCloseDrawer}
           onToggleInvoice={(invoiced, invoiceNumber) =>
-            handleToggleFilmSaleInvoice(selectedSale.id, invoiced, invoiceNumber)
+            handleToggleFilmSaleInvoice(
+              selectedSale.id,
+              invoiced,
+              invoiceNumber,
+            )
           }
         />
       ) : null}
-      {selectedTrade !== undefined && panel === null && resolved.focus.mode === "shut" ? (
+      {selectedTrade !== undefined &&
+      panel === null &&
+      resolved.focus.mode === "shut" ? (
         <FilmTradeDrawer
           key={selectedTrade.id}
           trade={selectedTrade}

@@ -2,12 +2,21 @@ import { useState, type ReactNode } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
 import { SmartDate, formatSmartDate } from "../../../platform/public.ts";
-import { categorySpec, type AccountingUnit, type ReceiveCategory } from "../../../cash/public.ts";
+import {
+  categorySpec,
+  type AccountingUnit,
+  type ReceiveCategory,
+} from "../../../cash/public.ts";
 import type { ComposeContext, MoneyFields, ReceiveDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { formatDong } from "../labels.ts";
-import { AccountUnit, AmountBox, ComposeShell, Picker, optionalPickerLabel } from "./choices.tsx";
-
+import {
+  AccountUnit,
+  AmountBox,
+  ComposeShell,
+  Picker,
+  optionalPickerLabel,
+} from "./choices.tsx";
 
 export function ReceiveFields({
   ctx,
@@ -27,8 +36,12 @@ export function ReceiveFields({
   onClose: () => void;
 }) {
   const spec = categorySpec("receive", category);
-  const customers = ctx.parties.filter((party) => party.stands.includes("customer"));
-  const suppliers = ctx.parties.filter((party) => party.stands.includes("supplier"));
+  const customers = ctx.parties.filter((party) =>
+    party.stands.includes("customer"),
+  );
+  const suppliers = ctx.parties.filter((party) =>
+    party.stands.includes("supplier"),
+  );
   const [partnerId, setPartnerId] = useState(
     spec.party === "customer"
       ? (customers[0]?.id ?? "")
@@ -53,13 +66,19 @@ export function ReceiveFields({
     category,
     fields,
     partnerId:
-      spec.party === "customer" || spec.party === "supplier" || spec.party === "partner_optional"
+      spec.party === "customer" ||
+      spec.party === "supplier" ||
+      spec.party === "partner_optional"
         ? partnerId === ""
           ? null
           : partnerId
         : null,
     employeeId:
-      spec.party === "employee_optional" ? (employeeId === "" ? null : employeeId) : null,
+      spec.party === "employee_optional"
+        ? employeeId === ""
+          ? null
+          : employeeId
+        : null,
     allocations:
       spec.allocation === "sales_order"
         ? orders.flatMap((order) => {
@@ -79,7 +98,10 @@ export function ReceiveFields({
   function setAllocation(orderId: string, digits: string) {
     const next = { ...amounts, [orderId]: digits };
     setAmounts(next);
-    const totalAllocated = orders.reduce((sum, order) => sum + Number(next[order.id] || 0), 0);
+    const totalAllocated = orders.reduce(
+      (sum, order) => sum + Number(next[order.id] || 0),
+      0,
+    );
     const currentAmount = Number(fields.amount || 0);
     if (totalAllocated > currentAmount) {
       setFields({ ...fields, amount: String(totalAllocated) });
@@ -100,7 +122,10 @@ export function ReceiveFields({
           label={labelFor("entity", "partner")}
           testId="money-receive-partner"
           value={partnerId}
-          options={customers.map((party) => ({ id: party.id, label: party.name }))}
+          options={customers.map((party) => ({
+            id: party.id,
+            label: party.name,
+          }))}
           onChange={switchPartner}
         />
       ) : spec.party === "supplier" ? (
@@ -108,7 +133,10 @@ export function ReceiveFields({
           label={labelFor("entity", "partner")}
           testId="money-receive-partner"
           value={partnerId}
-          options={suppliers.map((party) => ({ id: party.id, label: party.name }))}
+          options={suppliers.map((party) => ({
+            id: party.id,
+            label: party.name,
+          }))}
           onChange={setPartnerId}
         />
       ) : spec.party === "partner_optional" ? (
@@ -117,8 +145,14 @@ export function ReceiveFields({
           testId="money-receive-partner"
           value={partnerId}
           options={[
-            { id: "", label: optionalPickerLabel(labelFor("entity", "partner")) },
-            ...ctx.parties.map((party) => ({ id: party.id, label: party.name })),
+            {
+              id: "",
+              label: optionalPickerLabel(labelFor("entity", "partner")),
+            },
+            ...ctx.parties.map((party) => ({
+              id: party.id,
+              label: party.name,
+            })),
           ]}
           onChange={setPartnerId}
         />
@@ -128,8 +162,14 @@ export function ReceiveFields({
           testId="money-receive-employee"
           value={employeeId}
           options={[
-            { id: "", label: optionalPickerLabel(labelFor("entity", "employee")) },
-            ...ctx.people.map((person) => ({ id: person.id, label: person.name })),
+            {
+              id: "",
+              label: optionalPickerLabel(labelFor("entity", "employee")),
+            },
+            ...ctx.people.map((person) => ({
+              id: person.id,
+              label: person.name,
+            })),
           ]}
           onChange={setEmployeeId}
         />
@@ -152,7 +192,9 @@ export function ReceiveFields({
                   type="button"
                   className="money-alloc-row__due"
                   title={labelFor("money", "order_receivable")}
-                  onClick={() => setAllocation(order.id, String(order.receivable))}
+                  onClick={() =>
+                    setAllocation(order.id, String(order.receivable))
+                  }
                 >
                   {formatDong(order.receivable)}
                 </button>

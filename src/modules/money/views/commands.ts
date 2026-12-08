@@ -34,8 +34,12 @@ export const RECEIVE_CHOICE_ORDER = [
   "other",
 ] as const satisfies readonly ReceiveCategory[];
 
-type UncoveredReceive = Exclude<ReceiveCategory, (typeof RECEIVE_CHOICE_ORDER)[number]>;
-const RECEIVE_CHOICES_COVERED: UncoveredReceive extends never ? true : never = true;
+type UncoveredReceive = Exclude<
+  ReceiveCategory,
+  (typeof RECEIVE_CHOICE_ORDER)[number]
+>;
+const RECEIVE_CHOICES_COVERED: UncoveredReceive extends never ? true : never =
+  true;
 void RECEIVE_CHOICES_COVERED;
 
 export type ReceiveDraft = {
@@ -51,7 +55,13 @@ export type PayDraft = { document: "pay"; fields: MoneyFields } & (
   | { category: "salary"; employeeId: string }
   | { category: "staff_advance"; employeeId: string | null }
   | { category: "supplier_payment"; partnerId: string }
-  | { category: Exclude<PayCategory, "salary" | "staff_advance" | "supplier_payment">; partnerId: string | null }
+  | {
+      category: Exclude<
+        PayCategory,
+        "salary" | "staff_advance" | "supplier_payment"
+      >;
+      partnerId: string | null;
+    }
 );
 
 export type RefundDraft = {
@@ -72,7 +82,8 @@ export type TransferDraft = {
 
 type ComposeDraft = ReceiveDraft | PayDraft | RefundDraft | TransferDraft;
 
-type PayChoice = { document: "pay"; category: PayCategory } | { document: "refund" };
+type PayChoice =
+  { document: "pay"; category: PayCategory } | { document: "refund" };
 
 export const PAY_CHOICE_ORDER = [
   { document: "pay", category: "supplier_payment" },
@@ -145,7 +156,12 @@ export type MoneyCommand =
     }
   | { kind: "post"; voucherId: string }
   | { kind: "cancel"; voucherId: string; reason: string | null }
-  | { kind: "allocate"; voucherId: string; orderId: string; allocatedAmount: number }
+  | {
+      kind: "allocate";
+      voucherId: string;
+      orderId: string;
+      allocatedAmount: number;
+    }
   | {
       kind: "record-blowing-output";
       materialId: string;
@@ -180,7 +196,12 @@ export type MoneyCommand =
     }
   | { kind: "cancel-film-purchase"; purchaseId: string; reason: string }
   | { kind: "close-blowing-month"; month: string }
-  | { kind: "toggle-invoiced"; orderId: string; invoiced: boolean; invoiceNumber?: string | null | undefined }
+  | {
+      kind: "toggle-invoiced";
+      orderId: string;
+      invoiced: boolean;
+      invoiceNumber?: string | null | undefined;
+    }
   | {
       kind: "toggle-payable-invoiced";
       documentId: string;
@@ -211,7 +232,13 @@ export type ComposeContext = {
 type ComposeResult = { ok: true; command: MoneyCommand } | { ok: false };
 
 export type CommandAck =
-  | { document: "voucher"; id: string; code: string; kind: VoucherKind; state: VoucherState }
+  | {
+      document: "voucher";
+      id: string;
+      code: string;
+      kind: VoucherKind;
+      state: VoucherState;
+    }
   | { document: "transfer"; code: string }
   | { document: "opening-balance"; account: FinancialAccount }
   | { document: "film-sale"; id: string; code: string }
@@ -240,7 +267,10 @@ function fail(error: unknown): ComposeResult | null {
   return null;
 }
 
-export function commandFromDraft(draft: ComposeDraft, ctx: ComposeContext): ComposeResult {
+export function commandFromDraft(
+  draft: ComposeDraft,
+  ctx: ComposeContext,
+): ComposeResult {
   try {
     return commandFromDraftUnchecked(draft, ctx);
   } catch (error) {
@@ -250,7 +280,10 @@ export function commandFromDraft(draft: ComposeDraft, ctx: ComposeContext): Comp
   }
 }
 
-function commandFromDraftUnchecked(draft: ComposeDraft, ctx: ComposeContext): ComposeResult {
+function commandFromDraftUnchecked(
+  draft: ComposeDraft,
+  ctx: ComposeContext,
+): ComposeResult {
   if (draft.document === "transfer") {
     const amount = amountOf(draft.amount);
     if (amount === null) return { ok: false };
@@ -274,7 +307,11 @@ function commandFromDraftUnchecked(draft: ComposeDraft, ctx: ComposeContext): Co
   return payCommand(draft, ctx, amount);
 }
 
-function receiveCommand(draft: ReceiveDraft, ctx: ComposeContext, amount: number): ComposeResult {
+function receiveCommand(
+  draft: ReceiveDraft,
+  ctx: ComposeContext,
+  amount: number,
+): ComposeResult {
   const spec = categorySpec("receive", draft.category);
   const shared = {
     kind: "create-receipt" as const,
@@ -285,14 +322,19 @@ function receiveCommand(draft: ReceiveDraft, ctx: ComposeContext, amount: number
     note: noteOf(draft.fields.note),
   };
   if (spec.party === "customer") {
-    if (draft.partnerId === null || draft.employeeId !== null) return { ok: false };
+    if (draft.partnerId === null || draft.employeeId !== null)
+      return { ok: false };
     const partner = ctx.parties.find((item) => item.id === draft.partnerId);
-    if (partner === undefined || !partner.stands.includes("customer")) return { ok: false };
+    if (partner === undefined || !partner.stands.includes("customer"))
+      return { ok: false };
     const allocations: { orderId: string; allocatedAmount: number }[] = [];
     for (const line of draft.allocations) {
       const allocated = amountOf(line.amount);
       if (allocated === null) return { ok: false };
-      const order = ctx.orders.find((item) => item.id === line.orderId && item.partnerId === draft.partnerId);
+      const order = ctx.orders.find(
+        (item) =>
+          item.id === line.orderId && item.partnerId === draft.partnerId,
+      );
       if (order === undefined) return { ok: false };
       allocations.push({ orderId: line.orderId, allocatedAmount: allocated });
     }
@@ -310,41 +352,75 @@ function receiveCommand(draft: ReceiveDraft, ctx: ComposeContext, amount: number
   if (draft.allocations.length > 0) return { ok: false };
   if (spec.party === "employee_optional") {
     if (draft.partnerId !== null) return { ok: false };
-    if (draft.employeeId !== null && !ctx.people.some((person) => person.id === draft.employeeId)) {
+    if (
+      draft.employeeId !== null &&
+      !ctx.people.some((person) => person.id === draft.employeeId)
+    ) {
       return { ok: false };
     }
     return {
       ok: true,
-      command: { ...shared, partnerId: null, employeeId: draft.employeeId, allocations: [] },
+      command: {
+        ...shared,
+        partnerId: null,
+        employeeId: draft.employeeId,
+        allocations: [],
+      },
     };
   }
   if (draft.employeeId !== null) return { ok: false };
   if (spec.party === "supplier") {
     if (draft.partnerId === null) return { ok: false };
     const partner = ctx.parties.find((item) => item.id === draft.partnerId);
-    if (partner === undefined || !partner.stands.includes("supplier")) return { ok: false };
+    if (partner === undefined || !partner.stands.includes("supplier"))
+      return { ok: false };
     return {
       ok: true,
-      command: { ...shared, partnerId: draft.partnerId, employeeId: null, allocations: [] },
+      command: {
+        ...shared,
+        partnerId: draft.partnerId,
+        employeeId: null,
+        allocations: [],
+      },
     };
   }
   if (spec.party === "none") {
     if (draft.partnerId !== null) return { ok: false };
-    return { ok: true, command: { ...shared, partnerId: null, employeeId: null, allocations: [] } };
+    return {
+      ok: true,
+      command: {
+        ...shared,
+        partnerId: null,
+        employeeId: null,
+        allocations: [],
+      },
+    };
   }
   if (spec.party === "partner_optional") {
-    if (draft.partnerId !== null && !ctx.parties.some((item) => item.id === draft.partnerId)) {
+    if (
+      draft.partnerId !== null &&
+      !ctx.parties.some((item) => item.id === draft.partnerId)
+    ) {
       return { ok: false };
     }
     return {
       ok: true,
-      command: { ...shared, partnerId: draft.partnerId, employeeId: null, allocations: [] },
+      command: {
+        ...shared,
+        partnerId: draft.partnerId,
+        employeeId: null,
+        allocations: [],
+      },
     };
   }
   return { ok: false };
 }
 
-function payCommand(draft: PayDraft, ctx: ComposeContext, amount: number): ComposeResult {
+function payCommand(
+  draft: PayDraft,
+  ctx: ComposeContext,
+  amount: number,
+): ComposeResult {
   const shared = {
     kind: "create-payment" as const,
     account: draft.fields.account,
@@ -353,48 +429,85 @@ function payCommand(draft: PayDraft, ctx: ComposeContext, amount: number): Compo
     note: noteOf(draft.fields.note),
   };
   if (draft.category === "salary") {
-    if (!ctx.people.some((person) => person.id === draft.employeeId)) return { ok: false };
+    if (!ctx.people.some((person) => person.id === draft.employeeId))
+      return { ok: false };
     return {
       ok: true,
-      command: { ...shared, category: "salary", partnerId: null, employeeId: draft.employeeId },
+      command: {
+        ...shared,
+        category: "salary",
+        partnerId: null,
+        employeeId: draft.employeeId,
+      },
     };
   }
   if (draft.category === "staff_advance") {
-    if (draft.employeeId !== null && !ctx.people.some((person) => person.id === draft.employeeId)) {
+    if (
+      draft.employeeId !== null &&
+      !ctx.people.some((person) => person.id === draft.employeeId)
+    ) {
       return { ok: false };
     }
     return {
       ok: true,
-      command: { ...shared, category: "staff_advance", partnerId: null, employeeId: draft.employeeId },
+      command: {
+        ...shared,
+        category: "staff_advance",
+        partnerId: null,
+        employeeId: draft.employeeId,
+      },
     };
   }
   if (draft.category === "supplier_payment") {
     const partner = ctx.parties.find((item) => item.id === draft.partnerId);
-    if (partner === undefined || !partner.stands.includes("supplier")) return { ok: false };
+    if (partner === undefined || !partner.stands.includes("supplier"))
+      return { ok: false };
     return {
       ok: true,
-      command: { ...shared, category: "supplier_payment", partnerId: draft.partnerId, employeeId: null },
+      command: {
+        ...shared,
+        category: "supplier_payment",
+        partnerId: draft.partnerId,
+        employeeId: null,
+      },
     };
   }
-  if (draft.partnerId !== null && categorySpec("pay", draft.category).party !== "partner_optional") {
+  if (
+    draft.partnerId !== null &&
+    categorySpec("pay", draft.category).party !== "partner_optional"
+  ) {
     return { ok: false };
   }
-  if (draft.partnerId !== null && !ctx.parties.some((item) => item.id === draft.partnerId)) {
+  if (
+    draft.partnerId !== null &&
+    !ctx.parties.some((item) => item.id === draft.partnerId)
+  ) {
     return { ok: false };
   }
   return {
     ok: true,
-    command: { ...shared, category: draft.category, partnerId: draft.partnerId, employeeId: null },
+    command: {
+      ...shared,
+      category: draft.category,
+      partnerId: draft.partnerId,
+      employeeId: null,
+    },
   };
 }
 
-function refundCommand(draft: RefundDraft, ctx: ComposeContext, amount: number): ComposeResult {
+function refundCommand(
+  draft: RefundDraft,
+  ctx: ComposeContext,
+  amount: number,
+): ComposeResult {
   const partner = ctx.parties.find((item) => item.id === draft.partnerId);
-  if (partner === undefined || !partner.stands.includes("customer")) return { ok: false };
+  if (partner === undefined || !partner.stands.includes("customer"))
+    return { ok: false };
   const receipt = ctx.receipts.find(
     (item) => item.id === draft.voucherId && item.partnerId === draft.partnerId,
   );
-  if (receipt === undefined || amount > receipt.unallocatedAmount) return { ok: false };
+  if (receipt === undefined || amount > receipt.unallocatedAmount)
+    return { ok: false };
   return {
     ok: true,
     command: {
@@ -409,9 +522,18 @@ function refundCommand(draft: RefundDraft, ctx: ComposeContext, amount: number):
   };
 }
 
-export function routeAfter(current: MoneyRoute, command: MoneyCommand, ack: CommandAck): MoneyRoute {
+export function routeAfter(
+  current: MoneyRoute,
+  command: MoneyCommand,
+  ack: CommandAck,
+): MoneyRoute {
   if (ack.document === "transfer") {
-    return { surface: "cashbook", kind: "all", state: "all", focus: { mode: "moved", code: ack.code } };
+    return {
+      surface: "cashbook",
+      kind: "all",
+      state: "all",
+      focus: { mode: "moved", code: ack.code },
+    };
   }
   if (ack.document === "opening-balance") return current;
   if (ack.document !== "voucher") return current;
@@ -420,26 +542,40 @@ export function routeAfter(current: MoneyRoute, command: MoneyCommand, ack: Comm
     command.kind === "create-payment" ||
     command.kind === "create-refund"
   ) {
-    return { surface: "cashbook", kind: "all", state: "all", focus: { mode: "view", voucherId: ack.id } };
+    return {
+      surface: "cashbook",
+      kind: "all",
+      state: "all",
+      focus: { mode: "view", voucherId: ack.id },
+    };
   }
   if (current.surface === "cashbook") {
     return { ...current, focus: { mode: "view", voucherId: ack.id } };
   }
-  return { surface: "cashbook", kind: "all", state: "all", focus: { mode: "view", voucherId: ack.id } };
+  return {
+    surface: "cashbook",
+    kind: "all",
+    state: "all",
+    focus: { mode: "view", voucherId: ack.id },
+  };
 }
 
-export function composeContext(desk: Extract<MoneyDesk, { screen: "open" }>): ComposeContext {
+export function composeContext(
+  desk: Extract<MoneyDesk, { screen: "open" }>,
+): ComposeContext {
   return {
     parties: desk.parties,
     people: desk.people,
     orders: desk.board.receivables.partners.flatMap((partner) =>
-      ordersForPartner(desk.board.receivables.partners, partner.partnerId).map((order) => ({
-        id: order.id,
-        createdAt: order.createdAt,
-        summary: order.summary,
-        partnerId: partner.partnerId,
-        receivable: order.receivable,
-      })),
+      ordersForPartner(desk.board.receivables.partners, partner.partnerId).map(
+        (order) => ({
+          id: order.id,
+          createdAt: order.createdAt,
+          summary: order.summary,
+          partnerId: partner.partnerId,
+          receivable: order.receivable,
+        }),
+      ),
     ),
     receipts: desk.board.vouchers.flatMap((row) => {
       if (row.partnerId === null) return [];
@@ -455,7 +591,9 @@ export function composeContext(desk: Extract<MoneyDesk, { screen: "open" }>): Co
   };
 }
 
-export function chipOf(document: ComposeDocument): "receive" | "pay" | "transfer" {
+export function chipOf(
+  document: ComposeDocument,
+): "receive" | "pay" | "transfer" {
   if (document === "receive") return "receive";
   if (document === "transfer") return "transfer";
   return "pay";

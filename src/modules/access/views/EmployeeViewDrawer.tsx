@@ -1,7 +1,11 @@
 import type { EmployeeWithLockout } from "../model/employee.ts";
 import { EMPLOYEE_LABEL, ROLE_LABEL } from "./labels.ts";
 
-export function EmployeeViewDrawer({ employee }: { employee: EmployeeWithLockout }) {
+export function EmployeeViewDrawer({
+  employee,
+}: {
+  employee: EmployeeWithLockout;
+}) {
   return (
     <div className="drawer-view">
       <div className="drawer-view__body">

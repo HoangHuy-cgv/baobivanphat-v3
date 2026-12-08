@@ -26,11 +26,25 @@ export function PartnerPage({
   isSales?: boolean;
   canDeactivate: boolean;
 }) {
-  const [drawer, setDrawer] = useState<{ mode: "view" | "edit"; id: string } | null>(null);
-  const current = drawer === null ? null : (partners.find((entry) => entry.id === drawer.id) ?? null);
+  const [drawer, setDrawer] = useState<{
+    mode: "view" | "edit";
+    id: string;
+  } | null>(null);
+  const current =
+    drawer === null
+      ? null
+      : (partners.find((entry) => entry.id === drawer.id) ?? null);
   const visible = filterPartners(partners, query);
-  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
-    useTablePage(visible.length, query);
+  const {
+    wrapRef,
+    padY,
+    pageSize,
+    safePage,
+    pageCount,
+    start,
+    setPage,
+    pageItems,
+  } = useTablePage(visible.length, query);
 
   return (
     <>

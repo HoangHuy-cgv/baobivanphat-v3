@@ -47,8 +47,10 @@ const ARTIFACT_PATH_PATTERN =
 const ARTIFACT_PATH_PATTERN_G = new RegExp(ARTIFACT_PATH_PATTERN.source, "g");
 
 const ANY_URL_PATTERN = /https?:\/\/[^\s)"']+/g;
-const SAME_REPO_RUN_PREFIX = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/actions\/runs\/(\d+)/;
-const SAME_REPO_LINK_PREFIX = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/|$)/;
+const SAME_REPO_RUN_PREFIX =
+  /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/actions\/runs\/(\d+)/;
+const SAME_REPO_LINK_PREFIX =
+  /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/|$)/;
 const SHA_PATTERN = /\b[0-9a-f]{7,40}\b/gi;
 
 function lineValue(lines, label) {
@@ -116,7 +118,10 @@ function splitUrls(evidence, expectedRepo) {
       continue;
     }
     const link = SAME_REPO_LINK_PREFIX.exec(url);
-    if (!link || `${link[1]}/${link[2]}`.toLowerCase() !== expectedRepo.toLowerCase()) {
+    if (
+      !link ||
+      `${link[1]}/${link[2]}`.toLowerCase() !== expectedRepo.toLowerCase()
+    ) {
       foreign.push(url);
     }
   }
@@ -124,12 +129,20 @@ function splitUrls(evidence, expectedRepo) {
 }
 
 function lineShas(evidenceWithoutUrls) {
-  return [...new Set((evidenceWithoutUrls.match(SHA_PATTERN) ?? []).map((sha) => sha.toLowerCase()))];
+  return [
+    ...new Set(
+      (evidenceWithoutUrls.match(SHA_PATTERN) ?? []).map((sha) =>
+        sha.toLowerCase(),
+      ),
+    ),
+  ];
 }
 
 function shaMatches(lineShas, headSha) {
   const head = headSha.toLowerCase();
-  return lineShas.some((sha) => head === sha || head.startsWith(sha) || sha.startsWith(head));
+  return lineShas.some(
+    (sha) => head === sha || head.startsWith(sha) || sha.startsWith(head),
+  );
 }
 
 export function liveRunInspector({ repo, runId }) {
@@ -144,7 +157,8 @@ export function liveRunInspector({ repo, runId }) {
 
 export function checkEvidence(body, options = {}) {
   const { ui = false, runInspector, fileChecker } = options;
-  const expectedRepo = options.expectedRepo ?? process.env.GITHUB_REPOSITORY ?? DEFAULT_REPO;
+  const expectedRepo =
+    options.expectedRepo ?? process.env.GITHUB_REPOSITORY ?? DEFAULT_REPO;
   const headSha = options.headSha ?? process.env.PR_HEAD_SHA ?? null;
   const text = String(body ?? "");
   const lines = text.split(/\r?\n/);
@@ -161,9 +175,7 @@ export function checkEvidence(body, options = {}) {
 
   const type = lineValue(lines, "Loại") ?? "";
   if (type !== "" && !TYPES.has(type)) {
-    failures.push(
-      `"Loại" phải là một trong: ${[...TYPES].join(", ")}`,
-    );
+    failures.push(`"Loại" phải là một trong: ${[...TYPES].join(", ")}`);
   }
 
   const evidence = lineValue(lines, "Bằng chứng") ?? "";
@@ -213,7 +225,11 @@ export function checkEvidence(body, options = {}) {
             runsOk = false;
             break;
           }
-          if (headSha && info.headSha && !shaMatches([info.headSha.toLowerCase()], headSha)) {
+          if (
+            headSha &&
+            info.headSha &&
+            !shaMatches([info.headSha.toLowerCase()], headSha)
+          ) {
             failures.push(
               'dòng "Bằng chứng" nêu run CI có head SHA không khớp PR_HEAD_SHA của pull request này',
             );
@@ -227,11 +243,14 @@ export function checkEvidence(body, options = {}) {
       // run URL: a missing file cannot hide behind a good run, nor a bad run
       // behind a good file. The run URL stays a valid proof on its own for
       // evidence lines that cite no file at all.
-      const checkFile = fileChecker ?? defaultFileState(options.root ?? process.cwd());
+      const checkFile =
+        fileChecker ?? defaultFileState(options.root ?? process.cwd());
       for (const cited of artifactPathsOf(evidence)) {
         const state = checkFile(cited);
         if (state === "missing") {
-          failures.push(`dòng "Bằng chứng" nêu artifact không tồn tại: ${cited}`);
+          failures.push(
+            `dòng "Bằng chứng" nêu artifact không tồn tại: ${cited}`,
+          );
         } else if (state === "empty") {
           failures.push(`dòng "Bằng chứng" nêu artifact rỗng: ${cited}`);
         }
@@ -281,7 +300,9 @@ export function checkEvidence(body, options = {}) {
       failures.push('dòng "Trước/Sau" chưa có nội dung');
     }
     if (!ticked(lines, INTERACTION)) {
-      failures.push("chưa tick ô đổi tương tác (PR này đổi màn hình hoặc hành vi)");
+      failures.push(
+        "chưa tick ô đổi tương tác (PR này đổi màn hình hoặc hành vi)",
+      );
     }
   } else if (!ticked(lines, NO_INTERACTION)) {
     failures.push("chưa tick ô không đổi tương tác");
@@ -308,6 +329,9 @@ function main() {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   main();
 }

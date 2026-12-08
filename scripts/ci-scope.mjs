@@ -6,10 +6,7 @@ export const MODULE_E2E_SPECS = {
     "tests/e2e/first-sign-in.spec.ts",
     "tests/e2e/sign-in-lockout.spec.ts",
   ],
-  cash: [
-    "tests/e2e/money.spec.ts",
-    "tests/e2e/money-opening-balances.spec.ts",
-  ],
+  cash: ["tests/e2e/money.spec.ts", "tests/e2e/money-opening-balances.spec.ts"],
   catalog: [
     "tests/e2e/catalog-screen-access.spec.ts",
     "tests/e2e/employee-master.spec.ts",
@@ -105,7 +102,11 @@ export function classifyBrowserScope(changedFiles) {
   }
 
   const orderedSpecs = [...specs].sort();
-  if (!hasRuntimeTarget || orderedSpecs.length === 0 || orderedSpecs.length > 8) {
+  if (
+    !hasRuntimeTarget ||
+    orderedSpecs.length === 0 ||
+    orderedSpecs.length > 8
+  ) {
     return { mode: "full", matrix: FULL_MATRIX, specs: [] };
   }
   return { mode: "targeted", matrix: TARGETED_MATRIX, specs: orderedSpecs };
@@ -126,6 +127,9 @@ function main() {
   process.stdout.write(`browser-specs=${result.specs.join(" ")}\n`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   main();
 }

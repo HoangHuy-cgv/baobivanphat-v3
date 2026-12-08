@@ -5,7 +5,10 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import { applyMigrations, envFor } from "../../../testing/db.ts";
-import { readLineProduction, recordLineProductionStatement } from "./line-ledger.ts";
+import {
+  readLineProduction,
+  recordLineProductionStatement,
+} from "./line-ledger.ts";
 
 const directory = path.resolve(import.meta.dirname, "../../../../drizzle");
 
@@ -64,16 +67,27 @@ function orderRow(
   };
   const columns = Object.keys(row);
   const marks = columns.map(() => "?").join(", ");
-  db.prepare(`insert into work_order (${columns.join(", ")}) values (${marks})`).run(
-    ...columns.map((column) => row[column as keyof typeof row]),
-  );
+  db.prepare(
+    `insert into work_order (${columns.join(", ")}) values (${marks})`,
+  ).run(...columns.map((column) => row[column as keyof typeof row]));
 }
 
-function stepRow(db: DatabaseSync, workOrderId: string, step: string, good: number): void {
+function stepRow(
+  db: DatabaseSync,
+  workOrderId: string,
+  step: string,
+  good: number,
+): void {
   db.prepare(
     "insert into work_order_step (id, work_order_id, step, sequence, state, good_micros, scrap_recorded, waste_warning) " +
       "values (?, ?, ?, ?, 'done', ?, 1, 0)",
-  ).run(`step-${workOrderId}-${step}`, workOrderId, step, good === 0 ? 2 : 1, good);
+  ).run(
+    `step-${workOrderId}-${step}`,
+    workOrderId,
+    step,
+    good === 0 ? 2 : 1,
+    good,
+  );
 }
 
 describe("sales line ledger", () => {
@@ -83,7 +97,12 @@ describe("sales line ledger", () => {
     orderRow(db);
     stepRow(db, "wo-1", "cut", 850_000_000);
     stepRow(db, "wo-1", "fit_spout", 0);
-    orderRow(db, { id: "wo-2", code: "SX-2611-002", state: "in_progress", done_at: null });
+    orderRow(db, {
+      id: "wo-2",
+      code: "SX-2611-002",
+      state: "in_progress",
+      done_at: null,
+    });
     stepRow(db, "wo-2", "cut", 0);
     orderRow(db, {
       id: "wo-3",
@@ -95,10 +114,21 @@ describe("sales line ledger", () => {
     });
     only(db, 43);
 
-    const rows = db      .prepare("select sales_order_line_id, produced_micros, open_work_orders from sales_line_ledger")
-      .all() as { sales_order_line_id: string; produced_micros: number; open_work_orders: number }[];
+    const rows = db
+      .prepare(
+        "select sales_order_line_id, produced_micros, open_work_orders from sales_line_ledger",
+      )
+      .all() as {
+      sales_order_line_id: string;
+      produced_micros: number;
+      open_work_orders: number;
+    }[];
     expect(rows).toEqual([
-      { sales_order_line_id: "line-1", produced_micros: 850_000_000, open_work_orders: 1 },
+      {
+        sales_order_line_id: "line-1",
+        produced_micros: 850_000_000,
+        open_work_orders: 1,
+      },
     ]);
   });
 
@@ -129,7 +159,10 @@ describe("sales line ledger", () => {
       }),
     ]);
     const settled = await readLineProduction(env, ["line-1", "line-2"]);
-    expect(settled.get("line-1")).toEqual({ producedMicros: 900_000_000, openWorkOrders: 0 });
+    expect(settled.get("line-1")).toEqual({
+      producedMicros: 900_000_000,
+      openWorkOrders: 0,
+    });
     expect(settled.has("line-2")).toBe(false);
     expect(
       db.prepare("select count(*) as n from sales_line_ledger").get(),

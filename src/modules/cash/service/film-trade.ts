@@ -97,8 +97,15 @@ export async function cancelFilmPurchaseRecord(
   return stored;
 }
 
-export async function readFilmPurchaseRecord(env: Env, id: string): Promise<FilmPurchaseRow | null> {
-  const row = await dbFor(env).select().from(filmPurchase).where(eq(filmPurchase.id, id)).get();
+export async function readFilmPurchaseRecord(
+  env: Env,
+  id: string,
+): Promise<FilmPurchaseRow | null> {
+  const row = await dbFor(env)
+    .select()
+    .from(filmPurchase)
+    .where(eq(filmPurchase.id, id))
+    .get();
   return row ?? null;
 }
 
@@ -114,6 +121,12 @@ export async function readFilmPurchaseBySale(
   return row ?? null;
 }
 
-export async function listFilmPurchaseRecords(env: Env): Promise<FilmPurchaseRow[]> {
-  return dbFor(env).select().from(filmPurchase).orderBy(desc(filmPurchase.createdAt)).all();
+export async function listFilmPurchaseRecords(
+  env: Env,
+): Promise<FilmPurchaseRow[]> {
+  return dbFor(env)
+    .select()
+    .from(filmPurchase)
+    .orderBy(desc(filmPurchase.createdAt))
+    .all();
 }

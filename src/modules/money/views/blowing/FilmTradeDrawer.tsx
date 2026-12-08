@@ -22,13 +22,19 @@ export function FilmTradeDrawer({
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [reason, setReason] = useState("");
-  const command: MoneyCommand = { kind: "cancel-film-purchase", purchaseId: trade.id, reason: reason.trim() };
+  const command: MoneyCommand = {
+    kind: "cancel-film-purchase",
+    purchaseId: trade.id,
+    reason: reason.trim(),
+  };
   return (
     <Drawer
       isOpen
       title={trade.code}
       status={
-        <span className={`money-status ${trade.state === "cancel" ? "money-status--cancel" : "money-status--posted"}`}>
+        <span
+          className={`money-status ${trade.state === "cancel" ? "money-status--cancel" : "money-status--posted"}`}
+        >
           {labelFor("cash_voucher_state", trade.state)}
         </span>
       }
@@ -39,7 +45,9 @@ export function FilmTradeDrawer({
           <dl className="money-spec-grid">
             <div className="money-spec-item">
               <dt>{labelFor("field", "date")}</dt>
-              <dd className="num-tabular">{<SmartDate at={trade.createdAt} />}</dd>
+              <dd className="num-tabular">
+                {<SmartDate at={trade.createdAt} />}
+              </dd>
             </div>
             <div className="money-spec-item">
               <dt>{labelFor("field", "film_seller")}</dt>
@@ -61,7 +69,9 @@ export function FilmTradeDrawer({
             )}
             <div className="money-spec-item">
               <dt>{labelFor("field", "quantity")}</dt>
-              <dd className="num-tabular">{QUANTITY.format(trade.quantity)} kg</dd>
+              <dd className="num-tabular">
+                {QUANTITY.format(trade.quantity)} kg
+              </dd>
             </div>
             <div className="money-spec-item">
               <dt>{labelFor("field", "unit_price")}</dt>
@@ -90,7 +100,13 @@ export function FilmTradeDrawer({
           <div className="drawer-footer">
             {confirmingCancel ? (
               <Form method="post" className="money-cancel-bar">
-                {reason.trim() === "" ? null : <input type="hidden" name="command" value={JSON.stringify(command)} />}
+                {reason.trim() === "" ? null : (
+                  <input
+                    type="hidden"
+                    name="command"
+                    value={JSON.stringify(command)}
+                  />
+                )}
                 <input
                   className="field__input"
                   aria-label="Lý do hủy chứng từ màng"
@@ -100,10 +116,18 @@ export function FilmTradeDrawer({
                   autoFocus
                   onChange={(event) => setReason(event.target.value)}
                 />
-                <button type="button" className="button button--ghost" onClick={() => setConfirmingCancel(false)}>
+                <button
+                  type="button"
+                  className="button button--ghost"
+                  onClick={() => setConfirmingCancel(false)}
+                >
                   Quay lại
                 </button>
-                <button type="submit" className="button button--danger" disabled={submitting || reason.trim() === ""}>
+                <button
+                  type="submit"
+                  className="button button--danger"
+                  disabled={submitting || reason.trim() === ""}
+                >
                   {labelFor("action", "cancel_film_purchase")}
                 </button>
               </Form>

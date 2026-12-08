@@ -11,7 +11,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -65,7 +66,10 @@ function req(body?: unknown, method = "POST"): Request {
 }
 
 async function readJson(response: Response) {
-  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const data = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   return { status: response.status, ...(data as object) } as {
     status: number;
     error?: string;
@@ -143,7 +147,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const drafted = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "sacom", amount: 5_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "sacom",
+          amount: 5_000_000,
+        }),
       ),
     );
     expect(drafted.status).toBe(201);
@@ -154,11 +163,15 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(paidDraft.get(ORDER_1) ?? 0).toBe(0);
     expect((await listOrderVouchers(env, ORDER_1)).length).toBe(1);
 
-    const salesApprove = await readJson(await approveVoucher(env, req(), drafted.voucher!.id));
+    const salesApprove = await readJson(
+      await approveVoucher(env, req(), drafted.voucher!.id),
+    );
     expect(salesApprove.status).toBe(403);
 
     signIn("accountant");
-    const approved = await readJson(await approveVoucher(env, req(), drafted.voucher!.id));
+    const approved = await readJson(
+      await approveVoucher(env, req(), drafted.voucher!.id),
+    );
     expect(approved.status).toBe(200);
     expect(approved.voucher?.state).toBe("posted");
     const paidAfter = await readPaidAmountsForOrders(env, [ORDER_1]);
@@ -170,7 +183,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const drafted = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 2_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 2_000_000,
+        }),
       ),
     );
     const otherSalesCancel = (() => {
@@ -180,7 +198,9 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect((await readJson(await otherSalesCancel)).status).toBe(403);
 
     signIn("sales", SELLER);
-    const cancelled = await readJson(await cancelVoucher(env, req(), drafted.voucher!.id));
+    const cancelled = await readJson(
+      await cancelVoucher(env, req(), drafted.voucher!.id),
+    );
     expect(cancelled.status).toBe(200);
     expect(cancelled.voucher?.state).toBe("cancel");
   });
@@ -190,13 +210,20 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const drafted = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "acb", amount: 1_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "acb",
+          amount: 1_000_000,
+        }),
       ),
     );
     db.exec(`update sales_order set state = 'cancel' where id = '${ORDER_1}'`);
 
     signIn("accountant");
-    const approved = await readJson(await approveVoucher(env, req(), drafted.voucher!.id));
+    const approved = await readJson(
+      await approveVoucher(env, req(), drafted.voucher!.id),
+    );
     expect(approved.status).toBe(400);
     expect(approved.error).toBe("invalid_order_state");
   });
@@ -211,7 +238,11 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
           account: "vietcom",
           amount: 10_000_000,
           allocations: [
-            { referenceType: "sales_order", referenceId: ORDER_1, allocatedAmount: 6_000_000 },
+            {
+              referenceType: "sales_order",
+              referenceId: ORDER_1,
+              allocatedAmount: 6_000_000,
+            },
           ],
         }),
       ),
@@ -219,7 +250,9 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(posted.status).toBe(201);
     expect(posted.voucher?.state).toBe("posted");
     expect(posted.voucher?.unallocatedAmount).toBe(4_000_000);
-    expect((await listUnallocatedCustomerReceipts(env, CUSTOMER)).length).toBe(1);
+    expect((await listUnallocatedCustomerReceipts(env, CUSTOMER)).length).toBe(
+      1,
+    );
 
     const allocated = await readJson(
       await allocateVoucherToOrder(
@@ -231,13 +264,21 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(allocated.status).toBe(200);
     expect(allocated.voucher?.unallocatedAmount).toBe(0);
 
-    const line1 = allocated.voucher!.lines.find((line) => line.referenceId === ORDER_1)!;
-    const noReason = await readJson(await unlinkVoucherLine(env, req({}), line1.id));
+    const line1 = allocated.voucher!.lines.find(
+      (line) => line.referenceId === ORDER_1,
+    )!;
+    const noReason = await readJson(
+      await unlinkVoucherLine(env, req({}), line1.id),
+    );
     expect(noReason.status).toBe(400);
     expect(noReason.error).toBe("missing_reason");
 
     const unlinked = await readJson(
-      await unlinkVoucherLine(env, req({ reason: "chuyen sang don khac" }), line1.id),
+      await unlinkVoucherLine(
+        env,
+        req({ reason: "chuyen sang don khac" }),
+        line1.id,
+      ),
     );
     expect(unlinked.status).toBe(200);
     expect(unlinked.voucher?.unallocatedAmount).toBe(6_000_000);
@@ -253,7 +294,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
         await readJson(
           await createCashReceiptVoucher(
             env,
-            req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 1_000_000 }),
+            req({
+              partnerId: CUSTOMER,
+              orderId: ORDER_1,
+              account: "cash",
+              amount: 1_000_000,
+            }),
           ),
         )
       ).status,
@@ -265,7 +311,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
         await readJson(
           await createCashReceiptVoucher(
             env,
-            req({ partnerId: OTHER_CUSTOMER, orderId: ORDER_1, account: "cash", amount: 1_000_000 }),
+            req({
+              partnerId: OTHER_CUSTOMER,
+              orderId: ORDER_1,
+              account: "cash",
+              amount: 1_000_000,
+            }),
           ),
         )
       ).status,
@@ -277,7 +328,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const created = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ category: "scrap_sale", account: "cash", amount: 1_000_000, note: "Bán phế liệu" }),
+        req({
+          category: "scrap_sale",
+          account: "cash",
+          amount: 1_000_000,
+          note: "Bán phế liệu",
+        }),
       ),
     );
     expect(created.status).toBe(201);
@@ -302,7 +358,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const withPartner = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ category: "scrap_sale", partnerId: CUSTOMER, account: "cash", amount: 1_000_000 }),
+        req({
+          category: "scrap_sale",
+          partnerId: CUSTOMER,
+          account: "cash",
+          amount: 1_000_000,
+        }),
       ),
     );
     expect(withPartner.status).toBe(400);
@@ -326,7 +387,10 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(
       (
         await readJson(
-          await createCashReceiptVoucher(env, req({ category: "other", account: "cash", amount: 1 })),
+          await createCashReceiptVoucher(
+            env,
+            req({ category: "other", account: "cash", amount: 1 }),
+          ),
         )
       ).status,
     ).toBe(403);
@@ -335,24 +399,53 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
   it("creates every new receipt category with its own party rule", async () => {
     signIn("accountant");
     const receipt = async (body: Record<string, unknown>) =>
-      readJson(await createCashReceiptVoucher(env, req({ account: "cash", amount: 100_000, ...body })));
+      readJson(
+        await createCashReceiptVoucher(
+          env,
+          req({ account: "cash", amount: 100_000, ...body }),
+        ),
+      );
 
-    const advance = await receipt({ category: "advance_return", employeeId: "employee-payee" });
+    const advance = await receipt({
+      category: "advance_return",
+      employeeId: "employee-payee",
+    });
     expect(advance.status).toBe(201);
     expect(advance.voucher?.category).toBe("advance_return");
     expect(advance.voucher?.employeeName).toBe("Tran Van Nhan Vien");
     expect(advance.voucher?.partnerId).toBeNull();
-    expect((await receipt({ category: "advance_return" })).voucher?.employeeId).toBeNull();
-    expect((await receipt({ category: "advance_return", partnerId: CUSTOMER })).error).toBe("invalid_partner");
-    expect((await receipt({ category: "advance_return", employeeId: "nobody" })).error).toBe("invalid_employee");
+    expect(
+      (await receipt({ category: "advance_return" })).voucher?.employeeId,
+    ).toBeNull();
+    expect(
+      (await receipt({ category: "advance_return", partnerId: CUSTOMER }))
+        .error,
+    ).toBe("invalid_partner");
+    expect(
+      (await receipt({ category: "advance_return", employeeId: "nobody" }))
+        .error,
+    ).toBe("invalid_employee");
 
-    const interest = await receipt({ category: "bank_interest", account: "vietcom" });
+    const interest = await receipt({
+      category: "bank_interest",
+      account: "vietcom",
+    });
     expect(interest.status).toBe(201);
     expect(interest.voucher?.state).toBe("posted");
-    expect((await receipt({ category: "bank_interest", partnerId: CUSTOMER })).error).toBe("invalid_partner");
-    expect((await receipt({ category: "scrap_sale", employeeId: "employee-payee" })).error).toBe("invalid_employee");
-    expect((await receipt({ category: "salary" })).error).toBe("invalid_category");
-    expect((await receipt({ partnerId: CUSTOMER, employeeId: "employee-payee" })).error).toBe("invalid_employee");
+    expect(
+      (await receipt({ category: "bank_interest", partnerId: CUSTOMER })).error,
+    ).toBe("invalid_partner");
+    expect(
+      (await receipt({ category: "scrap_sale", employeeId: "employee-payee" }))
+        .error,
+    ).toBe("invalid_employee");
+    expect((await receipt({ category: "salary" })).error).toBe(
+      "invalid_category",
+    );
+    expect(
+      (await receipt({ partnerId: CUSTOMER, employeeId: "employee-payee" }))
+        .error,
+    ).toBe("invalid_employee");
 
     signIn("sales", SELLER);
     expect((await receipt({ category: "bank_interest" })).status).toBe(403);
@@ -365,7 +458,17 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     );
     signIn("accountant");
     const receipt = async (body: Record<string, unknown>) =>
-      readJson(await createCashReceiptVoucher(env, req({ account: "cash", amount: 100_000, category: "supplier_refund", ...body })));
+      readJson(
+        await createCashReceiptVoucher(
+          env,
+          req({
+            account: "cash",
+            amount: 100_000,
+            category: "supplier_refund",
+            ...body,
+          }),
+        ),
+      );
 
     const refund = await receipt({ partnerId: "supplier-1" });
     expect(refund.status).toBe(201);
@@ -374,8 +477,13 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(refund.voucher?.state).toBe("posted");
     expect(refund.voucher?.lines).toEqual([]);
     expect((await receipt({})).error).toBe("invalid_partner");
-    expect((await receipt({ partnerId: CUSTOMER })).error).toBe("invalid_partner");
-    expect((await receipt({ partnerId: "supplier-1", employeeId: "employee-payee" })).error).toBe("invalid_employee");
+    expect((await receipt({ partnerId: CUSTOMER })).error).toBe(
+      "invalid_partner",
+    );
+    expect(
+      (await receipt({ partnerId: "supplier-1", employeeId: "employee-payee" }))
+        .error,
+    ).toBe("invalid_employee");
 
     signIn("sales", SELLER);
     expect((await receipt({ partnerId: "supplier-1" })).status).toBe(403);
@@ -388,7 +496,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const payment = await readJson(
       await createCashPaymentVoucher(
         env,
-        req({ category: "supplier_payment", partnerId: INERT_SUPPLIER, account: "cash", amount: 100_000 }),
+        req({
+          category: "supplier_payment",
+          partnerId: INERT_SUPPLIER,
+          account: "cash",
+          amount: 100_000,
+        }),
       ),
     );
     expect(payment.status).toBe(400);
@@ -402,7 +515,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const refund = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ category: "supplier_refund", partnerId: INERT_SUPPLIER, account: "cash", amount: 100_000 }),
+        req({
+          category: "supplier_refund",
+          partnerId: INERT_SUPPLIER,
+          account: "cash",
+          amount: 100_000,
+        }),
       ),
     );
     expect(refund.status).toBe(400);
@@ -411,7 +529,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const optional = await readJson(
       await createCashPaymentVoucher(
         env,
-        req({ category: "operations", partnerId: INERT_SUPPLIER, account: "cash", amount: 100_000 }),
+        req({
+          category: "operations",
+          partnerId: INERT_SUPPLIER,
+          account: "cash",
+          amount: 100_000,
+        }),
       ),
     );
     expect(optional.status).toBe(400);
@@ -422,13 +545,23 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     signIn("accountant");
     await createCashReceiptVoucher(
       env,
-      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 5_000_000,
+      }),
     );
     db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
     const refund = await readJson(
       await createCashRefund(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 500_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 500_000,
+        }),
       ),
     );
     expect(refund.status).toBe(201);
@@ -436,7 +569,9 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     db.exec(`update partner set status = 'inactive' where id = '${CUSTOMER}'`);
 
     signIn("director");
-    const approved = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
+    const approved = await readJson(
+      await approveVoucher(env, req(), refund.voucher!.id),
+    );
     expect(approved.status).toBe(400);
     expect(approved.error).toBe("invalid_partner");
   });
@@ -462,7 +597,13 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
           partnerId: dualPartner,
           account: "cash",
           amount: 500_000,
-          allocations: [{ referenceType: "sales_order", referenceId: dualOrder, allocatedAmount: 500_000 }],
+          allocations: [
+            {
+              referenceType: "sales_order",
+              referenceId: dualOrder,
+              allocatedAmount: 500_000,
+            },
+          ],
         }),
       ),
     );
@@ -472,7 +613,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const supplierRefund = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ category: "supplier_refund", partnerId: dualPartner, account: "cash", amount: 500_000 }),
+        req({
+          category: "supplier_refund",
+          partnerId: dualPartner,
+          account: "cash",
+          amount: 500_000,
+        }),
       ),
     );
     expect(supplierRefund.status).toBe(201);
@@ -504,7 +650,9 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
 
     expect(await listUnallocatedCustomerReceipts(env, dualPartner)).toEqual([]);
     expect(await listRefundTargets(env, dualPartner)).toEqual([]);
-    expect((await readPaidAmountsForOrders(env, [dualOrder])).get(dualOrder) ?? 0).toBe(0);
+    expect(
+      (await readPaidAmountsForOrders(env, [dualOrder])).get(dualOrder) ?? 0,
+    ).toBe(0);
   });
 
   it("reads a voucher detail with the referenced order code", async () => {
@@ -517,12 +665,18 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
           account: "cash",
           amount: 5_000_000,
           allocations: [
-            { referenceType: "sales_order", referenceId: ORDER_1, allocatedAmount: 5_000_000 },
+            {
+              referenceType: "sales_order",
+              referenceId: ORDER_1,
+              allocatedAmount: 5_000_000,
+            },
           ],
         }),
       ),
     );
-    const detail = await readJson(await getVoucher(env, req(undefined, "GET"), created.voucher!.id));
+    const detail = await readJson(
+      await getVoucher(env, req(undefined, "GET"), created.voucher!.id),
+    );
     expect(detail.status).toBe(200);
     expect(detail.voucher?.lines[0]?.referenceCode).toBe("DH-2611-001");
     expect(detail.voucher?.partnerName).toBe("Khach A");
@@ -564,7 +718,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const drafted = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 5_000_000,
+        }),
       ),
     );
     expect(drafted.voucher?.state).toBe("draft");
@@ -576,7 +735,11 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
         req({
           amount: 6_000_000,
           allocations: [
-            { referenceType: "sales_order", referenceId: ORDER_1, allocatedAmount: 6_000_000 },
+            {
+              referenceType: "sales_order",
+              referenceId: ORDER_1,
+              allocatedAmount: 6_000_000,
+            },
           ],
         }),
         drafted.voucher!.id,
@@ -586,12 +749,20 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(edited.voucher?.amount).toBe(6_000_000);
     expect(edited.voucher?.allocatedAmount).toBe(6_000_000);
 
-    const posted = await readJson(await approveVoucher(env, req(), drafted.voucher!.id));
+    const posted = await readJson(
+      await approveVoucher(env, req(), drafted.voucher!.id),
+    );
     expect(posted.status).toBe(200);
-    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(6_000_000);
+    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(
+      6_000_000,
+    );
 
     const refused = await readJson(
-      await updateDraftVoucher(env, req({ amount: 7_000_000 }), drafted.voucher!.id),
+      await updateDraftVoucher(
+        env,
+        req({ amount: 7_000_000 }),
+        drafted.voucher!.id,
+      ),
     );
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("voucher_not_editable");
@@ -601,7 +772,10 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     signIn("accountant");
     for (const amount of [1_000_000, 2_000_000, 3_000_000]) {
       const created = await readJson(
-        await createCashReceiptVoucher(env, req({ partnerId: CUSTOMER, account: "cash", amount })),
+        await createCashReceiptVoucher(
+          env,
+          req({ partnerId: CUSTOMER, account: "cash", amount }),
+        ),
       );
       expect(created.status).toBe(201);
     }
@@ -618,12 +792,19 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
   });
 
   it("carries the partner legal name and the change history on the detail", async () => {
-    db.exec(`update partner set full_name = 'Công ty TNHH Khách A' where id = '${CUSTOMER}'`);
+    db.exec(
+      `update partner set full_name = 'Công ty TNHH Khách A' where id = '${CUSTOMER}'`,
+    );
     signIn("accountant");
     const receipt = await readJson(
-      await createCashReceiptVoucher(env, req({ partnerId: CUSTOMER, account: "cash", amount: 5_000_000 })),
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, account: "cash", amount: 5_000_000 }),
+      ),
     );
-    const detail = await readJson(await getVoucher(env, req(undefined, "GET"), receipt.voucher!.id));
+    const detail = await readJson(
+      await getVoucher(env, req(undefined, "GET"), receipt.voucher!.id),
+    );
     expect(detail.voucher?.partnerLegalName).toBe("Công ty TNHH Khách A");
 
     const scrap = await readJson(
@@ -632,14 +813,21 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
         req({ category: "scrap_sale", account: "cash", amount: 1_000_000 }),
       ),
     );
-    const scrapDetail = await readJson(await getVoucher(env, req(undefined, "GET"), scrap.voucher!.id));
+    const scrapDetail = await readJson(
+      await getVoucher(env, req(undefined, "GET"), scrap.voucher!.id),
+    );
     expect(scrapDetail.voucher?.partnerLegalName).toBeNull();
 
     signIn("sales", SELLER);
     const drafted = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 5_000_000,
+        }),
       ),
     );
     signIn("accountant");
@@ -652,9 +840,15 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     );
     expect(edited.status).toBe(200);
 
-    const after = await readJson(await getVoucher(env, req(undefined, "GET"), drafted.voucher!.id));
+    const after = await readJson(
+      await getVoucher(env, req(undefined, "GET"), drafted.voucher!.id),
+    );
     const history = after.voucher!.history;
-    expect(history.map((entry) => entry.field)).toEqual(["note", "amount", "state"]);
+    expect(history.map((entry) => entry.field)).toEqual([
+      "note",
+      "amount",
+      "state",
+    ]);
     expect(history.find((entry) => entry.field === "amount")).toMatchObject({
       actorId: "user-accountant",
       before: "5000000",
@@ -667,7 +861,10 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     signIn("accountant");
     for (const amount of [1_000_000, 2_000_000, 3_000_000, 4_000_000]) {
       const created = await readJson(
-        await createCashReceiptVoucher(env, req({ partnerId: CUSTOMER, account: "cash", amount })),
+        await createCashReceiptVoucher(
+          env,
+          req({ partnerId: CUSTOMER, account: "cash", amount }),
+        ),
       );
       expect(created.status).toBe(201);
     }
@@ -686,7 +883,15 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const firstPage = parsePageQuery(new URLSearchParams("page=1&limit=20"));
     const totals: Record<string, number> = {};
     for (const span of ["today", "week", "month", "all"] as const) {
-      const page = await listVoucherPage(env, "receive", "all", "", firstPage, span, now);
+      const page = await listVoucherPage(
+        env,
+        "receive",
+        "all",
+        "",
+        firstPage,
+        span,
+        now,
+      );
       totals[span] = page.total;
     }
     expect(totals).toEqual({ today: 2, week: 3, month: 3, all: 4 });
@@ -721,7 +926,9 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const refused = await readJson(
       await listVouchersRoute(
         env,
-        new Request("http://local/api/money/ledger?kind=receive&span=year", { method: "GET" }),
+        new Request("http://local/api/money/ledger?kind=receive&span=year", {
+          method: "GET",
+        }),
       ),
     );
     expect(refused.status).toBe(400);
@@ -733,7 +940,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const receipt = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, account: "cash", unit: "blowing_machine", amount: 5_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          account: "cash",
+          unit: "blowing_machine",
+          amount: 5_000_000,
+        }),
       ),
     );
     expect(receipt.status).toBe(201);
@@ -742,23 +954,44 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
       "insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) values " +
         `('${month}', 0, 0, 0, 0, 0, 'employee-director', ${Math.floor(Date.now() / 1000)})`,
     );
-    const before = db.prepare("select count(*) as total from cash_voucher").get();
+    const before = db
+      .prepare("select count(*) as total from cash_voucher")
+      .get();
 
     const payment = await readJson(
       await createCashPaymentVoucher(
         env,
-        req({ category: "operations", account: "cash", unit: "blowing_machine", amount: 100_000 }),
+        req({
+          category: "operations",
+          account: "cash",
+          unit: "blowing_machine",
+          amount: 100_000,
+        }),
       ),
     );
-    expect(payment).toMatchObject({ status: 400, error: "settled_month_locked" });
+    expect(payment).toMatchObject({
+      status: 400,
+      error: "settled_month_locked",
+    });
     const refund = await readJson(
       await createCashRefund(
         env,
-        req({ partnerId: CUSTOMER, voucherId: receipt.voucher!.id, account: "cash", unit: "blowing_machine", amount: 100_000 }),
+        req({
+          partnerId: CUSTOMER,
+          voucherId: receipt.voucher!.id,
+          account: "cash",
+          unit: "blowing_machine",
+          amount: 100_000,
+        }),
       ),
     );
-    expect(refund).toMatchObject({ status: 400, error: "settled_month_locked" });
-    expect(db.prepare("select count(*) as total from cash_voucher").get()).toEqual(before);
+    expect(refund).toMatchObject({
+      status: 400,
+      error: "settled_month_locked",
+    });
+    expect(
+      db.prepare("select count(*) as total from cash_voucher").get(),
+    ).toEqual(before);
   });
 
   it("refuses editing a draft that belongs to a settled month", async () => {
@@ -766,14 +999,23 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const drafted = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 5_000_000,
+        }),
       ),
     );
     db.exec(`update cash_voucher set settlement_month = '2026-11'`);
 
     signIn("accountant");
     const refused = await readJson(
-      await updateDraftVoucher(env, req({ amount: 9_000_000 }), drafted.voucher!.id),
+      await updateDraftVoucher(
+        env,
+        req({ amount: 9_000_000 }),
+        drafted.voucher!.id,
+      ),
     );
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("settled_month_locked");
@@ -787,15 +1029,26 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     signIn("accountant");
     await createCashReceiptVoucher(
       env,
-      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 5_000_000,
+      }),
     );
-    await createCashReceiptVoucher(env, req({ partnerId: CUSTOMER, account: "cash", amount: 2_000_000 }));
+    await createCashReceiptVoucher(
+      env,
+      req({ partnerId: CUSTOMER, account: "cash", amount: 2_000_000 }),
+    );
     db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
 
     const targets = await listRefundTargets(env, CUSTOMER);
     const orderTarget = targets.find((target) => target.kind === "order");
     const receiptTarget = targets.find((target) => target.kind === "receipt");
-    expect(orderTarget).toMatchObject({ code: "DH-2611-001", credit: 5_000_000 });
+    expect(orderTarget).toMatchObject({
+      code: "DH-2611-001",
+      credit: 5_000_000,
+    });
     expect(receiptTarget).toMatchObject({ credit: 2_000_000 });
     expect(receiptTarget?.code).toMatch(/^PT-/);
   });
@@ -804,14 +1057,24 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     signIn("accountant");
     await createCashReceiptVoucher(
       env,
-      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 5_000_000,
+      }),
     );
     db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
 
     const refund = await readJson(
       await createCashRefund(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 5_000_000,
+        }),
       ),
     );
     expect(refund.status).toBe(201);
@@ -820,15 +1083,24 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(refund.voucher?.lines[0]?.referenceCode).toBe("DH-2611-001");
 
     signIn("director");
-    const posted = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
+    const posted = await readJson(
+      await approveVoucher(env, req(), refund.voucher!.id),
+    );
     expect(posted.status).toBe(200);
-    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1) ?? 0).toBe(0);
+    expect(
+      (await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1) ?? 0,
+    ).toBe(0);
 
     signIn("accountant");
     const over = await readJson(
       await createCashRefund(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 1 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 1,
+        }),
       ),
     );
     expect(over.status).toBe(400);
@@ -839,54 +1111,94 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     signIn("accountant");
     await createCashReceiptVoucher(
       env,
-      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 5_000_000,
+      }),
     );
     db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
 
     const first = await readJson(
       await createCashRefund(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 3_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 3_000_000,
+        }),
       ),
     );
     const second = await readJson(
       await createCashRefund(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 3_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 3_000_000,
+        }),
       ),
     );
     expect(first.status).toBe(201);
     expect(second.status).toBe(400);
     expect(second.error).toBe("over_refund_exceeds_credit");
-    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(5_000_000);
+    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(
+      5_000_000,
+    );
 
     signIn("director");
-    expect((await readJson(await approveVoucher(env, req(), first.voucher!.id))).status).toBe(200);
-    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(2_000_000);
+    expect(
+      (await readJson(await approveVoucher(env, req(), first.voucher!.id)))
+        .status,
+    ).toBe(200);
+    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(
+      2_000_000,
+    );
   });
 
   it("edits a refund draft only up to the remaining credit", async () => {
     signIn("accountant");
     await createCashReceiptVoucher(
       env,
-      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 5_000_000,
+      }),
     );
     db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
     const refund = await readJson(
       await createCashRefund(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 3_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 3_000_000,
+        }),
       ),
     );
 
     const edited = await readJson(
-      await updateDraftVoucher(env, req({ amount: 4_000_000 }), refund.voucher!.id),
+      await updateDraftVoucher(
+        env,
+        req({ amount: 4_000_000 }),
+        refund.voucher!.id,
+      ),
     );
     expect(edited.status).toBe(200);
     expect(edited.voucher?.amount).toBe(4_000_000);
 
     const over = await readJson(
-      await updateDraftVoucher(env, req({ amount: 6_000_000 }), refund.voucher!.id),
+      await updateDraftVoucher(
+        env,
+        req({ amount: 6_000_000 }),
+        refund.voucher!.id,
+      ),
     );
     expect(over.status).toBe(400);
     expect(over.error).toBe("over_refund_exceeds_credit");
@@ -896,12 +1208,17 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     signIn("accountant");
     for (const amount of [0, 1.5]) {
       const refused = await readJson(
-        await createCashReceiptVoucher(env, req({ partnerId: CUSTOMER, account: "cash", amount })),
+        await createCashReceiptVoucher(
+          env,
+          req({ partnerId: CUSTOMER, account: "cash", amount }),
+        ),
       );
       expect(refused.status).toBe(400);
       expect(refused.error).toBe("invalid_voucher_amount");
     }
-    const count = db.prepare("select count(*) as n from cash_voucher").get() as { n: number };
+    const count = db
+      .prepare("select count(*) as n from cash_voucher")
+      .get() as { n: number };
     expect(Number(count.n)).toBe(0);
   });
 
@@ -915,28 +1232,43 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
           account: "cash",
           amount: 1_000_000,
           allocations: [
-            { referenceType: "sales_order", referenceId: ORDER_1, allocatedAmount: 1_500_000 },
+            {
+              referenceType: "sales_order",
+              referenceId: ORDER_1,
+              allocatedAmount: 1_500_000,
+            },
           ],
         }),
       ),
     );
     expect(overAllocated.status).toBe(400);
     expect(overAllocated.error).toBe("allocation_exceeds_amount");
-    const afterRefusal = db.prepare("select count(*) as n from cash_voucher").get() as { n: number };
+    const afterRefusal = db
+      .prepare("select count(*) as n from cash_voucher")
+      .get() as { n: number };
     expect(Number(afterRefusal.n)).toBe(0);
 
     signIn("sales", SELLER);
     const drafted = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 5_000_000,
+        }),
       ),
     );
     expect(drafted.voucher?.state).toBe("draft");
 
     signIn("accountant");
     const shrunk = await readJson(
-      await updateDraftVoucher(env, req({ amount: 4_000_000 }), drafted.voucher!.id),
+      await updateDraftVoucher(
+        env,
+        req({ amount: 4_000_000 }),
+        drafted.voucher!.id,
+      ),
     );
     expect(shrunk.status).toBe(400);
     expect(shrunk.error).toBe("allocation_exceeds_amount");
@@ -950,20 +1282,32 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     signIn("accountant");
     await createCashReceiptVoucher(
       env,
-      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 5_000_000,
+      }),
     );
     db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
     const refund = await readJson(
       await createCashRefund(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 5_000_000,
+        }),
       ),
     );
     expect(refund.status).toBe(201);
     expect(refund.voucher?.state).toBe("draft");
 
     signIn("accountant");
-    const accountantPost = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
+    const accountantPost = await readJson(
+      await approveVoucher(env, req(), refund.voucher!.id),
+    );
     expect(accountantPost.status).toBe(403);
     expect(accountantPost.error).toBe("no_permission_refund");
     const stored = db
@@ -972,7 +1316,9 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(stored.state).toBe("draft");
 
     signIn("director");
-    const directorPost = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
+    const directorPost = await readJson(
+      await approveVoucher(env, req(), refund.voucher!.id),
+    );
     expect(directorPost.status).toBe(200);
     expect(directorPost.voucher?.state).toBe("posted");
   });
@@ -988,7 +1334,9 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("refund_target_missing");
     const count = db
-      .prepare("select count(*) as n from cash_voucher where category = 'customer_refund'")
+      .prepare(
+        "select count(*) as n from cash_voucher where category = 'customer_refund'",
+      )
       .get() as { n: number };
     expect(Number(count.n)).toBe(0);
   });
@@ -996,52 +1344,101 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
   it("creates every manual payment category and refuses a party the category does not take", async () => {
     signIn("accountant");
     const pay = async (body: Record<string, unknown>) =>
-      readJson(await createCashPaymentVoucher(env, req({ account: "cash", amount: 100_000, ...body })));
+      readJson(
+        await createCashPaymentVoucher(
+          env,
+          req({ account: "cash", amount: 100_000, ...body }),
+        ),
+      );
 
-    for (const category of ["raw_material_purchase", "tools_purchase", "machinery_purchase", "operations", "logistics", "office_expense", "other"]) {
+    for (const category of [
+      "raw_material_purchase",
+      "tools_purchase",
+      "machinery_purchase",
+      "operations",
+      "logistics",
+      "office_expense",
+      "other",
+    ]) {
       const withPartner = await pay({ category, partnerId: CUSTOMER });
       expect(withPartner.status).toBe(201);
       expect(withPartner.voucher?.category).toBe(category);
       expect(withPartner.voucher?.partnerId).toBe(CUSTOMER);
       expect((await pay({ category })).status).toBe(201);
-      expect((await pay({ category, employeeId: "employee-payee" })).error).toBe("invalid_employee");
+      expect(
+        (await pay({ category, employeeId: "employee-payee" })).error,
+      ).toBe("invalid_employee");
     }
-    for (const category of ["tax_payment", "social_insurance", "loan_interest"]) {
+    for (const category of [
+      "tax_payment",
+      "social_insurance",
+      "loan_interest",
+    ]) {
       const created = await pay({ category });
       expect(created.status).toBe(201);
       expect(created.voucher?.partnerId).toBeNull();
       expect(created.voucher?.employeeId).toBeNull();
-      expect((await pay({ category, partnerId: CUSTOMER })).error).toBe("invalid_partner");
-      expect((await pay({ category, employeeId: "employee-payee" })).error).toBe("invalid_employee");
+      expect((await pay({ category, partnerId: CUSTOMER })).error).toBe(
+        "invalid_partner",
+      );
+      expect(
+        (await pay({ category, employeeId: "employee-payee" })).error,
+      ).toBe("invalid_employee");
     }
 
-    const advance = await pay({ category: "staff_advance", employeeId: "employee-payee" });
+    const advance = await pay({
+      category: "staff_advance",
+      employeeId: "employee-payee",
+    });
     expect(advance.status).toBe(201);
     expect(advance.voucher?.employeeName).toBe("Tran Van Nhan Vien");
-    expect((await pay({ category: "staff_advance" })).voucher?.employeeId).toBeNull();
-    expect((await pay({ category: "staff_advance", partnerId: CUSTOMER })).error).toBe("invalid_partner");
+    expect(
+      (await pay({ category: "staff_advance" })).voucher?.employeeId,
+    ).toBeNull();
+    expect(
+      (await pay({ category: "staff_advance", partnerId: CUSTOMER })).error,
+    ).toBe("invalid_partner");
 
     expect((await pay({ category: "salary" })).error).toBe("invalid_employee");
-    expect((await pay({ category: "salary", employeeId: "employee-payee", partnerId: CUSTOMER })).error).toBe(
+    expect(
+      (
+        await pay({
+          category: "salary",
+          employeeId: "employee-payee",
+          partnerId: CUSTOMER,
+        })
+      ).error,
+    ).toBe("invalid_partner");
+    expect(
+      (await pay({ category: "supplier_payment", partnerId: CUSTOMER })).error,
+    ).toBe("invalid_partner");
+    expect((await pay({ category: "supplier_payment" })).error).toBe(
       "invalid_partner",
     );
-    expect((await pay({ category: "supplier_payment", partnerId: CUSTOMER })).error).toBe("invalid_partner");
-    expect((await pay({ category: "supplier_payment" })).error).toBe("invalid_partner");
-    expect((await pay({ category: "bank_interest" })).error).toBe("invalid_category");
-    expect((await pay({ category: "cash_transfer" })).error).toBe("invalid_category");
+    expect((await pay({ category: "bank_interest" })).error).toBe(
+      "invalid_category",
+    );
+    expect((await pay({ category: "cash_transfer" })).error).toBe(
+      "invalid_category",
+    );
   });
 
   it("creates a Chi khác payment and keeps the refund category on its own flow", async () => {
     signIn("accountant");
     const created = await readJson(
-      await createCashPaymentVoucher(env, req({ category: "other", account: "cash", amount: 100_000 })),
+      await createCashPaymentVoucher(
+        env,
+        req({ category: "other", account: "cash", amount: 100_000 }),
+      ),
     );
     expect(created.status).toBe(201);
     expect(created.voucher?.category).toBe("other");
     expect(created.voucher?.state).toBe("unapproved");
 
     signIn("director");
-    const approved = await readJson(await approveVoucher(env, req(), created.voucher!.id));
+    const approved = await readJson(
+      await approveVoucher(env, req(), created.voucher!.id),
+    );
     expect(approved.status).toBe(200);
     expect(approved.voucher?.state).toBe("posted");
 
@@ -1058,23 +1455,39 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(
       (
         await readJson(
-          await createCashPaymentVoucher(env, req({ category: "other", account: "cash", amount: 1 })),
+          await createCashPaymentVoucher(
+            env,
+            req({ category: "other", account: "cash", amount: 1 }),
+          ),
         )
       ).status,
     ).toBe(403);
   });
   it("refuses an account outside the supported set and writes no voucher", async () => {
     signIn("accountant");
-    const before = (db.prepare("select count(*) as total from cash_voucher").get() as { total: number }).total;
+    const before = (
+      db.prepare("select count(*) as total from cash_voucher").get() as {
+        total: number;
+      }
+    ).total;
     const refused = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "bogus", amount: 5_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "bogus",
+          amount: 5_000_000,
+        }),
       ),
     );
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("invalid_account");
-    const after = (db.prepare("select count(*) as total from cash_voucher").get() as { total: number }).total;
+    const after = (
+      db.prepare("select count(*) as total from cash_voucher").get() as {
+        total: number;
+      }
+    ).total;
     expect(after).toBe(before);
   });
 
@@ -1091,7 +1504,9 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
 
   it("refuses to read a voucher id that names no voucher", async () => {
     signIn("accountant");
-    const refused = await readJson(await getVoucher(env, req(undefined, "GET"), "voucher-missing"));
+    const refused = await readJson(
+      await getVoucher(env, req(undefined, "GET"), "voucher-missing"),
+    );
     expect(refused.status).toBe(404);
     expect(refused.error).toBe("voucher_not_found");
   });
@@ -1099,16 +1514,27 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
   it("refuses a direct money cancel of a scrap-sale PT with scrap_sale_linked", async () => {
     signIn("accountant");
     const created = await readJson(
-      await createCashReceiptVoucher(env, req({ category: "scrap_sale", account: "cash", unit: "van_phat", amount: 100000 })),
+      await createCashReceiptVoucher(
+        env,
+        req({
+          category: "scrap_sale",
+          account: "cash",
+          unit: "van_phat",
+          amount: 100000,
+        }),
+      ),
     );
     expect(created.status).toBe(201);
     expect(created.voucher?.state).toBe("posted");
     const direct = await readJson(
-      await cancelVoucher(env, req({ reason: "huy truc tiep" }), created.voucher!.id),
+      await cancelVoucher(
+        env,
+        req({ reason: "huy truc tiep" }),
+        created.voucher!.id,
+      ),
     );
     expect(direct).toMatchObject({ status: 400, error: "scrap_sale_linked" });
   });
-
 });
 
 describe("optimistic locking on draft voucher edits", () => {
@@ -1133,30 +1559,52 @@ describe("optimistic locking on draft voucher edits", () => {
     const drafted = await readJson(
       await createCashReceiptVoucher(
         env,
-        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 5_000_000,
+        }),
       ),
     );
     expect(drafted.status).toBe(201);
     const voucherId = drafted.voucher!.id;
-    const row = db.prepare("select updated_at as updatedAt from cash_voucher where id = ?").get(voucherId) as {
+    const row = db
+      .prepare("select updated_at as updatedAt from cash_voucher where id = ?")
+      .get(voucherId) as {
       updatedAt: number;
     };
     const fresh = new Date(row.updatedAt * 1000).toISOString();
     const editBody = (updatedAt?: string): unknown => ({
       amount: 6_000_000,
-      allocations: [{ referenceType: "sales_order", referenceId: ORDER_1, allocatedAmount: 6_000_000 }],
+      allocations: [
+        {
+          referenceType: "sales_order",
+          referenceId: ORDER_1,
+          allocatedAmount: 6_000_000,
+        },
+      ],
       ...(updatedAt === undefined ? {} : { updatedAt }),
     });
 
     signIn("accountant");
-    const saved = await readJson(await updateDraftVoucher(env, req(editBody(fresh)), voucherId));
+    const saved = await readJson(
+      await updateDraftVoucher(env, req(editBody(fresh)), voucherId),
+    );
     expect(saved.status).toBe(200);
 
-    db.prepare("update cash_voucher set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, voucherId);
-    const stale = await readJson(await updateDraftVoucher(env, req(editBody(fresh)), voucherId));
+    db.prepare("update cash_voucher set updated_at = ? where id = ?").run(
+      Date.parse(fresh) / 1000 + 60,
+      voucherId,
+    );
+    const stale = await readJson(
+      await updateDraftVoucher(env, req(editBody(fresh)), voucherId),
+    );
     expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
 
-    const legacy = await readJson(await updateDraftVoucher(env, req(editBody(undefined)), voucherId));
+    const legacy = await readJson(
+      await updateDraftVoucher(env, req(editBody(undefined)), voucherId),
+    );
     expect(legacy.status).toBe(200);
   });
 });

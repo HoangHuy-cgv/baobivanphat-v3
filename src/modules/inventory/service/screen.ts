@@ -17,14 +17,20 @@ import { loadCardData } from "./stock-card.ts";
  * read; the standalone endpoints keep their exact contracts and accept the
  * shared reads when the screen already loaded them.
  */
-export async function inventoryScreen(env: Env, request: Request, scope: InventoryScope): Promise<Response> {
+export async function inventoryScreen(
+  env: Env,
+  request: Request,
+  scope: InventoryScope,
+): Promise<Response> {
   return withSession(env, request, { screen: true }, async (session) => {
     const canSellScrap = allowed(session, "record_scrap_sale");
     const url = new URL(request.url);
     const view = resolveInventoryView(url.searchParams, canSellScrap);
     const group = resolveInventoryGroup(url.searchParams, scope, view);
     const period = resolveInventoryPeriod(url.searchParams);
-    const search = (url.searchParams.get("search") ?? "").trim().toLocaleLowerCase("vi");
+    const search = (url.searchParams.get("search") ?? "")
+      .trim()
+      .toLocaleLowerCase("vi");
     const cardId = (url.searchParams.get("card") ?? "").trim();
 
     const now = new Date();
@@ -36,7 +42,13 @@ export async function inventoryScreen(env: Env, request: Request, scope: Invento
     const cardResult =
       cardId === ""
         ? { card: null, cardError: null as string | null }
-        : await loadCardData(env, catalog, cardId, url.searchParams.get("warehouse"), scope);
+        : await loadCardData(
+            env,
+            catalog,
+            cardId,
+            url.searchParams.get("warehouse"),
+            scope,
+          );
     return json(
       {
         balance: balanceDataOf(balanceReads, { group, search }),

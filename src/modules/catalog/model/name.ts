@@ -28,7 +28,11 @@ export function legalName(value: string): string {
 export function isNameKeyConflict(error: unknown): boolean {
   const parts: string[] = [];
   let current: unknown = error;
-  for (let depth = 0; depth < 4 && current !== null && current !== undefined; depth += 1) {
+  for (
+    let depth = 0;
+    depth < 4 && current !== null && current !== undefined;
+    depth += 1
+  ) {
     if (current instanceof Error) {
       parts.push(current.message);
       current = current.cause;
@@ -38,5 +42,8 @@ export function isNameKeyConflict(error: unknown): boolean {
     }
   }
   const text = parts.join(" | ");
-  return /UNIQUE constraint failed:\s*\w+\.name_key/i.test(text) || /name_key_unique/i.test(text);
+  return (
+    /UNIQUE constraint failed:\s*\w+\.name_key/i.test(text) ||
+    /name_key_unique/i.test(text)
+  );
 }

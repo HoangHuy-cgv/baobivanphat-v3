@@ -20,22 +20,49 @@ import {
   sendPrintJob,
   togglePrintJobInvoiced,
 } from "./service/print-jobs.ts";
-import { cancelReceipt, createReceipt, createSupplierReturn, postReceipt } from "./service/receipts.ts";
+import {
+  cancelReceipt,
+  createReceipt,
+  createSupplierReturn,
+  postReceipt,
+} from "./service/receipts.ts";
 import { readReturnPhoto, uploadReturnPhoto } from "./service/uploads.ts";
 
-export const gates: ApiGateEntry[] = [{ path: "/api/purchase/*", handler: passwordGuard }];
+export const gates: ApiGateEntry[] = [
+  { path: "/api/purchase/*", handler: passwordGuard },
+];
 
 export const routes: ApiRoute[] = [
-  { method: "GET", path: "/api/purchase/board", access: "employee", handler: (c) => purchaseBoard(c.env, c.req.raw) },
-  { method: "GET", path: "/api/purchase/options", access: "employee", handler: (c) => purchaseOptions(c.env, c.req.raw) },
-  { method: "GET", path: "/api/purchase/screen", access: "employee", handler: (c) => purchaseScreen(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/purchase/board",
+    access: "employee",
+    handler: (c) => purchaseBoard(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/purchase/options",
+    access: "employee",
+    handler: (c) => purchaseOptions(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/purchase/screen",
+    access: "employee",
+    handler: (c) => purchaseScreen(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/purchase/from-order/:id",
     access: "employee",
     handler: (c) => suggestForSalesOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
-  { method: "POST", path: "/api/purchase/orders", access: "employee", handler: (c) => createPurchaseOrder(c.env, c.req.raw) },
+  {
+    method: "POST",
+    path: "/api/purchase/orders",
+    access: "employee",
+    handler: (c) => createPurchaseOrder(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/purchase/orders/:id",
@@ -64,7 +91,8 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/purchase/orders/:id/invoiced",
     access: "employee",
-    handler: (c) => togglePurchaseOrderInvoiced(c.env, c.req.raw, routeParam(c, "id")),
+    handler: (c) =>
+      togglePurchaseOrderInvoiced(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
@@ -90,7 +118,12 @@ export const routes: ApiRoute[] = [
     access: "employee",
     handler: (c) => cancelReceipt(c.env, c.req.raw, routeParam(c, "id")),
   },
-  { method: "POST", path: "/api/purchase/print-jobs", access: "employee", handler: (c) => createPrintJob(c.env, c.req.raw) },
+  {
+    method: "POST",
+    path: "/api/purchase/print-jobs",
+    access: "employee",
+    handler: (c) => createPrintJob(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/purchase/print-jobs/:id",
@@ -119,7 +152,8 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/purchase/print-jobs/:id/invoiced",
     access: "employee",
-    handler: (c) => togglePrintJobInvoiced(c.env, c.req.raw, routeParam(c, "id")),
+    handler: (c) =>
+      togglePrintJobInvoiced(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",

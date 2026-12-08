@@ -15,7 +15,9 @@ import {
 
 const PIECE = 1_000_000;
 
-function productionLine(overrides: Partial<DeliveryLineQuantity> = {}): DeliveryLineQuantity {
+function productionLine(
+  overrides: Partial<DeliveryLineQuantity> = {},
+): DeliveryLineQuantity {
   return {
     source: "production",
     orderedMicros: 40_000 * PIECE,
@@ -64,10 +66,30 @@ describe("delivery payment", () => {
 
 describe("delivery readiness", () => {
   it("waits for accessory steps on prepaid and postpaid only", () => {
-    expect(deliveryWaitingForAccessories({ paymentMode: "prepaid", accessoryDone: false })).toBe(true);
-    expect(deliveryWaitingForAccessories({ paymentMode: "postpaid", accessoryDone: false })).toBe(true);
-    expect(deliveryWaitingForAccessories({ paymentMode: "prepaid", accessoryDone: true })).toBe(false);
-    expect(deliveryWaitingForAccessories({ paymentMode: "credit", accessoryDone: false })).toBe(false);
+    expect(
+      deliveryWaitingForAccessories({
+        paymentMode: "prepaid",
+        accessoryDone: false,
+      }),
+    ).toBe(true);
+    expect(
+      deliveryWaitingForAccessories({
+        paymentMode: "postpaid",
+        accessoryDone: false,
+      }),
+    ).toBe(true);
+    expect(
+      deliveryWaitingForAccessories({
+        paymentMode: "prepaid",
+        accessoryDone: true,
+      }),
+    ).toBe(false);
+    expect(
+      deliveryWaitingForAccessories({
+        paymentMode: "credit",
+        accessoryDone: false,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -81,11 +103,21 @@ describe("delivery quantities", () => {
       quantityMicros: 1_000 * PIECE,
     };
     expect(deliveryQuantityRefusal(stock)).toBeNull();
-    expect(deliveryQuantityRefusal({ ...stock, quantityMicros: 999 * PIECE })).toBe("invalid_quantity");
-    expect(deliveryQuantityRefusal({ ...stock, quantityMicros: 1_001 * PIECE })).toBe("invalid_quantity");
-    expect(deliveryQuantityRefusal({ ...stock, deliveredMicros: 1_000 * PIECE })).toBe("invalid_quantity");
     expect(
-      deliveryQuantityRefusal({ ...stock, source: "purchase", quantityMicros: 1_000 * PIECE }),
+      deliveryQuantityRefusal({ ...stock, quantityMicros: 999 * PIECE }),
+    ).toBe("invalid_quantity");
+    expect(
+      deliveryQuantityRefusal({ ...stock, quantityMicros: 1_001 * PIECE }),
+    ).toBe("invalid_quantity");
+    expect(
+      deliveryQuantityRefusal({ ...stock, deliveredMicros: 1_000 * PIECE }),
+    ).toBe("invalid_quantity");
+    expect(
+      deliveryQuantityRefusal({
+        ...stock,
+        source: "purchase",
+        quantityMicros: 1_000 * PIECE,
+      }),
     ).toBeNull();
   });
 
@@ -97,7 +129,9 @@ describe("delivery quantities", () => {
     });
     expect(deliveryQuantityRefusal(first)).toBeNull();
     expect(deliveryQuantityRefusal(second)).toBeNull();
-    expect(first.quantityMicros + second.quantityMicros).toBe(second.producedMicros);
+    expect(first.quantityMicros + second.quantityMicros).toBe(
+      second.producedMicros,
+    );
 
     const full = lineLedger(40_000, {
       received: [],
@@ -116,19 +150,36 @@ describe("delivery quantities", () => {
 
   it("lets a production note land below, at, or above the ordered quantity", () => {
     expect(
-      deliveryQuantityRefusal(productionLine({ producedMicros: 39_000 * PIECE, quantityMicros: 39_000 * PIECE })),
+      deliveryQuantityRefusal(
+        productionLine({
+          producedMicros: 39_000 * PIECE,
+          quantityMicros: 39_000 * PIECE,
+        }),
+      ),
     ).toBeNull();
     expect(
-      deliveryQuantityRefusal(productionLine({ producedMicros: 40_400 * PIECE, quantityMicros: 40_400 * PIECE })),
+      deliveryQuantityRefusal(
+        productionLine({
+          producedMicros: 40_400 * PIECE,
+          quantityMicros: 40_400 * PIECE,
+        }),
+      ),
     ).toBeNull();
     expect(
-      deliveryQuantityRefusal(productionLine({ producedMicros: 41_000 * PIECE, quantityMicros: 41_000 * PIECE })),
+      deliveryQuantityRefusal(
+        productionLine({
+          producedMicros: 41_000 * PIECE,
+          quantityMicros: 41_000 * PIECE,
+        }),
+      ),
     ).toBeNull();
   });
 
   it("measures what the line can still deliver", () => {
     expect(deliverableMicros(productionLine())).toBe(40_400 * PIECE);
-    expect(deliverableMicros(productionLine({ deliveredMicros: 400 * PIECE }))).toBe(40_000 * PIECE);
+    expect(
+      deliverableMicros(productionLine({ deliveredMicros: 400 * PIECE })),
+    ).toBe(40_000 * PIECE);
     expect(
       deliverableMicros({
         source: "stock",
@@ -150,13 +201,55 @@ describe("delivery silk lock", () => {
 
 describe("delivery source", () => {
   it("reads silk and workshop output as production, routed pouches as purchase, and the rest as stock", () => {
-    expect(deliverySource({ productGroup: "single_film_pouch", printType: "silk_screen", route: null })).toBe("production");
-    expect(deliverySource({ productGroup: "laminated_roll", printType: "rotogravure", route: null })).toBe("production");
-    expect(deliverySource({ productGroup: "laminated_pouch", printType: "rotogravure", route: "in_house" })).toBe("production");
-    expect(deliverySource({ productGroup: "laminated_pouch", printType: "rotogravure", route: null })).toBe("production");
-    expect(deliverySource({ productGroup: "laminated_pouch", printType: "rotogravure", route: "combine" })).toBe("purchase");
-    expect(deliverySource({ productGroup: "laminated_pouch", printType: "rotogravure", route: "trading" })).toBe("purchase");
-    expect(deliverySource({ productGroup: "single_film_pouch", printType: "no_print", route: null })).toBe("stock");
+    expect(
+      deliverySource({
+        productGroup: "single_film_pouch",
+        printType: "silk_screen",
+        route: null,
+      }),
+    ).toBe("production");
+    expect(
+      deliverySource({
+        productGroup: "laminated_roll",
+        printType: "rotogravure",
+        route: null,
+      }),
+    ).toBe("production");
+    expect(
+      deliverySource({
+        productGroup: "laminated_pouch",
+        printType: "rotogravure",
+        route: "in_house",
+      }),
+    ).toBe("production");
+    expect(
+      deliverySource({
+        productGroup: "laminated_pouch",
+        printType: "rotogravure",
+        route: null,
+      }),
+    ).toBe("production");
+    expect(
+      deliverySource({
+        productGroup: "laminated_pouch",
+        printType: "rotogravure",
+        route: "combine",
+      }),
+    ).toBe("purchase");
+    expect(
+      deliverySource({
+        productGroup: "laminated_pouch",
+        printType: "rotogravure",
+        route: "trading",
+      }),
+    ).toBe("purchase");
+    expect(
+      deliverySource({
+        productGroup: "single_film_pouch",
+        printType: "no_print",
+        route: null,
+      }),
+    ).toBe("stock");
   });
 
   it("reads a silk line's produced quantity from the returned good output", () => {
@@ -170,7 +263,10 @@ describe("delivery source", () => {
       producedMicros: 900 * PIECE,
       silkReturnedGoodMicros: 500 * PIECE,
     });
-    expect(silk).toMatchObject({ source: "production", producedMicros: 500 * PIECE });
+    expect(silk).toMatchObject({
+      source: "production",
+      producedMicros: 500 * PIECE,
+    });
     expect(deliveryQuantityRefusal(silk)).toBeNull();
 
     const workshop = deliveryLineFacts({
@@ -183,35 +279,66 @@ describe("delivery source", () => {
       producedMicros: 480 * PIECE,
       silkReturnedGoodMicros: 900 * PIECE,
     });
-    expect(workshop).toMatchObject({ source: "production", producedMicros: 480 * PIECE });
+    expect(workshop).toMatchObject({
+      source: "production",
+      producedMicros: 480 * PIECE,
+    });
   });
 });
 
 describe("delivery state", () => {
   it("cancels only a draft note", () => {
     expect(
-      deliveryStateRefusal({ action: "cancel", state: "delivery_draft", photoKey: null }),
+      deliveryStateRefusal({
+        action: "cancel",
+        state: "delivery_draft",
+        photoKey: null,
+      }),
     ).toBeNull();
     expect(
-      deliveryStateRefusal({ action: "cancel", state: "delivery_done", photoKey: "media/a.jpg" }),
+      deliveryStateRefusal({
+        action: "cancel",
+        state: "delivery_done",
+        photoKey: "media/a.jpg",
+      }),
     ).toBe("invalid_voucher_state");
     expect(
-      deliveryStateRefusal({ action: "cancel", state: "cancel", photoKey: null }),
+      deliveryStateRefusal({
+        action: "cancel",
+        state: "cancel",
+        photoKey: null,
+      }),
     ).toBe("invalid_voucher_state");
   });
 
   it("posts a draft only with its signed-slip photo and never reposts a done note", () => {
     expect(
-      deliveryStateRefusal({ action: "post", state: "delivery_draft", photoKey: null }),
+      deliveryStateRefusal({
+        action: "post",
+        state: "delivery_draft",
+        photoKey: null,
+      }),
     ).toBe("photo_required");
     expect(
-      deliveryStateRefusal({ action: "post", state: "delivery_draft", photoKey: " " }),
+      deliveryStateRefusal({
+        action: "post",
+        state: "delivery_draft",
+        photoKey: " ",
+      }),
     ).toBe("photo_required");
     expect(
-      deliveryStateRefusal({ action: "post", state: "delivery_draft", photoKey: "media/a.jpg" }),
+      deliveryStateRefusal({
+        action: "post",
+        state: "delivery_draft",
+        photoKey: "media/a.jpg",
+      }),
     ).toBeNull();
     expect(
-      deliveryStateRefusal({ action: "post", state: "delivery_done", photoKey: "media/a.jpg" }),
+      deliveryStateRefusal({
+        action: "post",
+        state: "delivery_done",
+        photoKey: "media/a.jpg",
+      }),
     ).toBe("invalid_voucher_state");
   });
 });

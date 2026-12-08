@@ -16,20 +16,27 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("../../platform/public.ts", async () => {
-  const actual = await vi.importActual<typeof import("../../platform/public.ts")>(
-    "../../platform/public.ts",
-  );
+  const actual = await vi.importActual<
+    typeof import("../../platform/public.ts")
+  >("../../platform/public.ts");
   return {
     ...actual,
     readSession: async () => holders.session,
-    createCredentialUser: async (_env: unknown, input: { password: string }) => {
+    createCredentialUser: async (
+      _env: unknown,
+      input: { password: string },
+    ) => {
       holders.hired += 1;
       holders.passwords.push(input.password);
       return { userId: `user-hired-${holders.hired}` };
     },
     allocateCode: async () => {
       holders.code += 1;
-      return { code: `NV-${String(holders.code).padStart(5, "0")}`, series: "NV", value: holders.code };
+      return {
+        code: `NV-${String(holders.code).padStart(5, "0")}`,
+        series: "NV",
+        value: holders.code,
+      };
     },
   };
 });
@@ -50,7 +57,14 @@ function signIn(userId: string): void {
 
 function insertEmployee(
   db: DatabaseSync,
-  row: { id: string; code: string; name: string; phone: string; role: Role; status?: string },
+  row: {
+    id: string;
+    code: string;
+    name: string;
+    phone: string;
+    role: Role;
+    status?: string;
+  },
 ): void {
   db.exec(
     `insert into "user" (id, name, email, email_verified, created_at, updated_at) values ('user-${row.id}', '${row.name}', '${row.id}@x.invalid', 0, 0, 0)`,
@@ -69,11 +83,41 @@ function openDatabase(): { db: DatabaseSync; env: Env } {
       `insert into "user" (id, name, email, email_verified, created_at, updated_at) values ('user-hired-${hired}', 'Hired ${hired}', 'hired-${hired}@x.invalid', 0, 0, 0)`,
     );
   }
-  insertEmployee(db, { id: "director", code: "NV-00001", name: "Giam doc", phone: "0901000003", role: "director" });
-  insertEmployee(db, { id: "manager", code: "NV-00002", name: "Quan ly", phone: "0901000005", role: "workshop_manager" });
-  insertEmployee(db, { id: "accountant", code: "NV-00003", name: "Ke toan", phone: "0901000002", role: "accountant" });
-  insertEmployee(db, { id: "sales", code: "NV-00004", name: "Kinh doanh", phone: "0901000004", role: "sales" });
-  insertEmployee(db, { id: "target", code: "NV-00010", name: "Tho viec", phone: "0901000010", role: "warehouse" });
+  insertEmployee(db, {
+    id: "director",
+    code: "NV-00001",
+    name: "Giam doc",
+    phone: "0901000003",
+    role: "director",
+  });
+  insertEmployee(db, {
+    id: "manager",
+    code: "NV-00002",
+    name: "Quan ly",
+    phone: "0901000005",
+    role: "workshop_manager",
+  });
+  insertEmployee(db, {
+    id: "accountant",
+    code: "NV-00003",
+    name: "Ke toan",
+    phone: "0901000002",
+    role: "accountant",
+  });
+  insertEmployee(db, {
+    id: "sales",
+    code: "NV-00004",
+    name: "Kinh doanh",
+    phone: "0901000004",
+    role: "sales",
+  });
+  insertEmployee(db, {
+    id: "target",
+    code: "NV-00010",
+    name: "Tho viec",
+    phone: "0901000010",
+    role: "warehouse",
+  });
   return { db, env };
 }
 
@@ -90,7 +134,9 @@ async function readError(response: Response): Promise<string> {
 }
 
 function count(db: DatabaseSync, table: string, where = ""): number {
-  const row = db.prepare(`select count(*) as total from ${table} ${where}`).get() as {
+  const row = db
+    .prepare(`select count(*) as total from ${table} ${where}`)
+    .get() as {
     total: number;
   };
   return Number(row.total);
@@ -124,10 +170,14 @@ describe("employee master", () => {
     expect(body.employee.code).toBe("NV-00036");
     expect(body.employee.status).toBe("active");
     const stored = db
-      .prepare("select must_change_password from employee where phone = '0901000020'")
+      .prepare(
+        "select must_change_password from employee where phone = '0901000020'",
+      )
       .get() as { must_change_password: number };
     expect(stored.must_change_password).toBe(1);
-    expect((await listChanges(env, "employee", body.employee.id)).length).toBe(1);
+    expect((await listChanges(env, "employee", body.employee.id)).length).toBe(
+      1,
+    );
   });
 
   it("hands each hire a distinct random temporary password from the response", async () => {
@@ -159,8 +209,12 @@ describe("employee master", () => {
     expect(a).not.toBe(DEV_SEED_PASSWORD);
     expect(b).not.toBe(DEV_SEED_PASSWORD);
     expect(a).toMatch(/^[A-HJ-NP-Za-km-z2-9]+$/);
-    expect(((await first.json()) as { tempPassword: string }).tempPassword).toBe(a);
-    expect(((await second.json()) as { tempPassword: string }).tempPassword).toBe(b);
+    expect(
+      ((await first.json()) as { tempPassword: string }).tempPassword,
+    ).toBe(a);
+    expect(
+      ((await second.json()) as { tempPassword: string }).tempPassword,
+    ).toBe(b);
     expect(generateTempPassword()).not.toBe(generateTempPassword());
   });
 
@@ -212,11 +266,28 @@ describe("employee master", () => {
     expect(await readError(duplicate)).toBe("duplicate_phone");
     expect(count(db, "employee", "where phone = '0901000010'")).toBe(1);
     for (const [body, error] of [
-      [{ name: "Hai vai", phone: "0901000030", role: "warehouse", roles: ["warehouse", "sales"] }, "second_role"],
-      [{ name: "Giam doc moi", phone: "0901000031", role: "director" }, "director_not_assignable"],
+      [
+        {
+          name: "Hai vai",
+          phone: "0901000030",
+          role: "warehouse",
+          roles: ["warehouse", "sales"],
+        },
+        "second_role",
+      ],
+      [
+        { name: "Giam doc moi", phone: "0901000031", role: "director" },
+        "director_not_assignable",
+      ],
       [{ name: "Vai la", phone: "0901000032", role: "owner" }, "invalid_role"],
-      [{ name: "", phone: "0901000033", role: "warehouse" }, "invalid_employee_name"],
-      [{ name: "Thieu so", phone: "", role: "warehouse" }, "invalid_employee_phone"],
+      [
+        { name: "", phone: "0901000033", role: "warehouse" },
+        "invalid_employee_name",
+      ],
+      [
+        { name: "Thieu so", phone: "", role: "warehouse" },
+        "invalid_employee_phone",
+      ],
     ] as const) {
       const refused = await createEmployeeMaster(
         env,
@@ -232,17 +303,24 @@ describe("employee master", () => {
     signIn("user-director");
     const moved = await updateEmployeeRole(
       env,
-      request("PATCH", "http://local/api/access/employees/target", { role: "sales" }),
+      request("PATCH", "http://local/api/access/employees/target", {
+        role: "sales",
+      }),
       "target",
     );
     expect(moved.status).toBe(200);
-    const body = (await moved.json()) as { employee: { role: string }; changed: number };
+    const body = (await moved.json()) as {
+      employee: { role: string };
+      changed: number;
+    };
     expect(body.employee.role).toBe("sales");
     expect(body.changed).toBe(1);
     expect((await listChanges(env, "employee", "target")).length).toBe(1);
     const same = await updateEmployeeRole(
       env,
-      request("PATCH", "http://local/api/access/employees/target", { role: "sales" }),
+      request("PATCH", "http://local/api/access/employees/target", {
+        role: "sales",
+      }),
       "target",
     );
     expect(((await same.json()) as { changed: number }).changed).toBe(0);
@@ -250,14 +328,18 @@ describe("employee master", () => {
     signIn("user-sales");
     const refused = await updateEmployeeRole(
       env,
-      request("PATCH", "http://local/api/access/employees/target", { role: "sales" }),
+      request("PATCH", "http://local/api/access/employees/target", {
+        role: "sales",
+      }),
       "target",
     );
     expect(refused.status).toBe(403);
     signIn("user-director");
     const missing = await updateEmployeeRole(
       env,
-      request("PATCH", "http://local/api/access/employees/gone", { role: "sales" }),
+      request("PATCH", "http://local/api/access/employees/gone", {
+        role: "sales",
+      }),
       "gone",
     );
     expect(missing.status).toBe(404);
@@ -267,17 +349,26 @@ describe("employee master", () => {
     signIn("user-accountant");
     const gone = await deactivateEmployeeMaster(
       env,
-      { method: "POST", url: "http://local/api/access/employees/target/deactivate" } as Request,
+      {
+        method: "POST",
+        url: "http://local/api/access/employees/target/deactivate",
+      } as Request,
       "target",
     );
     expect(gone.status).toBe(200);
-    const body = (await gone.json()) as { employee: { status: string }; changed: number };
+    const body = (await gone.json()) as {
+      employee: { status: string };
+      changed: number;
+    };
     expect(body.employee.status).toBe("inactive");
     expect(body.changed).toBe(1);
     expect((await listChanges(env, "employee", "target")).length).toBe(1);
     const again = await deactivateEmployeeMaster(
       env,
-      { method: "POST", url: "http://local/api/access/employees/target/deactivate" } as Request,
+      {
+        method: "POST",
+        url: "http://local/api/access/employees/target/deactivate",
+      } as Request,
       "target",
     );
     expect(((await again.json()) as { changed: number }).changed).toBe(0);
@@ -285,7 +376,10 @@ describe("employee master", () => {
     signIn("user-sales");
     const refused = await deactivateEmployeeMaster(
       env,
-      { method: "POST", url: "http://local/api/access/employees/target/deactivate" } as Request,
+      {
+        method: "POST",
+        url: "http://local/api/access/employees/target/deactivate",
+      } as Request,
       "target",
     );
     expect(refused.status).toBe(403);
@@ -304,14 +398,20 @@ describe("employee master", () => {
     signIn("user-director");
     const moved = await updateEmployeeRole(
       env,
-      request("PATCH", "http://local/api/access/employees/employee-missing", { role: "accountant" }),
+      request("PATCH", "http://local/api/access/employees/employee-missing", {
+        role: "accountant",
+      }),
       "employee-missing",
     );
     expect(await moved.json()).toEqual({ error: "employee_not_found" });
     expect(moved.status).toBe(404);
     const offboarded = await deactivateEmployeeMaster(
       env,
-      request("POST", "http://local/api/access/employees/employee-missing/deactivate", {}),
+      request(
+        "POST",
+        "http://local/api/access/employees/employee-missing/deactivate",
+        {},
+      ),
       "employee-missing",
     );
     expect(await offboarded.json()).toEqual({ error: "employee_not_found" });
@@ -322,35 +422,52 @@ describe("employee master", () => {
     signIn("user-director");
     await updateEmployeeRole(
       env,
-      request("PATCH", "http://local/api/access/employees/target", { role: "sales" }),
+      request("PATCH", "http://local/api/access/employees/target", {
+        role: "sales",
+      }),
       "target",
     );
     await deactivateEmployeeMaster(
       env,
-      { method: "POST", url: "http://local/api/access/employees/target/deactivate" } as Request,
+      {
+        method: "POST",
+        url: "http://local/api/access/employees/target/deactivate",
+      } as Request,
       "target",
     );
     const history = await employeeHistory(
       env,
-      { method: "GET", url: "http://local/api/access/employees/target/history" } as Request,
+      {
+        method: "GET",
+        url: "http://local/api/access/employees/target/history",
+      } as Request,
       "target",
     );
     expect(history.status).toBe(200);
-    const fields = ((await history.json()) as { history: { field: string }[] }).history.map(
-      (row) => row.field,
-    );
+    const fields = (
+      (await history.json()) as { history: { field: string }[] }
+    ).history.map((row) => row.field);
     expect(fields).toEqual(["status", "role"]);
   });
 
   it("the accountant and the workshop manager list, sales cannot", async () => {
     signIn("user-accountant");
-    const seen = await listEmployees(env, { method: "GET", url: "http://local/x" } as Request);
+    const seen = await listEmployees(env, {
+      method: "GET",
+      url: "http://local/x",
+    } as Request);
     expect(seen.status).toBe(200);
     signIn("user-manager");
-    const managed = await listEmployees(env, { method: "GET", url: "http://local/x" } as Request);
+    const managed = await listEmployees(env, {
+      method: "GET",
+      url: "http://local/x",
+    } as Request);
     expect(managed.status).toBe(200);
     signIn("user-sales");
-    const refused = await listEmployees(env, { method: "GET", url: "http://local/x" } as Request);
+    const refused = await listEmployees(env, {
+      method: "GET",
+      url: "http://local/x",
+    } as Request);
     expect(refused.status).toBe(403);
   });
 });

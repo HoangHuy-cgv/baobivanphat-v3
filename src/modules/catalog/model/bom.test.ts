@@ -21,9 +21,18 @@ function refusal(run: () => unknown): string | null {
 
 describe("BOM units", () => {
   it("derives the unit from the product group", () => {
-    expect(bomUnits("laminated_pouch")).toEqual({ quantity: "meter", per: "piece" });
-    expect(bomUnits("laminated_roll")).toEqual({ quantity: "meter", per: "meter" });
-    expect(bomUnits("single_film_pouch")).toEqual({ quantity: "kg", per: "kg" });
+    expect(bomUnits("laminated_pouch")).toEqual({
+      quantity: "meter",
+      per: "piece",
+    });
+    expect(bomUnits("laminated_roll")).toEqual({
+      quantity: "meter",
+      per: "meter",
+    });
+    expect(bomUnits("single_film_pouch")).toEqual({
+      quantity: "kg",
+      per: "kg",
+    });
     expect(bomUnits("tui_ngcs")).toEqual({ quantity: "piece", per: "piece" });
   });
 });
@@ -45,7 +54,9 @@ describe("BOM quantities", () => {
   it("refuses zero, a negative, and a seventh decimal place", () => {
     expect(refusal(() => parseBomQuantity("0"))).toBe("invalid_bom_quantity");
     expect(refusal(() => parseBomQuantity("-1"))).toBe("invalid_bom_quantity");
-    expect(refusal(() => parseBomQuantity("0.0000001"))).toBe("invalid_bom_quantity");
+    expect(refusal(() => parseBomQuantity("0.0000001"))).toBe(
+      "invalid_bom_quantity",
+    );
   });
 });
 
@@ -65,7 +76,9 @@ describe("BOM lines", () => {
   });
 
   it("refuses an empty line set", () => {
-    expect(refusal(() => parseBomLines({ lines: [] }))).toBe("invalid_bom_lines");
+    expect(refusal(() => parseBomLines({ lines: [] }))).toBe(
+      "invalid_bom_lines",
+    );
   });
 
   it("refuses the same material twice in one version", () => {

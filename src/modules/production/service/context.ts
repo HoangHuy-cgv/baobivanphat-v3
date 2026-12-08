@@ -46,9 +46,16 @@ function defaultFlag(workOrderId: string, updatedAt: Date): FlagRow {
   };
 }
 
-export async function loadContext(env: Env, id: string): Promise<ProductionContext> {
+export async function loadContext(
+  env: Env,
+  id: string,
+): Promise<ProductionContext> {
   const order = await readWorkOrderRow(env, id);
-  if (order === null) throw new ProductionError("work_order_not_found", `${id} names no work order`);
+  if (order === null)
+    throw new ProductionError(
+      "work_order_not_found",
+      `${id} names no work order`,
+    );
   const [materials, issues, stages, flags] = await Promise.all([
     listMaterialRows(env, [order.id]),
     listIssueRows(env, [order.id]),
@@ -66,18 +73,31 @@ export async function loadContext(env: Env, id: string): Promise<ProductionConte
     issues,
     stages,
     product: products.get(order.productId),
-    catalogMaterials: new Map(catalog.map((material) => [material.id, material])),
+    catalogMaterials: new Map(
+      catalog.map((material) => [material.id, material]),
+    ),
   };
 }
 
 export async function assertIssueCovered(
   env: Env,
-  rows: readonly { materialId: string; productId: string | null; warehouse: StockWarehouse; unit: StockUnit; quantityMicros: number }[],
+  rows: readonly {
+    materialId: string;
+    productId: string | null;
+    warehouse: StockWarehouse;
+    unit: StockUnit;
+    quantityMicros: number;
+  }[],
   code: "insufficient_raw_material" | "negative_stock",
 ): Promise<void> {
   const needed = new Map<
     string,
-    { materialId: string; productId: string | null; warehouse: StockWarehouse; delta: number }
+    {
+      materialId: string;
+      productId: string | null;
+      warehouse: StockWarehouse;
+      delta: number;
+    }
   >();
   for (const row of rows) {
     const key = `${row.materialId}|${row.productId ?? ""}|${row.warehouse}`;
@@ -92,9 +112,17 @@ export async function assertIssueCovered(
   }
   for (const entry of needed.values()) {
     if (entry.delta >= 0) continue;
-    const balance = await stockBalanceMicros(env, entry.warehouse, entry.materialId, entry.productId);
+    const balance = await stockBalanceMicros(
+      env,
+      entry.warehouse,
+      entry.materialId,
+      entry.productId,
+    );
     if (balance + entry.delta < 0) {
-      throw new ProductionError(code, "the stock balance cannot cover the material issue");
+      throw new ProductionError(
+        code,
+        "the stock balance cannot cover the material issue",
+      );
     }
   }
 }

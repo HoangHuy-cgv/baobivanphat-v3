@@ -54,7 +54,11 @@ export type PdfInfoBlock =
   | {
       kind: "kv";
       columns?: 1 | 2 | undefined;
-      rows: Array<{ label: string; value: string; boldValue?: boolean | undefined }>;
+      rows: Array<{
+        label: string;
+        value: string;
+        boldValue?: boolean | undefined;
+      }>;
     }
   | {
       kind: "grid-4";
@@ -199,7 +203,11 @@ export type PdfSheetSpec = {
   bankBox?:
     | {
         heading: string;
-        lines: Array<{ label: string; value: string; suffix?: string | undefined }>;
+        lines: Array<{
+          label: string;
+          value: string;
+          suffix?: string | undefined;
+        }>;
       }
     | undefined;
   signatures?:
@@ -240,7 +248,10 @@ const FILENAME_SLUG: Record<PdfSheetFilenameKind, string> = {
 };
 
 /** Return the normalized PDF download filename for a sheet kind and document code. */
-export const pdfFilenameFor = (kind: PdfSheetFilenameKind, documentCode: string): string => {
+export const pdfFilenameFor = (
+  kind: PdfSheetFilenameKind,
+  documentCode: string,
+): string => {
   const safe = documentCode.replace(/[^A-Za-z0-9-]+/g, "-").replace(/-+/g, "-");
   return `${safe}-${FILENAME_SLUG[kind]}.pdf`;
 };
@@ -322,7 +333,9 @@ function renderCell(cell: PdfCellContent): string {
   if (!cell.lines || cell.lines.length === 0) {
     return `[${titleMarkup}]`;
   }
-  const extra = cell.lines.map((line) => renderLines(line)).join(" #linebreak() ");
+  const extra = cell.lines
+    .map((line) => renderLines(line))
+    .join(" #linebreak() ");
   return `[${titleMarkup} #linebreak() ${extra}]`;
 }
 
@@ -339,7 +352,7 @@ function renderLetterhead(compact?: boolean | undefined): string {
       ")",
       "#v(2pt)",
       '#line(length: 100%, stroke: 1pt + rgb("#0b66c3"))',
-      "#v(5pt)"
+      "#v(5pt)",
     ].join("\n");
   }
   return [
@@ -374,7 +387,9 @@ function renderInfoBlock(block: PdfInfoBlock): string {
         const left = block.rows[i];
         const right = block.rows[i + 1];
         if (left !== undefined) {
-          cells.push(`[#text(fill: rgb("#555555"))[${escapeTypst(left.label)}]]`);
+          cells.push(
+            `[#text(fill: rgb("#555555"))[${escapeTypst(left.label)}]]`,
+          );
           cells.push(
             left.boldValue
               ? `[#strong[${renderLines(left.value)}]]`
@@ -382,7 +397,9 @@ function renderInfoBlock(block: PdfInfoBlock): string {
           );
         }
         if (right !== undefined) {
-          cells.push(`[#text(fill: rgb("#555555"))[${escapeTypst(right.label)}]]`);
+          cells.push(
+            `[#text(fill: rgb("#555555"))[${escapeTypst(right.label)}]]`,
+          );
           cells.push(
             right.boldValue
               ? `[#strong[${renderLines(right.value)}]]`
@@ -404,7 +421,9 @@ function renderInfoBlock(block: PdfInfoBlock): string {
     }
     const cells = block.rows.flatMap((row) => [
       `[#strong[${escapeTypst(row.label)}]]`,
-      row.boldValue ? `[#strong[${renderLines(row.value)}]]` : `[${renderLines(row.value)}]`,
+      row.boldValue
+        ? `[#strong[${renderLines(row.value)}]]`
+        : `[${renderLines(row.value)}]`,
     ]);
     return [
       "#table(",
@@ -451,7 +470,7 @@ function renderInfoBlock(block: PdfInfoBlock): string {
       `[${renderLines(line.value)}]`,
     ]);
     return [
-      "#rect(stroke: 0.6pt + rgb(\"#333333\"), inset: 6pt, width: 100%)[",
+      '#rect(stroke: 0.6pt + rgb("#333333"), inset: 6pt, width: 100%)[',
       `  ${header}`,
       "  #v(3pt)",
       "  #table(",
@@ -460,14 +479,14 @@ function renderInfoBlock(block: PdfInfoBlock): string {
       "    inset: (x: 3pt, y: 2.5pt),",
       ...cells.map((cell) => `    ${cell},`),
       "  )",
-      "]"
+      "]",
     ].join("\n");
   };
   return [
     formatPartyBox(block.leftTitle, block.leftLines),
     "#v(8pt)",
     formatPartyBox(block.rightTitle, block.rightLines),
-    "#v(7pt)"
+    "#v(7pt)",
   ].join("\n");
 }
 
@@ -476,7 +495,9 @@ function renderMainTable(
   size?: string | undefined,
   cellInset?: string | undefined,
 ): string {
-  const colWidths = tableSpec.columns.map((c) => `${String(c.widthPct)}%`).join(", ");
+  const colWidths = tableSpec.columns
+    .map((c) => `${String(c.widthPct)}%`)
+    .join(", ");
   const colAligns = tableSpec.columns.map((c) => c.align).join(", ");
   const colCount = tableSpec.columns.length;
   const fillArg = tableSpec.headerFill
@@ -484,10 +505,13 @@ function renderMainTable(
     : "";
 
   const headerCells = tableSpec.columns.map(
-    (col) => `table.cell(align: center${fillArg})[#strong[${renderLines(col.header)}]]`,
+    (col) =>
+      `table.cell(align: center${fillArg})[#strong[${renderLines(col.header)}]]`,
   );
 
-  const bodyCells = tableSpec.rows.flatMap((row) => row.map((cell) => renderCell(cell)));
+  const bodyCells = tableSpec.rows.flatMap((row) =>
+    row.map((cell) => renderCell(cell)),
+  );
 
   const tfootCells = (tableSpec.tfootRows ?? []).flatMap((foot) => {
     const labelCell =
@@ -533,7 +557,9 @@ function renderSectionBlock(
   if (section.underlineHeading) headingMarkup = `#underline[${headingMarkup}]`;
 
   const itemsMarkup = section.items.map((item) => {
-    const prefix = item.boldPrefix ? `#strong[${escapeTypst(item.boldPrefix)}] ` : "";
+    const prefix = item.boldPrefix
+      ? `#strong[${escapeTypst(item.boldPrefix)}] `
+      : "";
     const mainText = item.italic
       ? `#emph[${renderLines(item.text)}]`
       : renderLines(item.text);
@@ -634,9 +660,13 @@ export function buildTypstDocument(
   parts.push("  footer: context {");
   parts.push("    let total = counter(page).final().first()");
   parts.push("    let current = counter(page).get().first()");
-  parts.push('    align(center)[#line(length: 100%, stroke: 0.5pt + rgb("#cccccc"))]');
+  parts.push(
+    '    align(center)[#line(length: 100%, stroke: 0.5pt + rgb("#cccccc"))]',
+  );
   parts.push(spec.compactChrome === true ? "    v(2pt)" : "    v(3pt)");
-  parts.push(`    align(center, text(size: ${typo.footerSize ?? "7.5pt"}, fill: rgb("#737373"))[`);
+  parts.push(
+    `    align(center, text(size: ${typo.footerSize ?? "7.5pt"}, fill: rgb("#737373"))[`,
+  );
   parts.push(
     "      Vạn Phát • baobivanphat.com#if total > 1 [ • Trang #current/#total]",
   );
@@ -646,7 +676,9 @@ export function buildTypstDocument(
   parts.push(
     `#set text(font: "Be Vietnam Pro", lang: "vi", hyphenate: false, size: ${baseSize}, fill: rgb("#111111"))`,
   );
-  parts.push(`#set par(leading: ${typo.leading ?? "4.5pt"}, spacing: ${typo.spacing ?? "6pt"})`);
+  parts.push(
+    `#set par(leading: ${typo.leading ?? "4.5pt"}, spacing: ${typo.spacing ?? "6pt"})`,
+  );
   parts.push("");
 
   if (spec.showLetterhead) {
@@ -702,7 +734,10 @@ export function buildTypstDocument(
       .map((step) => `[#strong[${escapeTypst(step)}]]`)
       .join(", ");
     const boxes = spec.workshopSteps.steps
-      .map(() => '[#box(width: 8pt, height: 8pt, stroke: 0.75pt + rgb("#222222"))]')
+      .map(
+        () =>
+          '[#box(width: 8pt, height: 8pt, stroke: 0.75pt + rgb("#222222"))]',
+      )
       .join(", ");
     parts.push("#block(breakable: false)[");
     parts.push(`  #strong[${escapeTypst(spec.workshopSteps.heading)}]`);
@@ -720,7 +755,13 @@ export function buildTypstDocument(
   }
 
   for (const section of spec.sections ?? []) {
-    parts.push(renderSectionBlock(section, typo.listSpacing, spec.justifySections === true));
+    parts.push(
+      renderSectionBlock(
+        section,
+        typo.listSpacing,
+        spec.justifySections === true,
+      ),
+    );
   }
 
   if (spec.debtSummary && spec.debtSummary.length > 0) {
@@ -755,7 +796,13 @@ export function buildTypstDocument(
   }
 
   if (spec.signatures) {
-    parts.push(renderSignatures(spec.signatures, typo.hintSize, spec.compactChrome === true ? "6pt" : undefined));
+    parts.push(
+      renderSignatures(
+        spec.signatures,
+        typo.hintSize,
+        spec.compactChrome === true ? "6pt" : undefined,
+      ),
+    );
   }
 
   if (spec.appendix !== undefined && appendix !== null) {
@@ -836,8 +883,11 @@ export function compilePdfSheet(
   return compileTypstDocument(
     {
       appendixUrl: spec.appendix?.imageUrl,
-      extraAppendixUrls: (spec.productAppendices ?? []).map((item) => item.imageUrl),
-      buildSource: (appendix, extraByUrl) => buildTypstDocument(spec, appendix, extraByUrl),
+      extraAppendixUrls: (spec.productAppendices ?? []).map(
+        (item) => item.imageUrl,
+      ),
+      buildSource: (appendix, extraByUrl) =>
+        buildTypstDocument(spec, appendix, extraByUrl),
     },
     overrides,
   );
@@ -891,7 +941,10 @@ function pageSizeRule(pageSetup: PdfPageSetup): string {
 }
 
 /** Print compiled Typst SVG pages through a same-origin hidden iframe cleaned up on afterprint/pagehide. */
-export function printSvgPages(svgPages: string[], pageSetup: PdfPageSetup): void {
+export function printSvgPages(
+  svgPages: string[],
+  pageSetup: PdfPageSetup,
+): void {
   if (typeof document === "undefined" || svgPages.length === 0) return;
 
   cleanupPrintIframe();

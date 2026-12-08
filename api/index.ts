@@ -11,12 +11,19 @@ const discovered = Object.entries(
 const app = createApp(discovered);
 
 export default {
-  fetch: (request: Request, env: Env, ctx: ExecutionContext) => app.fetch(request, env, ctx),
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  fetch: (request: Request, env: Env, ctx: ExecutionContext) =>
+    app.fetch(request, env, ctx),
+  async scheduled(
+    _controller: ScheduledController,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<void> {
     ctx.waitUntil(
       purgeExpiredMedia(env).then(
-        (summary) => console.log(`media retention sweep: ${JSON.stringify(summary)}`),
-        (error) => console.error(`media retention sweep failed: ${String(error)}`),
+        (summary) =>
+          console.log(`media retention sweep: ${JSON.stringify(summary)}`),
+        (error) =>
+          console.error(`media retention sweep failed: ${String(error)}`),
       ),
     );
   },

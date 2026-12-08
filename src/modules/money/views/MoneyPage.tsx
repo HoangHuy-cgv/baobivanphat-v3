@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { useActionData, useFetcher, useLoaderData, useNavigate, useNavigation, useSearchParams } from "react-router";
+import {
+  useActionData,
+  useFetcher,
+  useLoaderData,
+  useNavigate,
+  useNavigation,
+  useSearchParams,
+} from "react-router";
 
 import { ScreenRefusal } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
@@ -12,8 +19,20 @@ import { LedgerDrawer } from "./ledger/Drawer.tsx";
 import { LedgerExport, LedgerTable } from "./ledger/Table.tsx";
 import { PayableExport, PayableTable } from "./payable/Table.tsx";
 import { ReceivableExport, ReceivableTable } from "./receivable/Table.tsx";
-import { assemble, decodeLens, href, resolve, type ComposeDocument, type MoneyRoute } from "./lens.ts";
-import { MONEY_TABS, TIME_SPAN_LABEL, formatDong, moneyErrorLabel } from "./labels.ts";
+import {
+  assemble,
+  decodeLens,
+  href,
+  resolve,
+  type ComposeDocument,
+  type MoneyRoute,
+} from "./lens.ts";
+import {
+  MONEY_TABS,
+  TIME_SPAN_LABEL,
+  formatDong,
+  moneyErrorLabel,
+} from "./labels.ts";
 import { moneyAction, moneyLoader } from "./post.ts";
 
 const MONEY_TIME_SPANS: readonly TimeSpan[] = ["today", "month", "all"];
@@ -30,7 +49,9 @@ export default function MoneyPage() {
   const [span, setSpan] = useState<TimeSpan>("all");
   const [pendingOnly, setPendingOnly] = useState(false);
   const [openPartnerId, setOpenPartnerId] = useState<string | null>(null);
-  const [openPayablePartnerId, setOpenPayablePartnerId] = useState<string | null>(null);
+  const [openPayablePartnerId, setOpenPayablePartnerId] = useState<
+    string | null
+  >(null);
   const [openAccount, setOpenAccount] = useState<FinancialAccount | null>(null);
 
   if (desk.screen === "refused") {
@@ -38,7 +59,12 @@ export default function MoneyPage() {
   }
 
   const route = decodeLens(params);
-  const lens = assemble(route, { query, openPartnerId, openPayablePartnerId, openAccount });
+  const lens = assemble(route, {
+    query,
+    openPartnerId,
+    openPayablePartnerId,
+    openAccount,
+  });
   const resolved = resolve(desk, lens, new Date(), span);
 
   if (resolved.surface === "refused") {
@@ -48,8 +74,12 @@ export default function MoneyPage() {
   const submitting = navigation.state !== "idle";
   const error = actionData && "error" in actionData ? actionData.error : null;
 
-  const toggleCommand = invoiceFetcher.state !== "idle" ? invoiceFetcher.formData?.get("command") : null;
-  const toggleParsed: unknown = typeof toggleCommand === "string" ? JSON.parse(toggleCommand) : null;
+  const toggleCommand =
+    invoiceFetcher.state !== "idle"
+      ? invoiceFetcher.formData?.get("command")
+      : null;
+  const toggleParsed: unknown =
+    typeof toggleCommand === "string" ? JSON.parse(toggleCommand) : null;
   const togglingOrderId =
     toggleParsed !== null &&
     typeof toggleParsed === "object" &&
@@ -78,7 +108,12 @@ export default function MoneyPage() {
     setOpenPayablePartnerId(null);
     setOpenAccount(null);
     if (tabId === "cashbook") {
-      go({ surface: "cashbook", kind: "all", state: "all", focus: { mode: "shut" } });
+      go({
+        surface: "cashbook",
+        kind: "all",
+        state: "all",
+        focus: { mode: "shut" },
+      });
     } else {
       go({ surface: tabId, focus: { mode: "shut" } });
     }
@@ -93,9 +128,20 @@ export default function MoneyPage() {
     go({ ...route, focus: { mode: "compose", document: defaultDoc } });
   }
 
-  function handleToggleInvoice(orderId: string, invoiced: boolean, invoiceNumber?: string | null) {
+  function handleToggleInvoice(
+    orderId: string,
+    invoiced: boolean,
+    invoiceNumber?: string | null,
+  ) {
     invoiceFetcher.submit(
-      { command: JSON.stringify({ kind: "toggle-invoiced", orderId, invoiced, invoiceNumber: invoiceNumber ?? null }) },
+      {
+        command: JSON.stringify({
+          kind: "toggle-invoiced",
+          orderId,
+          invoiced,
+          invoiceNumber: invoiceNumber ?? null,
+        }),
+      },
       { method: "post" },
     );
   }
@@ -120,7 +166,8 @@ export default function MoneyPage() {
     );
   }
 
-  const payableHasDocs = desk.board.payables.partners.length > 0 || desk.board.payables.total > 0;
+  const payableHasDocs =
+    desk.board.payables.partners.length > 0 || desk.board.payables.total > 0;
 
   const cards = [
     {
@@ -146,7 +193,9 @@ export default function MoneyPage() {
       label: labelFor("money", "payable"),
       tone: "payable" as const,
       testId: "money-tab-payable",
-      displayValue: payableHasDocs ? formatDong(desk.board.payables.total) : "—",
+      displayValue: payableHasDocs
+        ? formatDong(desk.board.payables.total)
+        : "—",
       valueTestId: undefined,
       ariaLabel: undefined,
     },
@@ -161,22 +210,32 @@ export default function MoneyPage() {
     },
   ];
 
-  const showTimeSpan = resolved.surface === "cashbook" || resolved.surface === "receivable";
-  const showPendingOnly = resolved.surface === "cashbook" && pendingOnly && resolved.pendingCount > 0;
+  const showTimeSpan =
+    resolved.surface === "cashbook" || resolved.surface === "receivable";
+  const showPendingOnly =
+    resolved.surface === "cashbook" && pendingOnly && resolved.pendingCount > 0;
   const cashbookRows =
     resolved.surface === "cashbook"
       ? showPendingOnly
-        ? resolved.rows.filter((row) => row.state === "draft" || row.state === "unapproved")
+        ? resolved.rows.filter(
+            (row) => row.state === "draft" || row.state === "unapproved",
+          )
         : resolved.rows
       : [];
 
   return (
     <div className="page money-page" data-testid="money-page">
-      <h1 className="page__title sr-only" data-testid="money-title">{labelFor("screen", "money")}</h1>
+      <h1 className="page__title sr-only" data-testid="money-title">
+        {labelFor("screen", "money")}
+      </h1>
       <div className="money-filter">
         <div className="money-filter__left">
           {showTimeSpan ? (
-            <div className="money-span" role="group" aria-label="Khoảng thời gian">
+            <div
+              className="money-span"
+              role="group"
+              aria-label="Khoảng thời gian"
+            >
               {MONEY_TIME_SPANS.map((id) => (
                 <button
                   key={id}
@@ -200,7 +259,9 @@ export default function MoneyPage() {
             >
               <span className="money-pending-pill__dot" aria-hidden="true" />
               <span>{labelFor("cash_voucher_state", "unapproved")}</span>
-              <span className="money-pending-pill__count">{resolved.pendingCount}</span>
+              <span className="money-pending-pill__count">
+                {resolved.pendingCount}
+              </span>
             </button>
           ) : null}
         </div>
@@ -212,9 +273,15 @@ export default function MoneyPage() {
             query={query}
             onQuery={setQuery}
           />
-          {resolved.surface === "cashbook" ? <LedgerExport rows={cashbookRows} /> : null}
-          {resolved.surface === "receivable" ? <ReceivableExport lines={resolved.lines} /> : null}
-          {resolved.surface === "payable" ? <PayableExport partners={resolved.partners} /> : null}
+          {resolved.surface === "cashbook" ? (
+            <LedgerExport rows={cashbookRows} />
+          ) : null}
+          {resolved.surface === "receivable" ? (
+            <ReceivableExport lines={resolved.lines} />
+          ) : null}
+          {resolved.surface === "payable" ? (
+            <PayableExport partners={resolved.partners} />
+          ) : null}
           {resolved.surface === "accounts" ? (
             <AccountsExport
               accounts={resolved.accounts}
@@ -232,7 +299,11 @@ export default function MoneyPage() {
           </button>
         </div>
       </div>
-      <div className="money-kpis" role="tablist" aria-label={labelFor("screen", "money")}>
+      <div
+        className="money-kpis"
+        role="tablist"
+        aria-label={labelFor("screen", "money")}
+      >
         {cards.map((card) => (
           <button
             key={card.id}
@@ -261,14 +332,18 @@ export default function MoneyPage() {
         </p>
       ) : null}
       {resolved.focus.mode === "moved" ? (
-        <p className="strip" data-testid="money-moved">{labelFor("action", "transfer_voucher")}</p>
+        <p className="strip" data-testid="money-moved">
+          {labelFor("action", "transfer_voucher")}
+        </p>
       ) : null}
       {resolved.surface === "cashbook" ? (
         <LedgerTable
           rows={cashbookRows}
           query={resolved.query}
           span={span}
-          onOpen={(voucherId) => go({ ...route, focus: { mode: "view", voucherId } })}
+          onOpen={(voucherId) =>
+            go({ ...route, focus: { mode: "view", voucherId } })
+          }
         />
       ) : null}
       {resolved.surface === "receivable" ? (
@@ -301,7 +376,9 @@ export default function MoneyPage() {
           query={resolved.query}
           openAccount={openAccount}
           onToggle={setOpenAccount}
-          onOpenVoucher={(voucherId) => go({ ...route, focus: { mode: "view", voucherId } })}
+          onOpenVoucher={(voucherId) =>
+            go({ ...route, focus: { mode: "view", voucherId } })
+          }
         />
       ) : null}
       {resolved.focus.mode === "view" ? (

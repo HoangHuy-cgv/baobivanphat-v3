@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 
-import { allocateCode, recordChange, recordFields, type Actor, type Env } from "../../platform/public.ts";
+import {
+  allocateCode,
+  recordChange,
+  recordFields,
+  type Actor,
+  type Env,
+} from "../../platform/public.ts";
 import { assertBlowingMonthOpen } from "../../cash/public.ts";
 import { SupplyError } from "../model/supply.ts";
 import { purchaseOrder, purchaseOrderLine, receipt } from "../schema.ts";
@@ -12,7 +18,12 @@ import type {
   PurchaseOrderRecord,
 } from "./purchase-order-types.ts";
 
-async function insertLines(env: Env, purchaseOrderId: string, lines: readonly PurchaseLineInput[], now: Date) {
+async function insertLines(
+  env: Env,
+  purchaseOrderId: string,
+  lines: readonly PurchaseLineInput[],
+  now: Date,
+) {
   const db = dbFor(env);
   let position = 0;
   for (const line of lines) {
@@ -68,7 +79,13 @@ export async function createPurchaseOrderRecord(
     updatedAt: now,
   });
   await insertLines(env, id, input.lines, now);
-  await recordChange(env, actor, { entity: "purchase_order", entityId: id, field: "state", before: null, after: "ordered" });
+  await recordChange(env, actor, {
+    entity: "purchase_order",
+    entityId: id,
+    field: "state",
+    before: null,
+    after: "ordered",
+  });
   const stored = await readPurchaseOrderRecord(env, id);
   if (!stored) throw new SupplyError("purchase_order_not_found", id);
   return stored;
@@ -76,10 +93,16 @@ export async function createPurchaseOrderRecord(
 
 function assertOpenForEdit(record: PurchaseOrderRecord): void {
   if (record.state === "cancel" || record.closedAt !== null) {
-    throw new SupplyError("invalid_purchase_order_state", `${record.code} is ${record.state}`);
+    throw new SupplyError(
+      "invalid_purchase_order_state",
+      `${record.code} is ${record.state}`,
+    );
   }
   if (record.hasPostedReceipts) {
-    throw new SupplyError("purchase_order_locked", `${record.code} froze when its first receipt posted`);
+    throw new SupplyError(
+      "purchase_order_locked",
+      `${record.code} froze when its first receipt posted`,
+    );
   }
 }
 
@@ -101,18 +124,30 @@ export async function editPurchaseOrderRecord(
   const kept = new Map(record.lines.map((line) => [line.id, line]));
   for (const line of edit.lines) {
     if (line.id !== null && !kept.has(line.id)) {
-      throw new SupplyError("line_not_found", `${line.id} is not a line of ${record.code}`);
+      throw new SupplyError(
+        "line_not_found",
+        `${line.id} is not a line of ${record.code}`,
+      );
     }
   }
-  const nextIds = new Set(edit.lines.flatMap((line) => (line.id === null ? [] : [line.id])));
+  const nextIds = new Set(
+    edit.lines.flatMap((line) => (line.id === null ? [] : [line.id])),
+  );
   const drafted = new Set(
     record.receipts.flatMap((entry) =>
-      entry.state === "receipt_draft" ? entry.lines.map((line) => line.purchaseOrderLineId) : [],
+      entry.state === "receipt_draft"
+        ? entry.lines.map((line) => line.purchaseOrderLineId)
+        : [],
     ),
   );
-  const blocked = record.lines.find((line) => !nextIds.has(line.id) && drafted.has(line.id));
+  const blocked = record.lines.find(
+    (line) => !nextIds.has(line.id) && drafted.has(line.id),
+  );
   if (blocked) {
-    throw new SupplyError("purchase_order_locked", `${blocked.name} is on a draft receipt; cancel the draft first`);
+    throw new SupplyError(
+      "purchase_order_locked",
+      `${blocked.name} is on a draft receipt; cancel the draft first`,
+    );
   }
   for (const line of record.lines) {
     if (nextIds.has(line.id)) continue;
@@ -177,8 +212,16 @@ export async function editPurchaseOrderRecord(
       [
         { field: "name", before: before.name, after: line.name },
         { field: "full_name", before: before.fullName, after: line.fullName },
-        { field: "quantity", before: quantityText(before.orderedMicros), after: quantityText(line.quantityMicros) },
-        { field: "unit_price", before: String(before.unitPrice), after: String(line.unitPrice) },
+        {
+          field: "quantity",
+          before: quantityText(before.orderedMicros),
+          after: quantityText(line.quantityMicros),
+        },
+        {
+          field: "unit_price",
+          before: String(before.unitPrice),
+          after: String(line.unitPrice),
+        },
       ],
       reason,
     );
@@ -210,10 +253,16 @@ export async function closePurchaseOrderRecord(
   now: Date = new Date(),
 ): Promise<void> {
   if (record.state !== "partial_receipt") {
-    throw new SupplyError("invalid_purchase_order_state", `${record.code} closes short only from partial_receipt`);
+    throw new SupplyError(
+      "invalid_purchase_order_state",
+      `${record.code} closes short only from partial_receipt`,
+    );
   }
   await assertBlowingMonthOpen(env, record.unit, record.createdAt);
-  await dbFor(env).update(purchaseOrder).set({ closedAt: now, updatedAt: now }).where(eq(purchaseOrder.id, record.id));
+  await dbFor(env)
+    .update(purchaseOrder)
+    .set({ closedAt: now, updatedAt: now })
+    .where(eq(purchaseOrder.id, record.id));
   await recordChange(env, actor, {
     entity: "purchase_order",
     entityId: record.id,
@@ -233,22 +282,41 @@ export async function cancelPurchaseOrderRecord(
   now: Date = new Date(),
 ): Promise<void> {
   if (record.state === "cancel") {
-    throw new SupplyError("invalid_purchase_order_state", `${record.code} is already cancelled`);
+    throw new SupplyError(
+      "invalid_purchase_order_state",
+      `${record.code} is already cancelled`,
+    );
   }
   if (record.lines.some((line) => line.netReceivedMicros > 0)) {
-    throw new SupplyError("po_has_posted_receipts", `${record.code} holds received goods`);
+    throw new SupplyError(
+      "po_has_posted_receipts",
+      `${record.code} holds received goods`,
+    );
   }
   if (paidAmount > 0) {
-    throw new SupplyError("po_has_payments", `${record.code} carries posted supplier payments`);
+    throw new SupplyError(
+      "po_has_payments",
+      `${record.code} carries posted supplier payments`,
+    );
   }
   await assertBlowingMonthOpen(env, record.unit, record.createdAt);
-  for (const entry of record.receipts.filter((item) => item.state === "receipt_draft")) {
+  for (const entry of record.receipts.filter(
+    (item) => item.state === "receipt_draft",
+  )) {
     await assertBlowingMonthOpen(env, record.unit, entry.createdAt);
   }
   const db = dbFor(env);
-  await db.update(purchaseOrder).set({ cancelledAt: now, updatedAt: now }).where(eq(purchaseOrder.id, record.id));
-  for (const entry of record.receipts.filter((item) => item.state === "receipt_draft")) {
-    await db.update(receipt).set({ state: "cancel", updatedAt: now }).where(eq(receipt.id, entry.id));
+  await db
+    .update(purchaseOrder)
+    .set({ cancelledAt: now, updatedAt: now })
+    .where(eq(purchaseOrder.id, record.id));
+  for (const entry of record.receipts.filter(
+    (item) => item.state === "receipt_draft",
+  )) {
+    await db
+      .update(receipt)
+      .set({ state: "cancel", updatedAt: now })
+      .where(eq(receipt.id, entry.id));
   }
   await recordChange(env, actor, {
     entity: "purchase_order",
@@ -269,7 +337,11 @@ export async function setPurchaseOrderInvoiced(
   now: Date = new Date(),
 ): Promise<void> {
   await assertBlowingMonthOpen(env, record.unit, record.createdAt);
-  const nextNumber = invoiced ? (invoiceNumber === undefined ? record.invoiceNumber : invoiceNumber) : null;
+  const nextNumber = invoiced
+    ? invoiceNumber === undefined
+      ? record.invoiceNumber
+      : invoiceNumber
+    : null;
   await dbFor(env)
     .update(purchaseOrder)
     .set({ invoiced, invoiceNumber: nextNumber, updatedAt: now })

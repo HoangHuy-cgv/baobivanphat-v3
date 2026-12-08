@@ -1,6 +1,11 @@
 import type { Env } from "../../platform/public.ts";
 import type { StockUnit } from "../../supply/public.ts";
-import type { ScrapKind, Stage, WorkOrderOrigin, WorkOrderState } from "../model/production.ts";
+import type {
+  ScrapKind,
+  Stage,
+  WorkOrderOrigin,
+  WorkOrderState,
+} from "../model/production.ts";
 
 export type WorkOrderRow = {
   id: string;
@@ -112,7 +117,10 @@ function orderOf(row: OrderDbRow): WorkOrderRow {
     printType: row.print_type,
     route: row.route,
     quantityMicros: Number(row.quantity_micros),
-    laminateTargetMicros: row.laminate_target_micros === null ? null : Number(row.laminate_target_micros),
+    laminateTargetMicros:
+      row.laminate_target_micros === null
+        ? null
+        : Number(row.laminate_target_micros),
     state: row.state,
     note: row.note,
     reworkOfId: row.rework_of_id,
@@ -135,14 +143,22 @@ export async function listWorkOrderRows(env: Env): Promise<WorkOrderRow[]> {
   return (result.results ?? []).map(orderOf);
 }
 
-export async function readWorkOrderRow(env: Env, id: string): Promise<WorkOrderRow | null> {
-  const row = await env.DB.prepare(`select ${ORDER_COLUMNS} from work_order where id = ?`)
+export async function readWorkOrderRow(
+  env: Env,
+  id: string,
+): Promise<WorkOrderRow | null> {
+  const row = await env.DB.prepare(
+    `select ${ORDER_COLUMNS} from work_order where id = ?`,
+  )
     .bind(id)
     .first<OrderDbRow>();
   return row === null ? null : orderOf(row);
 }
 
-export async function listLineWorkOrders(env: Env, lineId: string): Promise<WorkOrderRow[]> {
+export async function listLineWorkOrders(
+  env: Env,
+  lineId: string,
+): Promise<WorkOrderRow[]> {
   const result = await env.DB.prepare(
     `select ${ORDER_COLUMNS} from work_order where sales_order_line_id = ? order by created_at, code`,
   )
@@ -151,7 +167,10 @@ export async function listLineWorkOrders(env: Env, lineId: string): Promise<Work
   return (result.results ?? []).map(orderOf);
 }
 
-export async function listMaterialRows(env: Env, workOrderIds: readonly string[]): Promise<MaterialLineRow[]> {
+export async function listMaterialRows(
+  env: Env,
+  workOrderIds: readonly string[],
+): Promise<MaterialLineRow[]> {
   if (workOrderIds.length === 0) return [];
   const marks = workOrderIds.map(() => "?").join(",");
   const result = await env.DB.prepare(
@@ -181,7 +200,10 @@ export async function listMaterialRows(env: Env, workOrderIds: readonly string[]
   }));
 }
 
-export async function listIssueRows(env: Env, workOrderIds: readonly string[]): Promise<IssueRow[]> {
+export async function listIssueRows(
+  env: Env,
+  workOrderIds: readonly string[],
+): Promise<IssueRow[]> {
   if (workOrderIds.length === 0) return [];
   const marks = workOrderIds.map(() => "?").join(",");
   const result = await env.DB.prepare(
@@ -215,7 +237,10 @@ export async function listIssueRows(env: Env, workOrderIds: readonly string[]): 
   }));
 }
 
-export async function listStageRows(env: Env, workOrderIds: readonly string[]): Promise<StageRow[]> {
+export async function listStageRows(
+  env: Env,
+  workOrderIds: readonly string[],
+): Promise<StageRow[]> {
   if (workOrderIds.length === 0) return [];
   const marks = workOrderIds.map(() => "?").join(",");
   const result = await env.DB.prepare(
@@ -254,7 +279,10 @@ export async function listStageRows(env: Env, workOrderIds: readonly string[]): 
   }));
 }
 
-export async function listFlagRows(env: Env, workOrderIds: readonly string[]): Promise<FlagRow[]> {
+export async function listFlagRows(
+  env: Env,
+  workOrderIds: readonly string[],
+): Promise<FlagRow[]> {
   if (workOrderIds.length === 0) return [];
   const marks = workOrderIds.map(() => "?").join(",");
   const result = await env.DB.prepare(

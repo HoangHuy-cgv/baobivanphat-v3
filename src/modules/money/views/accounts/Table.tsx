@@ -1,9 +1,31 @@
 import { useState } from "react";
 import { useFetcher } from "react-router";
-import { CatalogTable, ExportCsvButton, InlineField, Pagination, SmartDate, formatGroupedInput, formatTableMoney, parseGroupedInput, useTablePage, type CsvColumn } from "../../../platform/public.ts";
-import type { AccountBalance, FinancialAccount, LedgerRow, MoneyRole, TransferView } from "../../../cash/public.ts";
+import {
+  CatalogTable,
+  ExportCsvButton,
+  InlineField,
+  Pagination,
+  SmartDate,
+  formatGroupedInput,
+  formatTableMoney,
+  parseGroupedInput,
+  useTablePage,
+  type CsvColumn,
+} from "../../../platform/public.ts";
+import type {
+  AccountBalance,
+  FinancialAccount,
+  LedgerRow,
+  MoneyRole,
+  TransferView,
+} from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { accountLabel, categoryLabel, ledgerSubject, moneyErrorLabel } from "../labels.ts";
+import {
+  accountLabel,
+  categoryLabel,
+  ledgerSubject,
+  moneyErrorLabel,
+} from "../labels.ts";
 
 type AccountTxn = {
   id: string;
@@ -91,7 +113,11 @@ function accountExportRows(
         });
       }
       for (const transfer of transfers) {
-        if (transfer.toAccount !== item.account && transfer.fromAccount !== item.account) continue;
+        if (
+          transfer.toAccount !== item.account &&
+          transfer.fromAccount !== item.account
+        )
+          continue;
         const incoming = transfer.toAccount === item.account;
         rows.push({
           account: item.account,
@@ -125,12 +151,24 @@ export function AccountsExport({
       rows={accountExportRows(accounts, vouchers, transfers)}
       columns={
         [
-          { header: labelFor("field", "account"), value: (row) => accountLabel(row.account) },
+          {
+            header: labelFor("field", "account"),
+            value: (row) => accountLabel(row.account),
+          },
           { header: labelFor("field", "date"), value: (row) => row.date },
           { header: "Nội dung", value: (row) => row.subject },
-          { header: labelFor("field", "cash_category"), value: (row) => row.category },
-          { header: labelFor("cash_kind", "receive"), value: (row) => row.inbound },
-          { header: labelFor("cash_kind", "pay"), value: (row) => row.outbound },
+          {
+            header: labelFor("field", "cash_category"),
+            value: (row) => row.category,
+          },
+          {
+            header: labelFor("cash_kind", "receive"),
+            value: (row) => row.inbound,
+          },
+          {
+            header: labelFor("cash_kind", "pay"),
+            value: (row) => row.outbound,
+          },
         ] satisfies CsvColumn<AccountExportRow>[]
       }
     />
@@ -160,20 +198,37 @@ export function AccountsTable({
   const page = useTablePage(accounts.length, query);
   const visible = accounts.slice(page.start, page.start + page.pageSize);
   return (
-    <section className="catalog-section money-sheet" data-testid="money-accounts">
+    <section
+      className="catalog-section money-sheet"
+      data-testid="money-accounts"
+    >
       <CatalogTable
         testId="money-accounts-table"
         wrapRef={page.wrapRef}
-        wrapClassName={openAccount !== null ? "catalog-table-wrap--expanded" : undefined}
+        wrapClassName={
+          openAccount !== null ? "catalog-table-wrap--expanded" : undefined
+        }
         padY={page.padY}
         total={accounts.length}
         headers={[
-          <th scope="col" key="account">{labelFor("field", "account")}</th>,
-          <th scope="col" key="transaction-count">Số giao dịch</th>,
-          <th scope="col" key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
-          <th scope="col" key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
-          <th scope="col" key="opening" className="num">{labelFor("field", "opening_balance")}</th>,
-          <th scope="col" key="balance" className="num">Số dư</th>,
+          <th scope="col" key="account">
+            {labelFor("field", "account")}
+          </th>,
+          <th scope="col" key="transaction-count">
+            Số giao dịch
+          </th>,
+          <th scope="col" key="receive" className="num">
+            {labelFor("cash_kind", "receive")}
+          </th>,
+          <th scope="col" key="pay" className="num">
+            {labelFor("cash_kind", "pay")}
+          </th>,
+          <th scope="col" key="opening" className="num">
+            {labelFor("field", "opening_balance")}
+          </th>,
+          <th scope="col" key="balance" className="num">
+            Số dư
+          </th>,
         ]}
         colgroup={
           <colgroup>
@@ -209,7 +264,9 @@ export function AccountsTable({
                 </span>
                 {account}
               </td>
-              <td><span className="cell-muted">{`${txns.length} giao dịch`}</span></td>
+              <td>
+                <span className="cell-muted">{`${txns.length} giao dịch`}</span>
+              </td>
               <td className="num">
                 {inText !== null ? (
                   <span className="tone-primary">{inText}</span>
@@ -224,7 +281,10 @@ export function AccountsTable({
                   <span className="cell-faint">—</span>
                 )}
               </td>
-              <td className="num" data-testid={`money-opening-value-${item.account}`}>
+              <td
+                className="num"
+                data-testid={`money-opening-value-${item.account}`}
+              >
                 {openingText !== null ? (
                   <span className="cell-muted">{openingText}</span>
                 ) : (
@@ -233,7 +293,11 @@ export function AccountsTable({
               </td>
               <td className="num">
                 {balanceText !== null ? (
-                  <span className={item.balance >= 0 ? "tone-success" : "tone-danger"}>
+                  <span
+                    className={
+                      item.balance >= 0 ? "tone-success" : "tone-danger"
+                    }
+                  >
                     {balanceText}
                   </span>
                 ) : (
@@ -258,7 +322,9 @@ export function AccountsTable({
                 <span className="child-branch" aria-hidden="true">
                   ↳
                 </span>
-                <span className="child-date"><SmartDate at={txn.rawDate} /></span>
+                <span className="child-date">
+                  <SmartDate at={txn.rawDate} />
+                </span>
                 {txn.subject}
               </td>
               <td title={txn.category}>{txn.category}</td>
@@ -292,11 +358,16 @@ export function AccountsTable({
               data-testid={`money-opening-row-${item.account}`}
             >
               <td colSpan={6}>
-                <OpeningBalanceForm account={item.account} current={item.openingBalance} />
+                <OpeningBalanceForm
+                  account={item.account}
+                  current={item.openingBalance}
+                />
               </td>
             </tr>
           ) : null;
-          return openingForm === null ? [parentRow, ...childRows] : [parentRow, ...childRows, openingForm];
+          return openingForm === null
+            ? [parentRow, ...childRows]
+            : [parentRow, ...childRows, openingForm];
         })}
       </CatalogTable>
       <Pagination
@@ -310,11 +381,18 @@ export function AccountsTable({
   );
 }
 
-function OpeningBalanceForm({ account, current }: { account: FinancialAccount; current: number }) {
+function OpeningBalanceForm({
+  account,
+  current,
+}: {
+  account: FinancialAccount;
+  current: number;
+}) {
   const saver = useFetcher<{ error?: string; ok?: true }>();
   const [amount, setAmount] = useState<string>(String(current));
   const [reason, setReason] = useState<string>("");
-  const error = saver.data !== undefined && "error" in saver.data ? saver.data.error : null;
+  const error =
+    saver.data !== undefined && "error" in saver.data ? saver.data.error : null;
   return (
     <div className="opening-form" data-testid={`money-opening-form-${account}`}>
       <span className="child-branch" aria-hidden="true">
@@ -329,7 +407,9 @@ function OpeningBalanceForm({ account, current }: { account: FinancialAccount; c
             inputMode="numeric"
             data-testid={`money-opening-amount-${account}`}
             value={formatGroupedInput(amount, false)}
-            onChange={(event) => setAmount(parseGroupedInput(event.target.value, false))}
+            onChange={(event) =>
+              setAmount(parseGroupedInput(event.target.value, false))
+            }
             onClick={(event) => event.stopPropagation()}
           />
         </InlineField>
@@ -369,7 +449,11 @@ function OpeningBalanceForm({ account, current }: { account: FinancialAccount; c
         {labelFor("action", "set_opening_balance")}
       </button>
       {error !== null && error !== undefined ? (
-        <p className="strip strip--danger" role="alert" data-testid={`money-opening-error-${account}`}>
+        <p
+          className="strip strip--danger"
+          role="alert"
+          data-testid={`money-opening-error-${account}`}
+        >
           {moneyErrorLabel(error)}
         </p>
       ) : null}

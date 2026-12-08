@@ -491,8 +491,12 @@ td.center {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .drawer-panel {
@@ -509,8 +513,12 @@ td.center {
 }
 
 @keyframes slideIn {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 
 .drawer-header {
@@ -568,7 +576,9 @@ td.center {
   line-height: 1;
   flex-shrink: 0;
   padding: 0;
-  transition: background var(--duration-fast) var(--easing), color var(--duration-fast) var(--easing);
+  transition:
+    background var(--duration-fast) var(--easing),
+    color var(--duration-fast) var(--easing);
 }
 
 .drawer-header__close {
@@ -723,7 +733,11 @@ td.center {
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: background var(--duration-fast) var(--easing), border-color var(--duration-fast) var(--easing), color var(--duration-fast) var(--easing), opacity var(--duration-fast) var(--easing);
+  transition:
+    background var(--duration-fast) var(--easing),
+    border-color var(--duration-fast) var(--easing),
+    color var(--duration-fast) var(--easing),
+    opacity var(--duration-fast) var(--easing);
 }
 
 .button:disabled {

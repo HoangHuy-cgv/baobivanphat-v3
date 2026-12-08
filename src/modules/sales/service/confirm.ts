@@ -10,7 +10,13 @@ import { readPaidAmountsForOrders } from "../../cash/public.ts";
 import { isInputError, recordFields, type Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { SalesError, STOCK_BULK_GROUPS, confirmGate } from "../model/order.ts";
-import { dbFor, fail, loadBundle, reloadOrder, scopedBundle } from "./orders.ts";
+import {
+  dbFor,
+  fail,
+  loadBundle,
+  reloadOrder,
+  scopedBundle,
+} from "./orders.ts";
 import {
   allowed,
   forbidden,
@@ -32,7 +38,9 @@ async function findReprintLock(
   const rows = await db
     .select()
     .from(salesOrder)
-    .where(and(eq(salesOrder.customerId, customerId), eq(salesOrder.state, "sale")))
+    .where(
+      and(eq(salesOrder.customerId, customerId), eq(salesOrder.state, "sale")),
+    )
     .all();
   rows.sort((left, right) => Number(right.updatedAt) - Number(left.updatedAt));
   for (const row of rows) {
@@ -46,7 +54,11 @@ async function findReprintLock(
     const isBulk = bundle.lines.some((line) =>
       STOCK_BULK_GROUPS.includes(line.productGroup),
     );
-    if (isBulk && brand !== null && (row.brand ?? "").trim().toLowerCase() !== brand.trim().toLowerCase()) {
+    if (
+      isBulk &&
+      brand !== null &&
+      (row.brand ?? "").trim().toLowerCase() !== brand.trim().toLowerCase()
+    ) {
       continue;
     }
     return row.designFileKey;
@@ -54,18 +66,27 @@ async function findReprintLock(
   return null;
 }
 
-export async function confirmOrder(env: Env, request: Request, orderId: string): Promise<Response> {
+export async function confirmOrder(
+  env: Env,
+  request: Request,
+  orderId: string,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!mayOpen(session.role)) return forbidden();
   if (!allowed(session, CONFIRM_ACTION)) return forbidden();
   try {
     const scoped = await scopedBundle(env, session, orderId);
-    if (scoped.kind === "missing") return fail(new SalesError("order_not_found", `${orderId} names no order`));
+    if (scoped.kind === "missing")
+      return fail(
+        new SalesError("order_not_found", `${orderId} names no order`),
+      );
     if (scoped.kind === "outside") return forbidden();
     const bundle = scoped.bundle;
     if (bundle.order.state !== "draft") {
-      return fail(new SalesError("invalid_order_state", "only a draft is confirmed"));
+      return fail(
+        new SalesError("invalid_order_state", "only a draft is confirmed"),
+      );
     }
     const [customer, products, paidMap] = await Promise.all([
       readCustomer(env, bundle.order.customerId),
@@ -76,7 +97,12 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
       readPaidAmountsForOrders(env, [bundle.order.id]),
     ]);
     if (!customer || !customer.active) {
-      return fail(new SalesError("invalid_customer", "that customer left the active list"));
+      return fail(
+        new SalesError(
+          "invalid_customer",
+          "that customer left the active list",
+        ),
+      );
     }
     const saleable = new Map(
       bundle.lines.map((line) => {
@@ -146,9 +172,11 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
         updatedAt: now,
       })
       .where(eq(salesOrder.id, bundle.order.id));
-    const changes: { field: string; before: string | null; after: string | null }[] = [
-      { field: "state", before: "draft", after: "sale" },
-    ];
+    const changes: {
+      field: string;
+      before: string | null;
+      after: string | null;
+    }[] = [{ field: "state", before: "draft", after: "sale" }];
     if (customer.paymentMode !== bundle.order.paymentMode) {
       changes.push({
         field: "payment_mode",

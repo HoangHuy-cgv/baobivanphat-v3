@@ -9,7 +9,11 @@ export const PRINT_TOOL_LOCATIONS = [
 
 export type PrintToolLocation = (typeof PRINT_TOOL_LOCATIONS)[number];
 
-const PRINT_TOOL_STOCK_DOCUMENTS = ["receipt", "delivery", "stock_ledger_entry"] as const;
+const PRINT_TOOL_STOCK_DOCUMENTS = [
+  "receipt",
+  "delivery",
+  "stock_ledger_entry",
+] as const;
 
 const PRINT_TOOL_CODE_LIMIT = 32;
 
@@ -74,12 +78,19 @@ function isLocation(value: string): value is PrintToolLocation {
 
 function carriesPlate(record: Record<string, unknown>): boolean {
   if ("plate" in record) return true;
-  return record.kind === "plate" || record.type === "plate" || record.tool === "plate";
+  return (
+    record.kind === "plate" ||
+    record.type === "plate" ||
+    record.tool === "plate"
+  );
 }
 
 function asRecord(raw: unknown): Record<string, unknown> {
   if (!isRecord(raw)) {
-    throw new PrintToolError("invalid_print_tool_product", "a print tool is an object");
+    throw new PrintToolError(
+      "invalid_print_tool_product",
+      "a print tool is an object",
+    );
   }
   return raw;
 }
@@ -101,7 +112,10 @@ function parseLocation(value: unknown): PrintToolLocation {
 function normalizePrintToolCode(value: unknown): string {
   const code = typeof value === "string" ? value.trim() : "";
   if (code === "") {
-    throw new PrintToolError("invalid_print_tool_code", "a print tool needs an engraving code");
+    throw new PrintToolError(
+      "invalid_print_tool_code",
+      "a print tool needs an engraving code",
+    );
   }
   if (!PRINT_TOOL_CODE.test(code)) {
     throw new PrintToolError(
@@ -126,7 +140,10 @@ function normalizeProductName(value: unknown): string {
 function normalizeCustomer(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== "string") {
-    throw new PrintToolError("invalid_print_tool_customer", "a print tool customer is a partner id");
+    throw new PrintToolError(
+      "invalid_print_tool_customer",
+      "a print tool customer is a partner id",
+    );
   }
   const partnerId = value.trim();
   return partnerId === "" ? null : partnerId;
@@ -135,33 +152,54 @@ function normalizeCustomer(value: unknown): string | null {
 export function parsePrintToolCreateInput(raw: unknown): PrintToolCreateInput {
   const record = asRecord(raw);
   if (carriesPlate(record)) {
-    throw new PrintToolError("print_tool_is_cylinder", "a print tool is a cylinder");
+    throw new PrintToolError(
+      "print_tool_is_cylinder",
+      "a print tool is a cylinder",
+    );
   }
   const code = normalizePrintToolCode(record.code);
   const product = normalizeProductName(record.product);
   const partnerId = normalizeCustomer(record.partnerId);
   if (partnerId === null) {
-    throw new PrintToolError("invalid_print_tool_customer", "a print tool needs a customer");
+    throw new PrintToolError(
+      "invalid_print_tool_customer",
+      "a print tool needs a customer",
+    );
   }
   return { code, product, partnerId, location: parseLocation(record.location) };
 }
 
-export function parsePrintToolEditInput(raw: unknown, current: PrintToolRow): PrintToolEditInput {
+export function parsePrintToolEditInput(
+  raw: unknown,
+  current: PrintToolRow,
+): PrintToolEditInput {
   const record = asRecord(raw);
   if (carriesPlate(record)) {
-    throw new PrintToolError("print_tool_is_cylinder", "a print tool is a cylinder");
+    throw new PrintToolError(
+      "print_tool_is_cylinder",
+      "a print tool is a cylinder",
+    );
   }
   return {
-    code: owns(record, "code") ? normalizePrintToolCode(record.code) : current.code,
-    product: normalizeProductName(owns(record, "product") ? record.product : current.product),
+    code: owns(record, "code")
+      ? normalizePrintToolCode(record.code)
+      : current.code,
+    product: normalizeProductName(
+      owns(record, "product") ? record.product : current.product,
+    ),
     partnerId: normalizeCustomer(
       owns(record, "partnerId") ? record.partnerId : current.partnerId,
     ),
-    location: parseLocation(owns(record, "location") ? record.location : current.location),
+    location: parseLocation(
+      owns(record, "location") ? record.location : current.location,
+    ),
   };
 }
 
-export function printToolChanges(before: PrintToolRow, after: PrintToolEditInput): FieldChange[] {
+export function printToolChanges(
+  before: PrintToolRow,
+  after: PrintToolEditInput,
+): FieldChange[] {
   const changes: FieldChange[] = [];
   const push = (field: string, from: string | null, to: string | null) => {
     if (from !== to) changes.push({ field, before: from, after: to });
@@ -176,8 +214,12 @@ export function printToolChanges(before: PrintToolRow, after: PrintToolEditInput
 export function refusePrintToolStockDocument(raw: unknown): never {
   const document = isRecord(raw) ? raw.document : null;
   const named =
-    typeof document === "string" && isOneOf(PRINT_TOOL_STOCK_DOCUMENTS, document)
+    typeof document === "string" &&
+    isOneOf(PRINT_TOOL_STOCK_DOCUMENTS, document)
       ? document
       : "stock document";
-  throw new PrintToolError("print_tool_not_stock", `a print tool writes no ${named}`);
+  throw new PrintToolError(
+    "print_tool_not_stock",
+    `a print tool writes no ${named}`,
+  );
 }

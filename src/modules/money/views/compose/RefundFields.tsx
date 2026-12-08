@@ -8,7 +8,6 @@ import type { ComposeContext, MoneyFields, RefundDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { AccountUnit, ComposeShell, Picker } from "./choices.tsx";
 
-
 export function RefundFields({
   ctx,
   submitting,
@@ -24,7 +23,9 @@ export function RefundFields({
   defaultUnit?: AccountingUnit | undefined;
   onClose: () => void;
 }) {
-  const customers = ctx.parties.filter((party) => party.stands.includes("customer"));
+  const customers = ctx.parties.filter((party) =>
+    party.stands.includes("customer"),
+  );
   const [partnerId, setPartnerId] = useState(customers[0]?.id ?? "");
   const [fields, setFields] = useState<MoneyFields>({
     account: "sacom",
@@ -32,10 +33,19 @@ export function RefundFields({
     amount: "",
     note: "",
   });
-  const receipts = ctx.receipts.filter((receipt) => receipt.partnerId === partnerId);
+  const receipts = ctx.receipts.filter(
+    (receipt) => receipt.partnerId === partnerId,
+  );
   const [voucherId, setVoucherId] = useState(receipts[0]?.id ?? "");
-  const selected = receipts.some((receipt) => receipt.id === voucherId) ? voucherId : (receipts[0]?.id ?? "");
-  const draft: RefundDraft = { document: "refund", fields, partnerId, voucherId: selected };
+  const selected = receipts.some((receipt) => receipt.id === voucherId)
+    ? voucherId
+    : (receipts[0]?.id ?? "");
+  const draft: RefundDraft = {
+    document: "refund",
+    fields,
+    partnerId,
+    voucherId: selected,
+  };
   const result = commandFromDraft(draft, ctx);
   return (
     <ComposeShell
@@ -50,7 +60,10 @@ export function RefundFields({
         label={labelFor("entity", "partner")}
         testId="money-refund-partner"
         value={partnerId}
-        options={customers.map((party) => ({ id: party.id, label: party.name }))}
+        options={customers.map((party) => ({
+          id: party.id,
+          label: party.name,
+        }))}
         onChange={setPartnerId}
       />
       <Picker

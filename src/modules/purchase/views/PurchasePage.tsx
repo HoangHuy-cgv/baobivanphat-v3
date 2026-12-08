@@ -1,7 +1,17 @@
 import { useRef, useState } from "react";
-import { useLoaderData, useNavigation, useRevalidator, useSearchParams } from "react-router";
+import {
+  useLoaderData,
+  useNavigation,
+  useRevalidator,
+  useSearchParams,
+} from "react-router";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, readJson, SearchField, tryReadJson } from "../../platform/public.ts";
+import {
+  apiFetch,
+  readJson,
+  SearchField,
+  tryReadJson,
+} from "../../platform/public.ts";
 import { readScreenMe, ScreenRefusal, type Role } from "../../access/public.ts";
 import { OrderPurchaseExport, OrderPurchaseTab } from "./OrderPurchaseTab.tsx";
 import {
@@ -49,7 +59,9 @@ export async function purchaseLoader(): Promise<PurchaseLoaderData> {
     return { allowed: false };
   }
 
-  const screen = await readJson<PurchaseBoardData & PurchaseOptionsData>(screenRes);
+  const screen = await readJson<PurchaseBoardData & PurchaseOptionsData>(
+    screenRes,
+  );
 
   return {
     allowed: true,
@@ -76,13 +88,17 @@ function findActivePo(
   drawer: DrawerState,
   selectedPoOverride: PurchaseOrderView | null,
 ): PurchaseOrderView | null {
-  if (drawer.kind !== "view_order" && drawer.kind !== "return_order") return null;
+  if (drawer.kind !== "view_order" && drawer.kind !== "return_order")
+    return null;
   if (selectedPoOverride !== null && selectedPoOverride.id === drawer.orderId) {
     return selectedPoOverride;
   }
   return (
     board.orderQueue
-      .filter((item): item is OrderQueuePurchaseOrder => item.kind === "purchase_order")
+      .filter(
+        (item): item is OrderQueuePurchaseOrder =>
+          item.kind === "purchase_order",
+      )
       .map((item) => item.order)
       .concat(board.stockOrders)
       .find((o) => o.id === drawer.orderId) ?? null
@@ -96,12 +112,15 @@ export default function PurchasePage() {
   const [params, setParams] = useSearchParams();
   const [unitFilter, setUnitFilter] = useState<StockUnitFilter>("all");
   const [drawer, setDrawer] = useState<DrawerState>({ kind: "none" });
-  const [selectedPoOverride, setSelectedPoOverride] = useState<PurchaseOrderView | null>(null);
+  const [selectedPoOverride, setSelectedPoOverride] =
+    useState<PurchaseOrderView | null>(null);
   const [queryDraft, setQueryDraft] = useState<string | null>(null);
   const draftRef = useRef<string | null>(null);
   const query = queryDraft ?? readPurchaseQuery(params);
   const tab = readPurchaseTab(params);
-  const [selectedSilkLineIds, setSelectedSilkLineIds] = useState<Set<string>>(new Set());
+  const [selectedSilkLineIds, setSelectedSilkLineIds] = useState<Set<string>>(
+    new Set(),
+  );
 
   function baseParams(): URLSearchParams {
     const target = navigation.state === "idle" ? null : navigation.location;
@@ -209,14 +228,17 @@ export default function PurchasePage() {
     note?: string;
     closeShort?: boolean;
   }) => {
-    const res = await apiFetch(`/api/purchase/orders/${payload.orderId}/receipts`, {
-      method: "POST",
-      json: {
-        lines: payload.lines,
-        note: payload.note,
-        closeShort: payload.closeShort,
+    const res = await apiFetch(
+      `/api/purchase/orders/${payload.orderId}/receipts`,
+      {
+        method: "POST",
+        json: {
+          lines: payload.lines,
+          note: payload.note,
+          closeShort: payload.closeShort,
+        },
       },
-    });
+    );
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
@@ -234,16 +256,21 @@ export default function PurchasePage() {
     lines: Array<{ lineId: string; quantity: number }>;
     draft: boolean;
   }) => {
-    const res = await apiFetch(`/api/purchase/receipts/${payload.receiptId}/return`, {
-      method: "POST",
-      json: {
-        draft: payload.draft,
-        reason: payload.reason,
-        ...(payload.proofPhotoKey === "" ? {} : { proofPhotoKey: payload.proofPhotoKey }),
-        note: payload.note,
-        lines: payload.lines,
+    const res = await apiFetch(
+      `/api/purchase/receipts/${payload.receiptId}/return`,
+      {
+        method: "POST",
+        json: {
+          draft: payload.draft,
+          reason: payload.reason,
+          ...(payload.proofPhotoKey === ""
+            ? {}
+            : { proofPhotoKey: payload.proofPhotoKey }),
+          note: payload.note,
+          lines: payload.lines,
+        },
       },
-    });
+    );
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
@@ -253,10 +280,17 @@ export default function PurchasePage() {
     refresh();
   };
 
-  const handleTogglePoInvoiced = async (orderId: string, invoiced: boolean, invoiceNumber?: string | null | undefined) => {
+  const handleTogglePoInvoiced = async (
+    orderId: string,
+    invoiced: boolean,
+    invoiceNumber?: string | null | undefined,
+  ) => {
     const res = await apiFetch(`/api/purchase/orders/${orderId}/invoiced`, {
       method: "POST",
-      json: { invoiced, ...(invoiceNumber === undefined ? {} : { invoiceNumber }) },
+      json: {
+        invoiced,
+        ...(invoiceNumber === undefined ? {} : { invoiceNumber }),
+      },
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res);
@@ -300,7 +334,12 @@ export default function PurchasePage() {
 
   const handleReturnPrintJob = async (
     jobId: string,
-    lines: Array<{ lineId: string; returned?: number; damaged?: number; unitPrice?: number | null }>,
+    lines: Array<{
+      lineId: string;
+      returned?: number;
+      damaged?: number;
+      unitPrice?: number | null;
+    }>,
   ) => {
     const res = await apiFetch(`/api/purchase/print-jobs/${jobId}/return`, {
       method: "POST",
@@ -341,7 +380,8 @@ export default function PurchasePage() {
     const selectedLines = board.silkOrders
       .filter(
         (item): item is SilkQueueOrderLine =>
-          item.kind === "order_line" && selectedSilkLineIds.has(item.salesOrderLineId),
+          item.kind === "order_line" &&
+          selectedSilkLineIds.has(item.salesOrderLineId),
       )
       .map((l) => ({
         salesOrderLineId: l.salesOrderLineId,
@@ -382,7 +422,9 @@ export default function PurchasePage() {
   const activeJob =
     drawer.kind === "view_silk" || drawer.kind === "return_silk"
       ? (board.silkOrders
-          .filter((item): item is SilkQueuePrintJob => item.kind === "print_job")
+          .filter(
+            (item): item is SilkQueuePrintJob => item.kind === "print_job",
+          )
           .map((item) => item.printJob)
           .find((j) => j.id === drawer.printJobId) ?? null)
       : null;
@@ -390,8 +432,14 @@ export default function PurchasePage() {
   return (
     <div className="page page--purchase">
       <div className="catalog-toolbar">
-        <h1 className="page__title sr-only" data-testid="purchase-title">{labelFor("screen", "purchase")}</h1>
-        <div className="tabs" role="tablist" aria-label={labelFor("screen", "purchase")}>
+        <h1 className="page__title sr-only" data-testid="purchase-title">
+          {labelFor("screen", "purchase")}
+        </h1>
+        <div
+          className="tabs"
+          role="tablist"
+          aria-label={labelFor("screen", "purchase")}
+        >
           <button
             type="button"
             role="tab"
@@ -431,7 +479,11 @@ export default function PurchasePage() {
         </div>
 
         <div className="catalog-toolbar__actions">
-          <div onBlur={commitDraft} onKeyDown={commitOnEnter} style={{ display: "contents" }}>
+          <div
+            onBlur={commitDraft}
+            onKeyDown={commitOnEnter}
+            style={{ display: "contents" }}
+          >
             <SearchField
               testId="purchase-search-input"
               searchLabel="Tìm theo tên"
@@ -489,17 +541,27 @@ export default function PurchasePage() {
             <button
               type="button"
               className="button button--primary"
-              onClick={() => setDrawer({ kind: "create_order", origin: "stock" })}
+              onClick={() =>
+                setDrawer({ kind: "create_order", origin: "stock" })
+              }
               data-testid="stock-create-po-btn"
             >
               {labelFor("action", "create_purchase_order")}
             </button>
           ) : null}
 
-          {tab === "order" ? <OrderPurchaseExport items={board.orderQueue} query={query} /> : null}
-          {tab === "silk" ? <SilkPurchaseExport items={board.silkOrders} query={query} /> : null}
+          {tab === "order" ? (
+            <OrderPurchaseExport items={board.orderQueue} query={query} />
+          ) : null}
+          {tab === "silk" ? (
+            <SilkPurchaseExport items={board.silkOrders} query={query} />
+          ) : null}
           {tab === "stock" ? (
-            <StockPurchaseExport orders={board.stockOrders} query={query} unitFilter={unitFilter} />
+            <StockPurchaseExport
+              orders={board.stockOrders}
+              query={query}
+              unitFilter={unitFilter}
+            />
           ) : null}
         </div>
       </div>
@@ -508,7 +570,9 @@ export default function PurchasePage() {
         <OrderPurchaseTab
           items={board.orderQueue}
           query={query}
-          onSelectOrder={(orderId) => setDrawer({ kind: "view_order", orderId })}
+          onSelectOrder={(orderId) =>
+            setDrawer({ kind: "view_order", orderId })
+          }
           onCreateFromNeed={handleCreateFromNeed}
         />
       ) : null}
@@ -519,7 +583,9 @@ export default function PurchasePage() {
           query={query}
           selectedLineIds={selectedSilkLineIds}
           onToggleLine={handleToggleSilkLine}
-          onSelectJob={(jobId) => setDrawer({ kind: "view_silk", printJobId: jobId })}
+          onSelectJob={(jobId) =>
+            setDrawer({ kind: "view_silk", printJobId: jobId })
+          }
         />
       ) : null}
 
@@ -528,7 +594,9 @@ export default function PurchasePage() {
           orders={board.stockOrders}
           query={query}
           unitFilter={unitFilter}
-          onSelectOrder={(orderId) => setDrawer({ kind: "view_order", orderId })}
+          onSelectOrder={(orderId) =>
+            setDrawer({ kind: "view_order", orderId })
+          }
         />
       ) : null}
 
@@ -570,7 +638,8 @@ export default function PurchasePage() {
           order={activePo}
           initialReceiptId={drawer.receiptId}
           onClose={() => {
-            if (activePo) setDrawer({ kind: "view_order", orderId: activePo.id });
+            if (activePo)
+              setDrawer({ kind: "view_order", orderId: activePo.id });
             else setDrawer({ kind: "none" });
           }}
           onSubmit={handleReturnPo}

@@ -11,7 +11,9 @@ export function formatMoney(amount: number | null | undefined): string {
   return `${formatNumber(amount)} đ`;
 }
 
-export function purchaseOrderTone(state: PurchaseOrderView["state"]): "warning" | "success" | "danger" | "muted" {
+export function purchaseOrderTone(
+  state: PurchaseOrderView["state"],
+): "warning" | "success" | "danger" | "muted" {
   switch (state) {
     case "ordered":
     case "partial_receipt":
@@ -25,7 +27,9 @@ export function purchaseOrderTone(state: PurchaseOrderView["state"]): "warning" 
   }
 }
 
-export function printJobTone(state: PrintJobView["state"]): "warning" | "success" | "danger" | "muted" | "primary" {
+export function printJobTone(
+  state: PrintJobView["state"],
+): "warning" | "success" | "danger" | "muted" | "primary" {
   switch (state) {
     case "job_draft":
       return "muted";

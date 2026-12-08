@@ -48,12 +48,19 @@ export const salesIntents: SalesIntentTable = {
         brand: form.get("brand"),
         orderType: form.get("orderType"),
         designFileKey: form.get("designFileKey"),
-        ...(form.has("cylinderQuantity") ? { cylinderQuantity: form.get("cylinderQuantity") } : {}),
-        ...(form.has("cylinderUnitPrice") ? { cylinderUnitPrice: form.get("cylinderUnitPrice") } : {}),
+        ...(form.has("cylinderQuantity")
+          ? { cylinderQuantity: form.get("cylinderQuantity") }
+          : {}),
+        ...(form.has("cylinderUnitPrice")
+          ? { cylinderUnitPrice: form.get("cylinderUnitPrice") }
+          : {}),
         ...(form.has("plateFee") ? { plateFee: form.get("plateFee") } : {}),
         note: form.get("note"),
-        lines: form.get("lines") === null ? undefined : jsonField(form, "lines", []),
-        ...(form.has("updatedAt") ? { updatedAt: String(form.get("updatedAt") ?? "") } : {}),
+        lines:
+          form.get("lines") === null ? undefined : jsonField(form, "lines", []),
+        ...(form.has("updatedAt")
+          ? { updatedAt: String(form.get("updatedAt") ?? "") }
+          : {}),
       }),
   },
   confirm: {
@@ -75,7 +82,9 @@ export const salesIntents: SalesIntentTable = {
     body: (form) =>
       JSON.stringify({
         invoiced: form.get("invoiced") === "true",
-        ...(form.has("invoiceNumber") ? { invoiceNumber: form.get("invoiceNumber") } : {}),
+        ...(form.has("invoiceNumber")
+          ? { invoiceNumber: form.get("invoiceNumber") }
+          : {}),
       }),
   },
   "cancel-draft": {
@@ -87,7 +96,8 @@ export const salesIntents: SalesIntentTable = {
     intent: "cancel",
     method: "POST",
     path: (id) => `/api/sales/orders/${id}/cancel`,
-    body: (form) => JSON.stringify({ reason: String(form.get("reason") ?? "") }),
+    body: (form) =>
+      JSON.stringify({ reason: String(form.get("reason") ?? "") }),
   },
   design: {
     intent: "design",
@@ -110,25 +120,31 @@ export const salesIntents: SalesIntentTable = {
   "update-tool-charge": {
     intent: "update-tool-charge",
     method: "PATCH",
-    path: (id, form) => `/api/sales/orders/${String(form.get("orderId") ?? "")}/tool-charges/${id}`,
+    path: (id, form) =>
+      `/api/sales/orders/${String(form.get("orderId") ?? "")}/tool-charges/${id}`,
     body: (form) =>
       JSON.stringify({
         amount: String(form.get("amount") ?? ""),
         printToolId: String(form.get("printToolId") ?? ""),
         note: String(form.get("note") ?? ""),
-        ...(form.has("updatedAt") ? { updatedAt: String(form.get("updatedAt") ?? "") } : {}),
+        ...(form.has("updatedAt")
+          ? { updatedAt: String(form.get("updatedAt") ?? "") }
+          : {}),
       }),
   },
   "approve-tool-charge": {
     intent: "approve-tool-charge",
     method: "POST",
-    path: (id, form) => `/api/sales/orders/${String(form.get("orderId") ?? "")}/tool-charges/${id}/approve`,
+    path: (id, form) =>
+      `/api/sales/orders/${String(form.get("orderId") ?? "")}/tool-charges/${id}/approve`,
   },
   "cancel-tool-charge": {
     intent: "cancel-tool-charge",
     method: "POST",
-    path: (id, form) => `/api/sales/orders/${String(form.get("orderId") ?? "")}/tool-charges/${id}/cancel`,
-    body: (form) => JSON.stringify({ reason: String(form.get("reason") ?? "") }),
+    path: (id, form) =>
+      `/api/sales/orders/${String(form.get("orderId") ?? "")}/tool-charges/${id}/cancel`,
+    body: (form) =>
+      JSON.stringify({ reason: String(form.get("reason") ?? "") }),
   },
   "record-pt": {
     intent: "record-pt",
@@ -152,7 +168,8 @@ export const salesIntents: SalesIntentTable = {
     intent: "cancel-pt",
     method: "POST",
     path: (voucherId) => `/api/money/vouchers/${voucherId}/cancel`,
-    body: (form) => JSON.stringify({ reason: String(form.get("reason") ?? "") }),
+    body: (form) =>
+      JSON.stringify({ reason: String(form.get("reason") ?? "") }),
   },
   "allocate-pt": {
     intent: "allocate-pt",
@@ -168,7 +185,8 @@ export const salesIntents: SalesIntentTable = {
     intent: "unlink-pt",
     method: "POST",
     path: (lineId) => `/api/money/voucher-lines/${lineId}/unlink`,
-    body: (form) => JSON.stringify({ reason: String(form.get("reason") ?? "") }),
+    body: (form) =>
+      JSON.stringify({ reason: String(form.get("reason") ?? "") }),
   },
 
   "create-quote": {
@@ -191,7 +209,8 @@ export const salesIntents: SalesIntentTable = {
         return raw;
       }
       const updatedAt = form.get("updatedAt");
-      if (typeof updatedAt === "string" && updatedAt !== "") payload.updatedAt = updatedAt;
+      if (typeof updatedAt === "string" && updatedAt !== "")
+        payload.updatedAt = updatedAt;
       return JSON.stringify(payload);
     },
   },
@@ -206,13 +225,15 @@ export const salesIntents: SalesIntentTable = {
     intent: "reject-quote",
     method: "POST",
     path: (id) => `/api/sales/quotations/${id}/reject`,
-    body: (form) => JSON.stringify({ reason: String(form.get("reason") ?? "") }),
+    body: (form) =>
+      JSON.stringify({ reason: String(form.get("reason") ?? "") }),
   },
   "cancel-quote": {
     intent: "cancel-quote",
     method: "POST",
     path: (id) => `/api/sales/quotations/${id}/cancel`,
-    body: (form) => JSON.stringify({ reason: String(form.get("reason") ?? "") }),
+    body: (form) =>
+      JSON.stringify({ reason: String(form.get("reason") ?? "") }),
   },
   "convert-quote": {
     intent: "convert-quote",

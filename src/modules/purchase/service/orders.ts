@@ -48,33 +48,63 @@ import {
 import { loadViewContext, purchaseOrderView } from "./views.ts";
 
 export function originAction(origin: PurchaseOrigin): ActionCode {
-  return origin === "order" ? "create_order_driven_purchase_order" : "create_stock_driven_purchase_order";
+  return origin === "order"
+    ? "create_order_driven_purchase_order"
+    : "create_stock_driven_purchase_order";
 }
 
-export async function respondWithOrder(env: Env, id: string, status = 200): Promise<Response> {
+export async function respondWithOrder(
+  env: Env,
+  id: string,
+  status = 200,
+): Promise<Response> {
   const record = await readPurchaseOrderRecord(env, id);
   if (!record) throw new SupplyError("purchase_order_not_found", id);
   const context = await loadViewContext(
     env,
     record.salesOrderId === null ? [] : [record.salesOrderId],
     [],
-    record.lines.flatMap((line) => (line.salesOrderLineId === null ? [] : [line.salesOrderLineId])),
+    record.lines.flatMap((line) =>
+      line.salesOrderLineId === null ? [] : [line.salesOrderLineId],
+    ),
   );
   return json({ order: purchaseOrderView(record, context) }, status);
 }
 
-export async function loadPurchaseOrder(env: Env, id: string): Promise<PurchaseOrderRecord> {
+export async function loadPurchaseOrder(
+  env: Env,
+  id: string,
+): Promise<PurchaseOrderRecord> {
   const record = await readPurchaseOrderRecord(env, id);
-  if (!record) throw new SupplyError("purchase_order_not_found", `${id} names no purchase order`);
+  if (!record)
+    throw new SupplyError(
+      "purchase_order_not_found",
+      `${id} names no purchase order`,
+    );
   return record;
 }
 
-async function assertMaterialSupplier(env: Env, supplierId: unknown): Promise<string> {
+async function assertMaterialSupplier(
+  env: Env,
+  supplierId: unknown,
+): Promise<string> {
   const id = optionalText(supplierId);
-  if (id === null) throw new SupplyError("invalid_partner", "a purchase order names its supplier");
+  if (id === null)
+    throw new SupplyError(
+      "invalid_partner",
+      "a purchase order names its supplier",
+    );
   const partner = await readPartner(env, id);
-  if (!partner || !partner.active || !partner.isSupplier || partner.supplierKind !== "material") {
-    throw new SupplyError("invalid_partner", `${id} is no active material supplier`);
+  if (
+    !partner ||
+    !partner.active ||
+    !partner.isSupplier ||
+    partner.supplierKind !== "material"
+  ) {
+    throw new SupplyError(
+      "invalid_partner",
+      `${id} is no active material supplier`,
+    );
   }
   return partner.id;
 }
@@ -94,7 +124,10 @@ function lineFail(message: string): never {
 function parseLine(raw: unknown, context: LineContext): PurchaseLineInput {
   if (!isRecord(raw)) lineFail("a purchase line is an object");
   const item = raw;
-  if (!member(PURCHASE_LINE_KINDS, item.kind) || !ORIGIN_LINE_KINDS[context.origin].includes(item.kind)) {
+  if (
+    !member(PURCHASE_LINE_KINDS, item.kind) ||
+    !ORIGIN_LINE_KINDS[context.origin].includes(item.kind)
+  ) {
     lineFail(`${String(item.kind)} is not a ${context.origin} purchase line`);
   }
   const kind = item.kind;
@@ -109,17 +142,29 @@ function parseLine(raw: unknown, context: LineContext): PurchaseLineInput {
 
   if (context.origin === "order") {
     const order = context.order;
-    const salesLine = order?.lines.find((line) => line.id === optionalText(item.salesOrderLineId));
-    if (!order || !salesLine) lineFail("an order purchase line names a line of its sales order");
-    if (productId !== null && productId !== salesLine.productId) lineFail("the product follows the sales line");
+    const salesLine = order?.lines.find(
+      (line) => line.id === optionalText(item.salesOrderLineId),
+    );
+    if (!order || !salesLine)
+      lineFail("an order purchase line names a line of its sales order");
+    if (productId !== null && productId !== salesLine.productId)
+      lineFail("the product follows the sales line");
     const need = needOf(salesLine);
-    if (need.kind === "missing_route") throw new SupplyError("missing_route", `${order.code} has no route yet`);
-    if (need.kind !== kind) lineFail(`${salesLine.productName} takes a ${need.kind} line`);
+    if (need.kind === "missing_route")
+      throw new SupplyError("missing_route", `${order.code} has no route yet`);
+    if (need.kind !== kind)
+      lineFail(`${salesLine.productName} takes a ${need.kind} line`);
     unit = need.unit;
     salesOrderLineId = salesLine.id;
     if (kind === "printed_film") {
-      const films = filmMaterials(context.bom.get(salesLine.productId) ?? [], context.materials);
-      if (materialId === null || !films.some((film) => film.id === materialId)) {
+      const films = filmMaterials(
+        context.bom.get(salesLine.productId) ?? [],
+        context.materials,
+      );
+      if (
+        materialId === null ||
+        !films.some((film) => film.id === materialId)
+      ) {
         lineFail("printed film selects a film of the product's BOM");
       }
     } else if (materialId !== null) {
@@ -140,20 +185,31 @@ function parseLine(raw: unknown, context: LineContext): PurchaseLineInput {
     };
   }
 
-  const material = materialId === null ? undefined : context.materials.get(materialId);
-  if (!material || !material.active) lineFail("a stock purchase line names an active material");
+  const material =
+    materialId === null ? undefined : context.materials.get(materialId);
+  if (!material || !material.active)
+    lineFail("a stock purchase line names an active material");
   if (kind === "printed_film") {
-    const product = productId === null ? undefined : context.stockProducts.get(productId);
-    if (!product || product.group !== "tui_ngcs") lineFail("stock printed film belongs to a tui_ngcs product");
-    const films = filmMaterials(context.bom.get(productId ?? "") ?? [], context.materials);
-    if (!films.some((film) => film.id === material.id)) lineFail("printed film selects a film of the product's BOM");
+    const product =
+      productId === null ? undefined : context.stockProducts.get(productId);
+    if (!product || product.group !== "tui_ngcs")
+      lineFail("stock printed film belongs to a tui_ngcs product");
+    const films = filmMaterials(
+      context.bom.get(productId ?? "") ?? [],
+      context.materials,
+    );
+    if (!films.some((film) => film.id === material.id))
+      lineFail("printed film selects a film of the product's BOM");
   } else if (productId !== null) {
     lineFail(`a ${kind} line carries no product`);
   }
-  if (kind === "plain_film" && material.group !== "film") lineFail("plain film names a film material");
-  if (kind === "accessory" && material.group === "film") lineFail("an accessory line names a non-film material");
+  if (kind === "plain_film" && material.group !== "film")
+    lineFail("plain film names a film material");
+  if (kind === "accessory" && material.group === "film")
+    lineFail("an accessory line names a non-film material");
   const rawUnit = item.unit ?? material.unit;
-  if (!member(STOCK_UNITS, rawUnit)) lineFail("a stock purchase line names its unit");
+  if (!member(STOCK_UNITS, rawUnit))
+    lineFail("a stock purchase line names its unit");
   unit = rawUnit;
   return {
     id,
@@ -169,8 +225,15 @@ function parseLine(raw: unknown, context: LineContext): PurchaseLineInput {
   };
 }
 
-async function lineContext(env: Env, origin: PurchaseOrigin, order: OrderView | null, rawLines: unknown[]): Promise<LineContext> {
-  const materials = new Map((await listMaterials(env)).map((material) => [material.id, material]));
+async function lineContext(
+  env: Env,
+  origin: PurchaseOrigin,
+  order: OrderView | null,
+  rawLines: unknown[],
+): Promise<LineContext> {
+  const materials = new Map(
+    (await listMaterials(env)).map((material) => [material.id, material]),
+  );
   const productIds = new Set<string>();
   for (const line of order?.lines ?? []) productIds.add(line.productId);
   for (const raw of rawLines) {
@@ -179,18 +242,37 @@ async function lineContext(env: Env, origin: PurchaseOrigin, order: OrderView | 
       if (id !== null) productIds.add(id);
     }
   }
-  const [bom, products] = await Promise.all([readBomLines(env, [...productIds]), readProducts(env, [...productIds])]);
+  const [bom, products] = await Promise.all([
+    readBomLines(env, [...productIds]),
+    readProducts(env, [...productIds]),
+  ]);
   const stockProducts = new Map(
-    [...products.values()].filter((product) => product.active).map((product) => [product.id, { name: product.name, group: product.productGroup }]),
+    [...products.values()]
+      .filter((product) => product.active)
+      .map((product) => [
+        product.id,
+        { name: product.name, group: product.productGroup },
+      ]),
   );
   return { origin, order, materials, bom, stockProducts };
 }
 
-async function linkedOrder(env: Env, salesOrderId: string | null): Promise<OrderView | null> {
+async function linkedOrder(
+  env: Env,
+  salesOrderId: string | null,
+): Promise<OrderView | null> {
   if (salesOrderId === null) return null;
   const order = await loadOrderView(env, salesOrderId);
-  if (!order) throw new SupplyError("order_not_found", `${salesOrderId} names no sales order`);
-  if (order.state !== "sale") throw new SupplyError("invalid_order_state", `${order.code} is not confirmed`);
+  if (!order)
+    throw new SupplyError(
+      "order_not_found",
+      `${salesOrderId} names no sales order`,
+    );
+  if (order.state !== "sale")
+    throw new SupplyError(
+      "invalid_order_state",
+      `${order.code} is not confirmed`,
+    );
   if (order.lines.some((line) => needOf(line).kind === "missing_route")) {
     throw new SupplyError("missing_route", `${order.code} has no route yet`);
   }
@@ -199,7 +281,10 @@ async function linkedOrder(env: Env, salesOrderId: string | null): Promise<Order
 
 function rawLinesOf(body: Record<string, unknown>): unknown[] {
   if (!Array.isArray(body.lines) || body.lines.length === 0) {
-    throw new SupplyError("invalid_purchase_line", "a purchase order carries at least one line");
+    throw new SupplyError(
+      "invalid_purchase_line",
+      "a purchase order carries at least one line",
+    );
   }
   return body.lines;
 }
@@ -213,55 +298,90 @@ function purchaseUnitFor(
   let resin = false;
   let other = false;
   for (const line of lines) {
-    const material = line.materialId === null ? undefined : materials.get(line.materialId);
-    if (material?.kind === "resin" || material?.kind === "additive") resin = true;
+    const material =
+      line.materialId === null ? undefined : materials.get(line.materialId);
+    if (material?.kind === "resin" || material?.kind === "additive")
+      resin = true;
     else other = true;
   }
   if (resin && other) {
-    throw new SupplyError("invalid_unit", "a stock purchase mixes resin with another warehouse");
+    throw new SupplyError(
+      "invalid_unit",
+      "a stock purchase mixes resin with another warehouse",
+    );
   }
   return resin ? "blowing_machine" : "van_phat";
 }
 
-export function createPurchaseOrder(env: Env, request: Request): Promise<Response> {
+export function createPurchaseOrder(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   return withSession(env, request, { screen: true }, async (session) => {
     const body = await readBody(request);
-    if (!member(PURCHASE_ORIGINS, body.origin)) throw new SupplyError("invalid_origin", "origin is order or stock");
+    if (!member(PURCHASE_ORIGINS, body.origin))
+      throw new SupplyError("invalid_origin", "origin is order or stock");
     const origin = body.origin;
-    if (!allowed(session, originAction(origin))) return json({ error: "no_permission" }, 403);
+    if (!allowed(session, originAction(origin)))
+      return json({ error: "no_permission" }, 403);
     const salesOrderId = optionalText(body.salesOrderId);
     if ((origin === "order") !== (salesOrderId !== null)) {
-      throw new SupplyError("invalid_origin", "an order purchase links one sales order and a stock purchase none");
+      throw new SupplyError(
+        "invalid_origin",
+        "an order purchase links one sales order and a stock purchase none",
+      );
     }
     const requestedUnit = body.unit ?? null;
     if (requestedUnit !== null && !member(PURCHASE_UNITS, requestedUnit)) {
-      throw new SupplyError("invalid_unit", "unit is van_phat or blowing_machine");
+      throw new SupplyError(
+        "invalid_unit",
+        "unit is van_phat or blowing_machine",
+      );
     }
     const supplierId = await assertMaterialSupplier(env, body.supplierId);
     const order = await linkedOrder(env, salesOrderId);
     const rawLines = rawLinesOf(body);
     const context = await lineContext(env, origin, order, rawLines);
-    const lines = rawLines.map((raw) => ({ ...parseLine(raw, context), id: null }));
+    const lines = rawLines.map((raw) => ({
+      ...parseLine(raw, context),
+      id: null,
+    }));
     const unit = purchaseUnitFor(origin, lines, context.materials);
     if (requestedUnit !== null && requestedUnit !== unit) {
-      const which = origin === "order" ? "an order purchase" : "a stock purchase";
-      throw new SupplyError("invalid_unit", `${which} with these lines books to ${unit}`);
+      const which =
+        origin === "order" ? "an order purchase" : "a stock purchase";
+      throw new SupplyError(
+        "invalid_unit",
+        `${which} with these lines books to ${unit}`,
+      );
     }
-    const record = await createPurchaseOrderRecord(env, session.actor, session.employeeId, {
-      origin,
-      salesOrderId,
-      supplierId,
-      unit,
-      note: optionalText(body.note),
-      lines,
-    });
+    const record = await createPurchaseOrderRecord(
+      env,
+      session.actor,
+      session.employeeId,
+      {
+        origin,
+        salesOrderId,
+        supplierId,
+        unit,
+        note: optionalText(body.note),
+        lines,
+      },
+    );
     return respondWithOrder(env, record.id, 201);
   });
 }
 
-export function getPurchaseOrder(env: Env, request: Request, id: string): Promise<Response> {
-  return withSession(env, request, { screen: true, action: "see_supplier_prices_and_payables" }, async () =>
-    respondWithOrder(env, (await loadPurchaseOrder(env, id)).id),
+export function getPurchaseOrder(
+  env: Env,
+  request: Request,
+  id: string,
+): Promise<Response> {
+  return withSession(
+    env,
+    request,
+    { screen: true, action: "see_supplier_prices_and_payables" },
+    async () => respondWithOrder(env, (await loadPurchaseOrder(env, id)).id),
   );
 }
 
@@ -269,12 +389,17 @@ async function guarded(
   env: Env,
   request: Request,
   id: string,
-  run: (session: PurchaseSession, record: PurchaseOrderRecord, body: Record<string, unknown>) => Promise<void>,
+  run: (
+    session: PurchaseSession,
+    record: PurchaseOrderRecord,
+    body: Record<string, unknown>,
+  ) => Promise<void>,
   opts?: { staleEdit?: boolean },
 ): Promise<Response> {
   return withSession(env, request, { screen: true }, async (session) => {
     const record = await loadPurchaseOrder(env, id);
-    if (!allowed(session, originAction(record.origin))) return json({ error: "no_permission" }, 403);
+    if (!allowed(session, originAction(record.origin)))
+      return json({ error: "no_permission" }, 403);
     const body = await readBody(request);
     if (opts?.staleEdit === true) {
       const stale = staleEditResponse(body.updatedAt, record.updatedAt);
@@ -285,84 +410,180 @@ async function guarded(
   });
 }
 
-export function editPurchaseOrder(env: Env, request: Request, id: string): Promise<Response> {
+export function editPurchaseOrder(
+  env: Env,
+  request: Request,
+  id: string,
+): Promise<Response> {
   return guarded(
     env,
     request,
     id,
     async (session, record, body) => {
-    const reason = requiredReason(body.reason);
-    const order = await linkedOrder(env, record.salesOrderId);
-    const rawLines = rawLinesOf(body);
-    const context = await lineContext(env, record.origin, order, rawLines);
-    const lines = rawLines.map((raw) => parseLine(raw, context));
-    const unit = purchaseUnitFor(record.origin, lines, context.materials);
-    if (unit !== record.unit) {
-      throw new SupplyError("invalid_unit", `${record.code} books to ${record.unit}`);
-    }
-    const note = Object.hasOwn(body, "note") ? optionalText(body.note) : record.note;
-    await editPurchaseOrderRecord(env, session.actor, record, { note, lines }, reason);
+      const reason = requiredReason(body.reason);
+      const order = await linkedOrder(env, record.salesOrderId);
+      const rawLines = rawLinesOf(body);
+      const context = await lineContext(env, record.origin, order, rawLines);
+      const lines = rawLines.map((raw) => parseLine(raw, context));
+      const unit = purchaseUnitFor(record.origin, lines, context.materials);
+      if (unit !== record.unit) {
+        throw new SupplyError(
+          "invalid_unit",
+          `${record.code} books to ${record.unit}`,
+        );
+      }
+      const note = Object.hasOwn(body, "note")
+        ? optionalText(body.note)
+        : record.note;
+      await editPurchaseOrderRecord(
+        env,
+        session.actor,
+        record,
+        { note, lines },
+        reason,
+      );
     },
     { staleEdit: true },
   );
 }
 
-export function closePurchaseOrder(env: Env, request: Request, id: string): Promise<Response> {
-  return guarded(env, request, id, (session, record) => closePurchaseOrderRecord(env, session.actor, record));
+export function closePurchaseOrder(
+  env: Env,
+  request: Request,
+  id: string,
+): Promise<Response> {
+  return guarded(env, request, id, (session, record) =>
+    closePurchaseOrderRecord(env, session.actor, record),
+  );
 }
 
-async function postedPaidFor(env: Env, referenceType: "purchase_order" | "print_job", id: string): Promise<number> {
+async function postedPaidFor(
+  env: Env,
+  referenceType: "purchase_order" | "print_job",
+  id: string,
+): Promise<number> {
   const allocations = await listSupplierAllocations(env);
   return allocations
-    .filter((line) => line.state === "posted" && line.referenceType === referenceType && line.referenceId === id)
+    .filter(
+      (line) =>
+        line.state === "posted" &&
+        line.referenceType === referenceType &&
+        line.referenceId === id,
+    )
     .reduce((sum, line) => sum + line.allocatedAmount, 0);
 }
 
-export function cancelPurchaseOrder(env: Env, request: Request, id: string): Promise<Response> {
+export function cancelPurchaseOrder(
+  env: Env,
+  request: Request,
+  id: string,
+): Promise<Response> {
   return guarded(env, request, id, async (session, record, body) => {
     const paid = await postedPaidFor(env, "purchase_order", record.id);
-    await cancelPurchaseOrderRecord(env, session.actor, record, paid, requiredReason(body.reason));
+    await cancelPurchaseOrderRecord(
+      env,
+      session.actor,
+      record,
+      paid,
+      requiredReason(body.reason),
+    );
   });
 }
 
-function parseInvoiceNumber(value: unknown, code: "invalid_purchase_order_state"): string | null | undefined {
+function parseInvoiceNumber(
+  value: unknown,
+  code: "invalid_purchase_order_state",
+): string | null | undefined {
   if (value === undefined) return undefined;
   if (value === null) return null;
-  if (typeof value !== "string") throw new SupplyError(code, "invoiceNumber is text or null");
+  if (typeof value !== "string")
+    throw new SupplyError(code, "invoiceNumber is text or null");
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed;
 }
 
-export function togglePurchaseOrderInvoiced(env: Env, request: Request, id: string): Promise<Response> {
-  return withSession(env, request, { screen: true, action: "see_supplier_prices_and_payables" }, async (session) => {
-    const record = await loadPurchaseOrder(env, id);
-    const body = await readBody(request);
-    if (typeof body.invoiced !== "boolean") throw new SupplyError("invalid_purchase_order_state", "invoiced is true or false");
-    if (record.state === "cancel") throw new SupplyError("invalid_purchase_order_state", `${record.code} is cancelled`);
-    await setPurchaseOrderInvoiced(env, session.actor, record, body.invoiced, parseInvoiceNumber(body.invoiceNumber, "invalid_purchase_order_state"));
-    return respondWithOrder(env, record.id);
-  });
+export function togglePurchaseOrderInvoiced(
+  env: Env,
+  request: Request,
+  id: string,
+): Promise<Response> {
+  return withSession(
+    env,
+    request,
+    { screen: true, action: "see_supplier_prices_and_payables" },
+    async (session) => {
+      const record = await loadPurchaseOrder(env, id);
+      const body = await readBody(request);
+      if (typeof body.invoiced !== "boolean")
+        throw new SupplyError(
+          "invalid_purchase_order_state",
+          "invoiced is true or false",
+        );
+      if (record.state === "cancel")
+        throw new SupplyError(
+          "invalid_purchase_order_state",
+          `${record.code} is cancelled`,
+        );
+      await setPurchaseOrderInvoiced(
+        env,
+        session.actor,
+        record,
+        body.invoiced,
+        parseInvoiceNumber(body.invoiceNumber, "invalid_purchase_order_state"),
+      );
+      return respondWithOrder(env, record.id);
+    },
+  );
 }
 
-export function suggestForSalesOrder(env: Env, request: Request, salesOrderId: string): Promise<Response> {
-  return withSession(env, request, { screen: true, action: "create_order_driven_purchase_order" }, async () => {
-    const order = await loadOrderView(env, salesOrderId);
-    if (!order) throw new SupplyError("order_not_found", `${salesOrderId} names no sales order`);
-    if (order.state !== "sale") throw new SupplyError("invalid_order_state", `${order.code} is not confirmed`);
-    const [bom, materials] = await Promise.all([
-      readBomLines(env, order.lines.map((line) => line.productId)),
-      listMaterials(env),
-    ]);
-    const suggestion = suggestLines(order.lines, bom, new Map(materials.map((material) => [material.id, material])));
-    return json(
-      {
-        salesOrder: { id: order.id, code: order.code, customer: order.customer, brand: order.brand },
-        blockedBy: suggestion.blockedBy,
-        lines: suggestion.lines,
-      },
-      200,
-    );
-  });
+export function suggestForSalesOrder(
+  env: Env,
+  request: Request,
+  salesOrderId: string,
+): Promise<Response> {
+  return withSession(
+    env,
+    request,
+    { screen: true, action: "create_order_driven_purchase_order" },
+    async () => {
+      const order = await loadOrderView(env, salesOrderId);
+      if (!order)
+        throw new SupplyError(
+          "order_not_found",
+          `${salesOrderId} names no sales order`,
+        );
+      if (order.state !== "sale")
+        throw new SupplyError(
+          "invalid_order_state",
+          `${order.code} is not confirmed`,
+        );
+      const [bom, materials] = await Promise.all([
+        readBomLines(
+          env,
+          order.lines.map((line) => line.productId),
+        ),
+        listMaterials(env),
+      ]);
+      const suggestion = suggestLines(
+        order.lines,
+        bom,
+        new Map(materials.map((material) => [material.id, material])),
+      );
+      return json(
+        {
+          salesOrder: {
+            id: order.id,
+            code: order.code,
+            customer: order.customer,
+            brand: order.brand,
+          },
+          blockedBy: suggestion.blockedBy,
+          lines: suggestion.lines,
+        },
+        200,
+      );
+    },
+  );
 }
 
 export function optionsDataOf(reads: {
@@ -395,11 +616,17 @@ export function optionsDataOf(reads: {
 export function purchaseOptions(
   env: Env,
   request: Request,
-  reads?: { partners: readonly CatalogPartner[]; materials: readonly CatalogMaterial[] },
+  reads?: {
+    partners: readonly CatalogPartner[];
+    materials: readonly CatalogMaterial[];
+  },
 ): Promise<Response> {
   return withSession(env, request, { screen: true }, async () => {
     if (reads !== undefined) return json(optionsDataOf(reads), 200);
-    const [partners, materials] = await Promise.all([listPartners(env), listMaterials(env)]);
+    const [partners, materials] = await Promise.all([
+      listPartners(env),
+      listMaterials(env),
+    ]);
     return json(optionsDataOf({ partners, materials }), 200);
   });
 }

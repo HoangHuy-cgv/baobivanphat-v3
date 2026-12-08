@@ -3,6 +3,7 @@
 ## 1. Hai dòng sản phẩm cốt lõi
 
 ### Dòng 1: Túi dập có sẵn (In-stock Spout Pouch / Túi NGCS)
+
 - **Đặc điểm:** Hàng có sẵn trong kho xưởng, phục vụ nhu cầu giao ngay và đơn hàng số lượng vừa/nhỏ.
 - **Quy cách cố định:**
   - Kiểu dáng: Túi đáy đứng (`stand_up_pouch`).
@@ -15,6 +16,7 @@
     - In lụa thương hiệu riêng của khách lên phôi túi có sẵn.
 
 ### Dòng 2: Túi đặt riêng & Cuộn màng tự động (Custom Laminated Pouches & Rolls)
+
 - **Đặc điểm:** Sản xuất may đo theo thiết kế thương hiệu của khách hàng, in trục ống đồng từ 1 - 8 màu.
 - **Kiểu dáng chế tạo:**
   - Túi đáy đứng (`stand_up_pouch`).
@@ -26,6 +28,7 @@
   - `BOPP/PE`, `BOPP/MPET/PE`, `PET/AL/PE`, `PA/PE` (hút chân không).
 
 ### Dòng 3: Túi màng đơn (Single-film Pouches / Túi nilon, hột xoài, quai ép)
+
 - **Đặc điểm:** Hàng sản xuất theo kg, phục vụ đóng gói bán lẻ, chợ, thời trang.
 - **Chất liệu chuẩn ngành (chọn 1 duy nhất):**
   - `HD`, `PP`, `PE`, `OPP`, `HDPE` (mặc định khởi tạo: `PE`).
@@ -37,6 +40,7 @@
 ## 2. Mô hình phân loại Hai lối vào (Dual-Entry Taxonomy)
 
 ### Lối vào 1: Phân loại theo Ứng Dụng (Application-First)
+
 1. **Nước giặt, Nước xả & Hóa mỹ phẩm:** Túi nước giặt có sẵn kèm vòi góc/vòi giữa, túi can 2L-3L chịu rơi va đập.
 2. **Gạo & Nông sản:** Túi gạo 1kg, 2kg, 5kg có quai xách, túi hút chân không chống ẩm mốc.
 3. **Thực phẩm & Bánh kẹo:** Túi zipper đáy đứng, túi 8 cạnh, màng ghép an toàn thực phẩm.
@@ -44,6 +48,7 @@
 5. **Cuộn màng đóng gói tự động:** Dành cho các nhà máy có dây chuyền đóng gói công nghiệp tự động.
 
 ### Lối vào 2: Phân loại theo Quy Cách Kỹ Thuật (Spec-First)
+
 - Kiểu dáng: Đáy đứng, 8 cạnh, 3 biên, Xếp hông, Cuộn màng.
 - Phụ kiện: Vòi chiết rót, Khóa zipper, Quai xách, Rãnh xé.
 - Hình thức: Có sẵn giao ngay vs. Đặt in ống đồng theo yêu cầu.
@@ -64,14 +69,14 @@ Hàng `Kiểu túi` có 6 chip: `Túi đáy đứng` (`stand_up_pouch`), `Túi 3
 (`quad_seal`), `Túi 8 cạnh` (`flat_bottom_pouch`), `Túi lưng giữa` (`pillow_bag`).
 `Zipper` và `Zipper kéo` gộp thành một kiểu miệng `Zipper` duy nhất trên `Xin giá`.
 
-| `Kiểu túi` | `Kiểu miệng` được chọn | Mặc định `seal_type` | Mặc định `handle_type` | Mặc định `features` |
-| :--- | :--- | :--- | :--- | :--- |
-| `stand_up_pouch` | `Miệng hở`, `Zipper`, `Vòi 10 mm`, `Vòi 16 mm` | `none` | `fit_handle` khi `Vòi 16 mm`, còn lại `none` | `[]` |
-| `three_side_seal` | `Miệng hở`, `Zipper` | `none` | `none` | `[]` |
-| `side_gusset` | `Miệng hở`, `Zipper` | `back_center` | `none` | `[]` |
-| `quad_seal` | `Miệng hở`, `Zipper` | `none` | `none` | `[]` |
-| `flat_bottom_pouch` | `Miệng hở`, `Zipper` | `none` | `none` | `[]` |
-| `pillow_bag` | `Miệng hở`, `Zipper` | `back_center` | `none` | `[]` |
+| `Kiểu túi`          | `Kiểu miệng` được chọn                         | Mặc định `seal_type` | Mặc định `handle_type`                       | Mặc định `features` |
+| :------------------ | :--------------------------------------------- | :------------------- | :------------------------------------------- | :------------------ |
+| `stand_up_pouch`    | `Miệng hở`, `Zipper`, `Vòi 10 mm`, `Vòi 16 mm` | `none`               | `fit_handle` khi `Vòi 16 mm`, còn lại `none` | `[]`                |
+| `three_side_seal`   | `Miệng hở`, `Zipper`                           | `none`               | `none`                                       | `[]`                |
+| `side_gusset`       | `Miệng hở`, `Zipper`                           | `back_center`        | `none`                                       | `[]`                |
+| `quad_seal`         | `Miệng hở`, `Zipper`                           | `none`               | `none`                                       | `[]`                |
+| `flat_bottom_pouch` | `Miệng hở`, `Zipper`                           | `none`               | `none`                                       | `[]`                |
+| `pillow_bag`        | `Miệng hở`, `Zipper`                           | `back_center`        | `none`                                       | `[]`                |
 
 `Vòi 10 mm` gắn giữa (`spout = spout_10_center`), `Vòi 16 mm` gắn góc 45 độ
 (`spout = spout_16_corner`); không bán vòi 22 mm trên `Xin giá`. `Xin giá` ẩn các hàng
@@ -79,12 +84,12 @@ chọn tay `Hàn lưng`, `Quai`, `Phụ kiện` và tự suy mặc định theo 
 
 ### 4.2 Túi màng đơn (`single_film_pouch`) — 1 hàng chip `Kiểu túi`, không có hàng `Kiểu miệng`
 
-| `Kiểu túi` | Mặc định `closure` | Mặc định `seal_type` | Mặc định `handle_type` | Mặc định `features` |
-| :--- | :--- | :--- | :--- | :--- |
-| `Túi quai thỏ` (`t_shirt_bag`) | `open` | `none` | `none` | `[]` |
-| `Túi hột xoài` (`die_cut_handle`) | `open` | `none` | `none` | `[]` |
-| `Túi dán miệng` (`adhesive_tape_bag`) | `adhesive_tape` | `none` | `none` | `[]` |
-| `Túi miệng bằng` (`flat_open_bag`) | `open` | `none` | `none` | `[]` |
+| `Kiểu túi`                            | Mặc định `closure` | Mặc định `seal_type` | Mặc định `handle_type` | Mặc định `features` |
+| :------------------------------------ | :----------------- | :------------------- | :--------------------- | :------------------ |
+| `Túi quai thỏ` (`t_shirt_bag`)        | `open`             | `none`               | `none`                 | `[]`                |
+| `Túi hột xoài` (`die_cut_handle`)     | `open`             | `none`               | `none`                 | `[]`                |
+| `Túi dán miệng` (`adhesive_tape_bag`) | `adhesive_tape`    | `none`               | `none`                 | `[]`                |
+| `Túi miệng bằng` (`flat_open_bag`)    | `open`             | `none`               | `none`                 | `[]`                |
 
 `pillow_bag` không thuộc `single_film_pouch`. `Miệng zipper` trên `Túi miệng bằng` là
 chip ngoại lệ (`closure` chuyển sang `zipper`).

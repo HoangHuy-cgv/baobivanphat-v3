@@ -35,7 +35,10 @@ export function parseThousands(val: string | number): number {
 
 function quotedLineAmount(line: QuotationLineView): number {
   if (line.unitPrice === null) return 0;
-  return lineGoodsFromMicros(line.moqMicros ?? line.quantityMicros, line.unitPrice);
+  return lineGoodsFromMicros(
+    line.moqMicros ?? line.quantityMicros,
+    line.unitPrice,
+  );
 }
 
 export function QuotationSpecCockpit({
@@ -48,7 +51,9 @@ export function QuotationSpecCockpit({
   const leadLine = quote.lines[0];
   const leadSpec = leadLine?.spec ?? {};
   const isRoll = quote.productGroup === "laminated_roll";
-  const hasPrice = quote.lines.length > 0 && quote.lines.every((line) => line.unitPrice !== null);
+  const hasPrice =
+    quote.lines.length > 0 &&
+    quote.lines.every((line) => line.unitPrice !== null);
   const printDetail =
     quote.printType === "rotogravure"
       ? `${PRINT_TYPE_LABEL[quote.printType]} (${
@@ -57,7 +62,8 @@ export function QuotationSpecCockpit({
             : `Chưa có trục${quote.colorCount ? ` · ${quote.colorCount} màu` : ""}`
         })`
       : PRINT_TYPE_LABEL[quote.printType];
-  const customerValue = quote.customer.name + (quote.brand ? ` (${quote.brand})` : "");
+  const customerValue =
+    quote.customer.name + (quote.brand ? ` (${quote.brand})` : "");
   const creatorValue = (
     <>
       {quote.salesperson ?? "—"} (<SmartDate at={quote.createdAt} />)
@@ -73,30 +79,43 @@ export function QuotationSpecCockpit({
   return (
     <div className="quote-cockpit" data-testid="quote-spec-cockpit">
       <div className="quote-cockpit__row">
-        <span className="quote-cockpit__label">{labelFor("entity", "customer")}:</span>
+        <span className="quote-cockpit__label">
+          {labelFor("entity", "customer")}:
+        </span>
         <span className="quote-cockpit__value">{customerValue}</span>
       </div>
       <div className="quote-cockpit__row">
         <span className="quote-cockpit__label">Nhóm hàng:</span>
-        <span className="quote-cockpit__value">{GROUP_LABEL[quote.productGroup]}</span>
+        <span className="quote-cockpit__value">
+          {GROUP_LABEL[quote.productGroup]}
+        </span>
       </div>
       <div className="quote-cockpit__row">
         <span className="quote-cockpit__label">Cấu trúc màng:</span>
-        <span className="quote-cockpit__value" data-testid="quote-cockpit-material">
+        <span
+          className="quote-cockpit__value"
+          data-testid="quote-cockpit-material"
+        >
           {formatQuoteMaterial(leadSpec)}
         </span>
       </div>
       {!isRoll ? (
         <div className="quote-cockpit__row">
           <span className="quote-cockpit__label">Quy cách túi:</span>
-          <span className="quote-cockpit__value" data-testid="quote-cockpit-pouch">
+          <span
+            className="quote-cockpit__value"
+            data-testid="quote-cockpit-pouch"
+          >
             {formatQuotePouchSummary(leadSpec, quote.productGroup)}
           </span>
         </div>
       ) : null}
       <div className="quote-cockpit__row">
         <span className="quote-cockpit__label">Kích thước:</span>
-        <span className="quote-cockpit__value num" data-testid="quote-cockpit-size">
+        <span
+          className="quote-cockpit__value num"
+          data-testid="quote-cockpit-size"
+        >
           {formatQuoteSizeSummary(leadSpec, quote.productGroup)}
         </span>
       </div>
@@ -110,21 +129,36 @@ export function QuotationSpecCockpit({
       </div>
 
       {!hideLines && quote.lines.length > 0 ? (
-        <table className="order-lines quote-variant-table" data-testid="quote-view-lines">
+        <table
+          className="order-lines quote-variant-table"
+          data-testid="quote-view-lines"
+        >
           <thead>
             {hasPrice ? (
               <tr>
                 <th scope="col">{labelFor("entity", "product")}</th>
-                <th scope="col" className="num">MOQ</th>
-                <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
-                <th scope="col" className="num">{labelFor("money", "line_amount")}</th>
+                <th scope="col" className="num">
+                  MOQ
+                </th>
+                <th scope="col" className="num">
+                  {labelFor("field", "unit_price")}
+                </th>
+                <th scope="col" className="num">
+                  {labelFor("money", "line_amount")}
+                </th>
               </tr>
             ) : (
               <tr>
                 <th scope="col">{labelFor("entity", "product")}</th>
-                <th scope="col" className="num">SL dự kiến</th>
-                <th scope="col" className="num">MOQ</th>
-                <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
+                <th scope="col" className="num">
+                  SL dự kiến
+                </th>
+                <th scope="col" className="num">
+                  MOQ
+                </th>
+                <th scope="col" className="num">
+                  {labelFor("field", "unit_price")}
+                </th>
               </tr>
             )}
           </thead>
@@ -132,39 +166,56 @@ export function QuotationSpecCockpit({
             {hasPrice ? (
               <>
                 {quote.lines.map((line) => {
-                  const shortName = shortProductName(line.productName, quote.brand);
+                  const shortName = shortProductName(
+                    line.productName,
+                    quote.brand,
+                  );
                   return (
                     <tr key={line.id}>
                       <td>
                         <div className="order-line__name">
                           {shortName}
-                          <span className="quote-line-brand-hidden">{line.productName}</span>
+                          <span className="quote-line-brand-hidden">
+                            {line.productName}
+                          </span>
                         </div>
                       </td>
                       <td className="num">
-                        {quoteQtyLabel(line.moq ?? line.quantity, quote.productGroup)}
+                        {quoteQtyLabel(
+                          line.moq ?? line.quantity,
+                          quote.productGroup,
+                        )}
                       </td>
                       <td className="num">
-                        {line.unitPrice !== null ? formatAmount(line.unitPrice) : "—"}
+                        {line.unitPrice !== null
+                          ? formatAmount(line.unitPrice)
+                          : "—"}
                       </td>
-                      <td className="num">{formatAmount(quotedLineAmount(line))}</td>
+                      <td className="num">
+                        {formatAmount(quotedLineAmount(line))}
+                      </td>
                     </tr>
                   );
                 })}
                 {quote.toolAmount > 0 ? (
-                  <tr className="order-line--tool" data-testid="quote-view-tool-row">
+                  <tr
+                    className="order-line--tool"
+                    data-testid="quote-view-tool-row"
+                  >
                     <td className="order-line__name">
                       {quote.printType === "offset"
                         ? labelFor("work_tool", "plate")
                         : labelFor("entity", "print_tool")}
                     </td>
                     <td className="num">
-                      {quote.printType === "rotogravure" && quote.cylinderQuantity > 0
+                      {quote.printType === "rotogravure" &&
+                      quote.cylinderQuantity > 0
                         ? `${quote.cylinderQuantity.toLocaleString("vi-VN")} trục`
                         : "—"}
                     </td>
                     <td className="num">
-                      {quote.printType === "rotogravure" && quote.cylinderUnitPrice > 0
+                      {quote.printType === "rotogravure" &&
+                      quote.cylinderUnitPrice > 0
                         ? formatAmount(quote.cylinderUnitPrice)
                         : "—"}
                     </td>
@@ -174,21 +225,32 @@ export function QuotationSpecCockpit({
               </>
             ) : (
               quote.lines.map((line) => {
-                const shortName = shortProductName(line.productName, quote.brand);
+                const shortName = shortProductName(
+                  line.productName,
+                  quote.brand,
+                );
                 return (
                   <tr key={line.id}>
                     <td>
                       <div className="order-line__name">
                         <strong>{shortName}</strong>
-                        <span className="quote-line-brand-hidden">{line.productName}</span>
+                        <span className="quote-line-brand-hidden">
+                          {line.productName}
+                        </span>
                       </div>
                     </td>
-                    <td className="num">{quoteQtyLabel(line.quantity, quote.productGroup)}</td>
                     <td className="num">
-                      {line.moq !== null ? quoteQtyLabel(line.moq, quote.productGroup) : "—"}
+                      {quoteQtyLabel(line.quantity, quote.productGroup)}
                     </td>
                     <td className="num">
-                      {line.unitPrice !== null ? formatAmount(line.unitPrice) : "—"}
+                      {line.moq !== null
+                        ? quoteQtyLabel(line.moq, quote.productGroup)
+                        : "—"}
+                    </td>
+                    <td className="num">
+                      {line.unitPrice !== null
+                        ? formatAmount(line.unitPrice)
+                        : "—"}
                     </td>
                   </tr>
                 );
@@ -202,15 +264,23 @@ export function QuotationSpecCockpit({
 }
 
 export function QuotationPriceBreakdown({ quote }: { quote: QuotationView }) {
-  const hasPrice = quote.lines.length > 0 && quote.lines.every((line) => line.unitPrice !== null);
-  const goodsTotal = quote.lines.reduce((sum, line) => sum + quotedLineAmount(line), 0);
+  const hasPrice =
+    quote.lines.length > 0 &&
+    quote.lines.every((line) => line.unitPrice !== null);
+  const goodsTotal = quote.lines.reduce(
+    (sum, line) => sum + quotedLineAmount(line),
+    0,
+  );
   const preVat = goodsTotal + quote.toolAmount;
   const grandTotal = withVat(preVat);
   const vat = grandTotal - preVat;
 
   return (
     <div className="order-summary">
-      <MediaThumb printType={quote.printType} designFileKey={quote.designFileKey} />
+      <MediaThumb
+        printType={quote.printType}
+        designFileKey={quote.designFileKey}
+      />
 
       {hasPrice ? (
         <div className="order-pay">
@@ -222,7 +292,9 @@ export function QuotationPriceBreakdown({ quote }: { quote: QuotationView }) {
           <span className="order-pay__label order-pay__total">
             {labelFor("money", "grand_total")}
           </span>
-          <span className="num order-pay__total">{formatAmount(grandTotal)}</span>
+          <span className="num order-pay__total">
+            {formatAmount(grandTotal)}
+          </span>
         </div>
       ) : (
         <div className="quote-split-placeholder">
@@ -269,9 +341,12 @@ export function QuotationPricingPanel({
   onRejectReasonChange: (value: string) => void;
 }) {
   const isCustom = isCustomQuoteGroup(quote.productGroup);
-  const needsCylinder = quote.printType === "rotogravure" && quote.hasCylinder === false;
+  const needsCylinder =
+    quote.printType === "rotogravure" && quote.hasCylinder === false;
   const firstLine = quote.lines[0];
-  const defaultUnitPrice = firstLine ? (priceInputs[firstLine.id]?.unitPrice ?? "") : "";
+  const defaultUnitPrice = firstLine
+    ? (priceInputs[firstLine.id]?.unitPrice ?? "")
+    : "";
   const pricingNote = (
     <div className="quote-pricing-note">
       <p>Giá nhập chưa bao gồm VAT 8%.</p>
@@ -292,13 +367,22 @@ export function QuotationPricingPanel({
       <input type="hidden" name="id" value={quote.id} />
       <input type="hidden" name="payload" value={payload} />
 
-      <table className="order-lines quote-pricing-table" data-testid="quote-view-lines">
+      <table
+        className="order-lines quote-pricing-table"
+        data-testid="quote-view-lines"
+      >
         <thead>
           <tr>
             <th scope="col">{labelFor("entity", "product")}</th>
-            <th scope="col" className="num">SL dự kiến</th>
-            <th scope="col" className="num">MOQ</th>
-            <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
+            <th scope="col" className="num">
+              SL dự kiến
+            </th>
+            <th scope="col" className="num">
+              MOQ
+            </th>
+            <th scope="col" className="num">
+              {labelFor("field", "unit_price")}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -322,11 +406,15 @@ export function QuotationPricingPanel({
                 <td>
                   <div className="order-line__name">
                     {shortName}
-                    <span className="quote-line-brand-hidden">{line.productName}</span>
+                    <span className="quote-line-brand-hidden">
+                      {line.productName}
+                    </span>
                   </div>
                 </td>
                 <td className="num">
-                  {line.quantity > 0 ? quoteQtyLabel(line.quantity, quote.productGroup) : "—"}
+                  {line.quantity > 0
+                    ? quoteQtyLabel(line.quantity, quote.productGroup)
+                    : "—"}
                 </td>
                 <td className="num">
                   <InlineField size="sm">
@@ -338,7 +426,9 @@ export function QuotationPricingPanel({
                       className="inline-field__input num"
                       value={formatThousands(displayMoq)}
                       onChange={(event) =>
-                        onPriceChange(line.id, { moq: formatThousands(event.target.value) })
+                        onPriceChange(line.id, {
+                          moq: formatThousands(event.target.value),
+                        })
                       }
                     />
                   </InlineField>
@@ -378,8 +468,12 @@ export function QuotationPricingPanel({
 
           {needsCylinder ? (
             <tr className="order-line--tool">
-              <td className="order-line__name">{labelFor("entity", "print_tool")}</td>
-              <td className="num">{quote.colorCount ? `${quote.colorCount} màu` : "—"}</td>
+              <td className="order-line__name">
+                {labelFor("entity", "print_tool")}
+              </td>
+              <td className="num">
+                {quote.colorCount ? `${quote.colorCount} màu` : "—"}
+              </td>
               <td className="num">
                 <InlineField as="label" size="sm" suffix="trục">
                   <input
@@ -389,8 +483,12 @@ export function QuotationPricingPanel({
                     data-testid="quote-price-cyl-qty"
                     className="inline-field__input num"
                     placeholder="1"
-                    value={formatThousands(cylQtyInput || String(quote.colorCount ?? 1))}
-                    onChange={(event) => onCylQtyChange(String(parseThousands(event.target.value)))}
+                    value={formatThousands(
+                      cylQtyInput || String(quote.colorCount ?? 1),
+                    )}
+                    onChange={(event) =>
+                      onCylQtyChange(String(parseThousands(event.target.value)))
+                    }
                   />
                 </InlineField>
               </td>
@@ -404,7 +502,9 @@ export function QuotationPricingPanel({
                     className="inline-field__input num"
                     placeholder="Giá trục..."
                     value={formatThousands(cylPriceInput)}
-                    onChange={(event) => onCylPriceChange(formatThousands(event.target.value))}
+                    onChange={(event) =>
+                      onCylPriceChange(formatThousands(event.target.value))
+                    }
                   />
                 </InlineField>
               </td>
@@ -413,7 +513,9 @@ export function QuotationPricingPanel({
 
           {quote.printType === "offset" ? (
             <tr className="order-line--tool">
-              <td className="order-line__name">{labelFor("work_tool", "plate")}</td>
+              <td className="order-line__name">
+                {labelFor("work_tool", "plate")}
+              </td>
               <td className="num">—</td>
               <td className="num">—</td>
               <td className="num">
@@ -426,7 +528,9 @@ export function QuotationPricingPanel({
                     className="inline-field__input num"
                     placeholder="Phí khuôn..."
                     value={formatThousands(plateFeeInput)}
-                    onChange={(event) => onPlateFeeChange(formatThousands(event.target.value))}
+                    onChange={(event) =>
+                      onPlateFeeChange(formatThousands(event.target.value))
+                    }
                   />
                 </InlineField>
               </td>
@@ -437,7 +541,10 @@ export function QuotationPricingPanel({
 
       {quote.designFileKey ? (
         <div className="order-summary">
-          <MediaThumb printType={quote.printType} designFileKey={quote.designFileKey} />
+          <MediaThumb
+            printType={quote.printType}
+            designFileKey={quote.designFileKey}
+          />
           {pricingNote}
         </div>
       ) : (

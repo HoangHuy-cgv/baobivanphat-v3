@@ -1,4 +1,8 @@
-import { apiFetch, readJson, type ChangeRecord } from "../../platform/public.ts";
+import {
+  apiFetch,
+  readJson,
+  type ChangeRecord,
+} from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
 import type { DrawerSubView } from "./OrderWorkspacePanel.tsx";
 import type { FrameDrawer } from "./frame.ts";
@@ -11,11 +15,18 @@ export type SalesViewLoader = {
   setSubView: (view: DrawerSubView) => void;
   setDesignEdit: (open: boolean) => void;
   setZoomKey: (key: string | null) => void;
-  setWorkspaceState: (state: { orderId: string; data: OrderWorkspaceBody } | null) => void;
-  setHistoryState: (state: { orderId: string; entries: ChangeRecord[] } | null) => void;
+  setWorkspaceState: (
+    state: { orderId: string; data: OrderWorkspaceBody } | null,
+  ) => void;
+  setHistoryState: (
+    state: { orderId: string; entries: ChangeRecord[] } | null,
+  ) => void;
 };
 
-export async function openSalesView(loader: SalesViewLoader, orderId: string): Promise<void> {
+export async function openSalesView(
+  loader: SalesViewLoader,
+  orderId: string,
+): Promise<void> {
   loader.viewSeq.current += 1;
   const token = loader.viewSeq.current;
   loader.setDrawer({ kind: "view", orderId });
@@ -25,7 +36,9 @@ export async function openSalesView(loader: SalesViewLoader, orderId: string): P
   loader.setWorkspaceState(null);
   loader.setHistoryState(null);
   const target = loader.orders.find((entry) => entry.id === orderId);
-  const lineNames = new Map((target?.lines ?? []).map((line) => [line.id, line.productName]));
+  const lineNames = new Map(
+    (target?.lines ?? []).map((line) => [line.id, line.productName]),
+  );
   try {
     const [wsRes, histRes] = await Promise.all([
       apiFetch(`/api/sales/orders/${orderId}/workspace`),
@@ -34,7 +47,8 @@ export async function openSalesView(loader: SalesViewLoader, orderId: string): P
     if (loader.viewSeq.current !== token) return;
     if (wsRes.ok) {
       const ws = await readJson<OrderWorkspaceBody>(wsRes);
-      if (loader.viewSeq.current === token) loader.setWorkspaceState({ orderId, data: ws });
+      if (loader.viewSeq.current === token)
+        loader.setWorkspaceState({ orderId, data: ws });
     }
     if (histRes.ok) {
       const body = await readJson<OrderHistoryBody>(histRes);
@@ -47,9 +61,11 @@ export async function openSalesView(loader: SalesViewLoader, orderId: string): P
           })),
         ),
       ];
-      if (loader.viewSeq.current === token) loader.setHistoryState({ orderId, entries: combined });
+      if (loader.viewSeq.current === token)
+        loader.setHistoryState({ orderId, entries: combined });
     }
   } catch {
-    if (loader.viewSeq.current === token) loader.setHistoryState({ orderId, entries: [] });
+    if (loader.viewSeq.current === token)
+      loader.setHistoryState({ orderId, entries: [] });
   }
 }

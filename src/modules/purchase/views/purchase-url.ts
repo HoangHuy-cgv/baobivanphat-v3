@@ -1,11 +1,17 @@
 import type { PurchaseTab } from "./types.ts";
 
-export const PURCHASE_TAB_IDS: readonly PurchaseTab[] = ["order", "silk", "stock"];
+export const PURCHASE_TAB_IDS: readonly PurchaseTab[] = [
+  "order",
+  "silk",
+  "stock",
+];
 
 export const DEFAULT_PURCHASE_TAB: PurchaseTab = "order";
 
 function isPurchaseTab(value: string | null): value is PurchaseTab {
-  return value !== null && (PURCHASE_TAB_IDS as readonly string[]).includes(value);
+  return (
+    value !== null && (PURCHASE_TAB_IDS as readonly string[]).includes(value)
+  );
 }
 
 export function readPurchaseTab(params: URLSearchParams): PurchaseTab {

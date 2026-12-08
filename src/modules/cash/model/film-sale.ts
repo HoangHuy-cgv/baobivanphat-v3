@@ -59,12 +59,18 @@ export function parseFilmBuyer(value: unknown): FilmBuyer {
   for (const buyer of FILM_SALE_BUYERS) {
     if (value === buyer) return buyer;
   }
-  throw new MoneyError("invalid_film_sale", `${String(value)} is not a film sale buyer`);
+  throw new MoneyError(
+    "invalid_film_sale",
+    `${String(value)} is not a film sale buyer`,
+  );
 }
 
 export function parseFilmSaleState(value: unknown): FilmSaleState {
   for (const state of FILM_SALE_STATES) {
     if (value === state) return state;
   }
-  throw new MoneyError("invalid_film_sale_state", `${String(value)} is not a film sale state`);
+  throw new MoneyError(
+    "invalid_film_sale_state",
+    `${String(value)} is not a film sale state`,
+  );
 }

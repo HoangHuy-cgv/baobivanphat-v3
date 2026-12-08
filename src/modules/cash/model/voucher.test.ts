@@ -28,27 +28,48 @@ describe("money voucher model", () => {
 
   it("enforces allocation sums <= voucher amount", () => {
     expect(
-      assertAllocationsWithinAmount(1_000_000, [{ allocatedAmount: 600_000 }, { allocatedAmount: 400_000 }]),
+      assertAllocationsWithinAmount(1_000_000, [
+        { allocatedAmount: 600_000 },
+        { allocatedAmount: 400_000 },
+      ]),
     ).toBe(1_000_000);
     expect(() =>
-      assertAllocationsWithinAmount(1_000_000, [{ allocatedAmount: 600_000 }, { allocatedAmount: 500_000 }]),
+      assertAllocationsWithinAmount(1_000_000, [
+        { allocatedAmount: 600_000 },
+        { allocatedAmount: 500_000 },
+      ]),
     ).toThrow(MoneyError);
     expect(() =>
-      assertAllocationsWithinAmount(1_000_000, [{ allocatedAmount: 600_000 }, { allocatedAmount: 500_000 }]),
+      assertAllocationsWithinAmount(1_000_000, [
+        { allocatedAmount: 600_000 },
+        { allocatedAmount: 500_000 },
+      ]),
     ).toThrow("exceeds voucher amount");
   });
 
   it("subtracts allocated lines and posted refund lines from unallocated advance", () => {
-    expect(computeUnallocatedAmount(2_000_000, 1_200_000, 300_000)).toBe(500_000);
+    expect(computeUnallocatedAmount(2_000_000, 1_200_000, 300_000)).toBe(
+      500_000,
+    );
     expect(computeUnallocatedAmount(500_000, 500_000, 0)).toBe(0);
   });
 
   it("routes initial voucher state cleanly by creator role, kind, and category", () => {
-    expect(initialVoucherState("sales", "customer_receipt", "receive")).toBe("draft");
-    expect(initialVoucherState("accountant", "customer_receipt", "receive")).toBe("posted");
-    expect(initialVoucherState("accountant", "customer_refund", "pay")).toBe("draft");
-    expect(initialVoucherState("director", "customer_refund", "pay")).toBe("posted");
-    expect(initialVoucherState("accountant", "operations", "pay")).toBe("unapproved");
+    expect(initialVoucherState("sales", "customer_receipt", "receive")).toBe(
+      "draft",
+    );
+    expect(
+      initialVoucherState("accountant", "customer_receipt", "receive"),
+    ).toBe("posted");
+    expect(initialVoucherState("accountant", "customer_refund", "pay")).toBe(
+      "draft",
+    );
+    expect(initialVoucherState("director", "customer_refund", "pay")).toBe(
+      "posted",
+    );
+    expect(initialVoucherState("accountant", "operations", "pay")).toBe(
+      "unapproved",
+    );
     expect(initialVoucherState("director", "operations", "pay")).toBe("posted");
     expect(initialVoucherState("sales", "operations", "pay")).toBe("draft");
   });
@@ -60,7 +81,13 @@ describe("money voucher model", () => {
     expect(() => parseAccount("momo")).toThrow(MoneyError);
   });
   it("keeps the 7 receipt and 14 payment categories with their reference accounts", () => {
-    expect(RECEIPT_CATEGORY_SPECS.map((spec) => [spec.code, spec.accountCode, spec.party])).toEqual([
+    expect(
+      RECEIPT_CATEGORY_SPECS.map((spec) => [
+        spec.code,
+        spec.accountCode,
+        spec.party,
+      ]),
+    ).toEqual([
       ["customer_receipt", "131", "customer"],
       ["film_sale_receipt", "131", "customer"],
       ["scrap_sale", "711", "none"],
@@ -69,7 +96,13 @@ describe("money voucher model", () => {
       ["supplier_refund", "331", "supplier"],
       ["other", "711", "partner_optional"],
     ]);
-    expect(PAYMENT_CATEGORY_SPECS.map((spec) => [spec.code, spec.accountCode, spec.party])).toEqual([
+    expect(
+      PAYMENT_CATEGORY_SPECS.map((spec) => [
+        spec.code,
+        spec.accountCode,
+        spec.party,
+      ]),
+    ).toEqual([
       ["supplier_payment", "331", "supplier"],
       ["customer_refund", "131", "customer"],
       ["salary", "334", "employee"],
@@ -94,11 +127,17 @@ describe("money voucher model", () => {
     expect(categoryAccountCode("receive", "other")).toBe("711");
     expect(categoryAccountCode("pay", "other")).toBe("811");
     expect(categoryAccountCode("receive", "bank_interest")).toBe("515");
-    expect(() => categoryAccountCode("pay", "bank_interest")).toThrow(MoneyError);
+    expect(() => categoryAccountCode("pay", "bank_interest")).toThrow(
+      MoneyError,
+    );
     expect(() => categorySpec("receive", "cash_transfer")).toThrow(MoneyError);
     expect(() => parseCategoryOf("pay", "cash_transfer")).toThrow(MoneyError);
-    expect(() => parseCategoryOf("pay", "customer_refund", true)).toThrow(MoneyError);
-    expect(parseCategoryOf("receive", "advance_return", true)).toBe("advance_return");
+    expect(() => parseCategoryOf("pay", "customer_refund", true)).toThrow(
+      MoneyError,
+    );
+    expect(parseCategoryOf("receive", "advance_return", true)).toBe(
+      "advance_return",
+    );
   });
 });
 

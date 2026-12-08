@@ -2,11 +2,23 @@ import { useState } from "react";
 
 import type { PartnerRow } from "../../model/partner.ts";
 import type { PrintToolRow } from "../../model/print-tool.ts";
-import { Drawer, Pagination, matchesQuery, useTablePage } from "../../../platform/public.ts";
-import { PrintToolForm, PrintToolViewDrawer, printToolCustomers } from "./Drawers.tsx";
+import {
+  Drawer,
+  Pagination,
+  matchesQuery,
+  useTablePage,
+} from "../../../platform/public.ts";
+import {
+  PrintToolForm,
+  PrintToolViewDrawer,
+  printToolCustomers,
+} from "./Drawers.tsx";
 import { PrintToolTable } from "./Table.tsx";
 
-function filterPrintTools(printTools: PrintToolRow[], query: string): PrintToolRow[] {
+function filterPrintTools(
+  printTools: PrintToolRow[],
+  query: string,
+): PrintToolRow[] {
   return printTools.filter((tool) => matchesQuery(query, [tool.code]));
 }
 
@@ -21,12 +33,21 @@ export function PrintToolPage({
   query: string;
   canEdit: boolean;
 }) {
-  const [drawer, setDrawer] = useState<
-    { mode: "view" | "edit"; tool: PrintToolRow } | null
-  >(null);
+  const [drawer, setDrawer] = useState<{
+    mode: "view" | "edit";
+    tool: PrintToolRow;
+  } | null>(null);
   const visible = filterPrintTools(printTools, query);
-  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
-    useTablePage(visible.length, query);
+  const {
+    wrapRef,
+    padY,
+    pageSize,
+    safePage,
+    pageCount,
+    start,
+    setPage,
+    pageItems,
+  } = useTablePage(visible.length, query);
 
   return (
     <>

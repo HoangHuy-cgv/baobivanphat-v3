@@ -89,17 +89,26 @@ export function browserMessage() {
 
 export function plan(target, options, extra) {
   const entry = new URL(target.entryPath, baseUrl).href;
-  const viewport = options.viewport ?? { name: "desktop", width: 1920, height: 1080 };
-  const actions = options.actions ?? (options.click ? [{ type: "click", testid: options.click }] : []);
+  const viewport = options.viewport ?? {
+    name: "desktop",
+    width: 1920,
+    height: 1080,
+  };
+  const actions =
+    options.actions ??
+    (options.click ? [{ type: "click", testid: options.click }] : []);
   const actionSteps = actions.map((action) => {
-    if (action.type === "fill") return `fill [data-testid="${action.testid}"] with ${JSON.stringify(action.value)}`;
-    if (action.type === "fill-label") return `fill label ${JSON.stringify(action.label)} with ${JSON.stringify(action.value)}`;
+    if (action.type === "fill")
+      return `fill [data-testid="${action.testid}"] with ${JSON.stringify(action.value)}`;
+    if (action.type === "fill-label")
+      return `fill label ${JSON.stringify(action.label)} with ${JSON.stringify(action.value)}`;
     if (action.type === "select" && "option" in action)
       return `select [data-testid="${action.testid}"] visible option ${JSON.stringify(action.option)}`;
     if (action.type === "select")
       return `select [data-testid="${action.testid}"] option ${JSON.stringify(action.value)}`;
     if (action.type === "press") return `press "${action.key}"`;
-    if (action.type === "click-role") return `click role="${action.role}" name=${JSON.stringify(action.name)}`;
+    if (action.type === "click-role")
+      return `click role="${action.role}" name=${JSON.stringify(action.name)}`;
     return `click [data-testid="${action.testid}"]`;
   });
   return {
@@ -141,7 +150,8 @@ export async function postDevSession(apiRequest, phone) {
   }
   if (response.ok()) return;
   const body = await response.json().catch(() => null);
-  const code = body !== null && typeof body.error === "string" ? body.error : "";
+  const code =
+    body !== null && typeof body.error === "string" ? body.error : "";
   if (response.status() === 404) {
     throw new ControlError(
       `dev sign-in is disabled at ${baseUrl} — run pnpm dev, not a production build`,
@@ -173,17 +183,26 @@ export async function exportSessionState(phone, outPath) {
 }
 
 async function screenIdentity(page) {
-  const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+  const clean = (value) =>
+    String(value ?? "")
+      .replace(/\s+/g, " ")
+      .trim();
   const heading = page.locator("main h1").first();
-  const headingText = (await heading.count()) > 0 ? clean(await heading.innerText()) : "";
-  if (headingText !== "") return { name: headingText, source: "heading", heading: headingText };
+  const headingText =
+    (await heading.count()) > 0 ? clean(await heading.innerText()) : "";
+  if (headingText !== "")
+    return { name: headingText, source: "heading", heading: headingText };
   const current = page.locator('nav a[aria-current="page"]').first();
   if ((await current.count()) > 0) {
     const name = clean(await current.innerText());
     if (name !== "") return { name, source: "nav", heading: headingText };
   }
   const title = clean(await page.title());
-  return { name: title === "" ? "unknown" : title, source: "title", heading: headingText };
+  return {
+    name: title === "" ? "unknown" : title,
+    source: "title",
+    heading: headingText,
+  };
 }
 
 async function readLanded(page, options, retry) {
@@ -209,7 +228,8 @@ async function readLanded(page, options, retry) {
       assertExpectations(landed.result, options, landed.bodyText);
       return landed;
     } catch (error) {
-      if (!(error instanceof ControlError) || Date.now() >= deadline) throw error;
+      if (!(error instanceof ControlError) || Date.now() >= deadline)
+        throw error;
       if (String(error.message).startsWith("refusal screen at")) throw error;
       await page.waitForTimeout(250);
     }
@@ -217,19 +237,31 @@ async function readLanded(page, options, retry) {
 }
 
 function sameText(left, right) {
-  return String(left ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase() ===
-    String(right ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+  return (
+    String(left ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLocaleLowerCase() ===
+    String(right ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLocaleLowerCase()
+  );
 }
 
 export function assertExpectations(landed, options, bodyText) {
   const refusal = "Không có quyền";
-  if (bodyText.includes(refusal) && !(options.expectText ?? []).some((text) => text.includes(refusal))) {
+  if (
+    bodyText.includes(refusal) &&
+    !(options.expectText ?? []).some((text) => text.includes(refusal))
+  ) {
     throw new ControlError(
       `refusal screen at ${landed.url}: the body contains ${JSON.stringify(refusal)} — pass --expect-text ${JSON.stringify(refusal)} when the refusal is the behavior under test`,
     );
   }
   const emptyText = "Chưa có dữ liệu";
-  const hasActions = (options.actions?.length ?? 0) > 0 || Boolean(options.click);
+  const hasActions =
+    (options.actions?.length ?? 0) > 0 || Boolean(options.click);
   if (
     bodyText.includes(emptyText) &&
     !options.allowEmpty &&
@@ -240,12 +272,18 @@ export function assertExpectations(landed, options, bodyText) {
       `empty state at ${landed.url}: the body contains ${JSON.stringify(emptyText)} — a drive that asserts nothing on no rows is worse than no drive; pass --allow-empty or --expect-text ${JSON.stringify(emptyText)} when the empty list is the behavior under test`,
     );
   }
-  if (options.expectScreen != null && !sameText(landed.screen, options.expectScreen)) {
+  if (
+    options.expectScreen != null &&
+    !sameText(landed.screen, options.expectScreen)
+  ) {
     throw new ControlError(
       `screen mismatch at ${landed.url}: expected ${JSON.stringify(options.expectScreen)}, landed ${JSON.stringify(landed.screen)} (source ${landed.screenSource}) — a route that refuses or redirects lands on another screen`,
     );
   }
-  if (options.expectHeading != null && !sameText(landed.heading, options.expectHeading)) {
+  if (
+    options.expectHeading != null &&
+    !sameText(landed.heading, options.expectHeading)
+  ) {
     throw new ControlError(
       `heading mismatch at ${landed.url}: expected ${JSON.stringify(options.expectHeading)}, main h1 is ${JSON.stringify(landed.heading)} — a role refusal can keep the heading`,
     );
@@ -312,9 +350,16 @@ async function drive(page, action) {
 async function settle(page) {
   await page.waitForLoadState("networkidle");
   await page.evaluate(async () => {
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    const running = document.getAnimations().map((animation) => animation.finished.catch(() => undefined));
-    await Promise.race([Promise.all(running), new Promise((resolve) => setTimeout(resolve, 2000))]);
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+    const running = document
+      .getAnimations()
+      .map((animation) => animation.finished.catch(() => undefined));
+    await Promise.race([
+      Promise.all(running),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]);
   });
 }
 
@@ -327,7 +372,10 @@ function attachCollectors(page, sink) {
     });
   });
   page.on("pageerror", (error) => {
-    const stack = typeof error.stack === "string" ? error.stack.split("\n").slice(0, 3).join("\n") : "";
+    const stack =
+      typeof error.stack === "string"
+        ? error.stack.split("\n").slice(0, 3).join("\n")
+        : "";
     sink.pageErrors.push({ message: error.message, stack });
   });
   page.on("requestfailed", (request) => {
@@ -427,7 +475,9 @@ export function setBrowserSignalHandlerEnabled(enabled) {
 export async function closeAllManagedBrowsers() {
   const browsers = [...activeBrowsers];
   activeBrowsers.clear();
-  await Promise.allSettled(browsers.map((browser) => closeBrowserSafely(browser)));
+  await Promise.allSettled(
+    browsers.map((browser) => closeBrowserSafely(browser)),
+  );
   uninstallSignalHandlers();
 }
 
@@ -475,7 +525,11 @@ export async function withScreen(target, options, run) {
   const managed = await launchManagedBrowser();
   const { browser } = managed;
   try {
-    const viewport = options.viewport ?? { name: "desktop", width: 1920, height: 1080 };
+    const viewport = options.viewport ?? {
+      name: "desktop",
+      width: 1920,
+      height: 1080,
+    };
     const context = await browser.newContext({
       ...devices["Desktop Chrome"],
       viewport: { width: viewport.width, height: viewport.height },
@@ -488,7 +542,9 @@ export async function withScreen(target, options, run) {
     const url = new URL(target.entryPath, baseUrl).href;
     await page.goto(url, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
-    const actions = options.actions ?? (options.click ? [{ type: "click", testid: options.click }] : []);
+    const actions =
+      options.actions ??
+      (options.click ? [{ type: "click", testid: options.click }] : []);
     if (options.before && actions.length > 0 && options.beforePath) {
       await page.screenshot({ path: options.beforePath });
     }

@@ -23,7 +23,10 @@ import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
 import { designFileUrl, isDesignPdf, useDesignUpload } from "./MediaThumb.tsx";
-import { OrderWorkspacePanel, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
+import {
+  OrderWorkspacePanel,
+  type DrawerSubView,
+} from "./OrderWorkspacePanel.tsx";
 import { orderSheetPdfSpec } from "./sales-pdf-model.ts";
 import { openSalesView, type SalesViewLoader } from "./sales-view-loader.ts";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
@@ -60,13 +63,20 @@ import {
   ROUTE_LABEL,
 } from "./labels.ts";
 import type { SalesActionData } from "./sales-action.ts";
-import type { OptionCustomer, OptionProduct, OrderWorkspaceBody } from "./types.ts";
+import type {
+  OptionCustomer,
+  OptionProduct,
+  OrderWorkspaceBody,
+} from "./types.ts";
 
 function OrderHeaderMeta({ order }: { order: OrderView }) {
   const parts: ReactNode[] = [];
   if (order.orderType) {
     parts.push(
-      <span key="order-type" className={`order-type-text order-type-text--${order.orderType}`}>
+      <span
+        key="order-type"
+        className={`order-type-text order-type-text--${order.orderType}`}
+      >
         {ORDER_TYPE_LABEL[order.orderType]}
       </span>,
     );
@@ -75,7 +85,9 @@ function OrderHeaderMeta({ order }: { order: OrderView }) {
     parts.push(<span key="route">{ROUTE_LABEL[order.route]}</span>);
   }
   if (order.paymentMode !== "prepaid") {
-    parts.push(<span key="payment-mode">{PAYMENT_LABEL[order.paymentMode]}</span>);
+    parts.push(
+      <span key="payment-mode">{PAYMENT_LABEL[order.paymentMode]}</span>,
+    );
   }
   if (order.salesperson) {
     parts.push(<span key="salesperson">{order.salesperson}</span>);
@@ -114,19 +126,47 @@ function AlertBox({ alert }: { alert: FrameAlert }) {
   );
 }
 
-function OrderThumbContent({ designFileKey }: { designFileKey: string | null }) {
+function OrderThumbContent({
+  designFileKey,
+}: {
+  designFileKey: string | null;
+}) {
   const [imgFailed, setImgFailed] = useState(false);
 
   if (!designFileKey) {
-    return <span className="order-thumb__name">{labelFor("field", "design_file_empty")}</span>;
+    return (
+      <span className="order-thumb__name">
+        {labelFor("field", "design_file_empty")}
+      </span>
+    );
   }
 
   if (isDesignPdf(designFileKey)) {
     return (
       <>
-        <svg viewBox="0 0 40 50" width="32" height="40" className="order-thumb__pouch" aria-hidden="true">
-          <rect x="4" y="3" width="32" height="44" rx="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M12 18 H28 M12 26 H28 M12 34 H22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <svg
+          viewBox="0 0 40 50"
+          width="32"
+          height="40"
+          className="order-thumb__pouch"
+          aria-hidden="true"
+        >
+          <rect
+            x="4"
+            y="3"
+            width="32"
+            height="44"
+            rx="4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M12 18 H28 M12 26 H28 M12 34 H22"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
         </svg>
         <span className="order-thumb__name">{designFileKey}</span>
       </>
@@ -149,10 +189,40 @@ function OrderThumbContent({ designFileKey }: { designFileKey: string | null }) 
 
   return (
     <>
-      <svg viewBox="0 0 48 64" width="34" height="46" className="order-thumb__pouch" aria-hidden="true">
-        <rect x="6" y="4" width="36" height="56" rx="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <line x1="6" y1="14" x2="42" y2="14" stroke="currentColor" strokeWidth="1" strokeDasharray="3 2" />
-        <circle cx="24" cy="34" r="8" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <svg
+        viewBox="0 0 48 64"
+        width="34"
+        height="46"
+        className="order-thumb__pouch"
+        aria-hidden="true"
+      >
+        <rect
+          x="6"
+          y="4"
+          width="36"
+          height="56"
+          rx="4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <line
+          x1="6"
+          y1="14"
+          x2="42"
+          y2="14"
+          stroke="currentColor"
+          strokeWidth="1"
+          strokeDasharray="3 2"
+        />
+        <circle
+          cx="24"
+          cy="34"
+          r="8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+        />
       </svg>
       <span className="order-thumb__name">{designFileKey}</span>
     </>
@@ -167,15 +237,39 @@ function SalesExport({ rows }: { rows: readonly OrderRowView[] }) {
       rows={rows}
       columns={
         [
-          { header: labelFor("field", "date"), value: (row) => row.createdAt.slice(0, 10) },
+          {
+            header: labelFor("field", "date"),
+            value: (row) => row.createdAt.slice(0, 10),
+          },
           { header: "Mã đơn", value: (row) => row.code },
-          { header: labelFor("entity", "customer"), value: (row) => row.customerName },
-          { header: labelFor("entity", "brand"), value: (row) => row.brandDisplay },
-          { header: labelFor("field", "quantity"), value: (row) => row.quantityLabel },
-          { header: labelFor("field", "status"), value: (row) => row.faceLabel },
-          { header: labelFor("money", "goods_amount"), value: (row) => row.amountToCollectValue },
-          { header: labelFor("money", "order_paid"), value: (row) => row.orderPaidValue },
-          { header: labelFor("invoice", "invoice_number"), value: (row) => row.invoiceNumber },
+          {
+            header: labelFor("entity", "customer"),
+            value: (row) => row.customerName,
+          },
+          {
+            header: labelFor("entity", "brand"),
+            value: (row) => row.brandDisplay,
+          },
+          {
+            header: labelFor("field", "quantity"),
+            value: (row) => row.quantityLabel,
+          },
+          {
+            header: labelFor("field", "status"),
+            value: (row) => row.faceLabel,
+          },
+          {
+            header: labelFor("money", "goods_amount"),
+            value: (row) => row.amountToCollectValue,
+          },
+          {
+            header: labelFor("money", "order_paid"),
+            value: (row) => row.orderPaidValue,
+          },
+          {
+            header: labelFor("invoice", "invoice_number"),
+            value: (row) => row.invoiceNumber,
+          },
         ] satisfies CsvColumn<OrderRowView>[]
       }
     />
@@ -206,11 +300,14 @@ export function SalesFrame({
   const navigation = useNavigation();
   const pending = navigation.state !== "idle";
   const confirmPending =
-    navigation.state !== "idle" && navigation.formData?.get("intent") === "confirm";
+    navigation.state !== "idle" &&
+    navigation.formData?.get("intent") === "confirm";
   const allowCreate = canCreateOrder(actions);
 
   const [params, setParams] = useSearchParams();
-  const [postTab, setPostTab] = useState<{ at: string; tab: SalesTab } | null>(null);
+  const [postTab, setPostTab] = useState<{ at: string; tab: SalesTab } | null>(
+    null,
+  );
   const [queryDraft, setQueryDraft] = useState<string | null>(null);
   const draftRef = useRef<string | null>(null);
   const fallbackTab = (() => {
@@ -218,8 +315,10 @@ export function SalesFrame({
     const found = orders.find((entry) => entry.id === initialOrderId);
     return found ? placeOrder(found).tab : DEFAULT_SALES_TAB;
   })();
-  const urlTab: SalesTab = params.get("tab") === null ? fallbackTab : readSalesTab(params);
-  const tab: SalesTab = postTab !== null && postTab.at === params.toString() ? postTab.tab : urlTab;
+  const urlTab: SalesTab =
+    params.get("tab") === null ? fallbackTab : readSalesTab(params);
+  const tab: SalesTab =
+    postTab !== null && postTab.at === params.toString() ? postTab.tab : urlTab;
   const query = queryDraft ?? readSalesQuery(params);
 
   if (queryDraft !== null && queryDraft === readSalesQuery(params)) {
@@ -245,10 +344,14 @@ export function SalesFrame({
     if (event.key === "Enter") commitDraft();
   }
   const [drawer, setDrawer] = useState<FrameDrawer>(() =>
-    initialOrderId ? { kind: "view", orderId: initialOrderId } : { kind: "closed" },
+    initialOrderId
+      ? { kind: "view", orderId: initialOrderId }
+      : { kind: "closed" },
   );
   const [subView, setSubView] = useState<DrawerSubView>(null);
-  const [createDraft, setCreateDraft] = useState<CreateDraft>(() => emptyDraft());
+  const [createDraft, setCreateDraft] = useState<CreateDraft>(() =>
+    emptyDraft(),
+  );
   const [createGroup, setCreateGroup] = useState<ProductGroup | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const [designEdit, setDesignEdit] = useState(false);
@@ -276,9 +379,14 @@ export function SalesFrame({
       ? { orderId: initialOrderId, entries: initialHistory }
       : null,
   );
-  const [receiptToggle, setReceiptToggle] = useState<{ orderId: string; open: boolean } | null>(null);
+  const [receiptToggle, setReceiptToggle] = useState<{
+    orderId: string;
+    open: boolean;
+  } | null>(null);
   const pdfPreview = usePdfPreview();
-  const [prevAction, setPrevAction] = useState<SalesActionData | undefined>(actionData);
+  const [prevAction, setPrevAction] = useState<SalesActionData | undefined>(
+    actionData,
+  );
   const viewSeq = useRef(0);
 
   function go(
@@ -347,7 +455,9 @@ export function SalesFrame({
     confirmedOrder === null
       ? orders
       : orders.some((entry) => entry.id === confirmedOrder.id)
-        ? orders.map((entry) => (entry.id === confirmedOrder.id ? confirmedOrder : entry))
+        ? orders.map((entry) =>
+            entry.id === confirmedOrder.id ? confirmedOrder : entry,
+          )
         : [...orders, confirmedOrder];
 
   const loader: SalesViewLoader = {
@@ -364,20 +474,32 @@ export function SalesFrame({
   const allRows = projectOrders(displayOrders, query);
   const rows = allRows.filter((row) => row.tab === tab);
   const showStatus = tab === "open";
-  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
-    useTablePage(rows.length, `${tab}:${query}`);
+  const {
+    wrapRef,
+    padY,
+    pageSize,
+    safePage,
+    pageCount,
+    start,
+    setPage,
+    pageItems,
+  } = useTablePage(rows.length, `${tab}:${query}`);
   const visibleRows = rows.slice(start, start + pageSize);
 
   const activeOrder =
     drawer.kind === "view" || drawer.kind === "edit"
-      ? displayOrders.find((entry) => entry.id === drawer.orderId) ?? null
+      ? (displayOrders.find((entry) => entry.id === drawer.orderId) ?? null)
       : null;
   const activeAlert = frameAlert(actionData, drawer);
   const placedActive = activeOrder ? placeOrder(activeOrder) : null;
   const activeWorkspace =
-    activeOrder && workspaceState?.orderId === activeOrder.id ? workspaceState.data : null;
+    activeOrder && workspaceState?.orderId === activeOrder.id
+      ? workspaceState.data
+      : null;
   const activeHistory =
-    activeOrder && historyState?.orderId === activeOrder.id ? historyState.entries : [];
+    activeOrder && historyState?.orderId === activeOrder.id
+      ? historyState.entries
+      : [];
   const canCollectActive =
     activeOrder !== null &&
     activeWorkspace !== null &&
@@ -396,7 +518,9 @@ export function SalesFrame({
   return (
     <div className="page page--sales">
       <div className="catalog-toolbar">
-        <h1 className="page__title sr-only" data-testid="sales-title">{labelFor("screen", "sales")}</h1>
+        <h1 className="page__title sr-only" data-testid="sales-title">
+          {labelFor("screen", "sales")}
+        </h1>
         <div className="tabs" role="tablist" aria-label="Trạng thái đơn hàng">
           {SALES_TABS.map((item) => (
             <button
@@ -416,14 +540,18 @@ export function SalesFrame({
         </div>
 
         <div className="catalog-toolbar__actions">
-          <div onBlur={commitDraft} onKeyDown={commitOnEnter} style={{ display: "contents" }}>
-          <SearchField
-            testId="sales-search"
-            searchLabel="Tìm đơn hàng"
-            placeholder={labelFor("field", "search_hint")}
-            query={query}
-            onQuery={stageQuery}
-          />
+          <div
+            onBlur={commitDraft}
+            onKeyDown={commitOnEnter}
+            style={{ display: "contents" }}
+          >
+            <SearchField
+              testId="sales-search"
+              searchLabel="Tìm đơn hàng"
+              placeholder={labelFor("field", "search_hint")}
+              query={query}
+              onQuery={stageQuery}
+            />
           </div>
           {allowCreate ? (
             <button
@@ -472,13 +600,31 @@ export function SalesFrame({
             )
           }
           headers={[
-            <th scope="col" key="date">{labelFor("field", "date")}</th>,
-            <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
-            <th scope="col" key="brand">{labelFor("entity", "brand")}</th>,
-            <th scope="col" key="quantity" className="num">{labelFor("field", "quantity")}</th>,
-            ...(showStatus ? [<th scope="col" key="status">{labelFor("field", "status")}</th>] : []),
-            <th scope="col" key="amount-to-collect" className="num">{labelFor("money", "goods_amount")}</th>,
-            <th scope="col" key="order-paid" className="num">{labelFor("money", "order_paid")}</th>,
+            <th scope="col" key="date">
+              {labelFor("field", "date")}
+            </th>,
+            <th scope="col" key="customer">
+              {labelFor("entity", "customer")}
+            </th>,
+            <th scope="col" key="brand">
+              {labelFor("entity", "brand")}
+            </th>,
+            <th scope="col" key="quantity" className="num">
+              {labelFor("field", "quantity")}
+            </th>,
+            ...(showStatus
+              ? [
+                  <th scope="col" key="status">
+                    {labelFor("field", "status")}
+                  </th>,
+                ]
+              : []),
+            <th scope="col" key="amount-to-collect" className="num">
+              {labelFor("money", "goods_amount")}
+            </th>,
+            <th scope="col" key="order-paid" className="num">
+              {labelFor("money", "order_paid")}
+            </th>,
           ]}
         >
           {visibleRows.map((row) => {
@@ -493,11 +639,19 @@ export function SalesFrame({
                   void openSalesView(loader, row.id);
                 }}
               >
-                <td className="cell-muted"><SmartDate at={row.createdAt} /></td>
-                <td className="cell-primary" title={row.customerName}>{row.customerName}</td>
+                <td className="cell-muted">
+                  <SmartDate at={row.createdAt} />
+                </td>
+                <td className="cell-primary" title={row.customerName}>
+                  {row.customerName}
+                </td>
                 <td title={row.brandDisplay}>{row.brandDisplay}</td>
                 <td className="num">
-                  {row.quantityLabel === "—" ? <span className="cell-faint">—</span> : row.quantityLabel}
+                  {row.quantityLabel === "—" ? (
+                    <span className="cell-faint">—</span>
+                  ) : (
+                    row.quantityLabel
+                  )}
                 </td>
                 {showStatus ? (
                   <td>
@@ -507,10 +661,18 @@ export function SalesFrame({
                   </td>
                 ) : null}
                 <td className="num">
-                  {totalText === null ? <span className="cell-faint">—</span> : totalText}
+                  {totalText === null ? (
+                    <span className="cell-faint">—</span>
+                  ) : (
+                    totalText
+                  )}
                 </td>
                 <td className="num">
-                  {paidText === null ? <span className="cell-faint">—</span> : paidText}
+                  {paidText === null ? (
+                    <span className="cell-faint">—</span>
+                  ) : (
+                    paidText
+                  )}
                 </td>
               </tr>
             );
@@ -539,8 +701,8 @@ export function SalesFrame({
           selectedGroup={createGroup}
           onSelectGroup={setCreateGroup}
           onDraft={(next) => {
-          if (!("orderId" in next)) setCreateDraft(next);
-        }}
+            if (!("orderId" in next)) setCreateDraft(next);
+          }}
           alert={activeAlert}
           pending={pending}
           onCancel={() => setDrawer({ kind: "closed" })}
@@ -548,8 +710,12 @@ export function SalesFrame({
       </Drawer>
 
       <Drawer
-        isOpen={drawer.kind === "edit" && activeOrder !== null && editDraft !== null}
-        title={activeOrder ? `Sửa · ${activeOrder.customer.name}` : "Sửa đơn hàng"}
+        isOpen={
+          drawer.kind === "edit" && activeOrder !== null && editDraft !== null
+        }
+        title={
+          activeOrder ? `Sửa · ${activeOrder.customer.name}` : "Sửa đơn hàng"
+        }
         onClose={() => {
           if (activeOrder) setDrawer({ kind: "view", orderId: activeOrder.id });
           else setDrawer({ kind: "closed" });
@@ -565,7 +731,8 @@ export function SalesFrame({
             pending={pending}
             onDraft={setEditDraft}
             onCancel={() => {
-              if (activeOrder) setDrawer({ kind: "view", orderId: activeOrder.id });
+              if (activeOrder)
+                setDrawer({ kind: "view", orderId: activeOrder.id });
             }}
           />
         ) : null}
@@ -576,12 +743,17 @@ export function SalesFrame({
         title={activeOrder ? activeOrder.customer.name : ""}
         status={
           activeOrder && placedActive ? (
-            <span className={`order-pill order-pill--${placedActive.face}`} data-testid="sales-view-pill">
+            <span
+              className={`order-pill order-pill--${placedActive.face}`}
+              data-testid="sales-view-pill"
+            >
               {FACE_LABEL[placedActive.face]}
             </span>
           ) : undefined
         }
-        subtitle={activeOrder ? <OrderHeaderMeta order={activeOrder} /> : undefined}
+        subtitle={
+          activeOrder ? <OrderHeaderMeta order={activeOrder} /> : undefined
+        }
         onPrint={
           activeOrder && placedActive && activeOrder.state !== "cancel"
             ? () => {
@@ -604,9 +776,15 @@ export function SalesFrame({
                 <thead>
                   <tr>
                     <th scope="col">{labelFor("entity", "product")}</th>
-                    <th scope="col" className="num">{labelFor("field", "quantity")}</th>
-                    <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
-                    <th scope="col" className="num">{labelFor("money", "line_amount")}</th>
+                    <th scope="col" className="num">
+                      {labelFor("field", "quantity")}
+                    </th>
+                    <th scope="col" className="num">
+                      {labelFor("field", "unit_price")}
+                    </th>
+                    <th scope="col" className="num">
+                      {labelFor("money", "line_amount")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -622,7 +800,8 @@ export function SalesFrame({
                               ? `${line.productName} · ${activeOrder.brand}`
                               : line.productName}
                           </div>
-                          {line.designFileKey && line.designFileKey !== activeOrder.designFileKey ? (
+                          {line.designFileKey &&
+                          line.designFileKey !== activeOrder.designFileKey ? (
                             <button
                               type="button"
                               className="sales-inline-link"
@@ -632,20 +811,34 @@ export function SalesFrame({
                             </button>
                           ) : null}
                         </td>
-                        <td className="num" data-testid={`sales-line-qty-${line.id}`}>
-                          {quantityLabel(line.ledger.settled, line.productGroup)}
+                        <td
+                          className="num"
+                          data-testid={`sales-line-qty-${line.id}`}
+                        >
+                          {quantityLabel(
+                            line.ledger.settled,
+                            line.productGroup,
+                          )}
                         </td>
                         <td className="num">
-                          {line.unitPrice !== null ? formatAmount(line.unitPrice) : "—"}
+                          {line.unitPrice !== null
+                            ? formatAmount(line.unitPrice)
+                            : "—"}
                         </td>
-                        <td className="num" data-testid={`sales-line-amount-${line.id}`}>
+                        <td
+                          className="num"
+                          data-testid={`sales-line-amount-${line.id}`}
+                        >
                           {formatAmount(line.lineAmount)}
                         </td>
                       </tr>
                     </Fragment>
                   ))}
                   {activeOrder.toolAmount > 0 ? (
-                    <tr className="order-line--tool" data-testid="sales-view-tool-row">
+                    <tr
+                      className="order-line--tool"
+                      data-testid="sales-view-tool-row"
+                    >
                       <td className="order-line__name">
                         {activeOrder.printType === "offset"
                           ? labelFor("work_tool", "plate")
@@ -663,7 +856,9 @@ export function SalesFrame({
                           ? formatAmount(activeOrder.tool.cylinderUnitPrice)
                           : "—"}
                       </td>
-                      <td className="num">{formatAmount(activeOrder.toolAmount)}</td>
+                      <td className="num">
+                        {formatAmount(activeOrder.toolAmount)}
+                      </td>
                     </tr>
                   ) : null}
                 </tbody>
@@ -689,7 +884,8 @@ export function SalesFrame({
                       type="button"
                       className="order-thumb"
                       onClick={() => {
-                        if (activeOrder.designFileKey) setZoomKey(activeOrder.designFileKey);
+                        if (activeOrder.designFileKey)
+                          setZoomKey(activeOrder.designFileKey);
                       }}
                     >
                       <OrderThumbContent
@@ -719,20 +915,25 @@ export function SalesFrame({
                     <Fragment key={line.label}>
                       <span
                         className={
-                          canCollectActive && line.testId === "sales-money-receivable"
+                          canCollectActive &&
+                          line.testId === "sales-money-receivable"
                             ? "order-pay__label sales-due-label"
                             : line.strong
                               ? "order-pay__label order-pay__total"
                               : "order-pay__label"
                         }
                       >
-                        {canCollectActive && line.testId === "sales-money-receivable" ? (
+                        {canCollectActive &&
+                        line.testId === "sales-money-receivable" ? (
                           <button
                             type="button"
                             data-testid="sales-collect-toggle"
                             className={`sales-collect-toggle${receiptOpen ? " is-open" : ""}`}
                             onClick={() =>
-                              setReceiptToggle({ orderId: activeOrder.id, open: !receiptOpen })
+                              setReceiptToggle({
+                                orderId: activeOrder.id,
+                                open: !receiptOpen,
+                              })
                             }
                           >
                             {receiptOpen ? "− Thu tiền" : "+ Thu tiền"}
@@ -746,7 +947,9 @@ export function SalesFrame({
                       >
                         {line.value}
                       </span>
-                      {line.underline ? <div className="order-pay__rule" /> : null}
+                      {line.underline ? (
+                        <div className="order-pay__rule" />
+                      ) : null}
                     </Fragment>
                   ))}
                 </div>
@@ -764,7 +967,9 @@ export function SalesFrame({
                       className="inline-field__input"
                       aria-label="Khóa tệp thiết kế mới"
                       value={designKeyInput}
-                      onChange={(event) => setDesignKeyInput(event.target.value)}
+                      onChange={(event) =>
+                        setDesignKeyInput(event.target.value)
+                      }
                     />
                   </InlineField>
                   <input
@@ -783,7 +988,11 @@ export function SalesFrame({
                       {uploadDesignError}
                     </span>
                   )}
-                  <button type="submit" className="button button--primary" disabled={pending}>
+                  <button
+                    type="submit"
+                    className="button button--primary"
+                    disabled={pending}
+                  >
                     Lưu tệp
                   </button>
                 </Form>
@@ -819,14 +1028,18 @@ export function SalesFrame({
               onPrintContract={
                 activeOrder.state !== "cancel"
                   ? () => {
-                      void pdfPreview.open(orderSheetPdfSpec("contract", activeOrder));
+                      void pdfPreview.open(
+                        orderSheetPdfSpec("contract", activeOrder),
+                      );
                     }
                   : undefined
               }
               onPrintPaymentRequest={
                 activeOrder.state === "sale" && activeOrder.orderReceivable > 0
                   ? () => {
-                      void pdfPreview.open(orderSheetPdfSpec("payment_request", activeOrder));
+                      void pdfPreview.open(
+                        orderSheetPdfSpec("payment_request", activeOrder),
+                      );
                     }
                   : undefined
               }
@@ -843,10 +1056,18 @@ export function SalesFrame({
           aria-label="Xem tệp thiết kế"
           onClick={() => setZoomKey(null)}
         >
-          <div className="design-zoom__frame" onClick={(event) => event.stopPropagation()}>
+          <div
+            className="design-zoom__frame"
+            onClick={(event) => event.stopPropagation()}
+          >
             <p>{zoomKey}</p>
             {isDesignPdf(zoomKey) ? (
-              <a className="button" href={designFileUrl(zoomKey)} target="_blank" rel="noreferrer">
+              <a
+                className="button"
+                href={designFileUrl(zoomKey)}
+                target="_blank"
+                rel="noreferrer"
+              >
                 Mở file
               </a>
             ) : (
@@ -859,7 +1080,11 @@ export function SalesFrame({
                 }}
               />
             )}
-            <button type="button" className="button" onClick={() => setZoomKey(null)}>
+            <button
+              type="button"
+              className="button"
+              onClick={() => setZoomKey(null)}
+            >
               {labelFor("action", "close")}
             </button>
           </div>

@@ -1,5 +1,10 @@
 import type { Actor } from "../model/actor.ts";
-import { assertChangeEntry, isEdit, type ChangeEntry, type ChangeEntity } from "../model/change-log.ts";
+import {
+  assertChangeEntry,
+  isEdit,
+  type ChangeEntry,
+  type ChangeEntity,
+} from "../model/change-log.ts";
 import type { Env } from "./auth.ts";
 
 const INSERT_CHANGE =
@@ -27,7 +32,9 @@ export async function listChanges(
   entityId: string,
   limit = 20,
 ): Promise<ChangeRecord[]> {
-  const result = await env.DB.prepare(SELECT_CHANGES).bind(entity, entityId, limit).all<ChangeRecord>();
+  const result = await env.DB.prepare(SELECT_CHANGES)
+    .bind(entity, entityId, limit)
+    .all<ChangeRecord>();
   return result.results ?? [];
 }
 
@@ -86,7 +93,9 @@ export function recordFields(
         field: change.field,
         before: change.before,
         after: change.after,
-        ...(reason === undefined || reason === null || reason === "" ? {} : { reason }),
+        ...(reason === undefined || reason === null || reason === ""
+          ? {}
+          : { reason }),
       }),
     ),
   );

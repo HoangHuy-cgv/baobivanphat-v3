@@ -48,14 +48,18 @@ describe("option A pouch matrix", () => {
   });
 
   it("derives spout size, seal, and handle from stand_up spout closures", () => {
-    expect(defaultsForStyleClosure("laminated_pouch", "stand_up_pouch", "spout_16")).toEqual({
+    expect(
+      defaultsForStyleClosure("laminated_pouch", "stand_up_pouch", "spout_16"),
+    ).toEqual({
       sealType: "none",
       closure: "spout",
       spoutMm: "16",
       handleType: "fit_handle",
       features: [],
     });
-    expect(defaultsForStyleClosure("laminated_pouch", "stand_up_pouch", "spout_10")).toEqual({
+    expect(
+      defaultsForStyleClosure("laminated_pouch", "stand_up_pouch", "spout_10"),
+    ).toEqual({
       sealType: "none",
       closure: "spout",
       spoutMm: "10",
@@ -63,18 +67,23 @@ describe("option A pouch matrix", () => {
       features: [],
     });
     expect(
-      defaultsForStyleClosure("laminated_pouch", "stand_up_pouch", "zipper").handleType,
+      defaultsForStyleClosure("laminated_pouch", "stand_up_pouch", "zipper")
+        .handleType,
     ).toBe("none");
   });
 
   it("pins back seals on side_gusset and pillow_bag and clears the rest", () => {
-    expect(defaultsForStyleClosure("laminated_pouch", "side_gusset", "open").sealType).toBe(
-      "back_center",
-    );
-    expect(defaultsForStyleClosure("laminated_pouch", "pillow_bag", "zipper").sealType).toBe(
-      "back_center",
-    );
-    expect(defaultsForStyleClosure("laminated_pouch", "three_side_seal", "open")).toEqual({
+    expect(
+      defaultsForStyleClosure("laminated_pouch", "side_gusset", "open")
+        .sealType,
+    ).toBe("back_center");
+    expect(
+      defaultsForStyleClosure("laminated_pouch", "pillow_bag", "zipper")
+        .sealType,
+    ).toBe("back_center");
+    expect(
+      defaultsForStyleClosure("laminated_pouch", "three_side_seal", "open"),
+    ).toEqual({
       sealType: "none",
       closure: "open",
       spoutMm: "",
@@ -85,7 +94,11 @@ describe("option A pouch matrix", () => {
 
   it("fixes single-film closures per style with no seal, handle, or features", () => {
     expect(
-      defaultsForStyleClosure("single_film_pouch", "adhesive_tape_bag", "adhesive_tape"),
+      defaultsForStyleClosure(
+        "single_film_pouch",
+        "adhesive_tape_bag",
+        "adhesive_tape",
+      ),
     ).toEqual({
       sealType: "none",
       closure: "adhesive_tape",
@@ -93,9 +106,10 @@ describe("option A pouch matrix", () => {
       handleType: "none",
       features: [],
     });
-    expect(defaultsForStyleClosure("single_film_pouch", "flat_open_bag", "open").closure).toBe(
-      "open",
-    );
+    expect(
+      defaultsForStyleClosure("single_film_pouch", "flat_open_bag", "open")
+        .closure,
+    ).toBe("open");
   });
 
   it("reads the spout ui key back from a stored spec", () => {
@@ -106,9 +120,11 @@ describe("option A pouch matrix", () => {
   });
 
   it("offers the locked exception chips per style", () => {
-    const spout16 = exceptionChipsFor("laminated_pouch", "stand_up_pouch", "spout_16").map(
-      (entry) => entry.key,
-    );
+    const spout16 = exceptionChipsFor(
+      "laminated_pouch",
+      "stand_up_pouch",
+      "spout_16",
+    ).map((entry) => entry.key);
     expect(spout16).toEqual(["no_handle", "side_handle"]);
     expect(
       exceptionChipsFor("laminated_pouch", "stand_up_pouch", "spout_10").map(
@@ -116,21 +132,33 @@ describe("option A pouch matrix", () => {
       ),
     ).toEqual(["add_fit_handle"]);
     expect(
-      exceptionChipsFor("single_film_pouch", "flat_open_bag", "open").map((entry) => entry.key),
+      exceptionChipsFor("single_film_pouch", "flat_open_bag", "open").map(
+        (entry) => entry.key,
+      ),
     ).toEqual(["zipper_mouth", "tube_side_gusset"]);
-    const zipperMouth = exceptionChipsFor("single_film_pouch", "flat_open_bag", "open")[0]!;
+    const zipperMouth = exceptionChipsFor(
+      "single_film_pouch",
+      "flat_open_bag",
+      "open",
+    )[0]!;
     expect(zipperMouth.on).toMatchObject({ closure: "zipper" });
     expect(zipperMouth.off).toMatchObject({ closure: "open" });
-    const tag = exceptionChipsFor("laminated_pouch", "three_side_seal", "open").find(
-      (entry) => entry.key === "add_tag",
-    )!;
+    const tag = exceptionChipsFor(
+      "laminated_pouch",
+      "three_side_seal",
+      "open",
+    ).find((entry) => entry.key === "add_tag")!;
     expect(tag.on).toMatchObject({ toggleFeature: "tag" });
   });
 
   it("strips the brand suffix for display titles", () => {
-    expect(shortProductName("Túi Bún Bò - Hương Việt", "Hương Việt")).toBe("Túi Bún Bò");
+    expect(shortProductName("Túi Bún Bò - Hương Việt", "Hương Việt")).toBe(
+      "Túi Bún Bò",
+    );
     expect(shortProductName("Túi Bún Bò", "Hương Việt")).toBe("Túi Bún Bò");
-    expect(shortProductName("Túi Bún Bò - Hương Việt", null)).toBe("Túi Bún Bò - Hương Việt");
+    expect(shortProductName("Túi Bún Bò - Hương Việt", null)).toBe(
+      "Túi Bún Bò - Hương Việt",
+    );
     expect(shortProductName("Túi Bún Bò", "")).toBe("Túi Bún Bò");
   });
 });

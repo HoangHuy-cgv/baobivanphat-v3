@@ -1,5 +1,13 @@
 import { labelFor } from "../../../labels/index.ts";
-import { CatalogTable, ExportCsvButton, formatTableMoney, Pagination, SmartDate, useTablePage, type CsvColumn } from "../../platform/public.ts";
+import {
+  CatalogTable,
+  ExportCsvButton,
+  formatTableMoney,
+  Pagination,
+  SmartDate,
+  useTablePage,
+  type CsvColumn,
+} from "../../platform/public.ts";
 import { formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView, StockUnitFilter } from "./types.ts";
 
@@ -17,8 +25,12 @@ export function filterStockOrders(
     })
     .filter((order) => {
       if (!normalized) return true;
-      const matchSupplier = order.supplier.name.toLowerCase().includes(normalized);
-      const matchLines = order.lines.some((l) => l.name.toLowerCase().includes(normalized));
+      const matchSupplier = order.supplier.name
+        .toLowerCase()
+        .includes(normalized);
+      const matchLines = order.lines.some((l) =>
+        l.name.toLowerCase().includes(normalized),
+      );
       return matchSupplier || matchLines;
     });
 }
@@ -39,16 +51,38 @@ export function StockPurchaseExport({
       rows={filterStockOrders(orders, query, unitFilter)}
       columns={
         [
-          { header: labelFor("field", "date"), value: (order) => order.createdAt.slice(0, 10) },
-          { header: labelFor("entity", "material"), value: (order) => order.lines.map((line) => line.name).join(", ") },
-          { header: labelFor("field", "quantity"), value: (order) => order.lines.reduce((sum, line) => sum + line.quantity, 0) },
-          { header: labelFor("entity", "supplier"), value: (order) => order.supplier.name },
-          { header: labelFor("field", "amount"), value: (order) => order.amount },
+          {
+            header: labelFor("field", "date"),
+            value: (order) => order.createdAt.slice(0, 10),
+          },
+          {
+            header: labelFor("entity", "material"),
+            value: (order) => order.lines.map((line) => line.name).join(", "),
+          },
+          {
+            header: labelFor("field", "quantity"),
+            value: (order) =>
+              order.lines.reduce((sum, line) => sum + line.quantity, 0),
+          },
+          {
+            header: labelFor("entity", "supplier"),
+            value: (order) => order.supplier.name,
+          },
+          {
+            header: labelFor("field", "amount"),
+            value: (order) => order.amount,
+          },
           {
             header: labelFor("accounting_unit", "unit"),
-            value: (order) => (order.unit === "blowing_machine" ? labelFor("accounting_unit", "blowing_machine") : labelFor("accounting_unit", "van_phat")),
+            value: (order) =>
+              order.unit === "blowing_machine"
+                ? labelFor("accounting_unit", "blowing_machine")
+                : labelFor("accounting_unit", "van_phat"),
           },
-          { header: labelFor("field", "status"), value: (order) => labelFor("purchase_order_state", order.state) },
+          {
+            header: labelFor("field", "status"),
+            value: (order) => labelFor("purchase_order_state", order.state),
+          },
         ] satisfies CsvColumn<PurchaseOrderView>[]
       }
     />
@@ -68,8 +102,16 @@ export function StockPurchaseTab({
 }) {
   const filtered = filterStockOrders(orders, query, unitFilter);
 
-  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
-    useTablePage(filtered.length, `stock:${unitFilter}:${query}`);
+  const {
+    wrapRef,
+    padY,
+    pageSize,
+    safePage,
+    pageCount,
+    start,
+    setPage,
+    pageItems,
+  } = useTablePage(filtered.length, `stock:${unitFilter}:${query}`);
   const visible = filtered.slice(start, start + pageSize);
 
   return (
@@ -81,13 +123,27 @@ export function StockPurchaseTab({
         total={filtered.length}
         label={labelFor("entity", "material")}
         headers={[
-          <th scope="col" key="date">{labelFor("field", "date")}</th>,
-          <th scope="col" key="material">{labelFor("entity", "material")}</th>,
-          <th scope="col" key="quantity" className="num">{labelFor("field", "quantity")}</th>,
-          <th scope="col" key="supplier">{labelFor("entity", "supplier")}</th>,
-          <th scope="col" key="amount" className="num">{labelFor("field", "amount")}</th>,
-          <th scope="col" key="unit" className="center">{labelFor("accounting_unit", "unit")}</th>,
-          <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
+          <th scope="col" key="date">
+            {labelFor("field", "date")}
+          </th>,
+          <th scope="col" key="material">
+            {labelFor("entity", "material")}
+          </th>,
+          <th scope="col" key="quantity" className="num">
+            {labelFor("field", "quantity")}
+          </th>,
+          <th scope="col" key="supplier">
+            {labelFor("entity", "supplier")}
+          </th>,
+          <th scope="col" key="amount" className="num">
+            {labelFor("field", "amount")}
+          </th>,
+          <th scope="col" key="unit" className="center">
+            {labelFor("accounting_unit", "unit")}
+          </th>,
+          <th scope="col" key="status" className="center">
+            {labelFor("field", "status")}
+          </th>,
         ]}
         colgroup={
           <colgroup>
@@ -102,9 +158,21 @@ export function StockPurchaseTab({
         }
       >
         {visible.map((order) => {
-          const totalOrdered = order.lines.reduce((acc, l) => acc + l.quantity, 0);
-          const totalNetReceived = order.lines.reduce((acc, l) => acc + l.netReceived, 0);
-          const ratio = totalOrdered > 0 ? Math.min(100, Math.round((totalNetReceived / totalOrdered) * 100)) : 0;
+          const totalOrdered = order.lines.reduce(
+            (acc, l) => acc + l.quantity,
+            0,
+          );
+          const totalNetReceived = order.lines.reduce(
+            (acc, l) => acc + l.netReceived,
+            0,
+          );
+          const ratio =
+            totalOrdered > 0
+              ? Math.min(
+                  100,
+                  Math.round((totalNetReceived / totalOrdered) * 100),
+                )
+              : 0;
           const unit = order.lines[0]?.unit ?? "kg";
           const materialNames = order.lines.map((l) => l.name).join(", ");
           const unitLabel = labelFor("unit", unit);
@@ -116,8 +184,12 @@ export function StockPurchaseTab({
               data-testid={`stock-order-row-${order.id}`}
               onClick={() => onSelectOrder(order.id)}
             >
-              <td className="cell-muted"><SmartDate at={order.createdAt} /></td>
-              <td className="cell-primary" title={materialNames}>{materialNames}</td>
+              <td className="cell-muted">
+                <SmartDate at={order.createdAt} />
+              </td>
+              <td className="cell-primary" title={materialNames}>
+                {materialNames}
+              </td>
               <td className="num">
                 <span
                   className="purchase-qty-inline"
@@ -135,14 +207,20 @@ export function StockPurchaseTab({
                 </span>
               </td>
               <td title={order.supplier.name}>{order.supplier.name}</td>
-              <td className="num">{formatTableMoney(order.amount) ?? <span className="cell-faint">—</span>}</td>
+              <td className="num">
+                {formatTableMoney(order.amount) ?? (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
               <td className="center">
                 {order.unit === "blowing_machine"
                   ? labelFor("accounting_unit", "blowing_machine")
                   : labelFor("accounting_unit", "van_phat")}
               </td>
               <td className="center">
-                <span className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}>
+                <span
+                  className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}
+                >
                   {labelFor("purchase_order_state", order.state)}
                 </span>
               </td>

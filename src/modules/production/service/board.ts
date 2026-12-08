@@ -6,7 +6,11 @@ import {
   type CatalogMaterial,
   type CatalogProduct,
 } from "../../catalog/public.ts";
-import { gate2Refusal, listOrderViews, type OrderView } from "../../sales/public.ts";
+import {
+  gate2Refusal,
+  listOrderViews,
+  type OrderView,
+} from "../../sales/public.ts";
 import { toQuantity } from "../../supply/public.ts";
 import {
   accessoryTargetMicros,
@@ -18,7 +22,14 @@ import {
   type WorkOrderOrigin,
 } from "../model/production.ts";
 import { json, withSession } from "./session.ts";
-import { listFlagRows, listStageRows, listWorkOrderRows, type FlagRow, type StageRow, type WorkOrderRow } from "./store.ts";
+import {
+  listFlagRows,
+  listStageRows,
+  listWorkOrderRows,
+  type FlagRow,
+  type StageRow,
+  type WorkOrderRow,
+} from "./store.ts";
 import { productionBoardView, productionOptionsView } from "./views.ts";
 import type {
   BoardCard,
@@ -37,18 +48,27 @@ export type SalesIndex = {
 export async function readSalesIndex(env: Env): Promise<SalesIndex> {
   const orders = await listOrderViews(env);
   const byOrderId = new Map(orders.map((order) => [order.id, order]));
-  const byLineId = new Map<string, { order: OrderView; line: OrderView["lines"][number] }>();
+  const byLineId = new Map<
+    string,
+    { order: OrderView; line: OrderView["lines"][number] }
+  >();
   for (const order of orders) {
     for (const line of order.lines) byLineId.set(line.id, { order, line });
   }
   return { orders, byOrderId, byLineId };
 }
 
-function stageOf(stages: readonly StageRow[], stage: Stage): StageRow | undefined {
+function stageOf(
+  stages: readonly StageRow[],
+  stage: Stage,
+): StageRow | undefined {
   return stages.find((entry) => entry.stage === stage);
 }
 
-export function producedMicrosOf(order: WorkOrderRow, stages: readonly StageRow[]): number {
+export function producedMicrosOf(
+  order: WorkOrderRow,
+  stages: readonly StageRow[],
+): number {
   const terminal = order.productGroup === "laminated_roll" ? "laminate" : "cut";
   return stageOf(stages, terminal)?.outputMicros ?? 0;
 }
@@ -65,11 +85,17 @@ export function stageTargetMicros(
   );
 }
 
-export function settlementBlocked(order: WorkOrderRow, sales: SalesIndex): boolean {
+export function settlementBlocked(
+  order: WorkOrderRow,
+  sales: SalesIndex,
+): boolean {
   if (order.salesOrderId === null) return false;
   const salesOrder = sales.byOrderId.get(order.salesOrderId);
   if (salesOrder === undefined) return true;
-  return gate2Refusal(salesOrder.paymentMode, salesOrder.orderReceivable) === "gate2_receivable_unpaid";
+  return (
+    gate2Refusal(salesOrder.paymentMode, salesOrder.orderReceivable) ===
+    "gate2_receivable_unpaid"
+  );
 }
 
 const NOT_CLOSED = new Set(["ready", "in_progress"]);
@@ -87,18 +113,28 @@ export type BoardCardPlacement = {
 };
 
 export function currentStageOf(stages: readonly StageRow[]): StageRow | null {
-  const open = [...stages].sort((left, right) => left.sequence - right.sequence);
-  return open.find((stage) => stage.doneAt === null) ?? open[open.length - 1] ?? null;
+  const open = [...stages].sort(
+    (left, right) => left.sequence - right.sequence,
+  );
+  return (
+    open.find((stage) => stage.doneAt === null) ?? open[open.length - 1] ?? null
+  );
 }
 
 export function suggestTargetFor(
   product: CatalogProduct | undefined,
   quantityMicros: number,
 ): number | null {
-  return suggestLaminateTargetMicros(quantityMicros, product?.spec.cutPitchMm ?? null);
+  return suggestLaminateTargetMicros(
+    quantityMicros,
+    product?.spec.cutPitchMm ?? null,
+  );
 }
 
-function planHasLaminate(order: WorkOrderRow, stages: readonly StageRow[]): boolean {
+function planHasLaminate(
+  order: WorkOrderRow,
+  stages: readonly StageRow[],
+): boolean {
   if (stages.some((stage) => stage.stage === "laminate")) return true;
   return order.productGroup === "laminated_roll";
 }
@@ -110,25 +146,37 @@ function placementOf(
   sales: SalesIndex,
   products: Map<string, CatalogProduct>,
 ): BoardCardPlacement | null {
-  const salesOrder = order.salesOrderId === null ? null : (sales.byOrderId.get(order.salesOrderId) ?? null);
+  const salesOrder =
+    order.salesOrderId === null
+      ? null
+      : (sales.byOrderId.get(order.salesOrderId) ?? null);
   const product = products.get(order.productId);
   if (order.state === "draft") {
     const hasLaminate = planHasLaminate(order, stages);
-    const suggestion = hasLaminate ? suggestTargetFor(product, order.quantityMicros) : null;
+    const suggestion = hasLaminate
+      ? suggestTargetFor(product, order.quantityMicros)
+      : null;
     return {
       column: "draft",
       order,
       current: null,
       flag,
       salesOrder,
-      laminateTargetMicros: hasLaminate ? (order.laminateTargetMicros ?? suggestion) : null,
-      laminateTargetSuggested: hasLaminate && order.laminateTargetMicros === null && suggestion !== null,
+      laminateTargetMicros: hasLaminate
+        ? (order.laminateTargetMicros ?? suggestion)
+        : null,
+      laminateTargetSuggested:
+        hasLaminate &&
+        order.laminateTargetMicros === null &&
+        suggestion !== null,
     };
   }
   const current = currentStageOf(stages);
   if (current === null) return null;
   const suggestion =
-    current.stage === "laminate" ? suggestTargetFor(product, order.quantityMicros) : null;
+    current.stage === "laminate"
+      ? suggestTargetFor(product, order.quantityMicros)
+      : null;
   return {
     column: current.stage,
     order,
@@ -136,13 +184,19 @@ function placementOf(
     flag,
     salesOrder,
     laminateTargetMicros:
-      current.stage === "laminate" ? (order.laminateTargetMicros ?? suggestion) : null,
+      current.stage === "laminate"
+        ? (order.laminateTargetMicros ?? suggestion)
+        : null,
     laminateTargetSuggested:
-      current.stage === "laminate" && order.laminateTargetMicros === null && suggestion !== null,
+      current.stage === "laminate" &&
+      order.laminateTargetMicros === null &&
+      suggestion !== null,
   };
 }
 
-export function cardActive(placement: Pick<BoardCardPlacement, "current" | "flag">): boolean {
+export function cardActive(
+  placement: Pick<BoardCardPlacement, "current" | "flag">,
+): boolean {
   return (
     placement.current !== null &&
     placement.current.claimedAt !== null &&
@@ -150,7 +204,10 @@ export function cardActive(placement: Pick<BoardCardPlacement, "current" | "flag
   );
 }
 
-function cardTargetMicros(placement: BoardCardPlacement, stages: readonly StageRow[]): number | null {
+function cardTargetMicros(
+  placement: BoardCardPlacement,
+  stages: readonly StageRow[],
+): number | null {
   if (placement.column === "draft") return null;
   if (placement.column === "laminate") return placement.laminateTargetMicros;
   if (placement.column === "cut") return placement.order.quantityMicros;
@@ -161,7 +218,8 @@ function cardTargetMicros(placement: BoardCardPlacement, stages: readonly StageR
 }
 
 function cardUnitOf(placement: BoardCardPlacement): string {
-  if (placement.column === "draft") return productUnit(placement.order.productGroup);
+  if (placement.column === "draft")
+    return productUnit(placement.order.productGroup);
   if (placement.column === "laminate") return "meter";
   return "piece";
 }
@@ -171,7 +229,10 @@ function cardOutputMicros(placement: BoardCardPlacement): number {
   return placement.current.outputMicros;
 }
 
-function orderPlacements(left: BoardCardPlacement, right: BoardCardPlacement): number {
+function orderPlacements(
+  left: BoardCardPlacement,
+  right: BoardCardPlacement,
+): number {
   const leftActive = cardActive(left);
   const rightActive = cardActive(right);
   if (leftActive !== rightActive) return leftActive ? -1 : 1;
@@ -183,14 +244,19 @@ function orderPlacements(left: BoardCardPlacement, right: BoardCardPlacement): n
     const rightAt = right.flag.pausedAt?.getTime() ?? 0;
     if (leftAt !== rightAt) return rightAt - leftAt;
   }
-  if (left.flag.priority !== right.flag.priority) return left.flag.priority ? -1 : 1;
+  if (left.flag.priority !== right.flag.priority)
+    return left.flag.priority ? -1 : 1;
   if (left.order.createdAt.getTime() !== right.order.createdAt.getTime()) {
     return right.order.createdAt.getTime() - left.order.createdAt.getTime();
   }
   return right.order.code.localeCompare(left.order.code);
 }
 
-function cardOf(placement: BoardCardPlacement, stages: readonly StageRow[], sales: SalesIndex): BoardCard {
+function cardOf(
+  placement: BoardCardPlacement,
+  stages: readonly StageRow[],
+  sales: SalesIndex,
+): BoardCard {
   const { order, current, flag, salesOrder } = placement;
   const unit = cardUnitOf(placement);
   const targetMicros = cardTargetMicros(placement, stages);
@@ -222,7 +288,12 @@ function cardOf(placement: BoardCardPlacement, stages: readonly StageRow[], sale
   };
 }
 
-const BOARD_COLUMNS: BoardColumnId[] = ["draft", "laminate", "cut", "accessories"];
+const BOARD_COLUMNS: BoardColumnId[] = [
+  "draft",
+  "laminate",
+  "cut",
+  "accessories",
+];
 
 export type ProductionScreenReads = {
   rows: WorkOrderRow[];
@@ -235,10 +306,14 @@ export type ProductionScreenReads = {
   bom: Map<string, { materialId: string; quantityMicros: number }[]>;
 };
 
-export async function loadProductionScreenReads(env: Env): Promise<ProductionScreenReads> {
+export async function loadProductionScreenReads(
+  env: Env,
+): Promise<ProductionScreenReads> {
   const rows = await listWorkOrderRows(env);
   const liveIds = new Set(
-    rows.filter((row) => row.state === "draft" || NOT_CLOSED.has(row.state)).map((row) => row.id),
+    rows
+      .filter((row) => row.state === "draft" || NOT_CLOSED.has(row.state))
+      .map((row) => row.id),
   );
   const ids = [...liveIds];
   const [stages, flags, sales, catalogList, materials] = await Promise.all([
@@ -258,7 +333,9 @@ export async function loadProductionScreenReads(env: Env): Promise<ProductionScr
 
 function boardColumnsOf(reads: ProductionScreenReads): BoardColumn[] {
   const { rows, sales, products, stages, flags } = reads;
-  const live = rows.filter((row) => row.state === "draft" || NOT_CLOSED.has(row.state));
+  const live = rows.filter(
+    (row) => row.state === "draft" || NOT_CLOSED.has(row.state),
+  );
   const stagesByOrder = new Map<string, StageRow[]>();
   for (const stage of stages) {
     const list = stagesByOrder.get(stage.workOrderId) ?? [];
@@ -278,7 +355,9 @@ function boardColumnsOf(reads: ProductionScreenReads): BoardColumn[] {
     const own = placed.filter((placement) => placement.column === column);
     const cards = own
       .sort(orderPlacements)
-      .map((placement) => cardOf(placement, stagesByOrder.get(placement.order.id) ?? [], sales));
+      .map((placement) =>
+        cardOf(placement, stagesByOrder.get(placement.order.id) ?? [], sales),
+      );
     return { column, cards };
   });
 }
@@ -301,76 +380,84 @@ function optionsDataOf(reads: ProductionScreenReads): {
 } {
   const { sales, catalogList, materials, bom } = reads;
   const catalog = new Map(catalogList.map((product) => [product.id, product]));
-  const materialNames = new Map(materials.map((material) => [material.id, material]));
+  const materialNames = new Map(
+    materials.map((material) => [material.id, material]),
+  );
 
-    const salesOrders: SalesOrderOption[] = [];
-    for (const order of sales.orders) {
-      if (order.state !== "sale") continue;
-      const lines = order.lines
-        .filter((line) => {
-          if (line.productGroup === "single_film_pouch") return false;
-          if (line.productGroup === "laminated_pouch" && line.route === null) return false;
-          const product = catalog.get(line.productId);
-          if (product === undefined || !product.hasBom) return false;
-          return (bom.get(line.productId) ?? []).length > 0;
-        })
-        .map((line) => {
-          const product = catalog.get(line.productId);
-          const needsLaminate = planFor(product, "sales", line.route).includes("laminate");
-          const suggestion = needsLaminate ? suggestTargetFor(product, line.quantityMicros) : null;
-          return {
-            id: line.id,
-            productId: line.productId,
-            productName: line.productName,
-            productGroup: line.productGroup,
-            quantity: line.quantity,
-            unit: productUnit(line.productGroup),
-            route: line.route,
-            laminateTargetSuggestion: suggestion === null ? null : toQuantity(suggestion),
-          };
-        });
-      if (lines.length === 0) continue;
-      salesOrders.push({
-        id: order.id,
-        code: order.code,
-        customerName: order.customer.name,
-        lines,
+  const salesOrders: SalesOrderOption[] = [];
+  for (const order of sales.orders) {
+    if (order.state !== "sale") continue;
+    const lines = order.lines
+      .filter((line) => {
+        if (line.productGroup === "single_film_pouch") return false;
+        if (line.productGroup === "laminated_pouch" && line.route === null)
+          return false;
+        const product = catalog.get(line.productId);
+        if (product === undefined || !product.hasBom) return false;
+        return (bom.get(line.productId) ?? []).length > 0;
+      })
+      .map((line) => {
+        const product = catalog.get(line.productId);
+        const needsLaminate = planFor(product, "sales", line.route).includes(
+          "laminate",
+        );
+        const suggestion = needsLaminate
+          ? suggestTargetFor(product, line.quantityMicros)
+          : null;
+        return {
+          id: line.id,
+          productId: line.productId,
+          productName: line.productName,
+          productGroup: line.productGroup,
+          quantity: line.quantity,
+          unit: productUnit(line.productGroup),
+          route: line.route,
+          laminateTargetSuggestion:
+            suggestion === null ? null : toQuantity(suggestion),
+        };
       });
-    }
+    if (lines.length === 0) continue;
+    salesOrders.push({
+      id: order.id,
+      code: order.code,
+      customerName: order.customer.name,
+      lines,
+    });
+  }
 
-    const stockProducts: StockProductOption[] = [];
-    for (const product of catalog.values()) {
-      if (product.productGroup !== "tui_ngcs" || !product.hasBom) continue;
-      const lines = bom.get(product.id) ?? [];
-      if (lines.length === 0) continue;
-      stockProducts.push({
-        id: product.id,
-        name: product.name,
-        productGroup: product.productGroup,
-        unit: productUnit(product.productGroup),
-        bomLines: lines.map((line) => {
-          const material = materialNames.get(line.materialId);
-          return {
-            materialId: line.materialId,
-            name: material?.name ?? line.materialId,
-            unit: material?.unit ?? "kg",
-            quantity: toQuantity(line.quantityMicros),
-          };
-        }),
-      });
-    }
+  const stockProducts: StockProductOption[] = [];
+  for (const product of catalog.values()) {
+    if (product.productGroup !== "tui_ngcs" || !product.hasBom) continue;
+    const lines = bom.get(product.id) ?? [];
+    if (lines.length === 0) continue;
+    stockProducts.push({
+      id: product.id,
+      name: product.name,
+      productGroup: product.productGroup,
+      unit: productUnit(product.productGroup),
+      bomLines: lines.map((line) => {
+        const material = materialNames.get(line.materialId);
+        return {
+          materialId: line.materialId,
+          name: material?.name ?? line.materialId,
+          unit: material?.unit ?? "kg",
+          quantity: toQuantity(line.quantityMicros),
+        };
+      }),
+    });
+  }
 
-    const materialOptions: MaterialOption[] = materials
-      .filter((material) => material.active && material.group !== "scrap")
-      .map((material) => ({
-        id: material.id,
-        name: material.name,
-        unit: material.unit ?? "kg",
-        group: material.group,
-        kind: material.kind,
-      }));
+  const materialOptions: MaterialOption[] = materials
+    .filter((material) => material.active && material.group !== "scrap")
+    .map((material) => ({
+      id: material.id,
+      name: material.name,
+      unit: material.unit ?? "kg",
+      group: material.group,
+      kind: material.kind,
+    }));
 
-    return { salesOrders, stockProducts, materials: materialOptions };
+  return { salesOrders, stockProducts, materials: materialOptions };
 }
 
 export async function productionOptions(
@@ -385,7 +472,10 @@ export async function productionOptions(
   });
 }
 
-export async function productionScreen(env: Env, request: Request): Promise<Response> {
+export async function productionScreen(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   return withSession(env, request, { screen: true }, async () => {
     const reads = await loadProductionScreenReads(env);
     return json(

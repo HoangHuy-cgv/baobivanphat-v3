@@ -19,7 +19,10 @@ export function escapeCsvCell(value: CsvValue): string {
   return text;
 }
 
-export function toCsv<T>(columns: ReadonlyArray<CsvColumn<T>>, rows: readonly T[]): string {
+export function toCsv<T>(
+  columns: ReadonlyArray<CsvColumn<T>>,
+  rows: readonly T[],
+): string {
   const head = columns.map((column) => escapeCsvCell(column.header)).join(",");
   const body = rows.map((row) =>
     columns.map((column) => escapeCsvCell(column.value(row))).join(","),
@@ -32,7 +35,9 @@ export function downloadCsv<T>(
   columns: ReadonlyArray<CsvColumn<T>>,
   rows: readonly T[],
 ): void {
-  const blob = new Blob([toCsv(columns, rows)], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob([toCsv(columns, rows)], {
+    type: "text/csv;charset=utf-8",
+  });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;

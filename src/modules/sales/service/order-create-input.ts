@@ -32,7 +32,10 @@ export function parseToolAmount(value: unknown): number {
   if (value === null || value === undefined || value === "") return 0;
   const amount: unknown = typeof value === "string" ? Number(value) : value;
   if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0) {
-    throw new SalesError("invalid_tool_charge", "a tool amount is a whole number at zero or above");
+    throw new SalesError(
+      "invalid_tool_charge",
+      "a tool amount is a whole number at zero or above",
+    );
   }
   return amount;
 }
@@ -49,7 +52,12 @@ export function assertSalesLinePrice(
   product: CatalogProduct,
   suppliedPrice: number | null,
 ): void {
-  if (role !== "sales" || suppliedPrice === null || product.sellingPrice === null) return;
+  if (
+    role !== "sales" ||
+    suppliedPrice === null ||
+    product.sellingPrice === null
+  )
+    return;
   if (product.productGroup === "tui_ngcs") {
     if (suppliedPrice < product.sellingPrice) {
       throw new SalesError(
@@ -80,27 +88,44 @@ function parseLineInput(
 ): ParsedLine {
   const body = jsonRecord(raw);
   if (body === null) {
-    throw new SalesError("invalid_quantity", "a line names a product and a quantity");
+    throw new SalesError(
+      "invalid_quantity",
+      "a line names a product and a quantity",
+    );
   }
   const productId = typeof body.productId === "string" ? body.productId : "";
   const product = products.get(productId);
-  if (!product) throw new SalesError("product_not_found", `${productId} names no stored product`);
+  if (!product)
+    throw new SalesError(
+      "product_not_found",
+      `${productId} names no stored product`,
+    );
   if (!product.active) {
-    throw new SalesError("product_not_saleable", `${product.code} left the active list`);
+    throw new SalesError(
+      "product_not_saleable",
+      `${product.code} left the active list`,
+    );
   }
-  const quantityMicros = parseQuantityMicros(body.quantity, product.productGroup);
+  const quantityMicros = parseQuantityMicros(
+    body.quantity,
+    product.productGroup,
+  );
   const suppliedPrice = parseUnitPrice(body.unitPrice ?? null);
   assertSalesLinePrice(role, product, suppliedPrice);
   const price = suppliedPrice ?? product.sellingPrice;
   if (price === null || price <= 0) {
-    throw new SalesError("line_missing_price", `${product.name} has no catalog selling price yet`);
+    throw new SalesError(
+      "line_missing_price",
+      `${product.name} has no catalog selling price yet`,
+    );
   }
   return {
     product,
     quantityMicros,
     unitPrice: price,
     deliveryDate: textOrNull(body.deliveryDate),
-    designFileKey: product.printType === "no_print" ? null : textOrNull(body.designFileKey),
+    designFileKey:
+      product.printType === "no_print" ? null : textOrNull(body.designFileKey),
   };
 }
 
@@ -111,7 +136,11 @@ export type CreateInput = {
   note: string | null;
   orderType: OrderType | null;
   designFileKey: string | null;
-  tool: { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
+  tool: {
+    cylinderQuantity: number;
+    cylinderUnitPrice: number;
+    plateFee: number;
+  };
 };
 
 export async function parseCreateInput(
@@ -124,16 +153,25 @@ export async function parseCreateInput(
   }
   const customer = await readCustomer(env, raw.customerId);
   if (!customer || !customer.active) {
-    throw new SalesError("invalid_customer", `${String(raw.customerId)} is no active customer`);
+    throw new SalesError(
+      "invalid_customer",
+      `${String(raw.customerId)} is no active customer`,
+    );
   }
   if (!ownOrder(session.role, session.employeeId, customer.salespersonId)) {
-    throw new SalesError("invalid_customer", "that customer belongs to another book");
+    throw new SalesError(
+      "invalid_customer",
+      "that customer belongs to another book",
+    );
   }
   const rawLines = Array.isArray(raw.lines) ? raw.lines : [];
-  if (rawLines.length === 0) throw new SalesError("empty_order", "an order carries at least one line");
+  if (rawLines.length === 0)
+    throw new SalesError("empty_order", "an order carries at least one line");
   const ids = [...new Set(rawLines.map(productIdOf))];
   const products = await readProducts(env, ids);
-  const parsed = rawLines.map((line) => parseLineInput(line, products, session.role));
+  const parsed = rawLines.map((line) =>
+    parseLineInput(line, products, session.role),
+  );
 
   const cohesion = validateOrderCohesion(
     parsed.map((line) => ({
@@ -152,11 +190,18 @@ export async function parseCreateInput(
     CUSTOM_OWNED_GROUPS.includes(group) &&
     hasMixedPhysicalSpecs(parsed.map((line) => line.product.spec))
   ) {
-    throw new SalesError("mixed_spec", "custom order lines must share one physical spec");
+    throw new SalesError(
+      "mixed_spec",
+      "custom order lines must share one physical spec",
+    );
   }
 
   const printType = orderPrintType(
-    parsed.map((line) => ({ productGroup: line.product.productGroup, printType: line.product.printType, route: null })),
+    parsed.map((line) => ({
+      productGroup: line.product.productGroup,
+      printType: line.product.printType,
+      route: null,
+    })),
   );
   const isBulk = needsBrand(
     parsed.map((line) => ({ productGroup: line.product.productGroup })),
@@ -167,15 +212,23 @@ export async function parseCreateInput(
   }
   const note = textOrNull(raw.note);
   const orderType = parseOrderType(raw.orderType ?? null);
-  const designFileKey = printType === "no_print" ? null : textOrNull(raw.designFileKey);
+  const designFileKey =
+    printType === "no_print" ? null : textOrNull(raw.designFileKey);
   const tool = {
     cylinderQuantity: parseToolAmount(raw.cylinderQuantity),
     cylinderUnitPrice: parseToolAmount(raw.cylinderUnitPrice),
     plateFee: parseToolAmount(raw.plateFee),
   };
-  const allowOffsetPlateFee = parsed.some((line) => line.product.pendingPlateFee > 0);
+  const allowOffsetPlateFee = parsed.some(
+    (line) => line.product.pendingPlateFee > 0,
+  );
   if (printType !== null) {
-    const toolError = validateToolCharge(printType, orderType, tool, allowOffsetPlateFee);
+    const toolError = validateToolCharge(
+      printType,
+      orderType,
+      tool,
+      allowOffsetPlateFee,
+    );
     if (toolError) throw new SalesError(toolError, toolError);
   }
 

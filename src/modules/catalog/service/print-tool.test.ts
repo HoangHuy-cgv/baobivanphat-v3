@@ -11,7 +11,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -37,7 +38,9 @@ function signIn(role: Role): void {
 }
 
 function count(db: DatabaseSync, table: string, where = ""): number {
-  const row = db.prepare(`select count(*) as total from ${table} ${where}`).get() as {
+  const row = db
+    .prepare(`select count(*) as total from ${table} ${where}`)
+    .get() as {
     total: number;
   };
   return Number(row.total);
@@ -185,7 +188,10 @@ describe("print tool master", () => {
     for (const product of [undefined, "", "   ", "T".repeat(201)]) {
       const response = await createPrintToolMaster(
         env,
-        request("POST", "http://local/api/catalog/print-tools", { ...tool, product }),
+        request("POST", "http://local/api/catalog/print-tools", {
+          ...tool,
+          product,
+        }),
       );
       expect(response.status).toBe(400);
       expect(await readError(response)).toBe("invalid_print_tool_product");
@@ -212,7 +218,10 @@ describe("print tool master", () => {
     for (const partnerId of [undefined, "", "   ", SUPPLIER_ID, "missing"]) {
       const response = await createPrintToolMaster(
         env,
-        request("POST", "http://local/api/catalog/print-tools", { ...tool, partnerId }),
+        request("POST", "http://local/api/catalog/print-tools", {
+          ...tool,
+          partnerId,
+        }),
       );
       expect(response.status).toBe(400);
       expect(await readError(response)).toBe("invalid_print_tool_customer");
@@ -224,17 +233,23 @@ describe("print tool master", () => {
     signIn("director");
     const lower = await createPrintToolMaster(
       env,
-      request("POST", "http://local/api/catalog/print-tools", { ...tool, code: "g4010806" }),
+      request("POST", "http://local/api/catalog/print-tools", {
+        ...tool,
+        code: "g4010806",
+      }),
     );
     expect(lower.status).toBe(201);
-    expect(((await lower.json()) as { printTool: { code: string } }).printTool.code).toBe(
-      "G4010806",
-    );
+    expect(
+      ((await lower.json()) as { printTool: { code: string } }).printTool.code,
+    ).toBe("G4010806");
 
     for (const code of ["G4010806", "g4010806"]) {
       const duplicate = await createPrintToolMaster(
         env,
-        request("POST", "http://local/api/catalog/print-tools", { ...tool, code }),
+        request("POST", "http://local/api/catalog/print-tools", {
+          ...tool,
+          code,
+        }),
       );
       expect(duplicate.status).toBe(400);
       expect(await readError(duplicate)).toBe("duplicate_print_tool_code");
@@ -243,7 +258,10 @@ describe("print tool master", () => {
     for (const code of ["   ", "G 40!", "<script>", "ß", "G".repeat(33)]) {
       const invalid = await createPrintToolMaster(
         env,
-        request("POST", "http://local/api/catalog/print-tools", { ...tool, code }),
+        request("POST", "http://local/api/catalog/print-tools", {
+          ...tool,
+          code,
+        }),
       );
       expect(invalid.status).toBe(400);
       expect(await readError(invalid)).toBe("invalid_print_tool_code");
@@ -255,12 +273,16 @@ describe("print tool master", () => {
     signIn("director");
     const created = await createPrintToolMaster(
       env,
-      request("POST", "http://local/api/catalog/print-tools", { ...tool, code: "g401-0806" }),
+      request("POST", "http://local/api/catalog/print-tools", {
+        ...tool,
+        code: "g401-0806",
+      }),
     );
     expect(created.status).toBe(201);
-    expect(((await created.json()) as { printTool: { code: string } }).printTool.code).toBe(
-      "G401-0806",
-    );
+    expect(
+      ((await created.json()) as { printTool: { code: string } }).printTool
+        .code,
+    ).toBe("G401-0806");
   });
 
   it("edits the code, writes nothing when the same code is saved again, and refuses another tool's code", async () => {
@@ -273,19 +295,34 @@ describe("print tool master", () => {
 
     const edited = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/id", { code: "g401-0806" }),
+      request("PATCH", "http://local/api/catalog/print-tools/id", {
+        code: "g401-0806",
+      }),
       id,
     );
     expect(edited.status).toBe(200);
-    expect(((await edited.json()) as { printTool: { code: string }; changed: number }).changed).toBe(
-      1,
-    );
-    const codeLog = (await history(id)).map(({ field, before, after }) => ({ field, before, after }));
-    expect(codeLog).toEqual([{ field: "code", before: "G4010806", after: "G401-0806" }]);
+    expect(
+      (
+        (await edited.json()) as {
+          printTool: { code: string };
+          changed: number;
+        }
+      ).changed,
+    ).toBe(1);
+    const codeLog = (await history(id)).map(({ field, before, after }) => ({
+      field,
+      before,
+      after,
+    }));
+    expect(codeLog).toEqual([
+      { field: "code", before: "G4010806", after: "G401-0806" },
+    ]);
 
     const repeated = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/id", { code: "G401-0806" }),
+      request("PATCH", "http://local/api/catalog/print-tools/id", {
+        code: "G401-0806",
+      }),
       id,
     );
     expect(repeated.status).toBe(200);
@@ -294,12 +331,17 @@ describe("print tool master", () => {
 
     const other = await createPrintToolMaster(
       env,
-      request("POST", "http://local/api/catalog/print-tools", { ...tool, code: "Z9999999" }),
+      request("POST", "http://local/api/catalog/print-tools", {
+        ...tool,
+        code: "Z9999999",
+      }),
     );
     expect(other.status).toBe(201);
     const clash = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/id", { code: "z9999999" }),
+      request("PATCH", "http://local/api/catalog/print-tools/id", {
+        code: "z9999999",
+      }),
       id,
     );
     expect(clash.status).toBe(400);
@@ -307,7 +349,9 @@ describe("print tool master", () => {
 
     const invalid = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/id", { code: "G 40!" }),
+      request("PATCH", "http://local/api/catalog/print-tools/id", {
+        code: "G 40!",
+      }),
       id,
     );
     expect(invalid.status).toBe(400);
@@ -324,7 +368,10 @@ describe("print tool master", () => {
     signIn("director");
     const response = await createPrintToolMaster(
       env,
-      request("POST", "http://local/api/catalog/print-tools", { ...tool, location: "customer" }),
+      request("POST", "http://local/api/catalog/print-tools", {
+        ...tool,
+        location: "customer",
+      }),
     );
     expect(response.status).toBe(400);
     expect(await readError(response)).toBe("invalid_print_tool_location");
@@ -337,12 +384,16 @@ describe("print tool master", () => {
     const id = await readId(created);
     const edited = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/id", { location: "customer" }),
+      request("PATCH", "http://local/api/catalog/print-tools/id", {
+        location: "customer",
+      }),
       id,
     );
     expect(edited.status).toBe(400);
     expect(await readError(edited)).toBe("invalid_print_tool_location");
-    const stored = db.prepare("select location from print_tool").get() as { location: string };
+    const stored = db.prepare("select location from print_tool").get() as {
+      location: string;
+    };
     expect(stored.location).toBe("vanphat");
     expect(await history(id)).toEqual([]);
   });
@@ -379,8 +430,14 @@ describe("print tool master", () => {
       updatedAt: expect.any(String),
     });
 
-    const rows = (await history(id)).map(({ field, before, after }) => ({ field, before, after }));
-    expect(rows.sort((left, right) => left.field.localeCompare(right.field))).toEqual([
+    const rows = (await history(id)).map(({ field, before, after }) => ({
+      field,
+      before,
+      after,
+    }));
+    expect(
+      rows.sort((left, right) => left.field.localeCompare(right.field)),
+    ).toEqual([
       { field: "location", before: "vanphat", after: "trang_tin" },
       { field: "partner_id", before: PARTNER_ID, after: OTHER_CUSTOMER_ID },
       { field: "product", before: "Túi cà phê 250g", after: "Túi cà phê 500g" },
@@ -393,11 +450,15 @@ describe("print tool master", () => {
 
     const moved = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/id", { location: "trang_tin" }),
+      request("PATCH", "http://local/api/catalog/print-tools/id", {
+        location: "trang_tin",
+      }),
       id,
     );
     expect(moved.status).toBe(200);
-    const stored = db.prepare("select partner_id, location from print_tool").get() as {
+    const stored = db
+      .prepare("select partner_id, location from print_tool")
+      .get() as {
       partner_id: string | null;
       location: string;
     };
@@ -405,7 +466,9 @@ describe("print tool master", () => {
 
     const gained = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/id", { partnerId: PARTNER_ID }),
+      request("PATCH", "http://local/api/catalog/print-tools/id", {
+        partnerId: PARTNER_ID,
+      }),
       id,
     );
     expect(gained.status).toBe(200);
@@ -415,8 +478,16 @@ describe("print tool master", () => {
     expect(after.partner_id).toBe(PARTNER_ID);
     expect(await history(id)).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ field: "location", before: "kien_tam", after: "trang_tin" }),
-        expect.objectContaining({ field: "partner_id", before: null, after: PARTNER_ID }),
+        expect.objectContaining({
+          field: "location",
+          before: "kien_tam",
+          after: "trang_tin",
+        }),
+        expect.objectContaining({
+          field: "partner_id",
+          before: null,
+          after: PARTNER_ID,
+        }),
       ]),
     );
   });
@@ -432,7 +503,9 @@ describe("print tool master", () => {
     for (const product of ["", "   ", "T".repeat(201)]) {
       const response = await updatePrintToolMaster(
         env,
-        request("PATCH", "http://local/api/catalog/print-tools/id", { product }),
+        request("PATCH", "http://local/api/catalog/print-tools/id", {
+          product,
+        }),
         id,
       );
       expect(response.status).toBe(400);
@@ -440,17 +513,24 @@ describe("print tool master", () => {
     }
     const supplier = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/id", { partnerId: SUPPLIER_ID }),
+      request("PATCH", "http://local/api/catalog/print-tools/id", {
+        partnerId: SUPPLIER_ID,
+      }),
       id,
     );
     expect(supplier.status).toBe(400);
     expect(await readError(supplier)).toBe("invalid_print_tool_customer");
 
-    const stored = db.prepare("select product, partner_id from print_tool").get() as {
+    const stored = db
+      .prepare("select product, partner_id from print_tool")
+      .get() as {
       product: string;
       partner_id: string;
     };
-    expect(stored).toEqual({ product: "Túi cà phê 250g", partner_id: PARTNER_ID });
+    expect(stored).toEqual({
+      product: "Túi cà phê 250g",
+      partner_id: PARTNER_ID,
+    });
     expect(await history(id)).toEqual([]);
   });
 
@@ -480,7 +560,10 @@ describe("print tool master", () => {
     signIn("director");
     const response = await createPrintToolMaster(
       env,
-      request("POST", "http://local/api/catalog/print-tools", { ...tool, kind: "plate" }),
+      request("POST", "http://local/api/catalog/print-tools", {
+        ...tool,
+        kind: "plate",
+      }),
     );
     expect(response.status).toBe(400);
     expect(await readError(response)).toBe("print_tool_is_cylinder");
@@ -493,7 +576,9 @@ describe("print tool master", () => {
     const id = await readId(created);
     const edited = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/id", { kind: "plate" }),
+      request("PATCH", "http://local/api/catalog/print-tools/id", {
+        kind: "plate",
+      }),
       id,
     );
     expect(edited.status).toBe(400);
@@ -510,7 +595,11 @@ describe("print tool master", () => {
     );
     const id = await readId(created);
 
-    for (const document of ["receipt", "delivery", "stock_ledger_entry"] as const) {
+    for (const document of [
+      "receipt",
+      "delivery",
+      "stock_ledger_entry",
+    ] as const) {
       const response = await postPrintToolStock(
         env,
         request("POST", "http://local/api/catalog/print-tools/stock", {
@@ -524,7 +613,9 @@ describe("print tool master", () => {
       expect(count(db, document)).toBe(0);
     }
 
-    const stored = db.prepare("select location from print_tool").get() as { location: string };
+    const stored = db.prepare("select location from print_tool").get() as {
+      location: string;
+    };
     expect(stored.location).toBe("vanphat");
     expect(await history(id)).toEqual([]);
   });
@@ -551,7 +642,9 @@ describe("print tool master", () => {
       signIn(role);
       const response = await updatePrintToolMaster(
         env,
-        request("PATCH", "http://local/api/catalog/print-tools/id", { location: "trang_tin" }),
+        request("PATCH", "http://local/api/catalog/print-tools/id", {
+          location: "trang_tin",
+        }),
         id,
       );
       expect(response.status).toBe(403);
@@ -563,12 +656,19 @@ describe("print tool master", () => {
   it("lets the director, the workshop manager, and the accountant save", async () => {
     const codes: string[] = [];
     let index = 1;
-    for (const role of ["director", "workshop_manager", "accountant"] as const) {
+    for (const role of [
+      "director",
+      "workshop_manager",
+      "accountant",
+    ] as const) {
       signIn(role);
       const code = `G401080${index++}`;
       const response = await createPrintToolMaster(
         env,
-        request("POST", "http://local/api/catalog/print-tools", { ...tool, code }),
+        request("POST", "http://local/api/catalog/print-tools", {
+          ...tool,
+          code,
+        }),
       );
       expect(response.status).toBe(201);
       const body = (await response.json()) as { printTool: { code: string } };
@@ -582,13 +682,18 @@ describe("print tool master", () => {
     signIn("director");
     const refused = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/print-tool-missing", {}),
+      request(
+        "PATCH",
+        "http://local/api/catalog/print-tools/print-tool-missing",
+        {},
+      ),
       "print-tool-missing",
     );
     expect(refused.status).toBe(404);
-    expect((await refused.json()) as { error?: string }).toEqual({ error: "print_tool_not_found" });
+    expect((await refused.json()) as { error?: string }).toEqual({
+      error: "print_tool_not_found",
+    });
   });
-
 });
 
 describe("optimistic locking on print tool edits", () => {
@@ -608,25 +713,43 @@ describe("optimistic locking on print tool edits", () => {
 
   it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
     signIn("director");
-    const created = await createPrintToolMaster(env, request("POST", "http://local/api/catalog/print-tools", tool));
+    const created = await createPrintToolMaster(
+      env,
+      request("POST", "http://local/api/catalog/print-tools", tool),
+    );
     expect(created.status).toBe(201);
     const printToolId = await readId(created);
-    const row = db.prepare("select updated_at as updatedAt from print_tool where id = ?").get(printToolId) as {
+    const row = db
+      .prepare("select updated_at as updatedAt from print_tool where id = ?")
+      .get(printToolId) as {
       updatedAt: number;
     };
     const fresh = new Date(row.updatedAt * 1000).toISOString();
 
     const saved = await updatePrintToolMaster(
       env,
-      toolRequest(printToolId, { ...tool, code: "G4010806", product: "Túi cà phê 500g", updatedAt: fresh }),
+      toolRequest(printToolId, {
+        ...tool,
+        code: "G4010806",
+        product: "Túi cà phê 500g",
+        updatedAt: fresh,
+      }),
       printToolId,
     );
     expect(saved.status).toBe(200);
 
-    db.prepare("update print_tool set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, printToolId);
+    db.prepare("update print_tool set updated_at = ? where id = ?").run(
+      Date.parse(fresh) / 1000 + 60,
+      printToolId,
+    );
     const stale = await updatePrintToolMaster(
       env,
-      toolRequest(printToolId, { ...tool, code: "G4010806", product: "Tên cũ", updatedAt: fresh }),
+      toolRequest(printToolId, {
+        ...tool,
+        code: "G4010806",
+        product: "Tên cũ",
+        updatedAt: fresh,
+      }),
       printToolId,
     );
     expect(stale.status).toBe(409);
@@ -634,7 +757,11 @@ describe("optimistic locking on print tool edits", () => {
 
     const legacy = await updatePrintToolMaster(
       env,
-      toolRequest(printToolId, { ...tool, code: "G4010806", product: "Không token" }),
+      toolRequest(printToolId, {
+        ...tool,
+        code: "G4010806",
+        product: "Không token",
+      }),
       printToolId,
     );
     expect(legacy.status).toBe(200);

@@ -56,33 +56,49 @@ function parseJson(stdout) {
 
 function listOf(payload, label) {
   const list = Array.isArray(payload) ? payload : payload?.result;
-  if (!Array.isArray(list)) throw new Error(`cf ${label} returned an unexpected shape`);
+  if (!Array.isArray(list))
+    throw new Error(`cf ${label} returned an unexpected shape`);
   return list;
 }
 
 function queryRows(payload) {
   const list = listOf(payload, "d1 query");
   const result = list[0];
-  if (!result || typeof result !== "object" || result.success !== true || !Array.isArray(result.results)) {
+  if (
+    !result ||
+    typeof result !== "object" ||
+    result.success !== true ||
+    !Array.isArray(result.results)
+  ) {
     throw new Error("cf d1 query returned a failed result");
   }
   return result.results;
 }
 
 export function parseDatabaseId(stdout, name) {
-  const matches = listOf(parseJson(stdout), "d1 list").filter((entry) => entry?.name === name);
-  if (matches.length === 0) throw new Error(`cf d1 list has no database named ${name}`);
-  if (matches.length > 1) throw new Error(`cf d1 list has ${matches.length} databases named ${name}`);
+  const matches = listOf(parseJson(stdout), "d1 list").filter(
+    (entry) => entry?.name === name,
+  );
+  if (matches.length === 0)
+    throw new Error(`cf d1 list has no database named ${name}`);
+  if (matches.length > 1)
+    throw new Error(`cf d1 list has ${matches.length} databases named ${name}`);
   const uuid = matches[0]?.uuid;
-  if (typeof uuid !== "string") throw new Error(`cf d1 list has no uuid for ${name}`);
+  if (typeof uuid !== "string")
+    throw new Error(`cf d1 list has no uuid for ${name}`);
   return uuid;
 }
 
 export function parseCount(stdout) {
   const row = queryRows(parseJson(stdout))[0];
-  if (!row || typeof row !== "object" || Array.isArray(row)) throw new Error("cf d1 query returned no row");
+  if (!row || typeof row !== "object" || Array.isArray(row))
+    throw new Error("cf d1 query returned no row");
   const cells = Object.values(row);
-  if (cells.length !== 1 || typeof cells[0] !== "number" || !Number.isFinite(cells[0])) {
+  if (
+    cells.length !== 1 ||
+    typeof cells[0] !== "number" ||
+    !Number.isFinite(cells[0])
+  ) {
     throw new Error("cf d1 query did not return one numeric cell");
   }
   return cells[0];
@@ -109,7 +125,8 @@ export function parseCodes(stdout) {
 export function parseMigrationNames(stdout) {
   return listOf(parseJson(stdout), "d1 migrations list").map((entry) => {
     if (typeof entry === "string") return entry;
-    if (entry && typeof entry === "object" && typeof entry.Name === "string") return entry.Name;
+    if (entry && typeof entry === "object" && typeof entry.Name === "string")
+      return entry.Name;
     throw new Error("cf d1 migrations list returned an entry without a name");
   });
 }
@@ -179,7 +196,8 @@ export function preflight({
   for (const file of pending) {
     const number = leadingNumber(file);
     if (number === null) failures.push(`${file} has no numeric prefix`);
-    else if (newest !== null && number <= newest.number) failures.push(`${file} is not newer than ${newest.file}`);
+    else if (newest !== null && number <= newest.number)
+      failures.push(`${file} is not newer than ${newest.file}`);
   }
 
   if (cliPending !== null && !sameSet(cliPending, pending)) {
@@ -194,7 +212,10 @@ export function preflight({
     const result = preconditionResults.find((entry) => entry.file === file);
     if (!result) failures.push(`${file}: precondition was not evaluated`);
     else if ("error" in result) failures.push(`${file}: ${result.error}`);
-    else if (result.count !== 0) failures.push(`${file}: ${precondition.requirement}, found ${result.count}`);
+    else if (result.count !== 0)
+      failures.push(
+        `${file}: ${precondition.requirement}, found ${result.count}`,
+      );
   }
 
   return { pending: [...pending].sort(), failures };

@@ -22,9 +22,13 @@ describe("parseVersionToken", () => {
   });
 
   it("reads an ISO instant and an epoch-millis token to the same millisecond", () => {
-    expect(parseVersionToken("2026-01-15T08:30:00.000Z")).toBe(CURRENT.getTime());
+    expect(parseVersionToken("2026-01-15T08:30:00.000Z")).toBe(
+      CURRENT.getTime(),
+    );
     expect(parseVersionToken(CURRENT.getTime())).toBe(CURRENT.getTime());
-    expect(parseVersionToken(String(CURRENT.getTime()))).toBe(CURRENT.getTime());
+    expect(parseVersionToken(String(CURRENT.getTime()))).toBe(
+      CURRENT.getTime(),
+    );
   });
 });
 

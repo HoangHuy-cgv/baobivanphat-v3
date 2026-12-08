@@ -5,7 +5,12 @@ import { labelFor } from "../../../../labels/index.ts";
 import { InlineField } from "../../../platform/public.ts";
 import type { AccountingUnit, FinancialAccount } from "../../../cash/public.ts";
 import type { MoneyCommand, MoneyFields } from "../commands.ts";
-import { ACCOUNT_CHOICES, UNIT_CHOICES, accountLabel, unitLabel } from "../labels.ts";
+import {
+  ACCOUNT_CHOICES,
+  UNIT_CHOICES,
+  accountLabel,
+  unitLabel,
+} from "../labels.ts";
 
 export function formatViInt(raw: string): string {
   const digits = raw.replace(/\D/g, "");
@@ -27,13 +32,22 @@ export function ChoiceButtons<T extends string>({
 }: {
   label: string;
   value: T;
-  options: readonly { id: T; label: string; tone?: "receive" | "pay" | "transfer" }[];
+  options: readonly {
+    id: T;
+    label: string;
+    tone?: "receive" | "pay" | "transfer";
+  }[];
   onChange: (id: T) => void;
   testId: string;
   disabledOption?: T;
 }) {
   return (
-    <div className="money-chip-row" role="group" aria-label={label} data-testid={testId}>
+    <div
+      className="money-chip-row"
+      role="group"
+      aria-label={label}
+      data-testid={testId}
+    >
       {options.map((option) => (
         <button
           key={option.id}
@@ -155,16 +169,18 @@ export function AccountUnit({
         testId={`${testId}-account`}
         value={fields.account}
         options={ACCOUNT_CHOICES.map((id) => ({ id, label: accountLabel(id) }))}
-        onChange={(account: FinancialAccount) => onChange({ ...fields, account })}
+        onChange={(account: FinancialAccount) =>
+          onChange({ ...fields, account })
+        }
       />
       {lockUnit ? null : (
-      <ChoiceButtons
-        label={labelFor("accounting_unit", "unit")}
-        testId={`${testId}-unit`}
-        value={fields.unit}
-        options={UNIT_CHOICES.map((id) => ({ id, label: unitLabel(id) }))}
-        onChange={(unit: AccountingUnit) => onChange({ ...fields, unit })}
-      />
+        <ChoiceButtons
+          label={labelFor("accounting_unit", "unit")}
+          testId={`${testId}-unit`}
+          value={fields.unit}
+          options={UNIT_CHOICES.map((id) => ({ id, label: unitLabel(id) }))}
+          onChange={(unit: AccountingUnit) => onChange({ ...fields, unit })}
+        />
       )}
       <AmountBox
         label={labelFor("field", "amount")}
@@ -209,7 +225,9 @@ export function CancelBar({
       <input
         className="field__input"
         aria-label="Lý do hủy phiếu"
-        placeholder={required ? "Nhập lý do hủy phiếu..." : "Lý do hủy (tùy chọn)"}
+        placeholder={
+          required ? "Nhập lý do hủy phiếu..." : "Lý do hủy (tùy chọn)"
+        }
         value={reason}
         required={required}
         autoFocus
@@ -251,7 +269,11 @@ export function ComposeShell({
         {children}
       </div>
       <div className="drawer-footer">
-        <button type="button" className="button button--ghost" onClick={onClose}>
+        <button
+          type="button"
+          className="button button--ghost"
+          onClick={onClose}
+        >
           {labelFor("action", "cancel")}
         </button>
         <button

@@ -36,8 +36,18 @@ function sniff(bytes: Uint8Array): string | null {
   )
     return "image/png";
   if (bytes.length >= 12) {
-    const riff = String.fromCharCode(bytes[0] ?? 0, bytes[1] ?? 0, bytes[2] ?? 0, bytes[3] ?? 0);
-    const webp = String.fromCharCode(bytes[8] ?? 0, bytes[9] ?? 0, bytes[10] ?? 0, bytes[11] ?? 0);
+    const riff = String.fromCharCode(
+      bytes[0] ?? 0,
+      bytes[1] ?? 0,
+      bytes[2] ?? 0,
+      bytes[3] ?? 0,
+    );
+    const webp = String.fromCharCode(
+      bytes[8] ?? 0,
+      bytes[9] ?? 0,
+      bytes[10] ?? 0,
+      bytes[11] ?? 0,
+    );
     if (riff === "RIFF" && webp === "WEBP") return "image/webp";
   }
   return null;
@@ -48,24 +58,45 @@ async function readUploadBytes(request: Request): Promise<Uint8Array> {
     return await readBoundedBytes(request, PHOTO_LIMIT_BYTES);
   } catch (error) {
     if (error instanceof BodyTooLargeError) {
-      throw new SupplyError("photo_too_large", "a return photo is at most 5 MiB");
+      throw new SupplyError(
+        "photo_too_large",
+        "a return photo is at most 5 MiB",
+      );
     }
     throw error;
   }
 }
 
-export function uploadReturnPhoto(env: Env, request: Request): Promise<Response> {
+export function uploadReturnPhoto(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   return withSession(env, request, { screen: false }, async (session) => {
-    if (!allowed(session, "draft_supplier_return")) return json({ error: "no_permission" }, 403);
+    if (!allowed(session, "draft_supplier_return"))
+      return json({ error: "no_permission" }, 403);
     const declared = parseDeclaredLength(request);
     if (declared !== null && declared > PHOTO_LIMIT_BYTES) {
-      throw new SupplyError("photo_too_large", "a return photo is at most 5 MiB");
+      throw new SupplyError(
+        "photo_too_large",
+        "a return photo is at most 5 MiB",
+      );
     }
     const bytes = await readUploadBytes(request);
-    const type = (request.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+    const type =
+      (request.headers.get("content-type") ?? "")
+        .split(";")[0]
+        ?.trim()
+        .toLowerCase() ?? "";
     const extension = PHOTO_TYPES[type];
-    if (extension === undefined || bytes.byteLength === 0 || sniff(bytes) !== type) {
-      throw new SupplyError("invalid_photo", "a return photo is a JPEG, PNG, or WebP image");
+    if (
+      extension === undefined ||
+      bytes.byteLength === 0 ||
+      sniff(bytes) !== type
+    ) {
+      throw new SupplyError(
+        "invalid_photo",
+        "a return photo is a JPEG, PNG, or WebP image",
+      );
     }
     const key = `return-photo-${crypto.randomUUID()}.${extension}`;
     await env.MEDIA.put(key, bytes, {
@@ -78,14 +109,23 @@ export function uploadReturnPhoto(env: Env, request: Request): Promise<Response>
 
 export async function assertPhotoStored(env: Env, key: string): Promise<void> {
   if (!KEY_PATTERN.test(key) || (await env.MEDIA.head(key)) === null) {
-    throw new SupplyError("missing_proof_photo", `${key} is no uploaded return photo`);
+    throw new SupplyError(
+      "missing_proof_photo",
+      `${key} is no uploaded return photo`,
+    );
   }
 }
 
-export function readReturnPhoto(env: Env, request: Request, key: string): Promise<Response> {
+export function readReturnPhoto(
+  env: Env,
+  request: Request,
+  key: string,
+): Promise<Response> {
   return withSession(env, request, { screen: false }, async (session) => {
-    if (!allowed(session, "draft_supplier_return")) return json({ error: "no_permission" }, 403);
-    if (!KEY_PATTERN.test(key)) return json({ error: "missing_proof_photo" }, 404);
+    if (!allowed(session, "draft_supplier_return"))
+      return json({ error: "no_permission" }, 403);
+    if (!KEY_PATTERN.test(key))
+      return json({ error: "missing_proof_photo" }, 404);
     const object = await env.MEDIA.get(key);
     if (object === null) return json({ error: "missing_proof_photo" }, 404);
     const linked = await findReceiptByPhotoKey(env, key);
@@ -98,7 +138,8 @@ export function readReturnPhoto(env: Env, request: Request, key: string): Promis
     return new Response(object.body, {
       status: 200,
       headers: {
-        "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",
+        "content-type":
+          object.httpMetadata?.contentType ?? "application/octet-stream",
         "cache-control": "private, max-age=3600",
         "content-disposition": inlineDisposition(key),
         "x-content-type-options": "nosniff",

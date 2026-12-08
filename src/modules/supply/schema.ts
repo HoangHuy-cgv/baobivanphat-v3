@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const purchaseOrder = sqliteTable(
   "purchase_order",
@@ -23,11 +30,23 @@ export const purchaseOrder = sqliteTable(
   (table) => [
     uniqueIndex("purchase_order_code_unique").on(table.code),
     index("purchase_order_sales_order").on(table.salesOrderId),
-    check("purchase_order_origin_allowed", sql`${table.origin} in ('order', 'stock')`),
-    check("purchase_order_origin_link", sql`(${table.origin} = 'order') = (${table.salesOrderId} is not null)`),
-    check("purchase_order_unit_allowed", sql`${table.unit} in ('van_phat', 'blowing_machine')`),
+    check(
+      "purchase_order_origin_allowed",
+      sql`${table.origin} in ('order', 'stock')`,
+    ),
+    check(
+      "purchase_order_origin_link",
+      sql`(${table.origin} = 'order') = (${table.salesOrderId} is not null)`,
+    ),
+    check(
+      "purchase_order_unit_allowed",
+      sql`${table.unit} in ('van_phat', 'blowing_machine')`,
+    ),
     check("purchase_order_vat_rate", sql`${table.vatRate} = 8`),
-    check("purchase_order_closed_or_cancelled", sql`${table.closedAt} is null or ${table.cancelledAt} is null`),
+    check(
+      "purchase_order_closed_or_cancelled",
+      sql`${table.closedAt} is null or ${table.cancelledAt} is null`,
+    ),
   ],
 );
 
@@ -61,8 +80,14 @@ export const purchaseOrderLine = sqliteTable(
       "purchase_order_line_item",
       sql`(${table.kind} = 'printed_film' and ${table.materialId} is not null and ${table.productId} is not null) or (${table.kind} = 'pouch' and ${table.materialId} is null and ${table.productId} is not null) or (${table.kind} in ('plain_film', 'accessory') and ${table.materialId} is not null and ${table.productId} is null)`,
     ),
-    check("purchase_order_line_unit_allowed", sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`),
-    check("purchase_order_line_quantity_positive", sql`${table.quantityMicros} > 0`),
+    check(
+      "purchase_order_line_unit_allowed",
+      sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`,
+    ),
+    check(
+      "purchase_order_line_quantity_positive",
+      sql`${table.quantityMicros} > 0`,
+    ),
     check("purchase_order_line_price", sql`${table.unitPrice} >= 0`),
   ],
 );
@@ -76,7 +101,9 @@ export const receipt = sqliteTable(
       .notNull()
       .references(() => purchaseOrder.id),
     state: text("state").notNull().default("receipt_draft"),
-    isReturn: integer("is_return", { mode: "boolean" }).notNull().default(false),
+    isReturn: integer("is_return", { mode: "boolean" })
+      .notNull()
+      .default(false),
     returnAgainst: text("return_against"),
     returnReason: text("return_reason"),
     proofPhotoKey: text("proof_photo_key"),
@@ -90,7 +117,10 @@ export const receipt = sqliteTable(
   (table) => [
     uniqueIndex("receipt_code_unique").on(table.code),
     index("receipt_purchase_order").on(table.purchaseOrderId),
-    check("receipt_state_allowed", sql`${table.state} in ('receipt_draft', 'receipt_done', 'cancel')`),
+    check(
+      "receipt_state_allowed",
+      sql`${table.state} in ('receipt_draft', 'receipt_done', 'cancel')`,
+    ),
     check(
       "receipt_return_fields",
       sql`(${table.isReturn} = 1) = (${table.returnAgainst} is not null and ${table.returnReason} is not null) and (${table.isReturn} = 1 or ${table.proofPhotoKey} is null) and (${table.isReturn} = 0 or ${table.state} in ('receipt_draft', 'cancel') or ${table.proofPhotoKey} is not null)`,
@@ -99,7 +129,10 @@ export const receipt = sqliteTable(
       "receipt_return_reason_allowed",
       sql`${table.returnReason} is null or ${table.returnReason} in ('wrong_spec', 'damaged', 'print_error')`,
     ),
-    check("receipt_posted_fields", sql`(${table.state} = 'receipt_done') = (${table.postedAt} is not null)`),
+    check(
+      "receipt_posted_fields",
+      sql`(${table.state} = 'receipt_done') = (${table.postedAt} is not null)`,
+    ),
   ],
 );
 
@@ -175,7 +208,10 @@ export const printJobLine = sqliteTable(
       "print_job_line_returns",
       sql`${table.returnedMicros} >= 0 and ${table.damagedMicros} >= 0 and ${table.returnedMicros} + ${table.damagedMicros} <= ${table.sentMicros}`,
     ),
-    check("print_job_line_price", sql`${table.unitPrice} is null or ${table.unitPrice} >= 0`),
+    check(
+      "print_job_line_price",
+      sql`${table.unitPrice} is null or ${table.unitPrice} >= 0`,
+    ),
   ],
 );
 
@@ -197,18 +233,31 @@ export const stockLedgerEntry = sqliteTable(
   },
   (table) => [
     index("stock_ledger_entry_item").on(table.materialId, table.productId),
-    index("stock_ledger_entry_warehouse").on(table.warehouse, table.materialId, table.productId),
+    index("stock_ledger_entry_warehouse").on(
+      table.warehouse,
+      table.materialId,
+      table.productId,
+    ),
     check(
       "stock_ledger_entry_move_allowed",
       sql`${table.move} in ('receipt', 'production_in', 'issue', 'issue_return', 'scrap_in', 'delivery', 'supplier_return', 'adjustment', 'print_writeoff')`,
     ),
-    check("stock_ledger_entry_item", sql`${table.materialId} is not null or ${table.productId} is not null`),
+    check(
+      "stock_ledger_entry_item",
+      sql`${table.materialId} is not null or ${table.productId} is not null`,
+    ),
     check(
       "stock_ledger_entry_warehouse_allowed",
       sql`${table.warehouse} in ('van_phat', 'blowing_machine')`,
     ),
-    check("stock_ledger_entry_unit_allowed", sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`),
-    check("stock_ledger_entry_quantity_nonzero", sql`${table.quantityMicros} <> 0`),
+    check(
+      "stock_ledger_entry_unit_allowed",
+      sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`,
+    ),
+    check(
+      "stock_ledger_entry_quantity_nonzero",
+      sql`${table.quantityMicros} <> 0`,
+    ),
     check(
       "stock_ledger_entry_reference_allowed",
       sql`${table.referenceType} in ('receipt', 'print_job', 'adjustment', 'work_order', 'delivery', 'blowing_output')`,

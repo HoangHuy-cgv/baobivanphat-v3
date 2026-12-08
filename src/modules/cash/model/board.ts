@@ -166,14 +166,24 @@ export type MoneyBoard = {
   blowingInternalDebts: { total: number; sellers: BlowingInternalDebtSeller[] };
   accounts: AccountBoard;
   vouchers: LedgerRow[];
-  blowing: { fund: number; months: BlowingMonth[]; rows: BlowingLine[]; sales: FilmSaleView[] };
+  blowing: {
+    fund: number;
+    months: BlowingMonth[];
+    rows: BlowingLine[];
+    sales: FilmSaleView[];
+  };
 };
 
 export type ReceivableLine =
   | { level: "partner"; partner: ReceivablePartner }
   | { level: "order"; partnerId: string; order: ReceivableOrder };
 
-export const LEDGER_FILTER_STATES = ["draft", "unapproved", "posted", "cancel"] as const;
+export const LEDGER_FILTER_STATES = [
+  "draft",
+  "unapproved",
+  "posted",
+  "cancel",
+] as const;
 
 export type LedgerFilter = "all" | (typeof LEDGER_FILTER_STATES)[number];
 
@@ -215,12 +225,19 @@ function needleOf(query: string): string {
   return query.trim().toLowerCase();
 }
 
-function includesNeedle(needle: string, values: readonly (string | null)[]): boolean {
-  return values.some((value) => value !== null && value.toLowerCase().includes(needle));
+function includesNeedle(
+  needle: string,
+  values: readonly (string | null)[],
+): boolean {
+  return values.some(
+    (value) => value !== null && value.toLowerCase().includes(needle),
+  );
 }
 
 function sortMonths(ids: readonly string[]): string[] {
-  return [...new Set(ids)].sort((left, right) => (left < right ? 1 : left > right ? -1 : 0));
+  return [...new Set(ids)].sort((left, right) =>
+    left < right ? 1 : left > right ? -1 : 0,
+  );
 }
 
 export function hoChiMinhMonth(now: Date): string {
@@ -251,7 +268,8 @@ function spanStartMs(span: TimeSpan, now: Date): number | null {
   if (span === "all") return null;
   if (span === "week") return now.getTime() - 7 * 24 * 60 * 60 * 1000;
   const [year, month, day] = ICT_DAY.format(now).split("-").map(Number);
-  if (year === undefined || month === undefined || day === undefined) return null;
+  if (year === undefined || month === undefined || day === undefined)
+    return null;
   if (span === "today") return ictMidnight(year, month, day);
   return ictMidnight(year, month, 1);
 }
@@ -267,7 +285,8 @@ export function inSpan(iso: string, span: TimeSpan, now: Date): boolean {
 function ictDayStart(at: Date): number | null {
   if (Number.isNaN(at.getTime())) return null;
   const [year, month, day] = ICT_DAY.format(at).split("-").map(Number);
-  if (year === undefined || month === undefined || day === undefined) return null;
+  if (year === undefined || month === undefined || day === undefined)
+    return null;
   return Date.UTC(year, month - 1, day);
 }
 
@@ -287,7 +306,9 @@ export function narrowPartners(
   if (span === "all") return [...partners];
   const next: ReceivablePartner[] = [];
   for (const partner of partners) {
-    const orders = partner.orders.filter((order) => inSpan(order.createdAt, span, now));
+    const orders = partner.orders.filter((order) =>
+      inSpan(order.createdAt, span, now),
+    );
     if (orders.length === 0) continue;
     next.push({ ...partner, orders });
   }
@@ -313,14 +334,24 @@ export function accountBoard(
       if (transfer.toAccount === account) inTotal += transfer.amount;
       if (transfer.fromAccount === account) outTotal += transfer.amount;
     }
-    return { account, openingBalance, inTotal, outTotal, balance: openingBalance + inTotal - outTotal };
+    return {
+      account,
+      openingBalance,
+      inTotal,
+      outTotal,
+      balance: openingBalance + inTotal - outTotal,
+    };
   });
   return { total: items.reduce((sum, item) => sum + item.balance, 0), items };
 }
 
-export function postedAmount(rows: readonly LedgerRow[], kind: VoucherKind): number {
+export function postedAmount(
+  rows: readonly LedgerRow[],
+  kind: VoucherKind,
+): number {
   return rows.reduce(
-    (sum, row) => sum + (row.kind === kind && row.state === "posted" ? row.amount : 0),
+    (sum, row) =>
+      sum + (row.kind === kind && row.state === "posted" ? row.amount : 0),
     0,
   );
 }
@@ -333,14 +364,18 @@ export function receivableLines(
   const needle = needleOf(query);
   const lines: ReceivableLine[] = [];
   for (const partner of partners) {
-    const partnerHit = needle === "" || includesNeedle(needle, [partner.name, partner.code]);
+    const partnerHit =
+      needle === "" || includesNeedle(needle, [partner.name, partner.code]);
     const matchingOrders =
       needle === ""
         ? []
-        : partner.orders.filter((order) => includesNeedle(needle, [order.code]));
+        : partner.orders.filter((order) =>
+            includesNeedle(needle, [order.code]),
+          );
     if (!partnerHit && matchingOrders.length === 0) continue;
     lines.push({ level: "partner", partner });
-    const children = partner.partnerId === openPartnerId ? partner.orders : matchingOrders;
+    const children =
+      partner.partnerId === openPartnerId ? partner.orders : matchingOrders;
     for (const order of children) {
       lines.push({ level: "order", partnerId: partner.partnerId, order });
     }
@@ -362,7 +397,12 @@ export function filterLedger(
     if (state !== "all" && row.state !== state) return false;
     if (!inSpan(row.createdAt, span, now)) return false;
     if (needle === "") return true;
-    return includesNeedle(needle, [row.code, row.partnerName, row.employeeName, row.note]);
+    return includesNeedle(needle, [
+      row.code,
+      row.partnerName,
+      row.employeeName,
+      row.note,
+    ]);
   });
 }
 
@@ -384,9 +424,14 @@ export function sliceBlowing(
   now: Date,
   extraMonths: readonly string[] = [],
 ): BlowingSlice {
-  const months = sortMonths([...blowingMonthIds(blowing.rows, blowing.sales), ...extraMonths]);
+  const months = sortMonths([
+    ...blowingMonthIds(blowing.rows, blowing.sales),
+    ...extraMonths,
+  ]);
   const selected = month ?? months[0] ?? hoChiMinhMonth(now);
-  const listed = months.includes(selected) ? months : sortMonths([selected, ...months]);
+  const listed = months.includes(selected)
+    ? months
+    : sortMonths([selected, ...months]);
   const entry = blowing.months.find((item) => item.month === selected);
   return {
     month: selected,
@@ -406,7 +451,9 @@ export function ordersForPartner(
   partners: readonly ReceivablePartner[],
   partnerId: string,
 ): readonly ReceivableOrder[] {
-  return partners.find((partner) => partner.partnerId === partnerId)?.orders ?? [];
+  return (
+    partners.find((partner) => partner.partnerId === partnerId)?.orders ?? []
+  );
 }
 
 export function refundReceipts(
@@ -444,7 +491,9 @@ export function ledgerActions(
     actions.push({ type: "cancel", voucherId: row.id, reason: "optional" });
     return actions;
   }
-  const actions: LedgerAction[] = [{ type: "cancel", voucherId: row.id, reason: "required" }];
+  const actions: LedgerAction[] = [
+    { type: "cancel", voucherId: row.id, reason: "required" },
+  ];
   if (
     row.kind === "receive" &&
     row.category === "customer_receipt" &&
@@ -468,7 +517,10 @@ export function ledgerActions(
   return actions;
 }
 
-export function blowingActions(row: BlowingLine, role: MoneyRole): readonly BlowingAction[] {
+export function blowingActions(
+  row: BlowingLine,
+  role: MoneyRole,
+): readonly BlowingAction[] {
   if (row.settlement) return [];
   if (row.state === "unapproved") {
     if (role !== "director") return [];

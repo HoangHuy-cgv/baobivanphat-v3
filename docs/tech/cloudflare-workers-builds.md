@@ -18,15 +18,15 @@ Go to **My Profile → API Tokens → Create Token → Create Custom Token**.
 
 Required permissions:
 
-| Scope | Permission |
-| :--- | :--- |
-| Account | Workers Scripts:Edit |
-| Account | D1:Edit |
-| Account | Workers R2 Storage:Edit |
-| Account | Account Settings:Read |
-| Zone (`vanphat.io.vn`) | Workers Routes:Edit |
-| User | User Details:Read |
-| User | Memberships:Read |
+| Scope                  | Permission              |
+| :--------------------- | :---------------------- |
+| Account                | Workers Scripts:Edit    |
+| Account                | D1:Edit                 |
+| Account                | Workers R2 Storage:Edit |
+| Account                | Account Settings:Read   |
+| Zone (`vanphat.io.vn`) | Workers Routes:Edit     |
+| User                   | User Details:Read       |
+| User                   | Memberships:Read        |
 
 Account resources: the Cloudflare account that owns `baobivanphat-v3`.
 Zone resources: `vanphat.io.vn` (or all zones).
@@ -54,12 +54,12 @@ Workers & Pages → `baobivanphat-v3` → Settings → Builds → Connect.
 
 Add under Settings → Build → Build variables and secrets:
 
-| Name | Type | Value |
-| :--- | :--- | :--- |
-| `CLOUDFLARE_ACCOUNT_ID` | Variable | the account ID |
-| `BETTER_AUTH_SECRET` | Secret | the production value from the Vault |
-| `GITHUB_READ_TOKEN` | Secret | a GitHub fine-grained PAT with read access to this repository (used only by the `deploy gate` step to skip the duplicate `pnpm check` when the PR head is green; without it every build runs the full check) |
-| `NODE_VERSION` | Variable | `24` (the repo needs `>=22.18`; 24 is the build-image default) |
+| Name                    | Type     | Value                                                                                                                                                                                                        |
+| :---------------------- | :------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID` | Variable | the account ID                                                                                                                                                                                               |
+| `BETTER_AUTH_SECRET`    | Secret   | the production value from the Vault                                                                                                                                                                          |
+| `GITHUB_READ_TOKEN`     | Secret   | a GitHub fine-grained PAT with read access to this repository (used only by the `deploy gate` step to skip the duplicate `pnpm check` when the PR head is green; without it every build runs the full check) |
+| `NODE_VERSION`          | Variable | `24` (the repo needs `>=22.18`; 24 is the build-image default)                                                                                                                                               |
 
 Select the `Workers Builds - 2026-11-30 09:26` token in **Settings → Build → API token** (source: Vault `CLOUDFLARE_API_TOKEN`). Do not also
 copy it into a build secret, and never paste a token value into the repo: the Build settings selection is the single source of truth.
@@ -100,6 +100,7 @@ docs/*, .github/*, *.md, **/*.test.ts, **/*.spec.ts
 ```
 
 This skips docs, CI, and unit-test-only pushes. Preview builds stay off.
+
 ## 2. Rollback
 
 - Cloudflare: Version History → roll back to the previous deployment.

@@ -1,6 +1,12 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 
-import { allocateCode, recordChange, recordFields, type Actor, type Env } from "../../platform/public.ts";
+import {
+  allocateCode,
+  recordChange,
+  recordFields,
+  type Actor,
+  type Env,
+} from "../../platform/public.ts";
 import {
   parsePrintJobState,
   parsePrintUnit,
@@ -83,12 +89,20 @@ function toRecord(job: JobRow, lineRows: readonly LineRow[]): PrintJobRecord {
   };
 }
 
-async function recordsFor(env: Env, jobs: readonly JobRow[]): Promise<PrintJobRecord[]> {
+async function recordsFor(
+  env: Env,
+  jobs: readonly JobRow[],
+): Promise<PrintJobRecord[]> {
   if (jobs.length === 0) return [];
   const lineRows = await dbFor(env)
     .select()
     .from(printJobLine)
-    .where(inArray(printJobLine.printJobId, jobs.map((job) => job.id)))
+    .where(
+      inArray(
+        printJobLine.printJobId,
+        jobs.map((job) => job.id),
+      ),
+    )
     .all();
   return jobs.map((job) => toRecord(job, lineRows));
 }
@@ -96,11 +110,20 @@ async function recordsFor(env: Env, jobs: readonly JobRow[]): Promise<PrintJobRe
 export async function listPrintJobRecords(env: Env): Promise<PrintJobRecord[]> {
   const jobs = await dbFor(env).select().from(printJob).all();
   const records = await recordsFor(env, jobs);
-  return records.sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
+  return records.sort(
+    (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
+  );
 }
 
-export async function readPrintJobRecord(env: Env, id: string): Promise<PrintJobRecord | null> {
-  const found = await dbFor(env).select().from(printJob).where(eq(printJob.id, id)).get();
+export async function readPrintJobRecord(
+  env: Env,
+  id: string,
+): Promise<PrintJobRecord | null> {
+  const found = await dbFor(env)
+    .select()
+    .from(printJob)
+    .where(eq(printJob.id, id))
+    .get();
   if (!found) return null;
   const [record] = await recordsFor(env, [found]);
   return record ?? null;
@@ -109,7 +132,16 @@ export async function readPrintJobRecord(env: Env, id: string): Promise<PrintJob
 export async function livePrintLinesForSalesOrders(
   env: Env,
   salesOrderIds: readonly string[],
-): Promise<{ salesOrderId: string; salesOrderLineId: string; id: string; code: string; sentMicros: number; createdAt: Date }[]> {
+): Promise<
+  {
+    salesOrderId: string;
+    salesOrderLineId: string;
+    id: string;
+    code: string;
+    sentMicros: number;
+    createdAt: Date;
+  }[]
+> {
   if (salesOrderIds.length === 0) return [];
   return dbFor(env)
     .select({
@@ -122,7 +154,12 @@ export async function livePrintLinesForSalesOrders(
     })
     .from(printJobLine)
     .innerJoin(printJob, eq(printJob.id, printJobLine.printJobId))
-    .where(and(inArray(printJobLine.salesOrderId, [...salesOrderIds]), ne(printJob.state, "cancel")))
+    .where(
+      and(
+        inArray(printJobLine.salesOrderId, [...salesOrderIds]),
+        ne(printJob.state, "cancel"),
+      ),
+    )
     .all();
 }
 
@@ -130,7 +167,12 @@ export async function createPrintJobRecord(
   env: Env,
   actor: Actor,
   createdBy: string,
-  input: { supplierId: string; note: string | null; send: boolean; lines: PrintLineInput[] },
+  input: {
+    supplierId: string;
+    note: string | null;
+    send: boolean;
+    lines: PrintLineInput[];
+  },
   now: Date = new Date(),
 ): Promise<PrintJobRecord> {
   const id = crypto.randomUUID();
@@ -174,7 +216,13 @@ export async function createPrintJobRecord(
       updatedAt: now,
     });
   }
-  await recordChange(env, actor, { entity: "print_job", entityId: id, field: "state", before: null, after: state });
+  await recordChange(env, actor, {
+    entity: "print_job",
+    entityId: id,
+    field: "state",
+    before: null,
+    after: state,
+  });
   const stored = await readPrintJobRecord(env, id);
   if (!stored) throw new SupplyError("print_job_not_found", id);
   return stored;
@@ -187,10 +235,22 @@ export async function sendPrintJobRecord(
   now: Date = new Date(),
 ): Promise<void> {
   if (record.state !== "job_draft") {
-    throw new SupplyError("invalid_print_job_state", `${record.code} is not a draft`);
+    throw new SupplyError(
+      "invalid_print_job_state",
+      `${record.code} is not a draft`,
+    );
   }
-  await dbFor(env).update(printJob).set({ state: "sent", sentAt: now, updatedAt: now }).where(eq(printJob.id, record.id));
-  await recordChange(env, actor, { entity: "print_job", entityId: record.id, field: "state", before: "job_draft", after: "sent" });
+  await dbFor(env)
+    .update(printJob)
+    .set({ state: "sent", sentAt: now, updatedAt: now })
+    .where(eq(printJob.id, record.id));
+  await recordChange(env, actor, {
+    entity: "print_job",
+    entityId: record.id,
+    field: "state",
+    before: "job_draft",
+    after: "sent",
+  });
 }
 
 export type PrintReturnInput = {
@@ -209,23 +269,40 @@ export async function recordPrintReturns(
   now: Date = new Date(),
 ): Promise<void> {
   if (record.state !== "sent" && record.state !== "partial") {
-    throw new SupplyError("invalid_print_job_state", `${record.code} takes returns only once sent`);
+    throw new SupplyError(
+      "invalid_print_job_state",
+      `${record.code} takes returns only once sent`,
+    );
   }
-  if (entries.length === 0) throw new SupplyError("invalid_return_qty", "a return names at least one line");
+  if (entries.length === 0)
+    throw new SupplyError(
+      "invalid_return_qty",
+      "a return names at least one line",
+    );
   const byId = new Map(record.lines.map((line) => [line.id, line]));
   const next = new Map(record.lines.map((line) => [line.id, { ...line }]));
   const movements: StockMovement[] = [];
   for (const entry of entries) {
     const line = next.get(entry.lineId);
-    if (!line || !byId.has(entry.lineId)) throw new SupplyError("line_not_found", `${entry.lineId} is not a line of ${record.code}`);
+    if (!line || !byId.has(entry.lineId))
+      throw new SupplyError(
+        "line_not_found",
+        `${entry.lineId} is not a line of ${record.code}`,
+      );
     line.returnedMicros += entry.returnedMicros;
     line.damagedMicros += entry.damagedMicros;
     if (entry.unitPrice !== undefined) line.unitPrice = entry.unitPrice;
     if (line.returnedMicros + line.damagedMicros > line.sentMicros) {
-      throw new SupplyError("invalid_return_qty", `${line.name} returns more than was sent`);
+      throw new SupplyError(
+        "invalid_return_qty",
+        `${line.name} returns more than was sent`,
+      );
     }
     if (line.returnedMicros > 0 && line.unitPrice === null) {
-      throw new SupplyError("missing_print_price", `${line.name} needs a unit price before its return posts`);
+      throw new SupplyError(
+        "missing_print_price",
+        `${line.name} needs a unit price before its return posts`,
+      );
     }
     if (entry.damagedMicros > 0) {
       movements.push({
@@ -257,8 +334,16 @@ export async function recordPrintReturns(
       })
       .where(eq(printJobLine.id, after.id));
     await recordFields(env, actor, "print_job_line", after.id, [
-      { field: "returned", before: String(before.returnedMicros / 1_000_000), after: String(after.returnedMicros / 1_000_000) },
-      { field: "damaged", before: String(before.damagedMicros / 1_000_000), after: String(after.damagedMicros / 1_000_000) },
+      {
+        field: "returned",
+        before: String(before.returnedMicros / 1_000_000),
+        after: String(after.returnedMicros / 1_000_000),
+      },
+      {
+        field: "damaged",
+        before: String(before.damagedMicros / 1_000_000),
+        after: String(after.damagedMicros / 1_000_000),
+      },
       {
         field: "unit_price",
         before: before.unitPrice === null ? null : String(before.unitPrice),
@@ -268,8 +353,17 @@ export async function recordPrintReturns(
   }
   const state = printJobStateAfterReturns([...next.values()]);
   if (state !== record.state) {
-    await db.update(printJob).set({ state, updatedAt: now }).where(eq(printJob.id, record.id));
-    await recordChange(env, actor, { entity: "print_job", entityId: record.id, field: "state", before: record.state, after: state });
+    await db
+      .update(printJob)
+      .set({ state, updatedAt: now })
+      .where(eq(printJob.id, record.id));
+    await recordChange(env, actor, {
+      entity: "print_job",
+      entityId: record.id,
+      field: "state",
+      before: record.state,
+      after: state,
+    });
   }
 }
 
@@ -280,13 +374,30 @@ export async function cancelPrintJobRecord(
   reason: string | null,
   now: Date = new Date(),
 ): Promise<void> {
-  if (record.state !== "job_draft" && record.state !== "sent" && record.state !== "partial") {
-    throw new SupplyError("invalid_print_job_state", `${record.code} is ${record.state}`);
+  if (
+    record.state !== "job_draft" &&
+    record.state !== "sent" &&
+    record.state !== "partial"
+  ) {
+    throw new SupplyError(
+      "invalid_print_job_state",
+      `${record.code} is ${record.state}`,
+    );
   }
-  if (record.lines.some((line) => line.returnedMicros > 0 || line.damagedMicros > 0)) {
-    throw new SupplyError("print_job_has_returns", `${record.code} already recorded returns or write-offs`);
+  if (
+    record.lines.some(
+      (line) => line.returnedMicros > 0 || line.damagedMicros > 0,
+    )
+  ) {
+    throw new SupplyError(
+      "print_job_has_returns",
+      `${record.code} already recorded returns or write-offs`,
+    );
   }
-  await dbFor(env).update(printJob).set({ state: "cancel", updatedAt: now }).where(eq(printJob.id, record.id));
+  await dbFor(env)
+    .update(printJob)
+    .set({ state: "cancel", updatedAt: now })
+    .where(eq(printJob.id, record.id));
   await recordChange(env, actor, {
     entity: "print_job",
     entityId: record.id,
@@ -305,7 +416,11 @@ export async function setPrintJobInvoiced(
   invoiceNumber: string | null | undefined = undefined,
   now: Date = new Date(),
 ): Promise<void> {
-  const nextNumber = invoiced ? (invoiceNumber === undefined ? record.invoiceNumber : invoiceNumber) : null;
+  const nextNumber = invoiced
+    ? invoiceNumber === undefined
+      ? record.invoiceNumber
+      : invoiceNumber
+    : null;
   await dbFor(env)
     .update(printJob)
     .set({ invoiced, invoiceNumber: nextNumber, updatedAt: now })

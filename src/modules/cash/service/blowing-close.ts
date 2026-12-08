@@ -31,7 +31,10 @@ function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { blowingMonthClose } });
 }
 
-export async function readCloseRow(env: Env, month: string): Promise<BlowingCloseRow | null> {
+export async function readCloseRow(
+  env: Env,
+  month: string,
+): Promise<BlowingCloseRow | null> {
   const row = await dbFor(env)
     .select()
     .from(blowingMonthClose)
@@ -48,7 +51,10 @@ export async function assertBlowingMonthOpen(
   if (unit !== "blowing_machine") return;
   const closed = await readCloseRow(env, hoChiMinhMonth(at));
   if (closed) {
-    throw new MoneyError("settled_month_locked", `blowing month ${closed.month} is closed`);
+    throw new MoneyError(
+      "settled_month_locked",
+      `blowing month ${closed.month} is closed`,
+    );
   }
 }
 
@@ -70,14 +76,23 @@ export async function createBlowingCloseRecord(
     .values({ ...input, closedAt: now })
     .onConflictDoNothing();
   if (inserted.meta.changes === 0) {
-    throw new MoneyError("already_settled", `blowing month ${input.month} is already closed`);
+    throw new MoneyError(
+      "already_settled",
+      `blowing month ${input.month} is already closed`,
+    );
   }
   const stored = await readCloseRow(env, input.month);
-  if (!stored) throw new MoneyError("already_settled", `blowing month ${input.month} is already closed`);
+  if (!stored)
+    throw new MoneyError(
+      "already_settled",
+      `blowing month ${input.month} is already closed`,
+    );
   return stored;
 }
 
-export async function listPostedBlowingRows(env: Env): Promise<BlowingVoucherRaw[]> {
+export async function listPostedBlowingRows(
+  env: Env,
+): Promise<BlowingVoucherRaw[]> {
   const result = await env.DB.prepare(
     "select id, code, kind, category, account, amount, note, state, settlement_month as settlementMonth, " +
       "created_at as createdAtSec from cash_voucher where unit = 'blowing_machine' and state = 'posted' " +
@@ -86,7 +101,9 @@ export async function listPostedBlowingRows(env: Env): Promise<BlowingVoucherRaw
   return result.results ?? [];
 }
 
-export async function listLedgerBlowingRows(env: Env): Promise<BlowingVoucherRaw[]> {
+export async function listLedgerBlowingRows(
+  env: Env,
+): Promise<BlowingVoucherRaw[]> {
   const result = await env.DB.prepare(
     "select id, code, kind, category, account, amount, note, state, settlement_month as settlementMonth, " +
       "created_at as createdAtSec from cash_voucher where unit = 'blowing_machine' and state in ('posted', 'unapproved') " +
@@ -112,5 +129,7 @@ export async function listDraftBlowingCreatedAts(env: Env): Promise<Date[]> {
   const drafts = await env.DB.prepare(
     "select created_at from cash_voucher where unit = 'blowing_machine' and state in ('draft', 'unapproved')",
   ).all<{ created_at: number }>();
-  return (drafts.results ?? []).map((row) => new Date(Number(row.created_at) * 1000));
+  return (drafts.results ?? []).map(
+    (row) => new Date(Number(row.created_at) * 1000),
+  );
 }

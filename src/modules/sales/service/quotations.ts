@@ -10,7 +10,16 @@ import {
   readCustomer,
 } from "../../catalog/public.ts";
 import { listSalespeople } from "../../access/public.ts";
-import { InputError, isInputError, allocateCode, listChanges, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
+import {
+  InputError,
+  isInputError,
+  allocateCode,
+  listChanges,
+  recordFields,
+  staleEditResponse,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
   isCustomOwnedGroup,
@@ -52,33 +61,53 @@ import {
 
 function quotationFail(error: QuotationError | InputError): Response {
   if (isInputError(error)) return json({ error: error.code }, 400);
-  if (error.code === "quotation_not_found") return json({ error: error.code }, 404);
+  if (error.code === "quotation_not_found")
+    return json({ error: error.code }, 404);
   if (error.code === "duplicate_name") return json({ error: error.code }, 409);
   return json({ error: error.code }, 400);
 }
 
 const D1_MAX_PARAMS = 100;
 
-
-export async function listQuotations(env: Env, request: Request): Promise<Response> {
+export async function listQuotations(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!mayOpenQuotations(session.role)) return forbidden();
 
   const db = dbFor(env);
-  const rows = await db.select().from(quotation).orderBy(asc(quotation.createdAt)).all();
-  const [customers, people] = await Promise.all([listCustomers(env), listSalespeople(env)]);
+  const rows = await db
+    .select()
+    .from(quotation)
+    .orderBy(asc(quotation.createdAt))
+    .all();
+  const [customers, people] = await Promise.all([
+    listCustomers(env),
+    listSalespeople(env),
+  ]);
   const byCustomer = new Map(customers.map((entry) => [entry.id, entry]));
 
   const visible: typeof rows = [];
   for (const row of rows.reverse()) {
     const customer = byCustomer.get(row.customerId);
-    if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) continue;
+    if (
+      !ownOrder(
+        session.role,
+        session.employeeId,
+        customer?.salespersonId ?? null,
+      )
+    )
+      continue;
     visible.push(row);
   }
   const now = new Date();
   for (const row of visible) {
-    if (row.state !== "expired" && isQuotationExpired(parseQuotationState(row.state), row.expiresAt, now)) {
+    if (
+      row.state !== "expired" &&
+      isQuotationExpired(parseQuotationState(row.state), row.expiresAt, now)
+    ) {
       await db
         .update(quotation)
         .set({ state: "expired", updatedAt: now })
@@ -86,10 +115,14 @@ export async function listQuotations(env: Env, request: Request): Promise<Respon
       row.state = "expired";
     }
   }
-  const linesByQuotation = new Map<string, (typeof quotationLine.$inferSelect)[]>();
+  const linesByQuotation = new Map<
+    string,
+    (typeof quotationLine.$inferSelect)[]
+  >();
   const convertedOrderIds: string[] = [];
   for (const row of visible) {
-    if (row.convertedOrderId !== null) convertedOrderIds.push(row.convertedOrderId);
+    if (row.convertedOrderId !== null)
+      convertedOrderIds.push(row.convertedOrderId);
   }
   if (visible.length > 0) {
     for (let start = 0; start < visible.length; start += D1_MAX_PARAMS) {
@@ -119,7 +152,14 @@ export async function listQuotations(env: Env, request: Request): Promise<Respon
 
   const out: QuotationView[] = [];
   for (const row of visible) {
-    out.push(await buildQuotationView(env, row, linesByQuotation.get(row.id) ?? [], lookups));
+    out.push(
+      await buildQuotationView(
+        env,
+        row,
+        linesByQuotation.get(row.id) ?? [],
+        lookups,
+      ),
+    );
   }
   return json({ quotations: out }, 200);
 }
@@ -134,12 +174,20 @@ export async function getQuotation(
   if (!mayOpenQuotations(session.role)) return forbidden();
 
   const bundle = await loadQuotationBundle(env, quotationId);
-  if (!bundle) return quotationFail(new QuotationError("quotation_not_found", quotationId));
+  if (!bundle)
+    return quotationFail(
+      new QuotationError("quotation_not_found", quotationId),
+    );
   const customer = await readCustomer(env, bundle.row.customerId);
-  if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
+  if (
+    !ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)
+  ) {
     return forbidden();
   }
-  return json({ quotation: await buildQuotationView(env, bundle.row, bundle.lines) }, 200);
+  return json(
+    { quotation: await buildQuotationView(env, bundle.row, bundle.lines) },
+    200,
+  );
 }
 
 export async function quotationHistory(
@@ -152,32 +200,51 @@ export async function quotationHistory(
   if (!mayOpenQuotations(session.role)) return forbidden();
 
   const bundle = await loadQuotationBundle(env, quotationId);
-  if (!bundle) return quotationFail(new QuotationError("quotation_not_found", quotationId));
+  if (!bundle)
+    return quotationFail(
+      new QuotationError("quotation_not_found", quotationId),
+    );
   const customer = await readCustomer(env, bundle.row.customerId);
-  if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
+  if (
+    !ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)
+  ) {
     return forbidden();
   }
   const history = await listChanges(env, "quotation", quotationId);
   const lines = [];
   for (const line of bundle.lines) {
-    lines.push({ lineId: line.id, history: await listChanges(env, "quotation_line", line.id) });
+    lines.push({
+      lineId: line.id,
+      history: await listChanges(env, "quotation_line", line.id),
+    });
   }
   return json({ history, lines }, 200);
 }
 
-export async function createQuotation(env: Env, request: Request): Promise<Response> {
+export async function createQuotation(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!allowedOnQuotations(session, "create_or_edit_quotation")) return forbidden();
+  if (!allowedOnQuotations(session, "create_or_edit_quotation"))
+    return forbidden();
 
   try {
     const raw = await readJsonRecord(request);
     if (raw === null) {
-      throw new QuotationError("invalid_customer", "quotation payload must be an object");
+      throw new QuotationError(
+        "invalid_customer",
+        "quotation payload must be an object",
+      );
     }
     if (session.role === "sales" && typeof raw.customerId === "string") {
       const probe = await readCustomer(env, raw.customerId);
-      if (probe && probe.active && !ownOrder(session.role, session.employeeId, probe.salespersonId)) {
+      if (
+        probe &&
+        probe.active &&
+        !ownOrder(session.role, session.employeeId, probe.salespersonId)
+      ) {
         return forbidden();
       }
     }
@@ -233,7 +300,10 @@ export async function createQuotation(env: Env, request: Request): Promise<Respo
     ]);
     const bundle = await loadQuotationBundle(env, id);
     if (!bundle) throw new QuotationError("quotation_not_found", id);
-    return json({ quotation: await buildQuotationView(env, bundle.row, bundle.lines) }, 201);
+    return json(
+      { quotation: await buildQuotationView(env, bundle.row, bundle.lines) },
+      201,
+    );
   } catch (error) {
     if (error instanceof QuotationError) return quotationFail(error);
     if (isInputError(error)) return quotationFail(error);
@@ -248,23 +318,39 @@ export async function updateQuotation(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!allowedOnQuotations(session, "create_or_edit_quotation")) return forbidden();
+  if (!allowedOnQuotations(session, "create_or_edit_quotation"))
+    return forbidden();
 
   try {
     const bundle = await loadQuotationBundle(env, quotationId);
     if (!bundle) throw new QuotationError("quotation_not_found", quotationId);
     const currentCustomer = await readCustomer(env, bundle.row.customerId);
-    if (!ownOrder(session.role, session.employeeId, currentCustomer?.salespersonId ?? null)) {
+    if (
+      !ownOrder(
+        session.role,
+        session.employeeId,
+        currentCustomer?.salespersonId ?? null,
+      )
+    ) {
       return forbidden();
     }
     if (bundle.row.state !== "pending_price") {
-      throw new QuotationError("invalid_quotation_state", "only pending_price quotations can be edited");
+      throw new QuotationError(
+        "invalid_quotation_state",
+        "only pending_price quotations can be edited",
+      );
     }
     const raw = await readJsonRecord(request);
     if (raw === null) {
-      throw new QuotationError("invalid_spec", "quotation payload must be an object");
+      throw new QuotationError(
+        "invalid_spec",
+        "quotation payload must be an object",
+      );
     }
-    const staleQuotation = staleEditResponse(raw.updatedAt, bundle.row.updatedAt);
+    const staleQuotation = staleEditResponse(
+      raw.updatedAt,
+      bundle.row.updatedAt,
+    );
     if (staleQuotation) return staleQuotation;
     if (session.role === "sales" && typeof raw.customerId === "string") {
       const nextProbe = await readCustomer(env, raw.customerId);
@@ -293,7 +379,9 @@ export async function updateQuotation(
         updatedAt: now,
       })
       .where(eq(quotation.id, quotationId));
-    await db.delete(quotationLine).where(eq(quotationLine.quotationId, quotationId));
+    await db
+      .delete(quotationLine)
+      .where(eq(quotationLine.quotationId, quotationId));
     for (const line of parsed.parsedLines) {
       await db.insert(quotationLine).values({
         id: crypto.randomUUID(),
@@ -310,11 +398,18 @@ export async function updateQuotation(
       });
     }
     await recordFields(env, session.actor, "quotation", quotationId, [
-      { field: "spec_lines", before: String(bundle.lines.length), after: String(parsed.parsedLines.length) },
+      {
+        field: "spec_lines",
+        before: String(bundle.lines.length),
+        after: String(parsed.parsedLines.length),
+      },
     ]);
     const fresh = await loadQuotationBundle(env, quotationId);
     if (!fresh) throw new QuotationError("quotation_not_found", quotationId);
-    return json({ quotation: await buildQuotationView(env, fresh.row, fresh.lines) }, 200);
+    return json(
+      { quotation: await buildQuotationView(env, fresh.row, fresh.lines) },
+      200,
+    );
   } catch (error) {
     if (error instanceof QuotationError) return quotationFail(error);
     if (isInputError(error)) return quotationFail(error);
@@ -329,34 +424,54 @@ export async function priceQuotation(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!allowedOnQuotations(session, "price_or_reject_quotation")) return forbidden();
+  if (!allowedOnQuotations(session, "price_or_reject_quotation"))
+    return forbidden();
 
   try {
     const bundle = await loadQuotationBundle(env, quotationId);
     if (!bundle) throw new QuotationError("quotation_not_found", quotationId);
     if (bundle.row.state !== "pending_price") {
-      throw new QuotationError("invalid_quotation_state", "only pending_price quotations can be priced");
+      throw new QuotationError(
+        "invalid_quotation_state",
+        "only pending_price quotations can be priced",
+      );
     }
     const raw = await readJsonRecord(request);
     if (raw === null) {
-      throw new QuotationError("line_missing_price", "pricing payload must be an object");
+      throw new QuotationError(
+        "line_missing_price",
+        "pricing payload must be an object",
+      );
     }
-    const productGroup: ProductGroup = parseQuoteProductGroup(bundle.row.productGroup);
+    const productGroup: ProductGroup = parseQuoteProductGroup(
+      bundle.row.productGroup,
+    );
     const printType: PrintType = parseQuotePrintType(bundle.row.printType);
 
     const rawLines = Array.isArray(raw.lines) ? raw.lines : [];
-    const byLineId = new Map<string, { unitPrice: number; moqMicros: number }>();
+    const byLineId = new Map<
+      string,
+      { unitPrice: number; moqMicros: number }
+    >();
     if (rawLines.length === 0 && raw.unitPrice !== undefined) {
       const uniformPrice = parseQuoteUnitPrice(raw.unitPrice);
       const uniformMoq = parseQuoteMoqMicros(raw.moq, productGroup);
       for (const storedLine of bundle.lines) {
-        byLineId.set(storedLine.id, { unitPrice: uniformPrice, moqMicros: uniformMoq });
+        byLineId.set(storedLine.id, {
+          unitPrice: uniformPrice,
+          moqMicros: uniformMoq,
+        });
       }
     } else {
       for (const item of rawLines) {
         if (item === null || typeof item !== "object") continue;
         const line = jsonRecord(item) ?? {};
-        const lineId = typeof line.lineId === "string" ? line.lineId : typeof line.id === "string" ? line.id : "";
+        const lineId =
+          typeof line.lineId === "string"
+            ? line.lineId
+            : typeof line.id === "string"
+              ? line.id
+              : "";
         if (lineId === "") continue;
         byLineId.set(lineId, {
           unitPrice: parseQuoteUnitPrice(line.unitPrice),
@@ -366,14 +481,20 @@ export async function priceQuotation(
     }
     for (const storedLine of bundle.lines) {
       if (!byLineId.has(storedLine.id)) {
-        throw new QuotationError("line_missing_price", `line ${storedLine.productName} needs unitPrice and moq`);
+        throw new QuotationError(
+          "line_missing_price",
+          `line ${storedLine.productName} needs unitPrice and moq`,
+        );
       }
     }
     if (isCustomOwnedGroup(productGroup) && bundle.lines.length > 1) {
       const baseline = byLineId.get(bundle.lines[0]!.id)!;
       for (let i = 1; i < bundle.lines.length; i += 1) {
         const current = byLineId.get(bundle.lines[i]!.id)!;
-        if (current.unitPrice !== baseline.unitPrice || current.moqMicros !== baseline.moqMicros) {
+        if (
+          current.unitPrice !== baseline.unitPrice ||
+          current.moqMicros !== baseline.moqMicros
+        ) {
           throw new QuotationError(
             "invalid_spec",
             "custom variant lines sharing one physical spec must share the same unitPrice and MOQ",
@@ -389,30 +510,47 @@ export async function priceQuotation(
       if (bundle.row.hasCylinder === false) {
         const defaultQty = bundle.row.colorCount ?? 1;
         cylinderQuantity =
-          raw.cylinderQuantity !== undefined && raw.cylinderQuantity !== null && raw.cylinderQuantity !== ""
+          raw.cylinderQuantity !== undefined &&
+          raw.cylinderQuantity !== null &&
+          raw.cylinderQuantity !== ""
             ? parseNonNegIntTool(raw.cylinderQuantity, "cylinderQuantity")
             : defaultQty;
         if (cylinderQuantity < 1) {
-          throw new QuotationError("invalid_tool_charge", "rotogravure without cylinder requires >= 1 cylinder");
+          throw new QuotationError(
+            "invalid_tool_charge",
+            "rotogravure without cylinder requires >= 1 cylinder",
+          );
         }
-        cylinderUnitPrice = parseNonNegIntTool(raw.cylinderUnitPrice, "cylinderUnitPrice");
+        cylinderUnitPrice = parseNonNegIntTool(
+          raw.cylinderUnitPrice,
+          "cylinderUnitPrice",
+        );
       } else {
         if (
           parseNonNegIntTool(raw.cylinderUnitPrice, "cylinderUnitPrice") > 0 ||
           parseNonNegIntTool(raw.cylinderQuantity, "cylinderQuantity") > 0
         ) {
-          throw new QuotationError("invalid_tool_charge", "re-order rotogravure quote with existing cylinder takes zero cylinder fee");
+          throw new QuotationError(
+            "invalid_tool_charge",
+            "re-order rotogravure quote with existing cylinder takes zero cylinder fee",
+          );
         }
       }
       if (parseNonNegIntTool(raw.plateFee, "plateFee") > 0) {
-        throw new QuotationError("invalid_tool_charge", "rotogravure quote never carries plate fee");
+        throw new QuotationError(
+          "invalid_tool_charge",
+          "rotogravure quote never carries plate fee",
+        );
       }
     } else if (printType === "offset") {
       if (
         parseNonNegIntTool(raw.cylinderUnitPrice, "cylinderUnitPrice") > 0 ||
         parseNonNegIntTool(raw.cylinderQuantity, "cylinderQuantity") > 0
       ) {
-        throw new QuotationError("invalid_tool_charge", "offset quote never carries cylinder fee");
+        throw new QuotationError(
+          "invalid_tool_charge",
+          "offset quote never carries cylinder fee",
+        );
       }
       plateFee = parseNonNegIntTool(raw.plateFee, "plateFee");
     } else {
@@ -421,7 +559,10 @@ export async function priceQuotation(
         parseNonNegIntTool(raw.cylinderQuantity, "cylinderQuantity") > 0 ||
         parseNonNegIntTool(raw.plateFee, "plateFee") > 0
       ) {
-        throw new QuotationError("invalid_tool_charge", `${printType} takes zero cylinder/plate fees`);
+        throw new QuotationError(
+          "invalid_tool_charge",
+          `${printType} takes zero cylinder/plate fees`,
+        );
       }
     }
 
@@ -462,7 +603,10 @@ export async function priceQuotation(
     ]);
     const fresh = await loadQuotationBundle(env, quotationId);
     if (!fresh) throw new QuotationError("quotation_not_found", quotationId);
-    return json({ quotation: await buildQuotationView(env, fresh.row, fresh.lines) }, 200);
+    return json(
+      { quotation: await buildQuotationView(env, fresh.row, fresh.lines) },
+      200,
+    );
   } catch (error) {
     if (error instanceof QuotationError) return quotationFail(error);
     if (isInputError(error)) return quotationFail(error);
@@ -483,15 +627,26 @@ export async function rejectQuotation(
     const bundle = await loadQuotationBundle(env, quotationId);
     if (!bundle) throw new QuotationError("quotation_not_found", quotationId);
     const customer = await readCustomer(env, bundle.row.customerId);
-    if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
+    if (
+      !ownOrder(
+        session.role,
+        session.employeeId,
+        customer?.salespersonId ?? null,
+      )
+    ) {
       return forbidden();
     }
     if (bundle.row.state === "pending_price") {
-      if (!allowedOnQuotations(session, "price_or_reject_quotation")) return forbidden();
+      if (!allowedOnQuotations(session, "price_or_reject_quotation"))
+        return forbidden();
     } else if (bundle.row.state === "priced") {
-      if (!allowedOnQuotations(session, "decline_or_cancel_quotation")) return forbidden();
+      if (!allowedOnQuotations(session, "decline_or_cancel_quotation"))
+        return forbidden();
     } else {
-      throw new QuotationError("invalid_quotation_state", "quotation cannot be rejected in current state");
+      throw new QuotationError(
+        "invalid_quotation_state",
+        "quotation cannot be rejected in current state",
+      );
     }
     const raw = await readJsonRecord(request);
     const reason = raw === null ? null : textOrNull(raw.reason);
@@ -513,7 +668,10 @@ export async function rejectQuotation(
     );
     const fresh = await loadQuotationBundle(env, quotationId);
     if (!fresh) throw new QuotationError("quotation_not_found", quotationId);
-    return json({ quotation: await buildQuotationView(env, fresh.row, fresh.lines) }, 200);
+    return json(
+      { quotation: await buildQuotationView(env, fresh.row, fresh.lines) },
+      200,
+    );
   } catch (error) {
     if (error instanceof QuotationError) return quotationFail(error);
     if (isInputError(error)) return quotationFail(error);
@@ -528,17 +686,27 @@ export async function cancelQuotation(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!allowedOnQuotations(session, "decline_or_cancel_quotation")) return forbidden();
+  if (!allowedOnQuotations(session, "decline_or_cancel_quotation"))
+    return forbidden();
 
   try {
     const bundle = await loadQuotationBundle(env, quotationId);
     if (!bundle) throw new QuotationError("quotation_not_found", quotationId);
     const customer = await readCustomer(env, bundle.row.customerId);
-    if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
+    if (
+      !ownOrder(
+        session.role,
+        session.employeeId,
+        customer?.salespersonId ?? null,
+      )
+    ) {
       return forbidden();
     }
     if (bundle.row.state !== "pending_price" && bundle.row.state !== "priced") {
-      throw new QuotationError("invalid_quotation_state", "only unconverted quotations can cancel");
+      throw new QuotationError(
+        "invalid_quotation_state",
+        "only unconverted quotations can cancel",
+      );
     }
     const raw = await readJsonRecord(request);
     const reason = raw === null ? null : textOrNull(raw.reason);
@@ -557,7 +725,10 @@ export async function cancelQuotation(
     );
     const fresh = await loadQuotationBundle(env, quotationId);
     if (!fresh) throw new QuotationError("quotation_not_found", quotationId);
-    return json({ quotation: await buildQuotationView(env, fresh.row, fresh.lines) }, 200);
+    return json(
+      { quotation: await buildQuotationView(env, fresh.row, fresh.lines) },
+      200,
+    );
   } catch (error) {
     if (error instanceof QuotationError) return quotationFail(error);
     if (isInputError(error)) return quotationFail(error);
@@ -578,49 +749,83 @@ export async function convertQuotation(
     const bundle = await loadQuotationBundle(env, quotationId);
     if (!bundle) throw new QuotationError("quotation_not_found", quotationId);
     const customer = await readCustomer(env, bundle.row.customerId);
-    if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
+    if (
+      !ownOrder(
+        session.role,
+        session.employeeId,
+        customer?.salespersonId ?? null,
+      )
+    ) {
       return forbidden();
     }
     if (!customer || !customer.active) {
-      throw new QuotationError("invalid_customer", "customer does not exist or is inactive");
+      throw new QuotationError(
+        "invalid_customer",
+        "customer does not exist or is inactive",
+      );
     }
     if (bundle.row.state !== "priced") {
-      throw new QuotationError("quotation_not_convertible", "quotation must be priced and unexpired to convert");
+      throw new QuotationError(
+        "quotation_not_convertible",
+        "quotation must be priced and unexpired to convert",
+      );
     }
 
     const raw = (await readJsonRecord(request)) ?? {};
     const productGroup = parseQuoteProductGroup(bundle.row.productGroup);
     const printType = parseQuotePrintType(bundle.row.printType);
     const isCustomGroup = isCustomOwnedGroup(productGroup);
-    const brand = isCustomGroup ? null : textOrNull(raw.brand) ?? bundle.row.brand;
+    const brand = isCustomGroup
+      ? null
+      : (textOrNull(raw.brand) ?? bundle.row.brand);
     if (!isCustomGroup && brand === null) {
-      throw new QuotationError("missing_brand", "bulk stock quotation needs brand before conversion");
+      throw new QuotationError(
+        "missing_brand",
+        "bulk stock quotation needs brand before conversion",
+      );
     }
 
-    const qtyOverrides = Array.isArray(raw.quantities) ? {} : (jsonRecord(raw.quantities) ?? {});
+    const qtyOverrides = Array.isArray(raw.quantities)
+      ? {}
+      : (jsonRecord(raw.quantities) ?? {});
     const lineQuantities = new Map<string, number>();
     for (const line of bundle.lines) {
       if (line.unitPrice === null || line.moqMicros === null) {
-        throw new QuotationError("quotation_not_convertible", "line lacks price or MOQ");
+        throw new QuotationError(
+          "quotation_not_convertible",
+          "line lacks price or MOQ",
+        );
       }
       const requested =
         line.id in qtyOverrides
           ? parseQuoteQuantityMicros(qtyOverrides[line.id], productGroup)
           : line.quantityMicros;
       if (requested < line.moqMicros) {
-        throw new QuotationError("below_moq", `${line.productName} ordered qty is below quoted MOQ`);
+        throw new QuotationError(
+          "below_moq",
+          `${line.productName} ordered qty is below quoted MOQ`,
+        );
       }
       lineQuantities.set(line.id, requested);
     }
 
     for (const line of bundle.lines) {
-      if (line.productId === null && (await checkProductNameExists(env, line.productName))) {
-        throw new QuotationError("duplicate_name", `product name "${line.productName}" already exists`);
+      if (
+        line.productId === null &&
+        (await checkProductNameExists(env, line.productName))
+      ) {
+        throw new QuotationError(
+          "duplicate_name",
+          `product name "${line.productName}" already exists`,
+        );
       }
     }
 
     const db = dbFor(env);
-    const createdProducts: { line: (typeof bundle.lines)[number]; productId: string }[] = [];
+    const createdProducts: {
+      line: (typeof bundle.lines)[number];
+      productId: string;
+    }[] = [];
     for (let index = 0; index < bundle.lines.length; index += 1) {
       const line = bundle.lines[index]!;
       const rawSpec = parseJsonSpec(line.specJson);
@@ -631,15 +836,21 @@ export async function convertQuotation(
         printType,
         sellingPrice: line.unitPrice,
         customerId: isCustomGroup ? customer.id : null,
-        pendingPlateFee: index === 0 && printType === "offset" ? bundle.row.plateFee : 0,
+        pendingPlateFee:
+          index === 0 && printType === "offset" ? bundle.row.plateFee : 0,
       });
-      const productRef = await mintOrPriceCatalogProductFromQuote(env, session.actor, {
-        existingProductId: line.productId,
-        specInput,
-        sellingPrice: line.unitPrice!,
-        pendingPlateFee: index === 0 && printType === "offset" ? bundle.row.plateFee : 0,
-        reason: bundle.row.code,
-      });
+      const productRef = await mintOrPriceCatalogProductFromQuote(
+        env,
+        session.actor,
+        {
+          existingProductId: line.productId,
+          specInput,
+          sellingPrice: line.unitPrice!,
+          pendingPlateFee:
+            index === 0 && printType === "offset" ? bundle.row.plateFee : 0,
+          reason: bundle.row.code,
+        },
+      );
       createdProducts.push({ line, productId: productRef.id });
     }
 
@@ -651,9 +862,13 @@ export async function convertQuotation(
           ? "reprint"
           : "new_print";
     const cylinderQuantity =
-      printType === "rotogravure" && bundle.row.hasCylinder === false ? bundle.row.cylinderQuantity : 0;
+      printType === "rotogravure" && bundle.row.hasCylinder === false
+        ? bundle.row.cylinderQuantity
+        : 0;
     const cylinderUnitPrice =
-      printType === "rotogravure" && bundle.row.hasCylinder === false ? bundle.row.cylinderUnitPrice : 0;
+      printType === "rotogravure" && bundle.row.hasCylinder === false
+        ? bundle.row.cylinderUnitPrice
+        : 0;
     const plateFee = printType === "offset" ? bundle.row.plateFee : 0;
 
     const lineDesignOverrides = Array.isArray(raw.designFileKeys)
@@ -671,11 +886,13 @@ export async function convertQuotation(
         note: bundle.row.note,
         tool: { cylinderQuantity, cylinderUnitPrice, plateFee },
         lines: createdProducts.map((item) => {
-          const qtyMicros = lineQuantities.get(item.line.id) ?? item.line.quantityMicros;
+          const qtyMicros =
+            lineQuantities.get(item.line.id) ?? item.line.quantityMicros;
           const lineDesign =
             printType === "no_print"
               ? null
-              : textOrNull(lineDesignOverrides[item.line.id]) ?? bundle.row.designFileKey;
+              : (textOrNull(lineDesignOverrides[item.line.id]) ??
+                bundle.row.designFileKey);
           return {
             productId: item.productId,
             productName: item.line.productName,

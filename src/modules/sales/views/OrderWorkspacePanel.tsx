@@ -3,7 +3,11 @@ import { Form, Link } from "react-router";
 
 import { ROUTES, type OrderView, type Route } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
-import { InlineField, SmartDate, formatSmartDate } from "../../platform/public.ts";
+import {
+  InlineField,
+  SmartDate,
+  formatSmartDate,
+} from "../../platform/public.ts";
 import { formatAmount } from "./frame.ts";
 import { ACCOUNT_LABEL, ROUTE_LABEL } from "./labels.ts";
 import type { OrderVoucherRow, OrderWorkspaceBody } from "./types.ts";
@@ -59,7 +63,8 @@ export function OrderWorkspacePanel({
 }) {
   const defaultCollectAmount =
     order.state === "draft"
-      ? order.requiredDeposit !== null && order.orderPaid < order.requiredDeposit
+      ? order.requiredDeposit !== null &&
+        order.orderPaid < order.requiredDeposit
         ? Math.max(0, order.requiredDeposit - order.orderPaid)
         : Math.max(0, order.orderTotal - order.orderPaid)
       : order.orderReceivable;
@@ -91,12 +96,18 @@ export function OrderWorkspacePanel({
         ? Math.max(order.orderTotal - order.orderPaid, 0)
         : order.orderReceivable;
     const suggested = selected
-      ? Math.min(selected.unallocatedAmount, dueCap || selected.unallocatedAmount)
+      ? Math.min(
+          selected.unallocatedAmount,
+          dueCap || selected.unallocatedAmount,
+        )
       : 0;
     const currentAmount = allocAmount === "" ? String(suggested) : allocAmount;
 
     return (
-      <div className="sales-actions-minimal" data-testid="sales-subview-allocate-pt">
+      <div
+        className="sales-actions-minimal"
+        data-testid="sales-subview-allocate-pt"
+      >
         <div className="sales-subview-head">
           <button
             type="button"
@@ -108,7 +119,9 @@ export function OrderWorkspacePanel({
           </button>
         </div>
         {selected === null ? (
-          <p className="sales-hint">Khách hàng chưa có phiếu thu đã ghi sổ còn dư.</p>
+          <p className="sales-hint">
+            Khách hàng chưa có phiếu thu đã ghi sổ còn dư.
+          </p>
         ) : (
           <Form method="post" className="order-create">
             <input type="hidden" name="intent" value="allocate-pt" />
@@ -126,7 +139,9 @@ export function OrderWorkspacePanel({
             >
               {unallocatedReceipts.map((receipt) => (
                 <option key={receipt.id} value={receipt.id}>
-                  {formatSmartDate(receipt.createdAt)} · {accountLabel(receipt.account)} — Dư {formatAmount(receipt.unallocatedAmount)}
+                  {formatSmartDate(receipt.createdAt)} ·{" "}
+                  {accountLabel(receipt.account)} — Dư{" "}
+                  {formatAmount(receipt.unallocatedAmount)}
                 </option>
               ))}
             </select>
@@ -139,12 +154,18 @@ export function OrderWorkspacePanel({
                 data-testid="sales-alloc-amount"
                 className="inline-field__input num"
                 value={formatViInt(currentAmount)}
-                onChange={(event) => setAllocAmount(parseViInt(event.target.value))}
+                onChange={(event) =>
+                  setAllocAmount(parseViInt(event.target.value))
+                }
               />
             </InlineField>
             <input type="hidden" name="allocatedAmount" value={currentAmount} />
             <div className="drawer-footer">
-              <button type="button" className="button button--ghost" onClick={() => onSubView(null)}>
+              <button
+                type="button"
+                className="button button--ghost"
+                onClick={() => onSubView(null)}
+              >
                 {labelFor("action", "cancel")}
               </button>
               <button
@@ -165,7 +186,10 @@ export function OrderWorkspacePanel({
   if (subView?.kind === "voucher-view") {
     const voucher = subView.voucher;
     return (
-      <div className="sales-actions-minimal" data-testid="sales-subview-voucher-view">
+      <div
+        className="sales-actions-minimal"
+        data-testid="sales-subview-voucher-view"
+      >
         <div className="sales-subview-head">
           <button
             type="button"
@@ -179,7 +203,9 @@ export function OrderWorkspacePanel({
         <dl className="property-list">
           <div className="property-item">
             <dt>{labelFor("field", "date")}</dt>
-            <dd><SmartDate at={voucher.createdAt} /></dd>
+            <dd>
+              <SmartDate at={voucher.createdAt} />
+            </dd>
           </div>
           <div className="property-item">
             <dt>{labelFor("field", "status")}</dt>
@@ -211,7 +237,9 @@ export function OrderWorkspacePanel({
   const canCollectMoney =
     order.state !== "cancel" &&
     permissions.canRecordReceipt &&
-    (order.state === "draft" ? order.orderPaid < order.orderTotal : order.orderReceivable > 0);
+    (order.state === "draft"
+      ? order.orderPaid < order.orderTotal
+      : order.orderReceivable > 0);
   const canShowAllocate =
     order.state !== "cancel" &&
     permissions.canAllocateAdvance &&
@@ -224,20 +252,30 @@ export function OrderWorkspacePanel({
     !order.hasLiveChildren;
   const showReceiptInline = canCollectMoney && receiptOpen;
   const remainingFull =
-    order.state === "draft" ? Math.max(0, order.orderTotal - order.orderPaid) : order.orderReceivable;
+    order.state === "draft"
+      ? Math.max(0, order.orderTotal - order.orderPaid)
+      : order.orderReceivable;
   const depositNeeded =
     order.requiredDeposit !== null && order.orderPaid < order.requiredDeposit
       ? Math.max(0, order.requiredDeposit - order.orderPaid)
       : Math.round(remainingFull / 2);
-  const pendingDraftVouchers = vouchers.filter((entry) => entry.state === "draft");
+  const pendingDraftVouchers = vouchers.filter(
+    (entry) => entry.state === "draft",
+  );
 
   return (
     <>
-      {showReceiptInline || (canShowAllocate && receiptOpen) || showRouteCard ? (
+      {showReceiptInline ||
+      (canShowAllocate && receiptOpen) ||
+      showRouteCard ? (
         <div className="sales-actions-minimal" data-testid="sales-next-step">
           {showRouteCard ? (
             <div className="sales-route-block" data-testid="sales-route-block">
-              <div className="order-choices" role="group" aria-label="Chọn tuyến">
+              <div
+                className="order-choices"
+                role="group"
+                aria-label="Chọn tuyến"
+              >
                 {ROUTES.map((routeKey: Route) => (
                   <Form method="post" key={routeKey}>
                     <input type="hidden" name="intent" value="route" />
@@ -259,7 +297,11 @@ export function OrderWorkspacePanel({
           ) : null}
 
           {showReceiptInline ? (
-            <Form method="post" className="sales-receipt-inline" data-testid="sales-receipt-inline">
+            <Form
+              method="post"
+              className="sales-receipt-inline"
+              data-testid="sales-receipt-inline"
+            >
               <input type="hidden" name="intent" value="record-pt" />
               <input type="hidden" name="id" value="" />
               <input type="hidden" name="orderId" value={order.id} />
@@ -275,16 +317,16 @@ export function OrderWorkspacePanel({
                 {Object.keys(ACCOUNT_LABEL)
                   .filter(isAccountCode)
                   .map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    data-testid={`sales-pt-account-${code}`}
-                    className={account === code ? "is-on" : ""}
-                    onClick={() => setAccount(code)}
-                  >
-                    {ACCOUNT_LABEL[code]}
-                  </button>
-                ))}
+                    <button
+                      key={code}
+                      type="button"
+                      data-testid={`sales-pt-account-${code}`}
+                      className={account === code ? "is-on" : ""}
+                      onClick={() => setAccount(code)}
+                    >
+                      {ACCOUNT_LABEL[code]}
+                    </button>
+                  ))}
                 {canShowAllocate ? (
                   <button
                     type="button"
@@ -326,7 +368,9 @@ export function OrderWorkspacePanel({
                     className="inline-field__input num"
                     placeholder="Số tiền thu"
                     value={formatViInt(amount)}
-                    onChange={(event) => setAmount(parseViInt(event.target.value))}
+                    onChange={(event) =>
+                      setAmount(parseViInt(event.target.value))
+                    }
                   />
                 </InlineField>
                 <button
@@ -386,7 +430,10 @@ export function OrderWorkspacePanel({
                     const trimmed = invoiceDraft.trim();
                     const nextNumber = trimmed === "" ? null : trimmed;
                     const nextInvoiced = nextNumber !== null;
-                    if (nextInvoiced === order.invoiced && nextNumber === (order.invoiceNumber ?? null)) {
+                    if (
+                      nextInvoiced === order.invoiced &&
+                      nextNumber === (order.invoiceNumber ?? null)
+                    ) {
                       event.preventDefault();
                     }
                     setEditingInvoice(false);
@@ -400,7 +447,11 @@ export function OrderWorkspacePanel({
                     name="invoiced"
                     value={invoiceDraft.trim() === "" ? "false" : "true"}
                   />
-                  <input type="hidden" name="invoiceNumber" value={invoiceDraft.trim()} />
+                  <input
+                    type="hidden"
+                    name="invoiceNumber"
+                    value={invoiceDraft.trim()}
+                  />
                   <input
                     type="text"
                     className="inline-field__input"
@@ -412,7 +463,10 @@ export function OrderWorkspacePanel({
                       const trimmed = invoiceDraft.trim();
                       const nextNumber = trimmed === "" ? null : trimmed;
                       const nextInvoiced = nextNumber !== null;
-                      if (nextInvoiced === order.invoiced && nextNumber === (order.invoiceNumber ?? null)) {
+                      if (
+                        nextInvoiced === order.invoiced &&
+                        nextNumber === (order.invoiceNumber ?? null)
+                      ) {
                         setEditingInvoice(false);
                         return;
                       }
@@ -458,10 +512,14 @@ export function OrderWorkspacePanel({
                 </button>
               ) : (
                 <strong>
-                  {order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}
+                  {order.invoiced
+                    ? labelFor("money", "invoiced")
+                    : labelFor("invoice", "not_issued")}
                 </strong>
               )}
-              {!editingInvoice && order.invoiceNumber && !permissions.canToggleInvoiced
+              {!editingInvoice &&
+              order.invoiceNumber &&
+              !permissions.canToggleInvoiced
                 ? ` · ${order.invoiceNumber}`
                 : null}
             </span>
@@ -475,7 +533,8 @@ export function OrderWorkspacePanel({
             {vouchers.map((voucher) => {
               const canCancelDraftPt =
                 voucher.state === "draft" &&
-                (permissions.canApproveReceipt || voucher.createdBy === permissions.employeeId);
+                (permissions.canApproveReceipt ||
+                  voucher.createdBy === permissions.employeeId);
               const canUnlink =
                 voucher.state === "posted" &&
                 order.state === "draft" &&
@@ -490,17 +549,25 @@ export function OrderWorkspacePanel({
                     <button
                       type="button"
                       className="sales-voucher-link"
-                      onClick={() => onSubView({ kind: "voucher-view", voucher })}
+                      onClick={() =>
+                        onSubView({ kind: "voucher-view", voucher })
+                      }
                     >
-                      {accountLabel(voucher.account)} · <SmartDate at={voucher.createdAt} />
+                      {accountLabel(voucher.account)} ·{" "}
+                      <SmartDate at={voucher.createdAt} />
                     </button>
-                    <span className={`order-pill order-pill--pt-${voucher.state}`}>
+                    <span
+                      className={`order-pill order-pill--pt-${voucher.state}`}
+                    >
                       {VOUCHER_STATE_LABEL[voucher.state]}
                     </span>
-                    <span className="num">{formatAmount(voucher.allocatedAmount)}</span>
+                    <span className="num">
+                      {formatAmount(voucher.allocatedAmount)}
+                    </span>
                   </div>
                   <div className="sales-voucher-row__actions">
-                    {voucher.state === "draft" && permissions.canApproveReceipt ? (
+                    {voucher.state === "draft" &&
+                    permissions.canApproveReceipt ? (
                       <Form method="post">
                         <input type="hidden" name="intent" value="approve-pt" />
                         <input type="hidden" name="id" value={voucher.id} />
@@ -520,7 +587,11 @@ export function OrderWorkspacePanel({
                         <input type="hidden" name="intent" value="cancel-pt" />
                         <input type="hidden" name="id" value={voucher.id} />
                         <input type="hidden" name="orderId" value={order.id} />
-                        <input type="hidden" name="reason" value="Hủy phiếu thu nháp" />
+                        <input
+                          type="hidden"
+                          name="reason"
+                          value="Hủy phiếu thu nháp"
+                        />
                         <button
                           type="submit"
                           className="button button--ghost"
@@ -543,7 +614,9 @@ export function OrderWorkspacePanel({
                           placeholder="Lý do gỡ"
                           className="field__input"
                           value={reasonText}
-                          onChange={(event) => setReasonText(event.target.value)}
+                          onChange={(event) =>
+                            setReasonText(event.target.value)
+                          }
                         />
                         <button
                           type="submit"

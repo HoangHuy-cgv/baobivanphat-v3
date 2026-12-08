@@ -38,24 +38,40 @@ type ProductValues = {
 
 async function shot(page: Page, name: string, target?: Locator): Promise<void> {
   if (target) await target.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path.join(test.info().outputDir, `${name}.png`) });
+  await page.screenshot({
+    path: path.join(test.info().outputDir, `${name}.png`),
+  });
 }
 
 function rowOf(page: Page, code: string): Locator {
-  return page.locator(`[data-testid="product-row"][data-product-code="${code}"]`);
+  return page.locator(
+    `[data-testid="product-row"][data-product-code="${code}"]`,
+  );
 }
 
-async function setInput(form: Locator, name: string, value: string | undefined): Promise<void> {
+async function setInput(
+  form: Locator,
+  name: string,
+  value: string | undefined,
+): Promise<void> {
   if (value === undefined) return;
   await form.locator(`input[name="${name}"]`).fill(value);
 }
 
-async function setSelect(form: Locator, name: string, value: string | undefined): Promise<void> {
+async function setSelect(
+  form: Locator,
+  name: string,
+  value: string | undefined,
+): Promise<void> {
   if (value === undefined) return;
   await form.locator(`select[name="${name}"]`).selectOption(value);
 }
 
-async function setFeatures(form: Locator, scope: string, features: string[] | undefined): Promise<void> {
+async function setFeatures(
+  form: Locator,
+  scope: string,
+  features: string[] | undefined,
+): Promise<void> {
   if (features === undefined) return;
   for (const feature of FEATURES) {
     const box = form.getByTestId(`${scope}-feature-${feature}`);
@@ -63,12 +79,15 @@ async function setFeatures(form: Locator, scope: string, features: string[] | un
   }
 }
 
-async function fillCreateProduct(page: Page, values: ProductValues): Promise<void> {
-    if (!(await page.getByTestId("create-product").isVisible())) {
+async function fillCreateProduct(
+  page: Page,
+  values: ProductValues,
+): Promise<void> {
+  if (!(await page.getByTestId("create-product").isVisible())) {
     await page.getByTestId("open-create-product").click();
     await expect(page.getByTestId("create-product")).toBeVisible();
   }
-const form = page.getByTestId("create-product");
+  const form = page.getByTestId("create-product");
   const scope = "create-product";
   await setInput(form, "name", values.name);
   await setSelect(form, "productGroup", values.productGroup ?? "");
@@ -98,7 +117,10 @@ const form = page.getByTestId("create-product");
   }
 }
 
-async function submitCreate(page: Page, values: ProductValues): Promise<PageResponse> {
+async function submitCreate(
+  page: Page,
+  values: ProductValues,
+): Promise<PageResponse> {
   await fillCreateProduct(page, values);
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -118,7 +140,10 @@ async function createSuccess(
 ): Promise<ProductRow> {
   const response = await submitCreate(page, values);
   expect(response.status()).toBe(201);
-  const body = (await response.json()) as { product?: ProductRow; error?: string };
+  const body = (await response.json()) as {
+    product?: ProductRow;
+    error?: string;
+  };
   expect(body.product).toBeTruthy();
   const product = body.product as ProductRow;
   expect(product.code).toMatch(/^SP-\d{5}$/);
@@ -181,7 +206,12 @@ function patchInjectedProduct(
   page: Page,
   productId: string,
   payload: Record<string, unknown>,
-): Promise<{ status: number; error?: string; changed?: number; product?: ProductRow }> {
+): Promise<{
+  status: number;
+  error?: string;
+  changed?: number;
+  product?: ProductRow;
+}> {
   return page.evaluate(
     async ({ id, body }) => {
       const response = await fetch(`/api/catalog/products/${id}`, {
@@ -240,7 +270,9 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   await page.getByTestId("catalog-tab-product").click();
   await page.getByTestId("open-create-product").click();
   await expect(page.getByTestId("create-product")).toBeVisible();
-  await expect(page.locator('[name="lanes"], [name="has_spout"], [name="has_tag"]')).toHaveCount(0);
+  await expect(
+    page.locator('[name="lanes"], [name="has_spout"], [name="has_tag"]'),
+  ).toHaveCount(0);
 
   const stamp = Date.now();
   const stockValues: ProductValues = {
@@ -265,16 +297,29 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
     sellingPrice: "",
   };
 
-  const stockProduct = await createSuccess(page, stockValues, "49a product create");
+  const stockProduct = await createSuccess(
+    page,
+    stockValues,
+    "49a product create",
+  );
   const firstId = stockProduct.id;
   const firstCode = stockProduct.code;
   expect(stockProduct.lanes).toBe(2);
   expect(stockProduct.accessorySteps).toEqual(["fit_spout"]);
   await expect(rowOf(page, firstCode)).toHaveAttribute("data-lanes", "2");
-  await expect(rowOf(page, firstCode)).toHaveAttribute("data-accessory-steps", "fit_spout");
-  await expect(rowOf(page, firstCode).getByTestId("product-lanes")).toContainText("2");
-  await expect(rowOf(page, firstCode).getByTestId("product-accessory-steps")).toContainText("Đóng vòi");
-  await expect(page.locator('[name="lanes"], [name="has_spout"], [name="has_tag"]')).toHaveCount(0);
+  await expect(rowOf(page, firstCode)).toHaveAttribute(
+    "data-accessory-steps",
+    "fit_spout",
+  );
+  await expect(
+    rowOf(page, firstCode).getByTestId("product-lanes"),
+  ).toContainText("2");
+  await expect(
+    rowOf(page, firstCode).getByTestId("product-accessory-steps"),
+  ).toContainText("Đóng vòi");
+  await expect(
+    page.locator('[name="lanes"], [name="has_spout"], [name="has_tag"]'),
+  ).toHaveCount(0);
   await shot(page, "49a-success", rowOf(page, firstCode));
   console.log(
     `49a actual code ${firstCode}; the SP series starts at SP-00001 on a fresh database, this run continued the append-only series`,
@@ -332,8 +377,13 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
     colour: "",
     sellingPrice: "",
   });
-  await expectRefused(page, "52", rollWithStyle, 400, "laminated_roll_has_no_pouch_style");
-
+  await expectRefused(
+    page,
+    "52",
+    rollWithStyle,
+    400,
+    "laminated_roll_has_no_pouch_style",
+  );
 
   const lanesPayload = {
     ...injectedPayload(stockProduct),
@@ -351,7 +401,10 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   console.log(
     "53: no honest form sends lanes; injected lanes 3 into a signed-in POST and got 400 lanes_mismatch; after reload the list still holds the same row count and the image shows that unchanged list",
   );
-  const lanesStored = await postInjectedProduct(page, { ...lanesPayload, lanes: 2 });
+  const lanesStored = await postInjectedProduct(page, {
+    ...lanesPayload,
+    lanes: 2,
+  });
   expect(lanesStored.status).toBe(201);
   expect(lanesStored.product?.lanes).toBe(2);
   const blackCode = lanesStored.product?.code ?? "";
@@ -360,13 +413,17 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   await page.getByTestId("catalog-tab-product").click();
   await page.getByTestId("catalog-search").fill(blackCode);
   await expect(rowOf(page, blackCode)).toBeVisible();
-  console.log(`53: the same injected save with lanes 2 stored ${blackCode} with derived lanes 2`);
+  console.log(
+    `53: the same injected save with lanes 2 stored ${blackCode} with derived lanes 2`,
+  );
 
   const duplicate = await submitCreate(page, stockValues);
   await expectRefused(page, "54", duplicate, 409, "duplicate_stock_product");
 
   await page.getByTestId("catalog-search").fill("");
-  const storedBeforeRefusals = new Set((await listProducts(page)).map((product) => product.code));
+  const storedBeforeRefusals = new Set(
+    (await listProducts(page)).map((product) => product.code),
+  );
 
   const singleFilmTag = await submitCreate(page, {
     name: `Màng đơn có tem ${stamp}`,
@@ -444,7 +501,9 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   );
   expect(floorLanes.lanes).toBe(2);
   await page.getByTestId("catalog-search").fill(floorLanes.code);
-  await expect(rowOf(page, floorLanes.code).getByTestId("product-lanes")).toHaveText("2");
+  await expect(
+    rowOf(page, floorLanes.code).getByTestId("product-lanes"),
+  ).toHaveText("2");
 
   const narrowerLanes = await submitCreate(page, {
     name: `Cuộn hẹp ${stamp}`,
@@ -587,7 +646,9 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   );
 
   const beforeBogus = await listProducts(page);
-  const currentStock = beforeBogus.find((product) => product.id === firstId) as ProductRow;
+  const currentStock = beforeBogus.find(
+    (product) => product.id === firstId,
+  ) as ProductRow;
   const bogus = await patchInjectedProduct(page, firstId, {
     ...injectedPayload(currentStock),
     has_spout: true,
@@ -603,7 +664,10 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   await page.reload();
   await page.getByTestId("catalog-tab-product").click();
   await page.getByTestId("catalog-search").fill(firstCode);
-  await expect(rowOf(page, firstCode)).toHaveAttribute("data-accessory-steps", "fit_spout");
+  await expect(rowOf(page, firstCode)).toHaveAttribute(
+    "data-accessory-steps",
+    "fit_spout",
+  );
   await shot(page, "55-success", rowOf(page, firstCode));
   console.log(
     "55: no honest form sends has_spout, has_tag, or lanes; injected all three into a signed-in PATCH, got 200 changed 0, none stored, accessory steps stay fit_spout",
@@ -616,12 +680,15 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   const editForm = page.getByTestId("edit-product");
   await editForm.locator('input[name="name"]').fill(editedName);
   await editForm.getByTestId("edit-product-selling-price").fill("9400");
-  await expect(editForm.getByTestId("edit-product-selling-price")).toHaveValue("9.400");
+  await expect(editForm.getByTestId("edit-product-selling-price")).toHaveValue(
+    "9.400",
+  );
   await shot(page, "56-price-before-save", editForm);
   const [priceResponse] = await Promise.all([
     page.waitForResponse(
       (candidate) =>
-        new URL(candidate.url()).pathname === `/api/catalog/products/${firstId}` &&
+        new URL(candidate.url()).pathname ===
+          `/api/catalog/products/${firstId}` &&
         candidate.request().method() === "PATCH",
     ),
     page.getByTestId("save-product").click(),
@@ -636,7 +703,9 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   );
 
   await page.reload();
-  const after = (await listProducts(page)).find((product) => product.id === firstId);
+  const after = (await listProducts(page)).find(
+    (product) => product.id === firstId,
+  );
   expect(after?.name).toBe(stockValues.name);
   expect(after?.sellingPrice).toBeNull();
 

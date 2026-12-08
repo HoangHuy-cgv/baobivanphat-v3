@@ -1,21 +1,29 @@
 import { describe, expect, it } from "vitest";
 
 import { optionalText } from "../src/modules/catalog/public.ts";
-import { isInputError, unauthorizedResponse } from "../src/modules/platform/public.ts";
+import {
+  isInputError,
+  unauthorizedResponse,
+} from "../src/modules/platform/public.ts";
 
 import { createApp, type ModuleRoutes } from "./app.ts";
 
-const discovered = import.meta.glob<ModuleRoutes>("../src/modules/*/routes.ts", { eager: true });
+const discovered = import.meta.glob<ModuleRoutes>(
+  "../src/modules/*/routes.ts",
+  { eager: true },
+);
 
 function mountedRoutes() {
-  return createApp(Object.values(discovered)).routes
-    .filter((route) => route.method !== "ALL")
+  return createApp(Object.values(discovered))
+    .routes.filter((route) => route.method !== "ALL")
     .map((route) => `${route.method} ${route.path}`);
 }
 
 function coveredByGate(routePath: string, gatePaths: string[]): boolean {
   return gatePaths.some((gate) =>
-    gate.endsWith("/*") ? routePath.startsWith(gate.slice(0, -1)) : routePath === gate,
+    gate.endsWith("/*")
+      ? routePath.startsWith(gate.slice(0, -1))
+      : routePath === gate,
   );
 }
 
@@ -27,10 +35,15 @@ describe("mounted routes", () => {
 
   it("cover every employee route with a module password gate", () => {
     const modules = Object.values(discovered);
-    const gatePaths = modules.flatMap((mod) => (mod.gates ?? []).map((gate) => gate.path));
+    const gatePaths = modules.flatMap((mod) =>
+      (mod.gates ?? []).map((gate) => gate.path),
+    );
     const uncovered = modules
       .flatMap((mod) => mod.routes ?? [])
-      .filter((route) => route.access === "employee" && !coveredByGate(route.path, gatePaths))
+      .filter(
+        (route) =>
+          route.access === "employee" && !coveredByGate(route.path, gatePaths),
+      )
       .map((route) => `${route.method} ${route.path}`);
     expect(uncovered).toEqual([]);
   });
@@ -100,11 +113,36 @@ describe("csrf origin check", () => {
     return createApp([
       {
         routes: [
-          { method: "GET", path: "/api/write", access: "public", handler: writeHandler },
-          { method: "POST", path: "/api/write", access: "public", handler: writeHandler },
-          { method: "PUT", path: "/api/write", access: "public", handler: writeHandler },
-          { method: "PATCH", path: "/api/write", access: "public", handler: writeHandler },
-          { method: "DELETE", path: "/api/write", access: "public", handler: writeHandler },
+          {
+            method: "GET",
+            path: "/api/write",
+            access: "public",
+            handler: writeHandler,
+          },
+          {
+            method: "POST",
+            path: "/api/write",
+            access: "public",
+            handler: writeHandler,
+          },
+          {
+            method: "PUT",
+            path: "/api/write",
+            access: "public",
+            handler: writeHandler,
+          },
+          {
+            method: "PATCH",
+            path: "/api/write",
+            access: "public",
+            handler: writeHandler,
+          },
+          {
+            method: "DELETE",
+            path: "/api/write",
+            access: "public",
+            handler: writeHandler,
+          },
         ],
       },
     ]);
@@ -120,29 +158,39 @@ describe("csrf origin check", () => {
   it.each(["POST", "PUT", "PATCH", "DELETE"])(
     "rejects cross-origin %s with an evil Origin",
     async (method) => {
-      const response = await unsafeRequest(method, { origin: "https://evil.example" });
+      const response = await unsafeRequest(method, {
+        origin: "https://evil.example",
+      });
       expect(response.status).toBe(403);
-      expect(await response.json()).toEqual({ error: "cross_origin_forbidden" });
+      expect(await response.json()).toEqual({
+        error: "cross_origin_forbidden",
+      });
       expectSecurityHeaders(response);
     },
   );
 
   it("rejects an evil Referer when Origin is absent", async () => {
-    const response = await unsafeRequest("POST", { referer: "https://evil.example/page" });
+    const response = await unsafeRequest("POST", {
+      referer: "https://evil.example/page",
+    });
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: "cross_origin_forbidden" });
     expectSecurityHeaders(response);
   });
 
   it("rejects cross-site Sec-Fetch-Site when Origin and Referer are absent", async () => {
-    const response = await unsafeRequest("POST", { "sec-fetch-site": "cross-site" });
+    const response = await unsafeRequest("POST", {
+      "sec-fetch-site": "cross-site",
+    });
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: "cross_origin_forbidden" });
     expectSecurityHeaders(response);
   });
 
   it("lets a same-origin POST through", async () => {
-    const response = await unsafeRequest("POST", { origin: "http://localhost" });
+    const response = await unsafeRequest("POST", {
+      origin: "http://localhost",
+    });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
   });
@@ -154,7 +202,9 @@ describe("csrf origin check", () => {
   });
 
   it("lets a same-origin Sec-Fetch-Site POST without Origin through", async () => {
-    const response = await unsafeRequest("POST", { "sec-fetch-site": "same-origin" });
+    const response = await unsafeRequest("POST", {
+      "sec-fetch-site": "same-origin",
+    });
     expect(response.status).toBe(200);
   });
 
@@ -166,7 +216,8 @@ describe("csrf origin check", () => {
   });
 });
 
-describe("security headers", () => {  it("ride on a 200 JSON response", async () => {
+describe("security headers", () => {
+  it("ride on a 200 JSON response", async () => {
     const response = await securityTestApp().request("/api/open");
     expect(response.status).toBe(200);
     expectSecurityHeaders(response);

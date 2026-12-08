@@ -23,14 +23,23 @@ export async function remainingRefundCredit(
 
 export function moneyFail(error: MoneyError | InputError): Response {
   if (isInputError(error)) return json({ error: error.code }, 400);
-  if (error.code === "voucher_not_found" || error.code === "order_not_found" || error.code === "film_sale_not_found") {
+  if (
+    error.code === "voucher_not_found" ||
+    error.code === "order_not_found" ||
+    error.code === "film_sale_not_found"
+  ) {
     return json({ error: error.code }, 404);
   }
-  if (error.code === "no_permission_refund") return json({ error: error.code }, 403);
+  if (error.code === "no_permission_refund")
+    return json({ error: error.code }, 403);
   return json({ error: error.code }, 400);
 }
 
-export function ownCustomer(role: string, employeeId: string, salespersonId: string | null): boolean {
+export function ownCustomer(
+  role: string,
+  employeeId: string,
+  salespersonId: string | null,
+): boolean {
   if (role !== "sales") return true;
   return salespersonId !== null && salespersonId === employeeId;
 }

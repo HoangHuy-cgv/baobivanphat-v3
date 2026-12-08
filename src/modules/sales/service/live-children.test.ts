@@ -28,11 +28,16 @@ beforeEach(() => {
 
 describe("live delivery children", () => {
   it("lists draft and done notes newest-first and ignores a cancelled note", async () => {
-    const children = await liveChildrenForSalesOrders(env, ["order-1", "order-2"]);
+    const children = await liveChildrenForSalesOrders(env, [
+      "order-1",
+      "order-2",
+    ]);
     expect(children.get("order-1")).toEqual([
       { kind: "delivery", id: "px-2", code: "PX-2611-002", at: 20_000 },
       { kind: "delivery", id: "px-1", code: "PX-2611-001", at: 10_000 },
     ]);
-    expect(children.get("order-2")?.map((child) => child.code)).toEqual(["PX-2611-004"]);
+    expect(children.get("order-2")?.map((child) => child.code)).toEqual([
+      "PX-2611-004",
+    ]);
   });
 });

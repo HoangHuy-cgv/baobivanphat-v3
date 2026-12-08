@@ -12,7 +12,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -38,7 +39,10 @@ function req(body?: unknown, method = "POST"): Request {
 }
 
 async function readJson(response: Response) {
-  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const data = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   return { status: response.status, ...(data as object) } as {
     status: number;
     error?: string;
@@ -68,24 +72,38 @@ describe("money transfer service", () => {
     const sameAccount = await readJson(
       await createTransfer(
         env,
-        req({ fromAccount: "cash", toAccount: "cash", unit: "van_phat", amount: 100_000 }),
+        req({
+          fromAccount: "cash",
+          toAccount: "cash",
+          unit: "van_phat",
+          amount: 100_000,
+        }),
       ),
     );
     expect(sameAccount.status).toBe(400);
     expect(sameAccount.error).toBe("invalid_counter_account");
-    const afterRefusal = db.prepare("select count(*) as n from cash_transfer").get() as { n: number };
+    const afterRefusal = db
+      .prepare("select count(*) as n from cash_transfer")
+      .get() as { n: number };
     expect(Number(afterRefusal.n)).toBe(0);
 
     const posted = await readJson(
       await createTransfer(
         env,
-        req({ fromAccount: "cash", toAccount: "sacom", unit: "van_phat", amount: 100_000 }),
+        req({
+          fromAccount: "cash",
+          toAccount: "sacom",
+          unit: "van_phat",
+          amount: 100_000,
+        }),
       ),
     );
     expect(posted.status).toBe(201);
     expect(posted.transfer?.state).toBe("posted");
     expect(posted.transfer?.fromAccount).not.toBe(posted.transfer?.toAccount);
-    const afterPost = db.prepare("select count(*) as n from cash_transfer").get() as { n: number };
+    const afterPost = db
+      .prepare("select count(*) as n from cash_transfer")
+      .get() as { n: number };
     expect(Number(afterPost.n)).toBe(1);
   });
 
@@ -94,7 +112,12 @@ describe("money transfer service", () => {
     const posted = await readJson(
       await createTransfer(
         env,
-        req({ fromAccount: "cash", toAccount: "sacom", unit: "blowing_machine", amount: 100_000 }),
+        req({
+          fromAccount: "cash",
+          toAccount: "sacom",
+          unit: "blowing_machine",
+          amount: 100_000,
+        }),
       ),
     );
     expect(posted.status).toBe(201);
@@ -107,13 +130,36 @@ describe("money transfer service", () => {
     const created = await readJson(
       await createTransfer(
         env,
-        req({ fromAccount: "sacom", toAccount: "acb", unit: "blowing_machine", amount: 200_000 }),
+        req({
+          fromAccount: "sacom",
+          toAccount: "acb",
+          unit: "blowing_machine",
+          amount: 200_000,
+        }),
       ),
     );
-    expect(created).toMatchObject({ status: 400, error: "settled_month_locked" });
-    const cancelled = await readJson(await cancelTransfer(env, req({ reason: "sau chot" }), posted.transfer!.id));
-    expect(cancelled).toMatchObject({ status: 400, error: "settled_month_locked" });
-    expect(db.prepare("select state from cash_transfer where id = ?").get(posted.transfer!.id)).toEqual({ state: "posted" });
-    expect(db.prepare("select count(*) as total from cash_transfer").get()).toEqual({ total: 1 });
+    expect(created).toMatchObject({
+      status: 400,
+      error: "settled_month_locked",
+    });
+    const cancelled = await readJson(
+      await cancelTransfer(
+        env,
+        req({ reason: "sau chot" }),
+        posted.transfer!.id,
+      ),
+    );
+    expect(cancelled).toMatchObject({
+      status: 400,
+      error: "settled_month_locked",
+    });
+    expect(
+      db
+        .prepare("select state from cash_transfer where id = ?")
+        .get(posted.transfer!.id),
+    ).toEqual({ state: "posted" });
+    expect(
+      db.prepare("select count(*) as total from cash_transfer").get(),
+    ).toEqual({ total: 1 });
   });
 });

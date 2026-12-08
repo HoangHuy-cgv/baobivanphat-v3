@@ -5,7 +5,10 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it } from "vitest";
 
-const migrationsDirectory = path.resolve(import.meta.dirname, "../../../../drizzle");
+const migrationsDirectory = path.resolve(
+  import.meta.dirname,
+  "../../../../drizzle",
+);
 
 const NAME_MIGRATION = "0027_employee_name_full_name.sql";
 
@@ -60,9 +63,14 @@ function insertLegacy(db: DatabaseSync, employee: LegacyEmployee): void {
   );
 }
 
-function leaveOldMigrationOutput(db: DatabaseSync, employee: LegacyEmployee): void {
+function leaveOldMigrationOutput(
+  db: DatabaseSync,
+  employee: LegacyEmployee,
+): void {
   db.exec(`update employee set name = '' where id = '${employee.id}'`);
-  db.exec(`update "user" set name = '${employee.legalName}' where id = 'user-${employee.id}'`);
+  db.exec(
+    `update "user" set name = '${employee.legalName}' where id = 'user-${employee.id}'`,
+  );
 }
 
 function readEmployee(
@@ -75,10 +83,16 @@ function readEmployee(
 }
 
 function readActor(db: DatabaseSync, id: string): { name: string } {
-  return db.prepare(`select name from "user" where id = 'user-${id}'`).get() as { name: string };
+  return db
+    .prepare(`select name from "user" where id = 'user-${id}'`)
+    .get() as { name: string };
 }
 
-function report(label: string, db: DatabaseSync, employee: LegacyEmployee): void {
+function report(
+  label: string,
+  db: DatabaseSync,
+  employee: LegacyEmployee,
+): void {
   const row = readEmployee(db, employee.id);
   console.log(
     `${label} name=${JSON.stringify(row.name)} full_name=${JSON.stringify(row.full_name)} user.name=${JSON.stringify(readActor(db, employee.id).name)}`,
@@ -117,10 +131,15 @@ describe("employee name migration", () => {
     applyMigrations(db, filesFrom(NAME_MIGRATION));
 
     report(`short_name=${JSON.stringify(HUNG.shortName)}`, db, HUNG);
-    expect(readEmployee(db, HUNG.id)).toEqual({ name: "Hùng", full_name: "Trần Văn Hùng" });
+    expect(readEmployee(db, HUNG.id)).toEqual({
+      name: "Hùng",
+      full_name: "Trần Văn Hùng",
+    });
     expect(readActor(db, HUNG.id).name).toBe("Hùng");
     const columns = (
-      db.prepare("select name from pragma_table_info('employee')").all() as { name: string }[]
+      db.prepare("select name from pragma_table_info('employee')").all() as {
+        name: string;
+      }[]
     ).map((column) => column.name);
     expect(columns).toContain("full_name");
     expect(columns).not.toContain("short_name");
@@ -150,7 +169,10 @@ describe("employee name migration", () => {
     applyMigrations(db, filesAfter(NAME_MIGRATION));
 
     report("after repair", db, HONG);
-    expect(readEmployee(db, HONG.id)).toEqual({ name: "Đỗ Thị Hồng", full_name: "Đỗ Thị Hồng" });
+    expect(readEmployee(db, HONG.id)).toEqual({
+      name: "Đỗ Thị Hồng",
+      full_name: "Đỗ Thị Hồng",
+    });
     expect(readActor(db, HONG.id).name).toBe("Đỗ Thị Hồng");
   });
 });

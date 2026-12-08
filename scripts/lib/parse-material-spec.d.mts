@@ -20,6 +20,10 @@ export type MaterialSpecBackfillPlan = {
   summary: string;
 };
 
-export declare function parseMaterialSpec(spec: string | null | undefined): MaterialSpecParse;
+export declare function parseMaterialSpec(
+  spec: string | null | undefined,
+): MaterialSpecParse;
 
-export declare function planMaterialSpecBackfill(rows: MaterialSpecBackfillRow[]): MaterialSpecBackfillPlan;
+export declare function planMaterialSpecBackfill(
+  rows: MaterialSpecBackfillRow[],
+): MaterialSpecBackfillPlan;

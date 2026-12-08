@@ -23,12 +23,16 @@ import {
 
 function fail(error: MoneyError | InputError): Response {
   if (isInputError(error)) return json({ error: error.code }, 400);
-  if (error.code === "month_not_closed") return json({ error: error.code }, 404);
+  if (error.code === "month_not_closed")
+    return json({ error: error.code }, 404);
   return json({ error: error.code }, 400);
 }
 
 export function isMonth(value: unknown): value is string {
-  return typeof value === "string" && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value.trim());
+  return (
+    typeof value === "string" &&
+    /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value.trim())
+  );
 }
 
 type BlowingCloseView = {
@@ -65,16 +69,25 @@ export async function closeBlowingMonthRecord(
     throw new MoneyError("invalid_month", `${month} is not a closable month`);
   }
   if (await readCloseRow(env, month)) {
-    throw new MoneyError("already_settled", `blowing month ${month} is already closed`);
+    throw new MoneyError(
+      "already_settled",
+      `blowing month ${month} is already closed`,
+    );
   }
   const draftDates = await listDraftBlowingCreatedAts(env);
   for (const draftAt of draftDates) {
     if (hoChiMinhMonth(draftAt) === month) {
-      throw new MoneyError("draft_voucher_exists", `a draft or unapproved blowing voucher is still open in ${month}`);
+      throw new MoneyError(
+        "draft_voucher_exists",
+        `a draft or unapproved blowing voucher is still open in ${month}`,
+      );
     }
   }
 
-  const [sales, vouchers] = await Promise.all([listFilmSaleRecords(env), listPostedBlowingRows(env)]);
+  const [sales, vouchers] = await Promise.all([
+    listFilmSaleRecords(env),
+    listPostedBlowingRows(env),
+  ]);
   const summary = summarizeBlowing(
     sales.map((sale) => ({
       state: parseFilmSaleState(sale.state),
@@ -82,7 +95,8 @@ export async function closeBlowingMonthRecord(
       month: hoChiMinhMonth(sale.createdAt),
     })),
     vouchers.map((voucher) => ({
-      kind: voucher.kind === "receive" ? ("receive" as const) : ("pay" as const),
+      kind:
+        voucher.kind === "receive" ? ("receive" as const) : ("pay" as const),
       amount: Number(voucher.amount),
       settlementMonth: voucher.settlementMonth,
       month: hoChiMinhMonth(new Date(Number(voucher.createdAtSec) * 1000)),
@@ -95,7 +109,15 @@ export async function closeBlowingMonthRecord(
   const vpShare = Math.sign(result) * Math.ceil(Math.abs(result) / 2);
   return createBlowingCloseRecord(
     env,
-    { month, revenue, cost, result, vpShare, tnShare: result - vpShare, closedBy },
+    {
+      month,
+      revenue,
+      cost,
+      result,
+      vpShare,
+      tnShare: result - vpShare,
+      closedBy,
+    },
     now,
   );
 }
@@ -107,12 +129,18 @@ export async function closeBlowingMonth(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_payment_voucher") !== "allow")
+    return forbidden();
 
   try {
     const raw = await readJsonRecord(request);
     const month = raw !== null && isMonth(raw.month) ? raw.month.trim() : "";
-    const stored = await closeBlowingMonthRecord(env, month, session.employeeId, now);
+    const stored = await closeBlowingMonthRecord(
+      env,
+      month,
+      session.employeeId,
+      now,
+    );
     return json({ close: toView(stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return fail(error);
@@ -121,10 +149,14 @@ export async function closeBlowingMonth(
   }
 }
 
-export async function readBlowingClose(env: Env, request: Request): Promise<Response> {
+export async function readBlowingClose(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
+  if (permissionLevel(session, "record_payment_voucher") !== "allow")
+    return forbidden();
 
   try {
     const month = new URL(request.url).searchParams.get("month")?.trim() ?? "";
@@ -132,7 +164,11 @@ export async function readBlowingClose(env: Env, request: Request): Promise<Resp
       throw new MoneyError("invalid_month", `${month} is not a YYYY-MM month`);
     }
     const stored = await readCloseRow(env, month);
-    if (!stored) throw new MoneyError("month_not_closed", `blowing month ${month} has no close row`);
+    if (!stored)
+      throw new MoneyError(
+        "month_not_closed",
+        `blowing month ${month} has no close row`,
+      );
     return json({ close: toView(stored) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return fail(error);

@@ -8,8 +8,18 @@ import {
   readProducts,
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { InputError, isInputError, allocateCode, type Env } from "../../platform/public.ts";
-import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
+import {
+  InputError,
+  isInputError,
+  allocateCode,
+  type Env,
+} from "../../platform/public.ts";
+import {
+  quotation,
+  quotationLine,
+  salesOrder,
+  salesOrderLine,
+} from "../schema.ts";
 import {
   SalesError,
   isSingleRoute,
@@ -30,7 +40,11 @@ import {
   type ProductGroup,
   type SalesErrorCode,
 } from "../model/order.ts";
-import { buildOrderView, type StoredLine, type StoredOrder } from "./order-view.ts";
+import {
+  buildOrderView,
+  type StoredLine,
+  type StoredOrder,
+} from "./order-view.ts";
 import { parseCreateInput, type CreateInput } from "./order-create-input.ts";
 import { readDeliveredMicros } from "./delivered.ts";
 import { readLineProduction } from "./line-ledger.ts";
@@ -75,7 +89,10 @@ function failCode(code: SalesErrorCode): Response {
   return fail(new SalesError(code, code));
 }
 
-function asOrder(row: typeof salesOrder.$inferSelect, liveChildren: LiveChild[]): StoredOrder {
+function asOrder(
+  row: typeof salesOrder.$inferSelect,
+  liveChildren: LiveChild[],
+): StoredOrder {
   return {
     id: row.id,
     code: row.code,
@@ -120,7 +137,11 @@ function asLine(row: typeof salesOrderLine.$inferSelect): StoredLine {
 
 export async function loadBundle(env: Env, orderId: string) {
   const db = dbFor(env);
-  const found = await db.select().from(salesOrder).where(eq(salesOrder.id, orderId)).get();
+  const found = await db
+    .select()
+    .from(salesOrder)
+    .where(eq(salesOrder.id, orderId))
+    .get();
   if (!found) return null;
   const [children, lineRows] = await Promise.all([
     liveChildrenForSalesOrders(env, [found.id]),
@@ -135,7 +156,10 @@ export async function loadBundle(env: Env, orderId: string) {
   return { order, lines };
 }
 
-async function quotationCodesFor(env: Env, quotationIds: string[]): Promise<Map<string, string>> {
+async function quotationCodesFor(
+  env: Env,
+  quotationIds: string[],
+): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   if (quotationIds.length === 0) return map;
   const rows = await dbFor(env)
@@ -153,17 +177,22 @@ export async function viewOf(
 ): Promise<OrderView> {
   const lineIds = bundle.lines.map((line) => line.id);
   const productIds = bundle.lines.map((line) => line.productId);
-  const [customers, people, products, paidMap, production, delivered, charges] = await Promise.all([
-    listCustomers(env),
-    listSalespeople(env),
-    readProducts(env, productIds),
-    readPaidAmountsForOrders(env, [bundle.order.id]),
-    readLineProduction(env, lineIds),
-    readDeliveredMicros(env, lineIds),
-    readChargesForOrders(env, [bundle.order.id]),
-  ]);
-  const customer = customers.find((entry) => entry.id === bundle.order.customerId);
-  const salesperson = people.find((person) => person.id === customer?.salespersonId)?.name ?? null;
+  const [customers, people, products, paidMap, production, delivered, charges] =
+    await Promise.all([
+      listCustomers(env),
+      listSalespeople(env),
+      readProducts(env, productIds),
+      readPaidAmountsForOrders(env, [bundle.order.id]),
+      readLineProduction(env, lineIds),
+      readDeliveredMicros(env, lineIds),
+      readChargesForOrders(env, [bundle.order.id]),
+    ]);
+  const customer = customers.find(
+    (entry) => entry.id === bundle.order.customerId,
+  );
+  const salesperson =
+    people.find((person) => person.id === customer?.salespersonId)?.name ??
+    null;
   const codes = new Map<string, string>();
   let hasPendingPlateFee = false;
   for (const [id, product] of products) {
@@ -189,7 +218,9 @@ export async function viewOf(
     codes,
     {
       orderPaid: paidMap.get(bundle.order.id) ?? 0,
-      quotationCode: bundle.order.quotationId ? (quoteCodes.get(bundle.order.quotationId) ?? null) : null,
+      quotationCode: bundle.order.quotationId
+        ? (quoteCodes.get(bundle.order.quotationId) ?? null)
+        : null,
       hasPendingPlateFee,
       production,
       delivered,
@@ -198,9 +229,13 @@ export async function viewOf(
   );
 }
 
-export async function reloadOrder(env: Env, orderId: string): Promise<Response> {
+export async function reloadOrder(
+  env: Env,
+  orderId: string,
+): Promise<Response> {
   const fresh = await loadBundle(env, orderId);
-  if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
+  if (!fresh)
+    return fail(new SalesError("order_not_found", `${orderId} names no order`));
   return json({ order: await viewOf(env, fresh) }, 200);
 }
 
@@ -231,7 +266,9 @@ export async function scopedBundle(
   const bundle = await loadBundle(env, orderId);
   if (!bundle) return { kind: "missing" };
   const customer = await readCustomer(env, bundle.order.customerId);
-  if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
+  if (
+    !ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)
+  ) {
     return { kind: "outside", bundle };
   }
   return { kind: "ok", bundle };
@@ -327,7 +364,10 @@ export type OrderSnapshot = {
   state: string;
 };
 
-export async function readOrderSnapshot(env: Env, orderId: string): Promise<OrderSnapshot | null> {
+export async function readOrderSnapshot(
+  env: Env,
+  orderId: string,
+): Promise<OrderSnapshot | null> {
   const row = await dbFor(env)
     .select({
       id: salesOrder.id,
@@ -387,12 +427,20 @@ export async function readOrderPurchaseHeaders(
       .where(inArray(salesOrder.id, unique))
       .all(),
     db
-      .select({ orderId: salesOrderLine.orderId, productGroup: salesOrderLine.productGroup, printType: salesOrderLine.printType, route: salesOrderLine.route })
+      .select({
+        orderId: salesOrderLine.orderId,
+        productGroup: salesOrderLine.productGroup,
+        printType: salesOrderLine.printType,
+        route: salesOrderLine.route,
+      })
       .from(salesOrderLine)
       .where(inArray(salesOrderLine.orderId, unique))
       .all(),
   ]);
-  const byOrder = new Map<string, { productGroup: ProductGroup; printType: PrintType; route: Route | null }[]>();
+  const byOrder = new Map<
+    string,
+    { productGroup: ProductGroup; printType: PrintType; route: Route | null }[]
+  >();
   for (const line of lines) {
     const group = byOrder.get(line.orderId) ?? [];
     group.push({
@@ -444,7 +492,10 @@ export async function readOrderLineDesignKeys(
   const unique = [...new Set(lineIds.filter((id) => id !== ""))];
   if (unique.length === 0) return out;
   const rows = await dbFor(env)
-    .select({ id: salesOrderLine.id, designFileKey: salesOrderLine.designFileKey })
+    .select({
+      id: salesOrderLine.id,
+      designFileKey: salesOrderLine.designFileKey,
+    })
     .from(salesOrderLine)
     .where(inArray(salesOrderLine.id, unique))
     .all();
@@ -480,18 +531,24 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
   return created.id;
 }
 
-export async function listOrderViews(env: Env, onlySalesperson?: string): Promise<OrderView[]> {
+export async function listOrderViews(
+  env: Env,
+  onlySalesperson?: string,
+): Promise<OrderView[]> {
   const db = dbFor(env);
-  const rows = await db.select().from(salesOrder).orderBy(asc(salesOrder.code)).all();
+  const rows = await db
+    .select()
+    .from(salesOrder)
+    .orderBy(asc(salesOrder.code))
+    .all();
   const customers = await listCustomers(env);
   const byCustomer = new Map(customers.map((entry) => [entry.id, entry]));
-  const visible = rows
-    .reverse()
-    .filter((row) => {
-      const customer = byCustomer.get(row.customerId);
-      if (onlySalesperson !== undefined) return customer?.salespersonId === onlySalesperson;
-      return true;
-    });
+  const visible = rows.reverse().filter((row) => {
+    const customer = byCustomer.get(row.customerId);
+    if (onlySalesperson !== undefined)
+      return customer?.salespersonId === onlySalesperson;
+    return true;
+  });
   const orderIds = visible.map((row) => row.id);
   const paidByOrder = await readPaidAmountsForOrders(env, orderIds);
   const childrenByOrder = await liveChildrenForSalesOrders(env, orderIds);
@@ -503,11 +560,14 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
   const allLineRows =
     orderIds.length === 0
       ? []
-      : await db.select().from(salesOrderLine).where(inArray(salesOrderLine.orderId, orderIds)).all();
-  const allProducts = await readProducts(
-    env,
-    [...new Set(allLineRows.map((line) => line.productId))],
-  );
+      : await db
+          .select()
+          .from(salesOrderLine)
+          .where(inArray(salesOrderLine.orderId, orderIds))
+          .all();
+  const allProducts = await readProducts(env, [
+    ...new Set(allLineRows.map((line) => line.productId)),
+  ]);
   const production = await readLineProduction(
     env,
     allLineRows.map((line) => line.id),
@@ -529,7 +589,9 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
   const out: OrderView[] = visible.map((row) => {
     const order = asOrder(row, childrenByOrder.get(row.id) ?? []);
     const customer = byCustomer.get(order.customerId);
-    const salesperson = people.find((person) => person.id === customer?.salespersonId)?.name ?? null;
+    const salesperson =
+      people.find((person) => person.id === customer?.salespersonId)?.name ??
+      null;
     const lines = linesByOrder.get(order.id) ?? [];
     const hasPendingPlateFee = lines.some(
       (line) => (allProducts.get(line.productId)?.pendingPlateFee ?? 0) > 0,
@@ -549,7 +611,9 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
       productCodes,
       {
         orderPaid: paidByOrder.get(order.id) ?? 0,
-        quotationCode: order.quotationId ? (quoteCodes.get(order.quotationId) ?? null) : null,
+        quotationCode: order.quotationId
+          ? (quoteCodes.get(order.quotationId) ?? null)
+          : null,
         hasPendingPlateFee,
         production,
         delivered,
@@ -560,7 +624,10 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
   return out;
 }
 
-export async function listOrders(env: Env, request: Request): Promise<Response> {
+export async function listOrders(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!mayOpen(session.role)) return forbidden();
@@ -571,23 +638,36 @@ export async function listOrders(env: Env, request: Request): Promise<Response> 
   return json({ orders }, 200);
 }
 
-export async function loadOrderView(env: Env, orderId: string): Promise<OrderView | null> {
+export async function loadOrderView(
+  env: Env,
+  orderId: string,
+): Promise<OrderView | null> {
   const bundle = await loadBundle(env, orderId);
   return bundle === null ? null : viewOf(env, bundle);
 }
 
-export async function getOrder(env: Env, request: Request, orderId: string): Promise<Response> {
+export async function getOrder(
+  env: Env,
+  request: Request,
+  orderId: string,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!mayOpen(session.role)) return forbidden();
   const bundle = await loadBundle(env, orderId);
   if (!bundle) return failCode("order_not_found");
   const customer = await readCustomer(env, bundle.order.customerId);
-  if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) return forbidden();
+  if (
+    !ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)
+  )
+    return forbidden();
   return json({ order: await viewOf(env, bundle) }, 200);
 }
 
-export async function createOrder(env: Env, request: Request): Promise<Response> {
+export async function createOrder(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!allowed(session, DRAFT_ACTION)) return forbidden();
@@ -603,7 +683,11 @@ export async function createOrder(env: Env, request: Request): Promise<Response>
       if (
         error instanceof SalesError &&
         error.code === "invalid_customer" &&
-        (await touchesForeignCustomer(env, session, String(raw.customerId ?? "")))
+        (await touchesForeignCustomer(
+          env,
+          session,
+          String(raw.customerId ?? ""),
+        ))
       ) {
         return forbidden();
       }
@@ -611,7 +695,9 @@ export async function createOrder(env: Env, request: Request): Promise<Response>
     }
     if (
       session.role === "sales" &&
-      (input.tool.cylinderQuantity > 0 || input.tool.cylinderUnitPrice > 0 || input.tool.plateFee > 0)
+      (input.tool.cylinderQuantity > 0 ||
+        input.tool.cylinderUnitPrice > 0 ||
+        input.tool.plateFee > 0)
     ) {
       return forbidden();
     }

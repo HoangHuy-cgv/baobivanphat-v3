@@ -10,7 +10,8 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("./session.ts", async () => {
-  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  const actual =
+    await vi.importActual<typeof import("./session.ts")>("./session.ts");
   return {
     ...actual,
     sessionFor: async () => holders.session,
@@ -19,7 +20,10 @@ vi.mock("./session.ts", async () => {
 });
 
 import { moneyBoard } from "./board.ts";
-import { listOpeningBalancesRoute, setOpeningBalanceRoute } from "./opening-balances.ts";
+import {
+  listOpeningBalancesRoute,
+  setOpeningBalanceRoute,
+} from "./opening-balances.ts";
 import { createCashRefund, listRefundTargetsRoute } from "./refunds.ts";
 import { cancelTransfer, createTransfer, listTransfers } from "./transfers.ts";
 
@@ -31,7 +35,12 @@ function signIn(role: Role): void {
   };
 }
 
-const transferBody = { fromAccount: "cash", toAccount: "sacom", unit: "van_phat", amount: 100_000 };
+const transferBody = {
+  fromAccount: "cash",
+  toAccount: "sacom",
+  unit: "van_phat",
+  amount: 100_000,
+};
 
 function req(url: string, body?: unknown): Request {
   return new Request(url, {
@@ -51,34 +60,86 @@ describe("money RBAC deny-by-default (SEC-08)", () => {
 
   it("denies a future scoped level on every money gate", async () => {
     holders.level = "scoped";
-    await expect(moneyBoard(env, new Request("http://local/api/money/board")).then((r) => r.status)).resolves.toBe(403);
-    await expect(listTransfers(env, new Request("http://local/api/money/transfers")).then((r) => r.status)).resolves.toBe(403);
-    await expect(listOpeningBalancesRoute(env, new Request("http://local/api/money/opening-balances")).then((r) => r.status)).resolves.toBe(403);
     await expect(
-      setOpeningBalanceRoute(env, req("http://local/api/money/opening-balances/cash", { amount: 10 }), "cash").then((r) => r.status),
-    ).resolves.toBe(403);
-    await expect(createTransfer(env, req("http://local/api/money/transfers", transferBody)).then((r) => r.status)).resolves.toBe(403);
-    await expect(
-      cancelTransfer(env, req("http://local/api/money/transfers/x", { reason: "sai" }), "x").then((r) => r.status),
+      moneyBoard(env, new Request("http://local/api/money/board")).then(
+        (r) => r.status,
+      ),
     ).resolves.toBe(403);
     await expect(
-      listRefundTargetsRoute(env, new Request("http://local/api/money/refund-targets?partnerId=c1")).then((r) => r.status),
+      listTransfers(env, new Request("http://local/api/money/transfers")).then(
+        (r) => r.status,
+      ),
     ).resolves.toBe(403);
     await expect(
-      createCashRefund(env, req("http://local/api/money/refunds", { partnerId: "c1" })).then((r) => r.status),
+      listOpeningBalancesRoute(
+        env,
+        new Request("http://local/api/money/opening-balances"),
+      ).then((r) => r.status),
+    ).resolves.toBe(403);
+    await expect(
+      setOpeningBalanceRoute(
+        env,
+        req("http://local/api/money/opening-balances/cash", { amount: 10 }),
+        "cash",
+      ).then((r) => r.status),
+    ).resolves.toBe(403);
+    await expect(
+      createTransfer(
+        env,
+        req("http://local/api/money/transfers", transferBody),
+      ).then((r) => r.status),
+    ).resolves.toBe(403);
+    await expect(
+      cancelTransfer(
+        env,
+        req("http://local/api/money/transfers/x", { reason: "sai" }),
+        "x",
+      ).then((r) => r.status),
+    ).resolves.toBe(403);
+    await expect(
+      listRefundTargetsRoute(
+        env,
+        new Request("http://local/api/money/refund-targets?partnerId=c1"),
+      ).then((r) => r.status),
+    ).resolves.toBe(403);
+    await expect(
+      createCashRefund(
+        env,
+        req("http://local/api/money/refunds", { partnerId: "c1" }),
+      ).then((r) => r.status),
     ).resolves.toBe(403);
   });
 
   it("keeps deny denied and allow passing the gate", async () => {
     holders.level = "deny";
-    await expect(moneyBoard(env, new Request("http://local/api/money/board")).then((r) => r.status)).resolves.toBe(403);
-    await expect(createTransfer(env, req("http://local/api/money/transfers", transferBody)).then((r) => r.status)).resolves.toBe(403);
+    await expect(
+      moneyBoard(env, new Request("http://local/api/money/board")).then(
+        (r) => r.status,
+      ),
+    ).resolves.toBe(403);
+    await expect(
+      createTransfer(
+        env,
+        req("http://local/api/money/transfers", transferBody),
+      ).then((r) => r.status),
+    ).resolves.toBe(403);
 
     holders.level = "allow";
-    await expect(moneyBoard(env, new Request("http://local/api/money/board")).then((r) => r.status)).resolves.toBe(200);
-    await expect(listTransfers(env, new Request("http://local/api/money/transfers")).then((r) => r.status)).resolves.toBe(200);
     await expect(
-      createTransfer(env, req("http://local/api/money/transfers", transferBody)).then((r) => r.status),
+      moneyBoard(env, new Request("http://local/api/money/board")).then(
+        (r) => r.status,
+      ),
+    ).resolves.toBe(200);
+    await expect(
+      listTransfers(env, new Request("http://local/api/money/transfers")).then(
+        (r) => r.status,
+      ),
+    ).resolves.toBe(200);
+    await expect(
+      createTransfer(
+        env,
+        req("http://local/api/money/transfers", transferBody),
+      ).then((r) => r.status),
     ).resolves.toBe(201);
   });
 
@@ -88,7 +149,9 @@ describe("money RBAC deny-by-default (SEC-08)", () => {
     const dir = new URL(".", import.meta.url).pathname;
     const offenders = readdirSync(dir)
       .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
-      .filter((file) => readFileSync(join(dir, file), "utf8").includes('=== "deny"'));
+      .filter((file) =>
+        readFileSync(join(dir, file), "utf8").includes('=== "deny"'),
+      );
     expect(offenders).toEqual([]);
   });
 });

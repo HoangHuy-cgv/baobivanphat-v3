@@ -1,8 +1,22 @@
-import { listSupplierAllocations, postedSupplierPaid, type SupplierAllocation } from "../../cash/public.ts";
+import {
+  listSupplierAllocations,
+  postedSupplierPaid,
+  type SupplierAllocation,
+} from "../../cash/public.ts";
 import { listEmployeeNames } from "../../access/public.ts";
-import { listPartners, readProducts, type CatalogPartner } from "../../catalog/public.ts";
+import {
+  listPartners,
+  readProducts,
+  type CatalogPartner,
+} from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
-import { readOrderCodes, readOrderCustomerIds, readOrderLineDesignKeys, readOrderPurchaseHeaders, type OrderPurchaseHeader } from "../../sales/public.ts";
+import {
+  readOrderCodes,
+  readOrderCustomerIds,
+  readOrderLineDesignKeys,
+  readOrderPurchaseHeaders,
+  type OrderPurchaseHeader,
+} from "../../sales/public.ts";
 import {
   lineAmount,
   printOutstandingMicros,
@@ -39,7 +53,9 @@ export type ViewContextPreload = {
 };
 
 export function buildViewContext(preloaded: ViewContextPreload): ViewContext {
-  const partnersMap = new Map(preloaded.partners.map((partner) => [partner.id, partner]));
+  const partnersMap = new Map(
+    preloaded.partners.map((partner) => [partner.id, partner]),
+  );
   const orderCustomers = new Map(
     [...preloaded.orderCustomerIds.entries()].map(([orderId, customerId]) => {
       const partner = partnersMap.get(customerId);
@@ -47,7 +63,10 @@ export function buildViewContext(preloaded: ViewContextPreload): ViewContext {
     }),
   );
   const materialSpecs = new Map(
-    [...preloaded.products.entries()].map(([id, product]) => [id, product.spec.materialSpec ?? null]),
+    [...preloaded.products.entries()].map(([id, product]) => [
+      id,
+      product.spec.materialSpec ?? null,
+    ]),
   );
   return {
     partners: partnersMap,
@@ -55,7 +74,9 @@ export function buildViewContext(preloaded: ViewContextPreload): ViewContext {
     orderCodes: preloaded.orderCodes,
     orderCustomers,
     orderHeaders: preloaded.orderHeaders,
-    creatorNames: new Map(preloaded.employeeNames.map((entry) => [entry.id, entry.name])),
+    creatorNames: new Map(
+      preloaded.employeeNames.map((entry) => [entry.id, entry.name]),
+    ),
     lineDesignKeys: preloaded.lineDesignKeys,
     materialSpecs,
   };
@@ -67,7 +88,16 @@ export async function loadViewContext(
   productIds: readonly string[] = [],
   salesOrderLineIds: readonly string[] = [],
 ): Promise<ViewContext> {
-  const [partners, allocations, orderCodes, customerIds, products, orderHeaders, employeeNames, lineDesignKeys] = await Promise.all([
+  const [
+    partners,
+    allocations,
+    orderCodes,
+    customerIds,
+    products,
+    orderHeaders,
+    employeeNames,
+    lineDesignKeys,
+  ] = await Promise.all([
     listPartners(env),
     listSupplierAllocations(env),
     readOrderCodes(env, [...new Set(salesOrderIds)]),
@@ -107,7 +137,8 @@ export function receiptView(entry: ReceiptRecord) {
     returnAgainst: entry.returnAgainst,
     returnReason: entry.returnReason,
     proofPhotoKey: entry.proofPhotoKey,
-    proofPhotoUrl: entry.proofPhotoKey === null ? null : photoUrl(entry.proofPhotoKey),
+    proofPhotoUrl:
+      entry.proofPhotoKey === null ? null : photoUrl(entry.proofPhotoKey),
     note: entry.note,
     createdAt: entry.createdAt.toISOString(),
     postedAt: entry.postedAt === null ? null : entry.postedAt.toISOString(),
@@ -118,12 +149,19 @@ export function receiptView(entry: ReceiptRecord) {
   };
 }
 
-export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewContext) {
+export function purchaseOrderView(
+  record: PurchaseOrderRecord,
+  context: ViewContext,
+) {
   const paid = context.paid.get(`purchase_order:${record.id}`) ?? 0;
   const open = record.state === "ordered" || record.state === "partial_receipt";
-  const header = record.salesOrderId === null ? undefined : context.orderHeaders.get(record.salesOrderId);
+  const header =
+    record.salesOrderId === null
+      ? undefined
+      : context.orderHeaders.get(record.salesOrderId);
   const subtotal = record.lines.reduce(
-    (sum, line) => sum + lineAmount(purchaseLineBasis(record.state, line), line.unitPrice),
+    (sum, line) =>
+      sum + lineAmount(purchaseLineBasis(record.state, line), line.unitPrice),
     0,
   );
   return {
@@ -132,8 +170,14 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
     origin: record.origin,
     state: record.state,
     salesOrderId: record.salesOrderId,
-    salesOrderCode: record.salesOrderId === null ? null : (context.orderCodes.get(record.salesOrderId) ?? null),
-    customer: record.salesOrderId === null ? null : (context.orderCustomers.get(record.salesOrderId) ?? null),
+    salesOrderCode:
+      record.salesOrderId === null
+        ? null
+        : (context.orderCodes.get(record.salesOrderId) ?? null),
+    customer:
+      record.salesOrderId === null
+        ? null
+        : (context.orderCustomers.get(record.salesOrderId) ?? null),
     supplier: partyOf(context, record.supplierId),
     unit: record.unit,
     subtotal,
@@ -157,7 +201,10 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
       materialId: line.materialId,
       productId: line.productId,
       salesOrderLineId: line.salesOrderLineId,
-      designFileKey: line.salesOrderLineId === null ? null : (context.lineDesignKeys.get(line.salesOrderLineId) ?? null),
+      designFileKey:
+        line.salesOrderLineId === null
+          ? null
+          : (context.lineDesignKeys.get(line.salesOrderLineId) ?? null),
       name: line.name,
       fullName: line.fullName,
       unit: line.unit,
@@ -166,22 +213,34 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
       returned: toQuantity(line.returnedMicros),
       netReceived: toQuantity(line.netReceivedMicros),
       unitPrice: line.unitPrice,
-      lineAmount: lineAmount(purchaseLineBasis(record.state, line), line.unitPrice),
+      lineAmount: lineAmount(
+        purchaseLineBasis(record.state, line),
+        line.unitPrice,
+      ),
     })),
     receipts: record.receipts.map(receiptView),
     actions: {
       edit: open && !record.hasPostedReceipts,
       receive: open,
       close: record.state === "partial_receipt",
-      cancel: record.state !== "cancel" && record.lines.every((line) => line.netReceivedMicros <= 0) && paid <= 0,
-      return: record.state !== "cancel" && record.receipts.some((entry) => !entry.isReturn && entry.state === "receipt_done"),
+      cancel:
+        record.state !== "cancel" &&
+        record.lines.every((line) => line.netReceivedMicros <= 0) &&
+        paid <= 0,
+      return:
+        record.state !== "cancel" &&
+        record.receipts.some(
+          (entry) => !entry.isReturn && entry.state === "receipt_done",
+        ),
     },
   };
 }
 
 export function printJobView(record: PrintJobRecord, context: ViewContext) {
   const paid = context.paid.get(`print_job:${record.id}`) ?? 0;
-  const untouched = record.lines.every((line) => line.returnedMicros === 0 && line.damagedMicros === 0);
+  const untouched = record.lines.every(
+    (line) => line.returnedMicros === 0 && line.damagedMicros === 0,
+  );
   return {
     id: record.id,
     code: record.code,
@@ -217,7 +276,8 @@ export function printJobView(record: PrintJobRecord, context: ViewContext) {
     actions: {
       send: record.state === "job_draft",
       return: record.state === "sent" || record.state === "partial",
-      cancel: (record.state === "job_draft" || record.state === "sent") && untouched,
+      cancel:
+        (record.state === "job_draft" || record.state === "sent") && untouched,
     },
   };
 }

@@ -19,15 +19,41 @@ import {
 } from "../../cash/public.ts";
 
 export const MONEY_TABS = [
-  { id: "cashbook", label: labelFor("money", "cashbook"), testId: "money-tab-cashbook", tone: "cashbook" },
-  { id: "receivable", label: labelFor("money", "receivable"), testId: "money-tab-receivable", tone: "receivable" },
-  { id: "payable", label: labelFor("money", "payable"), testId: "money-tab-payable", tone: "payable" },
-  { id: "accounts", label: labelFor("field", "account"), testId: "money-tab-accounts", tone: "accounts" },
+  {
+    id: "cashbook",
+    label: labelFor("money", "cashbook"),
+    testId: "money-tab-cashbook",
+    tone: "cashbook",
+  },
+  {
+    id: "receivable",
+    label: labelFor("money", "receivable"),
+    testId: "money-tab-receivable",
+    tone: "receivable",
+  },
+  {
+    id: "payable",
+    label: labelFor("money", "payable"),
+    testId: "money-tab-payable",
+    tone: "payable",
+  },
+  {
+    id: "accounts",
+    label: labelFor("field", "account"),
+    testId: "money-tab-accounts",
+    tone: "accounts",
+  },
 ] as const;
 
-export const TIME_SPAN_LABEL = labelMap("time_span") satisfies Record<TimeSpan, string>;
+export const TIME_SPAN_LABEL = labelMap("time_span") satisfies Record<
+  TimeSpan,
+  string
+>;
 
-const STATE_LABEL = labelMap("cash_voucher_state") satisfies Record<VoucherState, string>;
+const STATE_LABEL = labelMap("cash_voucher_state") satisfies Record<
+  VoucherState,
+  string
+>;
 
 const CASH_KIND_LABEL = labelMap("cash_kind");
 
@@ -58,9 +84,15 @@ const PAYMENT_CATEGORY_LABEL = {
   other: labelFor("cash_category", "pay_other"),
 } as const satisfies Record<PayCategory | "customer_refund", string>;
 
-const ACCOUNT_LABEL = labelMap("account") satisfies Record<FinancialAccount, string>;
+const ACCOUNT_LABEL = labelMap("account") satisfies Record<
+  FinancialAccount,
+  string
+>;
 
-const UNIT_LABEL = labelMap("accounting_unit") satisfies Record<AccountingUnit, string>;
+const UNIT_LABEL = labelMap("accounting_unit") satisfies Record<
+  AccountingUnit,
+  string
+>;
 
 const SUPPLIER_KIND_LABEL = labelMap("supplier_kind");
 const PAYMENT_MODE_LABEL = labelMap("payment_mode");
@@ -79,7 +111,8 @@ const ROLE_LABEL = {
   both: labelFor("partner_role", "both"),
 } as const satisfies Record<ReceivablePartner["role"], string>;
 
-type UiErrorCode = MoneyErrorCode | "invalid_blowing_output" | "no_permission" | "unauthorized";
+type UiErrorCode =
+  MoneyErrorCode | "invalid_blowing_output" | "no_permission" | "unauthorized";
 
 const ERROR_LABEL: Record<UiErrorCode, string> = {
   invalid_voucher_amount: labelFor("error", "invalid_voucher_amount"),
@@ -149,21 +182,38 @@ export function stateLabel(state: VoucherState): TextOf<"cash_voucher_state"> {
   return STATE_LABEL[state];
 }
 
-function isReceiveCategory(category: VoucherCategory): category is ReceiveCategory {
+function isReceiveCategory(
+  category: VoucherCategory,
+): category is ReceiveCategory {
   return category in RECEIPT_CATEGORY_LABEL;
 }
 
-function isPaymentCategory(category: VoucherCategory): category is PayCategory | "customer_refund" {
+function isPaymentCategory(
+  category: VoucherCategory,
+): category is PayCategory | "customer_refund" {
   return category in PAYMENT_CATEGORY_LABEL;
 }
 
-export function categoryLabel(category: VoucherCategory, kind?: VoucherKind): string {
-  if (kind === "receive") return isReceiveCategory(category) ? (RECEIPT_CATEGORY_LABEL[category] ?? category) : category;
-  if (kind === "pay") return isPaymentCategory(category) ? (PAYMENT_CATEGORY_LABEL[category] ?? category) : category;
+export function categoryLabel(
+  category: VoucherCategory,
+  kind?: VoucherKind,
+): string {
+  if (kind === "receive")
+    return isReceiveCategory(category)
+      ? (RECEIPT_CATEGORY_LABEL[category] ?? category)
+      : category;
+  if (kind === "pay")
+    return isPaymentCategory(category)
+      ? (PAYMENT_CATEGORY_LABEL[category] ?? category)
+      : category;
   if (category === "other") return labelFor("cash_category", "unspecified");
   return (
-    (isReceiveCategory(category) ? RECEIPT_CATEGORY_LABEL[category] : undefined) ??
-    (isPaymentCategory(category) ? PAYMENT_CATEGORY_LABEL[category] : undefined) ??
+    (isReceiveCategory(category)
+      ? RECEIPT_CATEGORY_LABEL[category]
+      : undefined) ??
+    (isPaymentCategory(category)
+      ? PAYMENT_CATEGORY_LABEL[category]
+      : undefined) ??
     category
   );
 }
@@ -184,20 +234,28 @@ export function kindLabel(kind: LedgerRow["kind"]): TextOf<"cash_kind"> {
   return CASH_KIND_LABEL[kind];
 }
 
-export function categoryWithAccount(category: VoucherCategory, kind: VoucherKind): string {
+export function categoryWithAccount(
+  category: VoucherCategory,
+  kind: VoucherKind,
+): string {
   return `${categoryAccountCode(kind, category)} · ${categoryLabel(category, kind)}`;
 }
 
 export function ledgerSubject(row: LedgerRow): string {
-  if (row.employeeName !== null && row.employeeName !== "") return row.employeeName;
-  if (row.partnerName !== null && row.partnerName !== "") return row.partnerName;
+  if (row.employeeName !== null && row.employeeName !== "")
+    return row.employeeName;
+  if (row.partnerName !== null && row.partnerName !== "")
+    return row.partnerName;
   return row.note ?? "";
 }
 
 export function ledgerGrid(row: LedgerRow): readonly GridField[] {
   const fields: GridField[] = [
     { label: labelFor("field", "cash_kind"), value: kindLabel(row.kind) },
-    { label: labelFor("field", "cash_category"), value: categoryWithAccount(row.category, row.kind) },
+    {
+      label: labelFor("field", "cash_category"),
+      value: categoryWithAccount(row.category, row.kind),
+    },
     { label: labelFor("accounting_unit", "unit"), value: unitLabel(row.unit) },
     { label: labelFor("field", "account"), value: accountLabel(row.account) },
     { label: labelFor("field", "amount"), value: formatDong(row.amount) },
@@ -214,7 +272,10 @@ export function ledgerGrid(row: LedgerRow): readonly GridField[] {
 export function blowingGrid(row: BlowingLine): readonly GridField[] {
   return [
     { label: labelFor("field", "cash_kind"), value: kindLabel(row.kind) },
-    { label: labelFor("field", "cash_category"), value: categoryWithAccount(row.category, row.kind) },
+    {
+      label: labelFor("field", "cash_category"),
+      value: categoryWithAccount(row.category, row.kind),
+    },
     { label: labelFor("accounting_unit", "unit"), value: unitLabel(row.unit) },
     { label: labelFor("field", "account"), value: accountLabel(row.account) },
     { label: labelFor("field", "amount"), value: formatDong(row.amount) },

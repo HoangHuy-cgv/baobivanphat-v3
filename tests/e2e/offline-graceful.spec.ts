@@ -18,7 +18,10 @@ const OFFLINE_TEXT = "Mất kết nối. Cần có mạng để lưu.";
 async function captureEvidence(page: Page, name: string): Promise<void> {
   const dir = test.info().outputDir;
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
+  await page.screenshot({
+    path: path.join(dir, `${name}.png`),
+    fullPage: false,
+  });
   const aria = await page.locator("body").ariaSnapshot();
   writeFileSync(
     path.join(dir, `${name}.json`),
@@ -55,7 +58,10 @@ function api(
         headers: { "content-type": "application/json" },
         body: requestBody === undefined ? null : JSON.stringify(requestBody),
       });
-      const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+      const answer = (await response.json().catch(() => ({}))) as Record<
+        string,
+        unknown
+      >;
       return { status: response.status, ...answer };
     },
     { method, url, body },
@@ -109,9 +115,14 @@ async function seedPricedNgcs(
   });
   expect(product.status).toBe(201);
   const productId = must(product.product, "product").id;
-  const bom = await api(director, "POST", `/api/catalog/products/${productId}/bom`, {
-    lines: [{ materialId: must(mat.material, "material").id, quantity: "1" }],
-  });
+  const bom = await api(
+    director,
+    "POST",
+    `/api/catalog/products/${productId}/bom`,
+    {
+      lines: [{ materialId: must(mat.material, "material").id, quantity: "1" }],
+    },
+  );
   expect(bom.status).toBe(200);
   return productId;
 }
@@ -134,87 +145,113 @@ async function seedCustomer(
   return must(partner.partner, "partner").id;
 }
 
-test("offline graceful degradation: refused confirm keeps the drawer open with no committed pill", { tag: ["@OFFLINE"] }, async ({
-  browser,
-  request,
-}) => {
-  test.setTimeout(240_000);
-  await resetFixture(request);
-  await assertNonEmptyState(request, DIRECTOR_PHONE);
-  const stamp = Date.now();
+test(
+  "offline graceful degradation: refused confirm keeps the drawer open with no committed pill",
+  { tag: ["@OFFLINE"] },
+  async ({ browser, request }) => {
+    test.setTimeout(240_000);
+    await resetFixture(request);
+    await assertNonEmptyState(request, DIRECTOR_PHONE);
+    const stamp = Date.now();
 
-  const director = await newPage(browser, DIRECTOR_PHONE);
-  const sellerId = await salesIdOf(director, SALES_PHONE);
-  const ngcsId = await seedPricedNgcs(director, stamp, "red", "Túi NGCS đỏ offline");
-  const customerId = await seedCustomer(director, stamp, sellerId, "postpaid", "Offline");
-  await director.context().close();
+    const director = await newPage(browser, DIRECTOR_PHONE);
+    const sellerId = await salesIdOf(director, SALES_PHONE);
+    const ngcsId = await seedPricedNgcs(
+      director,
+      stamp,
+      "red",
+      "Túi NGCS đỏ offline",
+    );
+    const customerId = await seedCustomer(
+      director,
+      stamp,
+      sellerId,
+      "postpaid",
+      "Offline",
+    );
+    await director.context().close();
 
-  const sales = await newPage(browser, SALES_PHONE);
-  let order: { id: string; code: string };
-  await test.step("Sales creates a postpaid draft via UI (lands Nháp)", async () => {
-    await sales.goto("/sales");
-    await sales.getByTestId("sales-create-open").click();
-    await sales.getByTestId("sales-customer-select").selectOption(customerId);
-    await sales.getByTestId("sales-group-tui_ngcs").click();
-    await sales.getByTestId("sales-brand-input").fill("Offline");
-    await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
-    await sales.getByTestId("sales-add-qty").fill("1000");
-    await sales.getByTestId("sales-add-line").click();
-    await sales.getByTestId("sales-design-input").fill("design/offline-proof.png");
+    const sales = await newPage(browser, SALES_PHONE);
+    let order: { id: string; code: string };
+    await test.step("Sales creates a postpaid draft via UI (lands Nháp)", async () => {
+      await sales.goto("/sales");
+      await sales.getByTestId("sales-create-open").click();
+      await sales.getByTestId("sales-customer-select").selectOption(customerId);
+      await sales.getByTestId("sales-group-tui_ngcs").click();
+      await sales.getByTestId("sales-brand-input").fill("Offline");
+      await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
+      await sales.getByTestId("sales-add-qty").fill("1000");
+      await sales.getByTestId("sales-add-line").click();
+      await sales
+        .getByTestId("sales-design-input")
+        .fill("design/offline-proof.png");
 
-    const [createRes] = await Promise.all([
-      sales.waitForResponse(
-        (res) => new URL(res.url()).pathname === "/api/sales/orders" && res.request().method() === "POST",
-      ),
-      sales.getByTestId("sales-create-save").click(),
-    ]);
-    expect(createRes.status()).toBe(201);
-    order = ((await createRes.json()) as { order: { id: string; code: string } }).order;
-    expect(order.code).toMatch(/^DH-\d{4}-\d{3}$/);
-    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
-  });
-
-  await test.step("A forged design file is refused and the drawer stays open with no commit", async () => {
-    await sales.getByText("Đổi tệp").click();
-    const forged = Buffer.from("this is not an image, only text", "utf8");
-    await sales.getByTestId("sales-design-upload").setInputFiles({
-      name: "forged.png",
-      mimeType: "image/png",
-      buffer: forged,
+      const [createRes] = await Promise.all([
+        sales.waitForResponse(
+          (res) =>
+            new URL(res.url()).pathname === "/api/sales/orders" &&
+            res.request().method() === "POST",
+        ),
+        sales.getByTestId("sales-create-save").click(),
+      ]);
+      expect(createRes.status()).toBe(201);
+      order = (
+        (await createRes.json()) as { order: { id: string; code: string } }
+      ).order;
+      expect(order.code).toMatch(/^DH-\d{4}-\d{3}$/);
+      await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
     });
-    await expect(sales.getByRole("alert")).toContainText("File thiết kế không hợp lệ");
-    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
-    await captureEvidence(sales, "offline-forged-refused");
-  });
 
-  await test.step("Offline confirm is refused with the documented text and no committed pill", async () => {
-    await captureEvidence(sales, "offline-before-mutation");
-    await sales.context().setOffline(true);
-    await sales.getByTestId("sales-confirm").click();
-    await expect(sales.getByTestId("sales-alert")).toContainText(OFFLINE_TEXT);
-    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
-    await expect(sales.getByTestId("sales-view-pill")).not.toHaveText("Đã chốt");
-    await captureEvidence(sales, "offline-after-refused");
-    await sales.context().setOffline(false);
-  });
+    await test.step("A forged design file is refused and the drawer stays open with no commit", async () => {
+      await sales.getByText("Đổi tệp").click();
+      const forged = Buffer.from("this is not an image, only text", "utf8");
+      await sales.getByTestId("sales-design-upload").setInputFiles({
+        name: "forged.png",
+        mimeType: "image/png",
+        buffer: forged,
+      });
+      await expect(sales.getByRole("alert")).toContainText(
+        "File thiết kế không hợp lệ",
+      );
+      await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+      await captureEvidence(sales, "offline-forged-refused");
+    });
 
-  await test.step("Reload re-reads storage and shows the unchanged draft", async () => {
-    await sales.goto("/sales");
-    await sales.reload();
-    const row = sales.getByTestId(`sales-row-${order.code}`);
-    await expect(row).toContainText(`Offline ${stamp}`);
-    await expect(row).toContainText("Nháp");
-    await expect(row).not.toContainText("Đã chốt");
-    await captureEvidence(sales, "offline-reload-unchanged");
-  });
+    await test.step("Offline confirm is refused with the documented text and no committed pill", async () => {
+      await captureEvidence(sales, "offline-before-mutation");
+      await sales.context().setOffline(true);
+      await sales.getByTestId("sales-confirm").click();
+      await expect(sales.getByTestId("sales-alert")).toContainText(
+        OFFLINE_TEXT,
+      );
+      await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+      await expect(sales.getByTestId("sales-view-pill")).not.toHaveText(
+        "Đã chốt",
+      );
+      await captureEvidence(sales, "offline-after-refused");
+      await sales.context().setOffline(false);
+    });
 
-  await test.step("A fresh drawer load re-reads the unchanged draft", async () => {
-    const fresh = await newPage(browser, SALES_PHONE);
-    await fresh.goto(`/sales?open=${order.id}`);
-    await expect(fresh.getByTestId("sales-view-pill")).toHaveText("Nháp");
-    await expect(fresh.getByTestId("sales-view-pill")).not.toHaveText("Đã chốt");
-    await captureEvidence(fresh, "offline-drawer-reread");
-    await fresh.context().close();
-    await sales.context().close();
-  });
-});
+    await test.step("Reload re-reads storage and shows the unchanged draft", async () => {
+      await sales.goto("/sales");
+      await sales.reload();
+      const row = sales.getByTestId(`sales-row-${order.code}`);
+      await expect(row).toContainText(`Offline ${stamp}`);
+      await expect(row).toContainText("Nháp");
+      await expect(row).not.toContainText("Đã chốt");
+      await captureEvidence(sales, "offline-reload-unchanged");
+    });
+
+    await test.step("A fresh drawer load re-reads the unchanged draft", async () => {
+      const fresh = await newPage(browser, SALES_PHONE);
+      await fresh.goto(`/sales?open=${order.id}`);
+      await expect(fresh.getByTestId("sales-view-pill")).toHaveText("Nháp");
+      await expect(fresh.getByTestId("sales-view-pill")).not.toHaveText(
+        "Đã chốt",
+      );
+      await captureEvidence(fresh, "offline-drawer-reread");
+      await fresh.context().close();
+      await sales.context().close();
+    });
+  },
+);

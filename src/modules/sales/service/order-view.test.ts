@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { LineProduction, OrderView } from "../model/order.ts";
 import type { ToolChargeView } from "../model/tool-charge.ts";
-import { buildOrderView, type StoredLine, type StoredOrder } from "./order-view.ts";
+import {
+  buildOrderView,
+  type StoredLine,
+  type StoredOrder,
+} from "./order-view.ts";
 
 const ORDER: StoredOrder = {
   id: "order-1",
@@ -54,11 +58,22 @@ function view(
 ): OrderView {
   return buildOrderView(
     ORDER,
-    { id: "customer-1", code: "KH-1", name: "Khách", taxCode: null, contactPhone: null, shippingAddress: null },
+    {
+      id: "customer-1",
+      code: "KH-1",
+      name: "Khách",
+      taxCode: null,
+      contactPhone: null,
+      shippingAddress: null,
+    },
     null,
     lines,
     new Map([["product-1", "SP-1"]]),
-    { orderPaid: paid, production, ...(delivered === undefined ? {} : { delivered }) },
+    {
+      orderPaid: paid,
+      production,
+      ...(delivered === undefined ? {} : { delivered }),
+    },
   );
 }
 
@@ -88,11 +103,15 @@ function charge(overrides: Partial<ToolChargeView> = {}): ToolChargeView {
 
 describe("production settlement on the order view", () => {
   it("bills the produced quantity as soon as output exists, and the ordered quantity before any output", () => {
-    const before = view(new Map([["line-1", { producedMicros: 0, openWorkOrders: 1 }]]));
+    const before = view(
+      new Map([["line-1", { producedMicros: 0, openWorkOrders: 1 }]]),
+    );
     expect(before.amountToCollect).toBe(5_400_000);
     expect(before.orderReceivable).toBe(5_400_000);
 
-    const reported = view(new Map([["line-1", { producedMicros: 900_000_000, openWorkOrders: 1 }]]));
+    const reported = view(
+      new Map([["line-1", { producedMicros: 900_000_000, openWorkOrders: 1 }]]),
+    );
     expect(reported.amountToCollect).toBe(4_860_000);
     expect(reported.orderReceivable).toBe(4_860_000);
     expect(reported.lines[0]?.ledger.settled).toBe(900);
@@ -101,10 +120,16 @@ describe("production settlement on the order view", () => {
   });
 
   it("settles a short run at the produced quantity and an overrun above the ordered quantity", () => {
-    const short = view(new Map([["line-1", { producedMicros: 900_000_000, openWorkOrders: 0 }]]));
+    const short = view(
+      new Map([["line-1", { producedMicros: 900_000_000, openWorkOrders: 0 }]]),
+    );
     expect(short.amountToCollect).toBe(4_860_000);
 
-    const over = view(new Map([["line-1", { producedMicros: 1_050_000_000, openWorkOrders: 0 }]]));
+    const over = view(
+      new Map([
+        ["line-1", { producedMicros: 1_050_000_000, openWorkOrders: 0 }],
+      ]),
+    );
     expect(over.amountToCollect).toBe(5_670_000);
     expect(over.lines[0]?.ledger.settled).toBe(1050);
   });
@@ -120,22 +145,40 @@ describe("production settlement on the order view", () => {
   });
 
   it("rounds each line before VAT, never the summed total", () => {
-    const thin = view(
-      new Map(),
-      0,
-      [
-        line({ id: "line-1", productGroup: "single_film_pouch", quantity: 0.5, quantityMicros: 500_000, unitPrice: 3 }),
-        line({ id: "line-2", productGroup: "single_film_pouch", quantity: 0.5, quantityMicros: 500_000, unitPrice: 3 }),
-      ],
-    );
+    const thin = view(new Map(), 0, [
+      line({
+        id: "line-1",
+        productGroup: "single_film_pouch",
+        quantity: 0.5,
+        quantityMicros: 500_000,
+        unitPrice: 3,
+      }),
+      line({
+        id: "line-2",
+        productGroup: "single_film_pouch",
+        quantity: 0.5,
+        quantityMicros: 500_000,
+        unitPrice: 3,
+      }),
+    ]);
     expect(thin.goods).toBe(4);
     expect(thin.amountToCollect).toBe(4);
   });
 
   it("keeps the booked total on ordered quantities while settlement follows produced output", () => {
     const lines = [
-      line({ id: "line-1", quantity: 1000, quantityMicros: 1_000_000_000, unitPrice: 5000 }),
-      line({ id: "line-2", quantity: 500, quantityMicros: 500_000_000, unitPrice: 2000 }),
+      line({
+        id: "line-1",
+        quantity: 1000,
+        quantityMicros: 1_000_000_000,
+        unitPrice: 5000,
+      }),
+      line({
+        id: "line-2",
+        quantity: 500,
+        quantityMicros: 500_000_000,
+        unitPrice: 2000,
+      }),
     ];
 
     const unproduced = view(new Map(), 0, lines);
@@ -169,25 +212,49 @@ describe("production settlement on the order view", () => {
     const credit: StoredOrder = { ...ORDER, paymentMode: "credit" };
     const built = buildOrderView(
       credit,
-      { id: "customer-1", code: "KH-1", name: "Khách", taxCode: null, contactPhone: null, shippingAddress: null },
+      {
+        id: "customer-1",
+        code: "KH-1",
+        name: "Khách",
+        taxCode: null,
+        contactPhone: null,
+        shippingAddress: null,
+      },
       null,
       [line()],
       new Map(),
-      { orderPaid: 0, production: new Map([["line-1", { producedMicros: 900_000_000, openWorkOrders: 0 }]]) },
+      {
+        orderPaid: 0,
+        production: new Map([
+          ["line-1", { producedMicros: 900_000_000, openWorkOrders: 0 }],
+        ]),
+      },
     );
     expect(built.amountToCollect).toBe(4_860_000);
     expect(built.refundDue).toBe(0);
   });
 
   it("reflects delivered micros in the line ledger and completes the order", () => {
-    const production = new Map([["line-1", { producedMicros: 1_100_000_000, openWorkOrders: 0 }]]);
-    const partial = view(production, 0, [line()], new Map([["line-1", 600_000_000]]));
+    const production = new Map([
+      ["line-1", { producedMicros: 1_100_000_000, openWorkOrders: 0 }],
+    ]);
+    const partial = view(
+      production,
+      0,
+      [line()],
+      new Map([["line-1", 600_000_000]]),
+    );
     expect(partial.lines[0]?.ledger.ordered).toBe(1000);
     expect(partial.lines[0]?.ledger.produced).toBe(1100);
     expect(partial.lines[0]?.ledger.delivered).toBe(600);
     expect(partial.full).toBe(false);
 
-    const delivered = view(production, 0, [line()], new Map([["line-1", 1_100_000_000]]));
+    const delivered = view(
+      production,
+      0,
+      [line()],
+      new Map([["line-1", 1_100_000_000]]),
+    );
     expect(delivered.lines[0]?.ledger.delivered).toBe(1100);
     expect(delivered.lines[0]?.ledger.remaining).toBe(0);
     expect(delivered.full).toBe(true);
@@ -196,7 +263,14 @@ describe("production settlement on the order view", () => {
   it("adds only approved post-sale charges to the order base, VAT once, and Gate 2", () => {
     const built = buildOrderView(
       ORDER,
-      { id: "customer-1", code: "KH-1", name: "Khách", taxCode: null, contactPhone: null, shippingAddress: null },
+      {
+        id: "customer-1",
+        code: "KH-1",
+        name: "Khách",
+        taxCode: null,
+        contactPhone: null,
+        shippingAddress: null,
+      },
       null,
       [line()],
       new Map([["product-1", "SP-1"]]),
@@ -222,11 +296,22 @@ describe("production settlement on the order view", () => {
   it("keeps the drafted charge out of the order total and receivable", () => {
     const built = buildOrderView(
       ORDER,
-      { id: "customer-1", code: "KH-1", name: "Khách", taxCode: null, contactPhone: null, shippingAddress: null },
+      {
+        id: "customer-1",
+        code: "KH-1",
+        name: "Khách",
+        taxCode: null,
+        contactPhone: null,
+        shippingAddress: null,
+      },
       null,
       [line()],
       new Map([["product-1", "SP-1"]]),
-      { orderPaid: 5_400_000, production: new Map(), toolCharges: [charge({ state: "draft" })] },
+      {
+        orderPaid: 5_400_000,
+        production: new Map(),
+        toolCharges: [charge({ state: "draft" })],
+      },
     );
     expect(built.toolChargeAmount).toBe(0);
     expect(built.amountToCollect).toBe(5_400_000);

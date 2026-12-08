@@ -2,17 +2,33 @@ import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
 import { moneyBoard } from "./service/board.ts";
-import { closeBlowingMonth, readBlowingClose } from "./service/blowing-close.ts";
+import {
+  closeBlowingMonth,
+  readBlowingClose,
+} from "./service/blowing-close.ts";
 import { createBlowingPayout } from "./service/blowing-payout.ts";
-import { listOpeningBalancesRoute, setOpeningBalanceRoute } from "./service/opening-balances.ts";
-import { cancelFilmSale, createFilmSale, listFilmSales, toggleFilmSaleInvoiced, updateFilmSale } from "./service/blowing-sales.ts";
+import {
+  listOpeningBalancesRoute,
+  setOpeningBalanceRoute,
+} from "./service/opening-balances.ts";
+import {
+  cancelFilmSale,
+  createFilmSale,
+  listFilmSales,
+  toggleFilmSaleInvoiced,
+  updateFilmSale,
+} from "./service/blowing-sales.ts";
 import {
   cancelFilmPurchase,
   createFilmPurchase,
   listFilmPurchases,
 } from "./service/film-trades.ts";
 import { createCashRefund, listRefundTargetsRoute } from "./service/refunds.ts";
-import { cancelTransfer, createTransfer, listTransfers } from "./service/transfers.ts";
+import {
+  cancelTransfer,
+  createTransfer,
+  listTransfers,
+} from "./service/transfers.ts";
 import {
   allocateVoucherToOrder,
   approveVoucher,
@@ -26,10 +42,17 @@ import {
   updateDraftVoucher,
 } from "./service/vouchers.ts";
 
-export const gates: ApiGateEntry[] = [{ path: "/api/money/*", handler: passwordGuard }];
+export const gates: ApiGateEntry[] = [
+  { path: "/api/money/*", handler: passwordGuard },
+];
 
 export const routes: ApiRoute[] = [
-  { method: "GET", path: "/api/money/board", access: "employee", handler: (c) => moneyBoard(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/money/board",
+    access: "employee",
+    handler: (c) => moneyBoard(c.env, c.req.raw),
+  },
 
   {
     method: "GET",
@@ -41,7 +64,8 @@ export const routes: ApiRoute[] = [
     method: "PUT",
     path: "/api/money/opening-balances/:account",
     access: "employee",
-    handler: (c) => setOpeningBalanceRoute(c.env, c.req.raw, routeParam(c, "account")),
+    handler: (c) =>
+      setOpeningBalanceRoute(c.env, c.req.raw, routeParam(c, "account")),
   },
 
   {
@@ -108,16 +132,23 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/money/vouchers/:id/allocate",
     access: "employee",
-    handler: (c) => allocateVoucherToOrder(c.env, c.req.raw, routeParam(c, "id")),
+    handler: (c) =>
+      allocateVoucherToOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/money/voucher-lines/:lineId/unlink",
     access: "employee",
-    handler: (c) => unlinkVoucherLine(c.env, c.req.raw, routeParam(c, "lineId")),
+    handler: (c) =>
+      unlinkVoucherLine(c.env, c.req.raw, routeParam(c, "lineId")),
   },
 
-  { method: "GET", path: "/api/money/transfers", access: "employee", handler: (c) => listTransfers(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/money/transfers",
+    access: "employee",
+    handler: (c) => listTransfers(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/money/blowing/sales",
@@ -146,7 +177,8 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/money/blowing/sales/:id/invoiced",
     access: "employee",
-    handler: (c) => toggleFilmSaleInvoiced(c.env, c.req.raw, routeParam(c, "id")),
+    handler: (c) =>
+      toggleFilmSaleInvoiced(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",

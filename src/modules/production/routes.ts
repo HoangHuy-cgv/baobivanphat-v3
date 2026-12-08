@@ -1,7 +1,11 @@
 import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
-import { productionBoard, productionOptions, productionScreen } from "./service/board.ts";
+import {
+  productionBoard,
+  productionOptions,
+  productionScreen,
+} from "./service/board.ts";
 import {
   approveWorkOrder,
   cancelWorkOrder,
@@ -21,12 +25,29 @@ import {
   setPriority,
 } from "./service/stages.ts";
 
-export const gates: ApiGateEntry[] = [{ path: "/api/production/*", handler: passwordGuard }];
+export const gates: ApiGateEntry[] = [
+  { path: "/api/production/*", handler: passwordGuard },
+];
 
 export const routes: ApiRoute[] = [
-  { method: "GET", path: "/api/production/board", access: "employee", handler: (c) => productionBoard(c.env, c.req.raw) },
-  { method: "GET", path: "/api/production/options", access: "employee", handler: (c) => productionOptions(c.env, c.req.raw) },
-  { method: "GET", path: "/api/production/screen", access: "employee", handler: (c) => productionScreen(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/production/board",
+    access: "employee",
+    handler: (c) => productionBoard(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/production/options",
+    access: "employee",
+    handler: (c) => productionOptions(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/production/screen",
+    access: "employee",
+    handler: (c) => productionScreen(c.env, c.req.raw),
+  },
   {
     method: "POST",
     path: "/api/production/orders",
@@ -73,19 +94,37 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/production/orders/:id/stages/:stage/output",
     access: "employee",
-    handler: (c) => addStageOutput(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stage")),
+    handler: (c) =>
+      addStageOutput(
+        c.env,
+        c.req.raw,
+        routeParam(c, "id"),
+        routeParam(c, "stage"),
+      ),
   },
   {
     method: "POST",
     path: "/api/production/orders/:id/stages/:stage/correct",
     access: "employee",
-    handler: (c) => correctStageOutput(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stage")),
+    handler: (c) =>
+      correctStageOutput(
+        c.env,
+        c.req.raw,
+        routeParam(c, "id"),
+        routeParam(c, "stage"),
+      ),
   },
   {
     method: "POST",
     path: "/api/production/orders/:id/stages/:stage/complete",
     access: "employee",
-    handler: (c) => completeStage(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stage")),
+    handler: (c) =>
+      completeStage(
+        c.env,
+        c.req.raw,
+        routeParam(c, "id"),
+        routeParam(c, "stage"),
+      ),
   },
   {
     method: "POST",

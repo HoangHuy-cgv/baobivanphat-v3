@@ -27,13 +27,19 @@ export function FilmSaleDrawer({
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [reason, setReason] = useState("");
-  const command: MoneyCommand = { kind: "cancel-film-sale", saleId: sale.id, reason: reason.trim() };
+  const command: MoneyCommand = {
+    kind: "cancel-film-sale",
+    saleId: sale.id,
+    reason: reason.trim(),
+  };
   return (
     <Drawer
       isOpen
       title={sale.code}
       status={
-        <span className={`money-status ${sale.state === "cancel" ? "money-status--cancel" : "money-status--posted"}`}>
+        <span
+          className={`money-status ${sale.state === "cancel" ? "money-status--cancel" : "money-status--posted"}`}
+        >
           {labelFor("cash_voucher_state", sale.state)}
         </span>
       }
@@ -44,7 +50,9 @@ export function FilmSaleDrawer({
           <dl className="money-spec-grid">
             <div className="money-spec-item">
               <dt>{labelFor("field", "date")}</dt>
-              <dd className="num-tabular">{<SmartDate at={sale.createdAt} />}</dd>
+              <dd className="num-tabular">
+                {<SmartDate at={sale.createdAt} />}
+              </dd>
             </div>
             <div className="money-spec-item">
               <dt>{labelFor("field", "film_seller")}</dt>
@@ -52,7 +60,9 @@ export function FilmSaleDrawer({
             </div>
             <div className="money-spec-item">
               <dt>{labelFor("entity", "partner")}</dt>
-              <dd>{(sale.customerName ?? sale.partnerName) ?? "Vạn Phát (nội bộ)"}</dd>
+              <dd>
+                {sale.customerName ?? sale.partnerName ?? "Vạn Phát (nội bộ)"}
+              </dd>
             </div>
             <div className="money-spec-item">
               <dt>{labelFor("entity", "material")}</dt>
@@ -66,7 +76,9 @@ export function FilmSaleDrawer({
             )}
             <div className="money-spec-item">
               <dt>{labelFor("field", "quantity")}</dt>
-              <dd className="num-tabular">{QUANTITY.format(sale.quantity)} kg</dd>
+              <dd className="num-tabular">
+                {QUANTITY.format(sale.quantity)} kg
+              </dd>
             </div>
             <div className="money-spec-item">
               <dt>{labelFor("field", "unit_price")}</dt>
@@ -119,7 +131,11 @@ export function FilmSaleDrawer({
             {confirmingCancel ? (
               <Form method="post" className="money-cancel-bar">
                 {reason.trim() === "" ? null : (
-                  <input type="hidden" name="command" value={JSON.stringify(command)} />
+                  <input
+                    type="hidden"
+                    name="command"
+                    value={JSON.stringify(command)}
+                  />
                 )}
                 <input
                   className="field__input"
@@ -130,10 +146,18 @@ export function FilmSaleDrawer({
                   autoFocus
                   onChange={(event) => setReason(event.target.value)}
                 />
-                <button type="button" className="button button--ghost" onClick={() => setConfirmingCancel(false)}>
+                <button
+                  type="button"
+                  className="button button--ghost"
+                  onClick={() => setConfirmingCancel(false)}
+                >
                   Quay lại
                 </button>
-                <button type="submit" className="button button--danger" disabled={submitting || reason.trim() === ""}>
+                <button
+                  type="submit"
+                  className="button button--danger"
+                  disabled={submitting || reason.trim() === ""}
+                >
                   {labelFor("action", "cancel_film_sale")}
                 </button>
               </Form>

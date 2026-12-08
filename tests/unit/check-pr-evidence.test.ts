@@ -70,7 +70,10 @@ describe("check-pr-evidence", () => {
 
   it("rejects a foreign-repo CI run URL", () => {
     const failures = checkEvidence(
-      body({ "Bằng chứng": "https://github.com/other/repo/actions/runs/123 head abcdef1" }),
+      body({
+        "Bằng chứng":
+          "https://github.com/other/repo/actions/runs/123 head abcdef1",
+      }),
     );
     expect(failures.join("\n")).toContain("ngoài repo");
   });
@@ -189,26 +192,35 @@ describe("check-pr-evidence file existence", () => {
   }
 
   afterEach(() => {
-    rmSync(path.resolve(process.cwd(), TMP_DIR), { recursive: true, force: true });
+    rmSync(path.resolve(process.cwd(), TMP_DIR), {
+      recursive: true,
+      force: true,
+    });
   });
 
   it("rejects a cited-but-missing artifact path, naming it", () => {
     const missing = ".audit/evidence/strict-flags/tsc-after.log";
-    const failures = checkEvidence(body({ "Bằng chứng": `tsc exit 0, ${missing}` }));
+    const failures = checkEvidence(
+      body({ "Bằng chứng": `tsc exit 0, ${missing}` }),
+    );
     expect(failures.join("\n")).toContain("không tồn tại");
     expect(failures.join("\n")).toContain(missing);
   });
 
   it("rejects a cited-but-empty artifact file, naming it", () => {
     const target = realFile("empty.log", "");
-    const failures = checkEvidence(body({ "Bằng chứng": `tsc exit 0, ${target}` }));
+    const failures = checkEvidence(
+      body({ "Bằng chứng": `tsc exit 0, ${target}` }),
+    );
     expect(failures.join("\n")).toContain("rỗng");
     expect(failures.join("\n")).toContain(target);
   });
 
   it("accepts a cited artifact path that exists and is non-empty", () => {
     const target = realFile("sales.log", "tsc exit 0\n");
-    expect(checkEvidence(body({ "Bằng chứng": `tsc exit 0, ${target}` }))).toEqual([]);
+    expect(
+      checkEvidence(body({ "Bằng chứng": `tsc exit 0, ${target}` })),
+    ).toEqual([]);
   });
 
   it("fails when any one of several cited paths is missing", () => {
@@ -224,14 +236,19 @@ describe("check-pr-evidence file existence", () => {
   it("accepts a cited tracked test path that exists and is non-empty", () => {
     expect(
       checkEvidence(
-        body({ "Bằng chứng": "pnpm check:fast + tests/unit/check-pr-evidence.test.ts" }),
+        body({
+          "Bằng chứng":
+            "pnpm check:fast + tests/unit/check-pr-evidence.test.ts",
+        }),
       ),
     ).toEqual([]);
   });
 
   it("rejects a cited tracked test path that does not exist", () => {
     const missing = "tests/e2e/does-not-exist-spec.spec.ts";
-    const failures = checkEvidence(body({ "Bằng chứng": `pnpm check:fast + ${missing}` }));
+    const failures = checkEvidence(
+      body({ "Bằng chứng": `pnpm check:fast + ${missing}` }),
+    );
     expect(failures.join("\n")).toContain("không tồn tại");
     expect(failures.join("\n")).toContain(missing);
   });
@@ -239,8 +256,7 @@ describe("check-pr-evidence file existence", () => {
   it("rejects a missing path even next to a green CI run", () => {
     const missing = `${TMP_DIR}/missing.log`;
     const text = body({
-      "Bằng chứng":
-        `vitest run, https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852 head abcdef1, ${missing}`,
+      "Bằng chứng": `vitest run, https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852 head abcdef1, ${missing}`,
     });
     const failures = checkEvidence(text, {
       headSha: "abcdef1",

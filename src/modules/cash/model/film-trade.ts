@@ -8,7 +8,10 @@ export function parseFilmPurchaseSeller(value: unknown): FilmPurchaseSeller {
   for (const seller of FILM_PURCHASE_SELLERS) {
     if (value === seller) return seller;
   }
-  throw new MoneyError("invalid_film_sale", `${String(value)} is not a film purchase seller`);
+  throw new MoneyError(
+    "invalid_film_sale",
+    `${String(value)} is not a film purchase seller`,
+  );
 }
 
 export type FilmPurchaseFromSale = {

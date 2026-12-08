@@ -11,7 +11,10 @@ import { summarizeBlowing } from "../model/blowing.ts";
 import type { BoardReads } from "./board-reads.ts";
 import { filmSaleViews } from "./blowing-sales.ts";
 
-export async function blowingBoard(env: Env, reads?: BoardReads): Promise<MoneyBoard["blowing"]> {
+export async function blowingBoard(
+  env: Env,
+  reads?: BoardReads,
+): Promise<MoneyBoard["blowing"]> {
   const [rawRows, sales] = reads
     ? [reads.blowingLedgerRows, await filmSaleViews(env, reads)]
     : await Promise.all([listLedgerBlowingRows(env), filmSaleViews(env)]);
@@ -34,7 +37,11 @@ export async function blowingBoard(env: Env, reads?: BoardReads): Promise<MoneyB
     };
   });
   const summary = summarizeBlowing(
-    sales.map((sale) => ({ state: sale.state, subtotal: sale.subtotal, month: sale.month })),
+    sales.map((sale) => ({
+      state: sale.state,
+      subtotal: sale.subtotal,
+      month: sale.month,
+    })),
     rawRows
       .filter((raw) => raw.state === "posted")
       .map((raw) => ({

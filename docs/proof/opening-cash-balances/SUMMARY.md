@@ -63,8 +63,8 @@ The accounts CSV export gains one `Số dư đầu kỳ` row per account.
   `money-opening-amount-sacom=2000000`, save, expect `2.000.000` and
   `Số dư đầu kỳ`) — exit `0`, before/after PNG pair written.
 - Migration 0059 applied to a fresh local DB via `node
-  scripts/db-migrate.mjs`: `applied 0059_account_opening_balance.sql (2
-  statements)`.
+scripts/db-migrate.mjs`: `applied 0059_account_opening_balance.sql (2
+statements)`.
 
 ## Artifacts (`/home/huy/dev/artifacts/baobivanphat-v3/opening-cash-balances/`)
 

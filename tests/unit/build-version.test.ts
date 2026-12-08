@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { versionDocument, versionFile } from "../../scripts/cloudflare/build-version.mjs";
+import {
+  versionDocument,
+  versionFile,
+} from "../../scripts/cloudflare/build-version.mjs";
 
 describe("versionDocument", () => {
   it("returns the commit and an ISO build time", () => {

@@ -1,6 +1,10 @@
 import { useState, type ReactNode } from "react";
 
-import { formatGroupedInput, InlineField, parseGroupedInput } from "../../../platform/public.ts";
+import {
+  formatGroupedInput,
+  InlineField,
+  parseGroupedInput,
+} from "../../../platform/public.ts";
 import type { PartnerRow } from "../../model/partner.ts";
 import {
   CLOSURES,
@@ -28,7 +32,13 @@ import {
   TERM,
 } from "../labels.ts";
 
-function ProductNameField({ scope, product }: { scope: string; product: ProductRow | null }) {
+function ProductNameField({
+  scope,
+  product,
+}: {
+  scope: string;
+  product: ProductRow | null;
+}) {
   return (
     <input
       className="field__input"
@@ -113,7 +123,9 @@ function SizeNumber({
         aria-label={label}
         placeholder="0"
         value={formatGroupedInput(raw, false)}
-        onChange={(event) => setRaw(parseGroupedInput(event.target.value, false))}
+        onChange={(event) =>
+          setRaw(parseGroupedInput(event.target.value, false))
+        }
         data-testid={`${scope}-${field}`}
       />
     </InlineField>
@@ -134,35 +146,50 @@ const SPEC_SELECTS: {
     label: TERM.product_group,
     name: "productGroup",
     value: (product) => product?.productGroup ?? "",
-    options: PRODUCT_GROUPS.map((group) => ({ value: group, label: PRODUCT_GROUP_LABEL[group] })),
+    options: PRODUCT_GROUPS.map((group) => ({
+      value: group,
+      label: PRODUCT_GROUP_LABEL[group],
+    })),
   },
   {
     field: "print-type",
     label: TERM.print_type,
     name: "printType",
     value: (product) => product?.printType ?? "",
-    options: PRINT_TYPES.map((printType) => ({ value: printType, label: PRINT_TYPE_LABEL[printType] })),
+    options: PRINT_TYPES.map((printType) => ({
+      value: printType,
+      label: PRINT_TYPE_LABEL[printType],
+    })),
   },
   {
     field: "pouch-style",
     label: TERM.pouch_style,
     name: "pouchStyle",
     value: (product) => product?.pouchStyle ?? "",
-    options: POUCH_STYLES.map((style) => ({ value: style, label: POUCH_STYLE_LABEL[style] })),
+    options: POUCH_STYLES.map((style) => ({
+      value: style,
+      label: POUCH_STYLE_LABEL[style],
+    })),
   },
   {
     field: "seal-type",
     label: TERM.seal_type,
     name: "sealType",
     value: (product) => product?.sealType ?? "",
-    options: SEAL_TYPES.map((sealType) => ({ value: sealType, label: SEAL_TYPE_LABEL[sealType] })),
+    options: SEAL_TYPES.map((sealType) => ({
+      value: sealType,
+      label: SEAL_TYPE_LABEL[sealType],
+    })),
   },
   {
     field: "closure",
     label: TERM.closure,
     name: "closure",
     value: (product) => product?.closure ?? "",
-    options: CLOSURES.map((closure) => ({ value: closure, label: CLOSURE_LABEL[closure] })),
+    options: CLOSURES.map((closure) => ({
+      value: closure,
+      label: CLOSURE_LABEL[closure],
+    })),
   },
   {
     field: "handle-type",
@@ -176,7 +203,13 @@ const SPEC_SELECTS: {
   },
 ];
 
-function ProductSpecFields({ scope, product }: { scope: string; product: ProductRow | null }) {
+function ProductSpecFields({
+  scope,
+  product,
+}: {
+  scope: string;
+  product: ProductRow | null;
+}) {
   return (
     <div className="catalog-grid-2">
       {SPEC_SELECTS.map((field) => (
@@ -187,7 +220,9 @@ function ProductSpecFields({ scope, product }: { scope: string; product: Product
           name={field.name}
           value={field.value(product)}
         >
-          {field.field === "handle-type" ? null : <option value="">{field.label}…</option>}
+          {field.field === "handle-type" ? null : (
+            <option value="">{field.label}…</option>
+          )}
           {field.options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -199,7 +234,13 @@ function ProductSpecFields({ scope, product }: { scope: string; product: Product
   );
 }
 
-function ProductFeatureFields({ scope, product }: { scope: string; product: ProductRow | null }) {
+function ProductFeatureFields({
+  scope,
+  product,
+}: {
+  scope: string;
+  product: ProductRow | null;
+}) {
   return (
     <div
       className="catalog-chip-row"
@@ -231,8 +272,20 @@ const SIZE_NUMBERS: {
   unit: string;
   value: (product: ProductRow | null) => number | "";
 }[] = [
-  { field: "length", label: TERM.length, name: "lengthMm", unit: "mm", value: (product) => product?.lengthMm ?? "" },
-  { field: "width", label: TERM.width, name: "widthMm", unit: "mm", value: (product) => product?.widthMm ?? "" },
+  {
+    field: "length",
+    label: TERM.length,
+    name: "lengthMm",
+    unit: "mm",
+    value: (product) => product?.lengthMm ?? "",
+  },
+  {
+    field: "width",
+    label: TERM.width,
+    name: "widthMm",
+    unit: "mm",
+    value: (product) => product?.widthMm ?? "",
+  },
   {
     field: "thickness",
     label: TERM.thickness,
@@ -277,7 +330,13 @@ const SIZE_NUMBERS: {
   },
 ];
 
-function ProductSizeFields({ scope, product }: { scope: string; product: ProductRow | null }) {
+function ProductSizeFields({
+  scope,
+  product,
+}: {
+  scope: string;
+  product: ProductRow | null;
+}) {
   return (
     <div className="catalog-grid-2">
       {SIZE_NUMBERS.map((field) => (
@@ -341,7 +400,10 @@ function ProductFixedIdentity({
     ? partners.find((entry) => entry.id === product.customerId)
     : undefined;
   return (
-    <dl className="catalog-fixed-grid" data-testid="edit-product-fixed-structure">
+    <dl
+      className="catalog-fixed-grid"
+      data-testid="edit-product-fixed-structure"
+    >
       <div className="catalog-fixed-item">
         <dt>{TERM.product_group}</dt>
         <dd>{PRODUCT_GROUP_LABEL[product.productGroup]}</dd>
@@ -352,7 +414,9 @@ function ProductFixedIdentity({
       </div>
       <div className="catalog-fixed-item">
         <dt>{TERM.pouch_style}</dt>
-        <dd>{product.pouchStyle ? POUCH_STYLE_LABEL[product.pouchStyle] : "—"}</dd>
+        <dd>
+          {product.pouchStyle ? POUCH_STYLE_LABEL[product.pouchStyle] : "—"}
+        </dd>
       </div>
       <div className="catalog-fixed-item">
         <dt>{TERM.seal_type}</dt>
@@ -371,7 +435,9 @@ function ProductFixedIdentity({
           <dt>{TERM.features}</dt>
           <dd>
             {product.features.length > 0
-              ? product.features.map((feature) => FEATURE_LABEL[feature]).join(", ")
+              ? product.features
+                  .map((feature) => FEATURE_LABEL[feature])
+                  .join(", ")
               : "—"}
           </dd>
         </div>
@@ -384,7 +450,11 @@ function ProductFixedIdentity({
       ) : product.features.length > 0 ? (
         <div className="catalog-fixed-item catalog-spec-item--full">
           <dt>{TERM.features}</dt>
-          <dd>{product.features.map((feature) => FEATURE_LABEL[feature]).join(", ")}</dd>
+          <dd>
+            {product.features
+              .map((feature) => FEATURE_LABEL[feature])
+              .join(", ")}
+          </dd>
         </div>
       ) : null}
     </dl>
@@ -400,7 +470,9 @@ export function ProductFields({
   product: ProductRow | null;
   partners?: readonly PartnerRow[];
 }) {
-  const customers = partners.filter((entry) => entry.status === "active" && entry.customer !== null);
+  const customers = partners.filter(
+    (entry) => entry.status === "active" && entry.customer !== null,
+  );
   return (
     <>
       <ProductNameField scope={scope} product={product} />

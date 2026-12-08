@@ -3,7 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
 
 function source(rel: string): string {
   return readFileSync(path.join(repoRoot, rel), "utf8").replace(/\r\n/g, "\n");
@@ -64,10 +67,14 @@ describe("UI SKIP-01: skip-to-content link in shell layout", () => {
     const linkAt = tsx.indexOf('href="#main-content"');
     expect(linkAt).toBeGreaterThanOrEqual(0);
     expect(tsx).toContain("Bỏ qua tới nội dung");
-    expect(tsx.indexOf('className="skip-link"')).toBeLessThan(tsx.indexOf('className="shell__topbar"'));
+    expect(tsx.indexOf('className="skip-link"')).toBeLessThan(
+      tsx.indexOf('className="shell__topbar"'),
+    );
     expect(tsx).toContain('id="main-content"');
     expect(tsx).toContain("tabIndex={-1}");
-    expect(tsx.indexOf('href="#main-content"')).toBeLessThan(tsx.indexOf('id="main-content"'));
+    expect(tsx.indexOf('href="#main-content"')).toBeLessThan(
+      tsx.indexOf('id="main-content"'),
+    );
   });
 
   it("keeps the skip link visually hidden until focused", () => {

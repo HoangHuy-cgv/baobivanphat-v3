@@ -9,7 +9,10 @@ import {
   textOrNull,
 } from "./public.ts";
 
-function bodyRequest(body: string | null, contentType = "application/json"): Request {
+function bodyRequest(
+  body: string | null,
+  contentType = "application/json",
+): Request {
   return new Request("http://localhost/api/test", {
     method: "POST",
     headers: body === null ? {} : { "content-type": contentType },
@@ -27,7 +30,9 @@ function expectInputError(fn: () => unknown, code: string): void {
   }
   throw new Error(`expected InputError ${code}`);
 }
-function paramContext(value: string | undefined): Parameters<typeof routeParam>[0] {
+function paramContext(
+  value: string | undefined,
+): Parameters<typeof routeParam>[0] {
   return {
     req: { param: () => value, path: "/api/test/:id" },
   } as unknown as Parameters<typeof routeParam>[0];
@@ -41,10 +46,18 @@ describe("readBody strict shape", () => {
     });
   });
 
-  it.each([["array", "[]"], ["number", "123"], ["string", '"hi"'], ["null", "null"], ["boolean", "true"]])(
+  it.each([
+    ["array", "[]"],
+    ["number", "123"],
+    ["string", '"hi"'],
+    ["null", "null"],
+    ["boolean", "true"],
+  ])(
     "rejects %s bodies with invalid_body instead of {}",
     async (_label, raw) => {
-      await expect(readBody(bodyRequest(raw))).rejects.toMatchObject({ code: "invalid_body" });
+      await expect(readBody(bodyRequest(raw))).rejects.toMatchObject({
+        code: "invalid_body",
+      });
     },
   );
 
@@ -55,7 +68,9 @@ describe("readBody strict shape", () => {
   });
 
   it("parses plain objects", async () => {
-    await expect(readBody(bodyRequest('{"note":"hi"}'))).resolves.toEqual({ note: "hi" });
+    await expect(readBody(bodyRequest('{"note":"hi"}'))).resolves.toEqual({
+      note: "hi",
+    });
   });
 });
 
@@ -91,12 +106,20 @@ describe("routeParam strict shape", () => {
     expect(routeParam(paramContext(value), "id")).toBe(value);
   });
 
-  it.each([[undefined], [""], ["   "], [" a "], ["../x"], ["a/b"], ["a\\b"], ["a\0b"], ["a\tb"], ["x".repeat(201)]])(
-    "rejects malformed id %p with invalid_id",
-    (value) => {
-      expectInputError(() => routeParam(paramContext(value), "id"), "invalid_id");
-    },
-  );
+  it.each([
+    [undefined],
+    [""],
+    ["   "],
+    [" a "],
+    ["../x"],
+    ["a/b"],
+    ["a\\b"],
+    ["a\0b"],
+    ["a\tb"],
+    ["x".repeat(201)],
+  ])("rejects malformed id %p with invalid_id", (value) => {
+    expectInputError(() => routeParam(paramContext(value), "id"), "invalid_id");
+  });
 });
 
 describe("strict input over HTTP", () => {
@@ -136,7 +159,10 @@ describe("strict input over HTTP", () => {
   it("returns 400 invalid_body for array and malformed bodies", async () => {
     const app = shapeApp();
     for (const raw of ["[]", "123", "{oops"]) {
-      const response = await app.request("/api/shape", { method: "POST", body: raw });
+      const response = await app.request("/api/shape", {
+        method: "POST",
+        body: raw,
+      });
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({ error: "invalid_body" });
     }

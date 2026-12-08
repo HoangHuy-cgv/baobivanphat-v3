@@ -32,8 +32,10 @@ export function OrderActions({
   }
   const [reason, setReason] = useState("");
   const can = viewActions(order, actions);
-  const inCancelConfirm = (can.cancelDraft && cancellingDraft) || (can.cancelConfirmed && cancelling);
-  const hasLeft = can.cancelDraft || can.cancelConfirmed || Boolean(onPrintContract);
+  const inCancelConfirm =
+    (can.cancelDraft && cancellingDraft) || (can.cancelConfirmed && cancelling);
+  const hasLeft =
+    can.cancelDraft || can.cancelConfirmed || Boolean(onPrintContract);
   const hasRight = can.edit || can.confirm || Boolean(onPrintPaymentRequest);
   if (!hasLeft && !hasRight) return null;
 
@@ -156,7 +158,11 @@ export function OrderActions({
             <button
               type="button"
               data-testid="sales-edit-start"
-              className={can.confirm ? "button button--secondary" : "button button--primary"}
+              className={
+                can.confirm
+                  ? "button button--secondary"
+                  : "button button--primary"
+              }
               onClick={onEdit}
               disabled={pending}
             >

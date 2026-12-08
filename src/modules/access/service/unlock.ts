@@ -21,7 +21,10 @@ function readPhone(input: unknown): string | null {
   return phone === "" ? null : phone;
 }
 
-export async function unlockAccount(env: Env, request: Request): Promise<Response> {
+export async function unlockAccount(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const session = await resolveEmployeeSession(env, request);
   if (!session) return unauthorized();
   if (can(session.role, UNLOCK_ACTION) !== "allow") {

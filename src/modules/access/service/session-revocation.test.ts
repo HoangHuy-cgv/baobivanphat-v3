@@ -12,16 +12,19 @@ const holders = vi.hoisted(() => ({
 }));
 
 vi.mock("../../platform/public.ts", async () => {
-  const actual = await vi.importActual<typeof import("../../platform/public.ts")>(
-    "../../platform/public.ts",
-  );
+  const actual = await vi.importActual<
+    typeof import("../../platform/public.ts")
+  >("../../platform/public.ts");
   return {
     ...actual,
     readSession: async () => holders.session,
     handleAuth: async (_env: unknown, request: Request) => {
       holders.handleAuthCalled += 1;
       try {
-        holders.capturedBody = (await request.json()) as Record<string, unknown>;
+        holders.capturedBody = (await request.json()) as Record<
+          string,
+          unknown
+        >;
       } catch {
         holders.capturedBody = null;
       }
@@ -44,7 +47,13 @@ function signIn(userId: string): void {
 
 function insertEmployee(
   db: DatabaseSync,
-  row: { id: string; name: string; phone: string; role: string; status?: string },
+  row: {
+    id: string;
+    name: string;
+    phone: string;
+    role: string;
+    status?: string;
+  },
 ): void {
   db.exec(
     `insert into "user" (id, name, email, email_verified, created_at, updated_at) values ('user-${row.id}', '${row.name}', '${row.id}@x.invalid', 0, 0, 0)`,
@@ -86,8 +95,19 @@ describe("SEC-02 inactive sessions stay invalid", () => {
     holders.capturedBody = null;
     ({ db, env } = freshDatabase("v3-session-revocation-"));
     db.exec("pragma foreign_keys = off");
-    insertEmployee(db, { id: "director", name: "Giam doc", phone: "0901000003", role: "director" });
-    insertEmployee(db, { id: "gone", name: "Da nghi", phone: "0901000099", role: "sales", status: "inactive" });
+    insertEmployee(db, {
+      id: "director",
+      name: "Giam doc",
+      phone: "0901000003",
+      role: "director",
+    });
+    insertEmployee(db, {
+      id: "gone",
+      name: "Da nghi",
+      phone: "0901000099",
+      role: "sales",
+      status: "inactive",
+    });
   });
 
   it("readEmployeeByUserId returns null for an inactive employee", async () => {
@@ -97,18 +117,28 @@ describe("SEC-02 inactive sessions stay invalid", () => {
 
   it("resolveEmployeeSession returns null for an inactive cookie", async () => {
     signIn("user-gone");
-    expect(await resolveEmployeeSession(env, { url: "http://local/x" } as Request)).toBeNull();
+    expect(
+      await resolveEmployeeSession(env, { url: "http://local/x" } as Request),
+    ).toBeNull();
     signIn("user-director");
-    expect(await resolveEmployeeSession(env, { url: "http://local/x" } as Request)).not.toBeNull();
+    expect(
+      await resolveEmployeeSession(env, { url: "http://local/x" } as Request),
+    ).not.toBeNull();
   });
 
   it("readMe refuses an inactive employee with 403", async () => {
     signIn("user-gone");
-    const refused = await readMe(env, { url: "http://local/api/access/me" } as Request);
+    const refused = await readMe(env, {
+      url: "http://local/api/access/me",
+    } as Request);
     expect(refused.status).toBe(403);
-    expect((await refused.json()) as { error: string }).toEqual({ error: "inactive_employee" });
+    expect((await refused.json()) as { error: string }).toEqual({
+      error: "inactive_employee",
+    });
     signIn("user-director");
-    const seen = await readMe(env, { url: "http://local/api/access/me" } as Request);
+    const seen = await readMe(env, {
+      url: "http://local/api/access/me",
+    } as Request);
     expect(seen.status).toBe(200);
   });
 
@@ -121,7 +151,11 @@ describe("SEC-02 inactive sessions stay invalid", () => {
         raw: new Request("http://local/api/auth/change-password", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ currentPassword: "a", newPassword: "b", revokeOtherSessions: false }),
+          body: JSON.stringify({
+            currentPassword: "a",
+            newPassword: "b",
+            revokeOtherSessions: false,
+          }),
         }),
       },
     } as never);
@@ -140,8 +174,18 @@ describe("SEC-03 session revocation", () => {
     holders.capturedBody = null;
     ({ db, env } = freshDatabase("v3-session-revocation-"));
     db.exec("pragma foreign_keys = off");
-    insertEmployee(db, { id: "director", name: "Giam doc", phone: "0901000003", role: "director" });
-    insertEmployee(db, { id: "target", name: "Tho viec", phone: "0901000010", role: "warehouse" });
+    insertEmployee(db, {
+      id: "director",
+      name: "Giam doc",
+      phone: "0901000003",
+      role: "director",
+    });
+    insertEmployee(db, {
+      id: "target",
+      name: "Tho viec",
+      phone: "0901000010",
+      role: "warehouse",
+    });
     insertSession(db, "s-target-1", "user-target");
     insertSession(db, "s-target-2", "user-target");
     insertSession(db, "s-director-1", "user-director");
@@ -213,7 +257,9 @@ describe("SEC-03 session revocation", () => {
   });
 
   it("change-password writes one change_log row when it clears must_change_password", async () => {
-    db.exec("update employee set must_change_password = 1 where user_id = 'user-director'");
+    db.exec(
+      "update employee set must_change_password = 1 where user_id = 'user-director'",
+    );
     signIn("user-director");
     const handler = changePasswordRoute().handler;
     const response = await handler({
@@ -235,8 +281,14 @@ describe("SEC-03 session revocation", () => {
       .prepare(
         "select field, before, after from change_log where entity = 'employee' and entity_id = 'director'",
       )
-      .all() as { field: string; before: string | null; after: string | null }[];
-    expect(rows).toEqual([{ field: "must_change_password", before: "true", after: "false" }]);
+      .all() as {
+      field: string;
+      before: string | null;
+      after: string | null;
+    }[];
+    expect(rows).toEqual([
+      { field: "must_change_password", before: "true", after: "false" },
+    ]);
   });
 
   it("deactivate deletes every session row of the offboarded user only", async () => {
@@ -244,7 +296,10 @@ describe("SEC-03 session revocation", () => {
     expect(sessionCount(db, "user-target")).toBe(2);
     const gone = await deactivateEmployeeMaster(
       env,
-      { method: "POST", url: "http://local/api/access/employees/target/deactivate" } as Request,
+      {
+        method: "POST",
+        url: "http://local/api/access/employees/target/deactivate",
+      } as Request,
       "target",
     );
     expect(gone.status).toBe(200);

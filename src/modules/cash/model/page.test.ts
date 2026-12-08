@@ -21,7 +21,12 @@ describe("money page query", () => {
   });
 
   it("refuses a non-integer, a zero page, and a limit above the cap", () => {
-    for (const search of ["page=0", "page=1.5", "limit=0", `limit=${String(PAGE_MAX + 1)}`]) {
+    for (const search of [
+      "page=0",
+      "page=1.5",
+      "limit=0",
+      `limit=${String(PAGE_MAX + 1)}`,
+    ]) {
       let code = "";
       try {
         parsePageQuery(new URLSearchParams(search));
@@ -33,7 +38,9 @@ describe("money page query", () => {
   });
 
   it("keeps one page for an empty result", () => {
-    expect(paginate([], parsePageQuery(new URLSearchParams("page=1&limit=20")))).toEqual({
+    expect(
+      paginate([], parsePageQuery(new URLSearchParams("page=1&limit=20"))),
+    ).toEqual({
       rows: [],
       total: 0,
       page: 1,
@@ -43,7 +50,12 @@ describe("money page query", () => {
   });
 
   it("returns the requested slice and the page count", () => {
-    expect(paginate([1, 2, 3, 4, 5], parsePageQuery(new URLSearchParams("page=2&limit=2")))).toEqual({
+    expect(
+      paginate(
+        [1, 2, 3, 4, 5],
+        parsePageQuery(new URLSearchParams("page=2&limit=2")),
+      ),
+    ).toEqual({
       rows: [3, 4],
       total: 5,
       page: 2,

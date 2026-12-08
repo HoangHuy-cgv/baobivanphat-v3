@@ -19,7 +19,9 @@ console.log(`db:migrate target ${base} database ${databaseName}`);
 
 const databaseId = await databaseUuid(base, databaseName);
 if (!databaseId) {
-  console.error(`db:migrate found no local database named ${databaseName} at ${base}`);
+  console.error(
+    `db:migrate found no local database named ${databaseName} at ${base}`,
+  );
   console.error("start the dev server first: pnpm dev");
   process.exit(1);
 }
@@ -51,7 +53,9 @@ for (const file of files) {
     try {
       const rows = await rowsOf(report.sql);
       if (report.kind === "codes") {
-        const codes = rows.map((row) => row.code).filter((code) => typeof code === "string");
+        const codes = rows
+          .map((row) => row.code)
+          .filter((code) => typeof code === "string");
         console.log(formatReportLine(report, codes));
       } else {
         const count = Number(rows[0]?.n ?? rows[0]?.[0] ?? 0);
@@ -84,7 +88,11 @@ for (const file of files) {
       process.exit(1);
     }
   }
-  await runSql(base, databaseId, `insert into d1_migrations (name) values ('${file.replaceAll("'", "''")}')`);
+  await runSql(
+    base,
+    databaseId,
+    `insert into d1_migrations (name) values ('${file.replaceAll("'", "''")}')`,
+  );
   appliedCount += 1;
   console.log(`applied ${file} (${statements.length} statements)`);
 }
@@ -103,4 +111,6 @@ try {
   if (!/no such table/i.test(message)) throw error;
 }
 
-console.log(`db:migrate on ${databaseId}: ${appliedCount} applied, ${files.length - appliedCount} already applied`);
+console.log(
+  `db:migrate on ${databaseId}: ${appliedCount} applied, ${files.length - appliedCount} already applied`,
+);

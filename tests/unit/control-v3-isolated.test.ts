@@ -8,16 +8,28 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { assertExpectations } from "../../scripts/control-v3/browser.mjs";
-import { ControlError, parseArgs, printHelp } from "../../scripts/control-v3/cli.mjs";
-import { migrationFiles, schemaDrift } from "../../scripts/control-v3/schema.mjs";
+import {
+  ControlError,
+  parseArgs,
+  printHelp,
+} from "../../scripts/control-v3/cli.mjs";
+import {
+  migrationFiles,
+  schemaDrift,
+} from "../../scripts/control-v3/schema.mjs";
 import { ensureDevSeeded } from "../../scripts/lib/local-server.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
 const scriptPath = path.join(root, "scripts/control-v3.mjs");
 
 const servers: http.Server[] = [];
 
-async function runControl(args: string[]): Promise<{ status: number; stdout: string; stderr: string }> {
+async function runControl(
+  args: string[],
+): Promise<{ status: number; stdout: string; stderr: string }> {
   return await new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [scriptPath, ...args], {
       stdio: ["ignore", "pipe", "pipe"],
@@ -31,7 +43,9 @@ async function runControl(args: string[]): Promise<{ status: number; stdout: str
       stderr += chunk.toString("utf8");
     });
     child.once("error", reject);
-    child.once("close", (status) => resolve({ status: status ?? 1, stdout, stderr }));
+    child.once("close", (status) =>
+      resolve({ status: status ?? 1, stdout, stderr }),
+    );
   });
 }
 const tempDirs: string[] = [];
@@ -50,12 +64,18 @@ afterEach(async () => {
 });
 
 async function startMockServer(
-  handler: (req: http.IncomingMessage, res: http.ServerResponse, body: string) => void,
+  handler: (
+    req: http.IncomingMessage,
+    res: http.ServerResponse,
+    body: string,
+  ) => void,
 ): Promise<string> {
   const server = http.createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));
-    req.on("end", () => handler(req, res, Buffer.concat(chunks).toString("utf8")));
+    req.on("end", () =>
+      handler(req, res, Buffer.concat(chunks).toString("utf8")),
+    );
   });
   servers.push(server);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -68,7 +88,10 @@ async function startMockServer(
 
 describe("control-v3 isolated & allow-empty CLI options", () => {
   it("parses --isolated, --fresh, --allow-empty, and --base-url", () => {
-    const isolated = parseArgs(["/sales", "--isolated", "--allow-empty"], "snapshot");
+    const isolated = parseArgs(
+      ["/sales", "--isolated", "--allow-empty"],
+      "snapshot",
+    );
     expect(isolated.options.isolated).toBe(true);
     expect(isolated.options.fresh).toBe(false);
     expect(isolated.options.allowEmpty).toBe(true);
@@ -77,23 +100,33 @@ describe("control-v3 isolated & allow-empty CLI options", () => {
     expect(fresh.options.isolated).toBe(true);
     expect(fresh.options.fresh).toBe(true);
 
-    const targeted = parseArgs(["/sales", "--base-url", "http://127.0.0.1:5190/"], "open");
+    const targeted = parseArgs(
+      ["/sales", "--base-url", "http://127.0.0.1:5190/"],
+      "open",
+    );
     expect(targeted.options.baseUrl).toBe("http://127.0.0.1:5190");
     expect(targeted.options.isolated).toBe(false);
   });
 
   it("rejects combining --isolated or --fresh with --base-url", () => {
-    expect(() => parseArgs(["--isolated", "--base-url", "http://127.0.0.1:5175"], "doctor")).toThrow(
-      ControlError,
-    );
-    expect(() => parseArgs(["--fresh", "--base-url", "http://127.0.0.1:5175"], "doctor")).toThrow(
-      ControlError,
-    );
+    expect(() =>
+      parseArgs(
+        ["--isolated", "--base-url", "http://127.0.0.1:5175"],
+        "doctor",
+      ),
+    ).toThrow(ControlError);
+    expect(() =>
+      parseArgs(["--fresh", "--base-url", "http://127.0.0.1:5175"], "doctor"),
+    ).toThrow(ControlError);
   });
 
   it("rejects malformed --base-url values", () => {
-    expect(() => parseArgs(["--base-url", "not-a-url"], "doctor")).toThrow(ControlError);
-    expect(() => parseArgs(["--base-url", "ftp://127.0.0.1:5175"], "doctor")).toThrow(ControlError);
+    expect(() => parseArgs(["--base-url", "not-a-url"], "doctor")).toThrow(
+      ControlError,
+    );
+    expect(() =>
+      parseArgs(["--base-url", "ftp://127.0.0.1:5175"], "doctor"),
+    ).toThrow(ControlError);
   });
 
   it("documents --isolated, --fresh, --allow-empty, and --base-url in help output", () => {
@@ -117,13 +150,21 @@ describe("empty-state guard", () => {
 
   it("rejects Chưa có dữ liệu when allowEmpty is false and no interactive actions ran", () => {
     expect(() =>
-      assertExpectations(landed, { allowEmpty: false, actions: [], click: null }, "Đơn hàng\nChưa có dữ liệu"),
+      assertExpectations(
+        landed,
+        { allowEmpty: false, actions: [], click: null },
+        "Đơn hàng\nChưa có dữ liệu",
+      ),
     ).toThrow(/Chưa có dữ liệu/);
   });
 
   it("allows Chưa có dữ liệu when --allow-empty is enabled", () => {
     expect(() =>
-      assertExpectations(landed, { allowEmpty: true, actions: [], click: null }, "Đơn hàng\nChưa có dữ liệu"),
+      assertExpectations(
+        landed,
+        { allowEmpty: true, actions: [], click: null },
+        "Đơn hàng\nChưa có dữ liệu",
+      ),
     ).not.toThrow();
   });
 
@@ -131,14 +172,22 @@ describe("empty-state guard", () => {
     expect(() =>
       assertExpectations(
         landed,
-        { allowEmpty: false, actions: [{ type: "click", testid: "sales-create-open" }], click: "sales-create-open" },
+        {
+          allowEmpty: false,
+          actions: [{ type: "click", testid: "sales-create-open" }],
+          click: "sales-create-open",
+        },
         "Đơn hàng\nChưa có dữ liệu",
       ),
     ).not.toThrow();
     expect(() =>
       assertExpectations(
         landed,
-        { allowEmpty: false, actions: [{ type: "fill", testid: "search", value: "abc" }], click: null },
+        {
+          allowEmpty: false,
+          actions: [{ type: "fill", testid: "search", value: "abc" }],
+          click: null,
+        },
         "Đơn hàng\nChưa có dữ liệu",
       ),
     ).not.toThrow();
@@ -148,7 +197,11 @@ describe("empty-state guard", () => {
     expect(() =>
       assertExpectations(
         landed,
-        { allowEmpty: true, actions: [{ type: "press", key: "Enter" }], click: null },
+        {
+          allowEmpty: true,
+          actions: [{ type: "press", key: "Enter" }],
+          click: null,
+        },
         "Không có quyền\nChưa có dữ liệu",
       ),
     ).toThrow(/Không có quyền/);
@@ -171,11 +224,15 @@ describe("schemaDrift and doctor seeded accuracy", () => {
         );
         return;
       }
-      if (req.url === "/cdn-cgi/local/explorer/api/d1/database/uuid-worktree/raw") {
+      if (
+        req.url === "/cdn-cgi/local/explorer/api/d1/database/uuid-worktree/raw"
+      ) {
         res.writeHead(200, { "content-type": "application/json" });
         res.end(
           JSON.stringify({
-            result: [{ success: true, results: { rows: files.map((file) => [file]) } }],
+            result: [
+              { success: true, results: { rows: files.map((file) => [file]) } },
+            ],
           }),
         );
         return;
@@ -209,7 +266,9 @@ describe("schemaDrift and doctor seeded accuracy", () => {
         res.writeHead(200, { "content-type": "application/json" });
         res.end(
           JSON.stringify({
-            result: [{ success: true, results: { rows: files.map((file) => [file]) } }],
+            result: [
+              { success: true, results: { rows: files.map((file) => [file]) } },
+            ],
           }),
         );
         return;
@@ -254,7 +313,9 @@ describe("schemaDrift and doctor seeded accuracy", () => {
         res.writeHead(200, { "content-type": "application/json" });
         res.end(
           JSON.stringify({
-            result: [{ success: true, results: { rows: files.map((file) => [file]) } }],
+            result: [
+              { success: true, results: { rows: files.map((file) => [file]) } },
+            ],
           }),
         );
         return;
@@ -282,7 +343,11 @@ describe("schemaDrift and doctor seeded accuracy", () => {
   it("auto-seeds via /api/dev/seed using .dev.vars DEV_SEED_KEY when missing", async () => {
     const tempRoot = mkdtempSync(path.join(os.tmpdir(), "control-v3-seed-"));
     tempDirs.push(tempRoot);
-    writeFileSync(path.join(tempRoot, ".dev.vars"), "DEV_SEED_KEY=secret-seed-key\n", "utf8");
+    writeFileSync(
+      path.join(tempRoot, ".dev.vars"),
+      "DEV_SEED_KEY=secret-seed-key\n",
+      "utf8",
+    );
 
     let seeded = false;
     const baseUrl = await startMockServer((req, res) => {

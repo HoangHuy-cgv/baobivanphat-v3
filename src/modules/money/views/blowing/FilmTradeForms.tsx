@@ -1,12 +1,20 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
-import { formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
+import {
+  formatGroupedInput,
+  parseGroupedInput,
+} from "../../../platform/public.ts";
 import { Drawer, InlineField } from "../../../platform/public.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { MaterialOption, PartyOption } from "../types.ts";
 import { moneyErrorLabel } from "../labels.ts";
-import { AmountBox, ComposeShell, NoteInput, Picker } from "../compose/choices.tsx";
+import {
+  AmountBox,
+  ComposeShell,
+  NoteInput,
+  Picker,
+} from "../compose/choices.tsx";
 
 type FormProps = {
   materials: readonly MaterialOption[];
@@ -16,7 +24,9 @@ type FormProps = {
   onClose: () => void;
 };
 
-function customerParties(parties: readonly PartyOption[]): readonly PartyOption[] {
+function customerParties(
+  parties: readonly PartyOption[],
+): readonly PartyOption[] {
   return parties.filter((party) => party.stands.includes("customer"));
 }
 
@@ -28,7 +38,13 @@ export function ErrorStrip({ error }: { error: string | null }) {
   );
 }
 
-export function FilmPurchaseBody({ materials, parties, submitting, error, onClose }: FormProps) {
+export function FilmPurchaseBody({
+  materials,
+  parties,
+  submitting,
+  error,
+  onClose,
+}: FormProps) {
   const customers = customerParties(parties);
   const [partnerId, setPartnerId] = useState("");
   const [materialId, setMaterialId] = useState(materials[0]?.id ?? "");
@@ -37,7 +53,11 @@ export function FilmPurchaseBody({ materials, parties, submitting, error, onClos
   const [note, setNote] = useState("");
   const price = Number(unitPrice);
   const command: MoneyCommand | null =
-    partnerId === "" || materialId === "" || quantity.trim() === "" || !Number.isInteger(price) || price <= 0
+    partnerId === "" ||
+    materialId === "" ||
+    quantity.trim() === "" ||
+    !Number.isInteger(price) ||
+    price <= 0
       ? null
       : {
           kind: "create-film-purchase",
@@ -59,14 +79,20 @@ export function FilmPurchaseBody({ materials, parties, submitting, error, onClos
         label={labelFor("field", "film_seller")}
         testId="film-purchase-partner"
         value={partnerId}
-        options={customers.map((party) => ({ id: party.id, label: `${party.code} · ${party.name}` }))}
+        options={customers.map((party) => ({
+          id: party.id,
+          label: `${party.code} · ${party.name}`,
+        }))}
         onChange={setPartnerId}
       />
       <Picker
         label={labelFor("entity", "material")}
         testId="film-purchase-material"
         value={materialId}
-        options={materials.map((material) => ({ id: material.id, label: `${material.code} · ${material.name}` }))}
+        options={materials.map((material) => ({
+          id: material.id,
+          label: `${material.code} · ${material.name}`,
+        }))}
         onChange={setMaterialId}
       />
       <InlineField>
@@ -77,7 +103,9 @@ export function FilmPurchaseBody({ materials, parties, submitting, error, onClos
           data-testid="film-purchase-quantity"
           placeholder="0"
           value={formatGroupedInput(quantity, true)}
-          onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
+          onChange={(event) =>
+            setQuantity(parseGroupedInput(event.target.value, true))
+          }
         />
       </InlineField>
       <AmountBox
@@ -93,7 +121,11 @@ export function FilmPurchaseBody({ materials, parties, submitting, error, onClos
 
 export function FilmPurchaseForm(props: FormProps) {
   return (
-    <Drawer isOpen title={labelFor("action", "record_film_purchase")} onClose={props.onClose}>
+    <Drawer
+      isOpen
+      title={labelFor("action", "record_film_purchase")}
+      onClose={props.onClose}
+    >
       <FilmPurchaseBody {...props} />
     </Drawer>
   );

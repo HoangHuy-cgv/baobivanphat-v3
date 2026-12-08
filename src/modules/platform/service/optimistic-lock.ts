@@ -17,13 +17,19 @@ export function parseVersionToken(value: unknown): number | null {
   return null;
 }
 
-export function isStaleVersion(token: unknown, currentUpdatedAt: Date | null): boolean {
+export function isStaleVersion(
+  token: unknown,
+  currentUpdatedAt: Date | null,
+): boolean {
   const supplied = parseVersionToken(token);
   if (supplied === null || currentUpdatedAt === null) return false;
   return supplied !== currentUpdatedAt.getTime();
 }
 
-export function staleEditResponse(token: unknown, currentUpdatedAt: Date | null): Response | null {
+export function staleEditResponse(
+  token: unknown,
+  currentUpdatedAt: Date | null,
+): Response | null {
   if (!isStaleVersion(token, currentUpdatedAt)) return null;
   return jsonResponse({ error: CONCURRENT_EDIT_CODE }, 409);
 }

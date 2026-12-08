@@ -14,7 +14,7 @@ entity that holds the `invoiced` boolean (`sales_order`, `purchase_order`,
   `invoiceNumber` (trimmed string or null). `invoiced = false` always clears
   the note to NULL; `invoiced = true` with no key keeps the stored note.
   Every note change writes one `change_log` row (`field =
-  'invoice_number'`).
+'invoice_number'`).
 - Read views return the note: sales order view/workspace, purchase order and
   print job views/records, money receivables and payables boards, and the
   sales, receivable, and payable CSV exports (new `Số hóa đơn` column).
@@ -27,7 +27,7 @@ entity that holds the `invoiced` boolean (`sales_order`, `purchase_order`,
 ## Files
 
 - New: `drizzle/0060_invoice_number_note.sql` (three additive `ALTER
-  TABLE ... ADD COLUMN invoice_number text`, zero data loss),
+TABLE ... ADD COLUMN invoice_number text`, zero data loss),
   `docs/proof/invoice-number-note/SUMMARY.md`.
 - Changed: `src/modules/{sales,schema,supply/schema}.ts`,
   `src/modules/sales/{model/order,service/order-view,service/orders,service/extras,views/sales-intent,views/OrderWorkspacePanel,views/frame,views/SalesFrame}.ts(x)`,
@@ -65,7 +65,7 @@ entity that holds the `invoiced` boolean (`sales_order`, `purchase_order`,
   errors; `control-v3 network-log /sales` — exit `0`, no failed requests.
 - Migration 0060 applied to a fresh local dev DB via
   `node scripts/db-migrate.mjs`: `applied 0060_invoice_number_note.sql
-  (3 statements)`.
+(3 statements)`.
 
 ## Artifacts (`/home/huy/dev/artifacts/baobivanphat-v3/invoice-number-note/`)
 

@@ -3,7 +3,10 @@ import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
 import { adjustStock } from "./service/adjust.ts";
 import { stockBalance } from "./service/balances.ts";
-import { listBlowingOutputs, recordBlowingOutput } from "./service/blowing-output.ts";
+import {
+  listBlowingOutputs,
+  recordBlowingOutput,
+} from "./service/blowing-output.ts";
 import {
   cancelDelivery,
   confirmDelivery,
@@ -12,11 +15,17 @@ import {
   replaceDeliveryPhoto,
 } from "./service/deliveries.ts";
 import { stockCard } from "./service/stock-card.ts";
-import { cancelScrapSale, createScrapSale, listScrapSales } from "./service/scrap-sales.ts";
+import {
+  cancelScrapSale,
+  createScrapSale,
+  listScrapSales,
+} from "./service/scrap-sales.ts";
 import { inventoryScreen } from "./service/screen.ts";
 import { readDeliveryPhoto, uploadDeliveryPhoto } from "./service/uploads.ts";
 
-export const gates: ApiGateEntry[] = [{ path: "/api/inventory/*", handler: passwordGuard }];
+export const gates: ApiGateEntry[] = [
+  { path: "/api/inventory/*", handler: passwordGuard },
+];
 
 export const routes: ApiRoute[] = [
   {
