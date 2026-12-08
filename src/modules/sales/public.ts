@@ -5,7 +5,29 @@ export {
   type OrderView,
   type LineProduction,
 } from "./model/order.ts";
-export { gate2Refusal, settledQuantityMicros } from "./model/order.ts";
+export {
+  gate2Refusal,
+  settledQuantityMicros,
+  allowsDecimalQuantity,
+  canDeliver,
+  formatMicrosQuantity,
+  gate1Refusal,
+  isCompleted,
+  isLineFull,
+  lineGoodsFromMicros,
+  lineLedger,
+  linesGoodsTotal,
+  microsToQuantity,
+  orderTotal,
+  parseQuantityMicros,
+  QUANTITY_MICROS_SCALE,
+  requiredDeposit,
+  settlementTotal,
+  toolTotal,
+  withVat,
+  type ProductGroup,
+} from "./model/order.ts";
+export type { QuotationView } from "./model/quotation.ts";
 export {
   deliverySource,
   deliveryLineFacts,
@@ -50,4 +72,12 @@ export {
   type DeliveryUnit,
 } from "./service/deliveries.ts";
 export { designFileUrl, isStoredDesignFile } from "./views/MediaThumb.tsx";
-export { deliveryNotePdfSpec } from "./views/sales-pdf-model.ts";
+export {
+  bookedTotals,
+  deliveryNotePdfSpec,
+  orderSheetPdfSpec,
+  quotationPdfSpec,
+  quotationPrintModel,
+  settledTotals,
+  toolRowsFor,
+} from "./views/sales-pdf-model.ts";
