@@ -152,6 +152,15 @@ For an interaction change, add the before/after image. A reader who cannot read 
 
 Signatures and behavior of the helpers are in [references/helpers.md](references/helpers.md). Fixture employees, the temporary password, and route aliases are in [references/fixtures.md](references/fixtures.md). When populated sales-journey rows (material, postpaid partner, priced product, BOM) are needed against a running dev server (`pnpm dev` or `CONTROL_BASE_URL=...`), seed them with: `DEV_SEED_KEY="$(grep DEV_SEED_KEY .dev.vars | cut -d= -f2)" node .agents/skills/verify-baobivanphat-v3/scripts/fixture-sales.mjs`.
 
+## Maintenance
+
+The map rots the moment the app changes. Keep it honest on every behavior PR that touches a user-facing screen:
+
+- One file per screen the user touches; a new screen joins the map and the README index in the same change (`node scripts/check-features.mjs` enforces the shape).
+- A behavior the map describes that the app no longer does is either doc drift (fix the map) or a product regression (report it, never paper over it in docs).
+- After any map fix, re-drive the touched screen live before handing over; a generated step that was never executed is a draft, not proof.
+- Never edit product code to satisfy the map; the map follows the app, not the other way round.
+
 ## Feature map
 
 Read [features/README.md](features/README.md) before driving any screen. Each screen file names the doc that owns the rule and the exact command that drives it. Work without a passing spec lives in `docs/BACKLOG.md`. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the map.

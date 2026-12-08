@@ -23,10 +23,17 @@ function screen(opens: string): string {
     "## How to get to it (user POV)",
     "",
     "- Sign in and open the sidebar",
+    "- Open the route directly",
     "",
     "## Driving it with control-v3",
     "",
+    "Preconditions:",
+    "",
+    "- The app is served and `control-v3 doctor` exits `0` with `usable` true",
+    "",
     `- \`node scripts/control-v3.mjs ${opens}\` Drive it`,
+    "",
+    "- **Proof.** Capture the drive artifacts with their commands and exit codes",
     "",
     "## Gotchas",
     "",
@@ -39,21 +46,27 @@ function readme(): string {
   return [
     "# Map",
     "",
-    "## A",
+    "Read the index before driving the app, then use the matching feature file as the recipe.",
+    "",
+    "## Baseline preconditions",
     "",
     "- x",
     "",
-    "## B",
+    "## Driving conventions",
     "",
     "- x",
     "",
-    "## C",
+    "## Proof and skip reporting",
     "",
     "- x",
     "",
-    "## D",
+    "## Feature entry contract",
     "",
     "- x",
+    "",
+    "## Features",
+    "",
+    ...SCREENS.map((name) => `- [${name}](./${name}.md)`),
     "",
   ].join("\n");
 }
@@ -193,7 +206,9 @@ describe("check-features golden fixtures", () => {
     });
     const runResult = run(root);
     expect(runResult.status).toBe(1);
-    expect(`${runResult.stdout}${runResult.stderr}`).toContain("endpoint");
+    expect(`${runResult.stdout}${runResult.stderr}`).toContain(
+      "implementation internal",
+    );
   });
 });
 
