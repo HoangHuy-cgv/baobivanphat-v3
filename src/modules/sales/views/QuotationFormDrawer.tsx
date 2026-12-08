@@ -347,7 +347,7 @@ export function QuotationFormDrawer({
         <div className="quote-dim-bar">
           <div className="quote-dim-bar__group">
             {draft.productGroup === "laminated_roll" ? (
-              <>
+              <span className="quote-dim-cluster">
                 <DimCell
                   label="Cắt"
                   testId="quote-spec-cut-pitch"
@@ -372,9 +372,9 @@ export function QuotationFormDrawer({
                     ? `(${Math.floor(Number(spec.webWidthMm) / Number(spec.finishedWidthMm))} làn)`
                     : ""}
                 </span>
-              </>
+              </span>
             ) : (
-              <>
+              <span className="quote-dim-cluster">
                 <DimCell
                   label="Dài"
                   testId="quote-spec-length"
@@ -404,7 +404,7 @@ export function QuotationFormDrawer({
                   />
                 ) : null}
                 <span className="sales-hint">mm</span>
-              </>
+              </span>
             )}
           </div>
           <span className="quote-sep">│</span>
