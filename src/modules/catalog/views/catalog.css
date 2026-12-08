@@ -201,6 +201,13 @@
   gap: 6px;
 }
 
+.catalog-unit-box__prefix {
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+  flex-shrink: 0;
+  user-select: none;
+}
+
 .catalog-spec-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

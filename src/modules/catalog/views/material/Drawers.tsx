@@ -36,7 +36,7 @@ function MaterialAttrNumber({
 }) {
   const [raw, setRaw] = useState(value === null ? "" : String(value));
   return (
-    <InlineField prefix={<label htmlFor={`${scope}-${field}`}>{label}</label>}>
+    <InlineField prefix={<label className="catalog-unit-box__prefix" htmlFor={`${scope}-${field}`}>{label}</label>}>
       <input type="hidden" name={name} value={raw} />
       <input
         className="inline-field__input num"
