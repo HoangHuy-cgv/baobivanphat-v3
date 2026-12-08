@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyBrowserScope,
+  classifyTier,
   FULL_MATRIX,
   TARGETED_MATRIX,
 } from "../../scripts/ci-scope.mjs";
@@ -97,6 +98,85 @@ describe("ci-scope", () => {
         },
       ]),
     ).toEqual(["browser"]);
+  });
+});
+
+describe("ci-tier", () => {
+  it("routes docs-only changes to the docs tier", () => {
+    expect(classifyTier(["docs/business/sales.md", "README.md"])).toEqual({
+      tier: "docs",
+      module: null,
+      unit: [],
+    });
+  });
+
+  it("routes lint/format config changes to the light tier", () => {
+    expect(classifyTier(["eslint.config.js"]).tier).toBe("light");
+    expect(classifyTier(["knip.json"]).tier).toBe("light");
+    expect(classifyTier(["docs/business/sales.md", ".prettierrc"]).tier).toBe(
+      "light",
+    );
+  });
+
+  it("routes one isolated module to the module tier with affected unit paths", () => {
+    expect(
+      classifyTier([
+        "src/modules/inventory/views/InventoryPage.tsx",
+        "src/modules/inventory/service/stock.ts",
+        "docs/business/inventory.md",
+      ]),
+    ).toEqual({
+      tier: "module",
+      module: "inventory",
+      unit: ["src/modules/inventory", "tests/unit"],
+    });
+  });
+
+  it("routes a lone e2e spec change to the module tier with guard tests", () => {
+    expect(classifyTier(["tests/e2e/quotations.spec.ts"])).toEqual({
+      tier: "module",
+      module: null,
+      unit: ["tests/unit"],
+    });
+  });
+
+  it.each([
+    ["auth views", "src/modules/access/views/Shell.tsx"],
+    ["pricing code", "src/modules/sales/service/quote.ts"],
+    ["billing code", "src/modules/money/service/ledger.ts"],
+    ["cashier code", "src/modules/cash/service/till.ts"],
+    ["migration", "drizzle/0010_add_col.sql"],
+    ["shared platform", "src/modules/platform/views/Shell.tsx"],
+    ["server route", "api/routes/sales.ts"],
+    ["app shell", "app/routes.ts"],
+    ["workflow", ".github/workflows/check.yml"],
+    ["scope script", "scripts/ci-scope.mjs"],
+    ["lockfile", "pnpm-lock.yaml"],
+    ["build config", "vite.config.ts"],
+    ["generated labels", "src/labels/labels.ts"],
+  ])("routes high-risk change (%s) to the full tier", (_label, file) => {
+    expect(
+      classifyTier([file, "src/modules/inventory/views/Page.tsx"]),
+    ).toEqual({ tier: "full", module: null, unit: [] });
+  });
+
+  it("routes cross-module changes to the full tier", () => {
+    expect(
+      classifyTier([
+        "src/modules/sales/views/SalesFrame.tsx",
+        "src/modules/purchase/views/PurchasePage.tsx",
+      ]).tier,
+    ).toBe("full");
+  });
+
+  it("routes an unmapped new module to the full tier", () => {
+    expect(classifyTier(["src/modules/brand-new/views/Page.tsx"]).tier).toBe(
+      "full",
+    );
+  });
+
+  it("defaults empty diffs to the full tier", () => {
+    expect(classifyTier([]).tier).toBe("full");
   });
 });
 

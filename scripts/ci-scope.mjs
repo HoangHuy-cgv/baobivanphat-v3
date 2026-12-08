@@ -55,6 +55,108 @@ const VIEW_PATTERN = /^src\/modules\/([^/]+)\/views\/.+$/;
 const E2E_SPEC_PATTERN = /^tests\/e2e\/[^/]+\.spec\.ts$/;
 const DOC_PATTERN = /^(?:docs\/|.*\.md$)/;
 
+// Tier routing: docs -> doc checks only; light -> static checks only;
+// module -> static checks + affected unit tests + targeted E2E;
+// full -> every check plus the full 3-shard E2E suite.
+export const TIERS = ["docs", "light", "module", "full"];
+
+// A change touching any of these always runs the full tier with zero
+// reduction: auth/authz, pricing/quoting/billing, schema/migrations,
+// shared core libraries, CI/workflow definitions, lockfiles/root build
+// config. Print views are the one platform exception: they keep the
+// targeted print-spec routing below.
+const HIGH_RISK_PATTERNS = [
+  /^src\/modules\/(access|money|sales|cash|fixture)\//,
+  /^src\/modules\/platform\//,
+  /^src\/(labels|testing)\//,
+  /^(api|app|drizzle)\//,
+  /^\.github\/workflows\//,
+  /^scripts\//,
+  /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|vite\.config\.[a-z]+|vitest\.config\.[a-z]+|playwright\.config\.[a-z]+|tsconfig\.json|wrangler\.[a-z]+|cloudflare\.config\.ts|drizzle\.config\.ts|index\.html)$/,
+];
+
+// Files that cannot change app behavior. Lint/format configs stay here
+// because the light tier still runs lint itself, so a weakened rule fails
+// the PR before anything is skipped.
+const LIGHT_PATTERNS = [
+  /^(?:docs\/|.*\.md$)/,
+  /^\.vscode\//,
+  /^\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE)/,
+  /^(eslint\.config\.js|\.prettierrc.*|prettier\.config\.[a-z]+|knip\.json)$/,
+];
+
+// Single-module tier is limited to modules with a proven E2E spec mapping
+// that are not high-risk above. Anything unmapped falls back to full.
+const SINGLE_MODULE_ALLOWLIST = new Set([
+  "catalog",
+  "inventory",
+  "production",
+  "purchase",
+  "supply",
+]);
+
+const MODULE_PATH_PATTERN = /^src\/modules\/([^/]+)\//;
+const UNIT_GUARD_DIR = "tests/unit";
+
+export function isHighRiskFile(file) {
+  if (PRINT_VIEW_PATTERN.test(file)) return false;
+  return HIGH_RISK_PATTERNS.some((pattern) => pattern.test(file));
+}
+
+export function isLightFile(file) {
+  return LIGHT_PATTERNS.some((pattern) => pattern.test(file));
+}
+
+export function cleanPaths(changedFiles) {
+  return changedFiles.map((file) => file.trim()).filter(Boolean);
+}
+
+export function classifyTier(changedFiles) {
+  const files = cleanPaths(changedFiles);
+  if (files.length === 0) {
+    return { tier: "full", module: null, unit: [] };
+  }
+  if (!files.some((file) => !DOC_PATTERN.test(file))) {
+    return { tier: "docs", module: null, unit: [] };
+  }
+  if (files.some(isHighRiskFile)) {
+    return { tier: "full", module: null, unit: [] };
+  }
+  if (files.every(isLightFile)) {
+    return { tier: "light", module: null, unit: [] };
+  }
+  const modules = new Set();
+  let hasSpecOnly = false;
+  for (const file of files) {
+    if (DOC_PATTERN.test(file)) continue;
+    if (file.startsWith(`${UNIT_GUARD_DIR}/`)) continue;
+    const moduleMatch = MODULE_PATH_PATTERN.exec(file);
+    if (moduleMatch) {
+      modules.add(moduleMatch[1]);
+      continue;
+    }
+    if (E2E_SPEC_PATTERN.test(file)) {
+      hasSpecOnly = true;
+      continue;
+    }
+    return { tier: "full", module: null, unit: [] };
+  }
+  if (modules.size === 1) {
+    const [module] = modules;
+    if (SINGLE_MODULE_ALLOWLIST.has(module)) {
+      return {
+        tier: "module",
+        module,
+        unit: [`src/modules/${module}`, UNIT_GUARD_DIR],
+      };
+    }
+  }
+  if (modules.size === 0 && hasSpecOnly) {
+    return { tier: "module", module: null, unit: [UNIT_GUARD_DIR] };
+  }
+  return { tier: "full", module: null, unit: [] };
+}
+
 export function classifyBrowserScope(changedFiles) {
   const files = changedFiles.map((file) => file.trim()).filter(Boolean);
   if (files.length === 0) {
@@ -122,9 +224,12 @@ function main() {
           .map((line) => line.trim())
           .filter(Boolean);
   const result = classifyBrowserScope(files);
+  const tier = classifyTier(files);
   process.stdout.write(`browser-mode=${result.mode}\n`);
   process.stdout.write(`browser-matrix=${JSON.stringify(result.matrix)}\n`);
   process.stdout.write(`browser-specs=${result.specs.join(" ")}\n`);
+  process.stdout.write(`tier=${tier.tier}\n`);
+  process.stdout.write(`unit=${tier.unit.join(" ")}\n`);
 }
 
 if (

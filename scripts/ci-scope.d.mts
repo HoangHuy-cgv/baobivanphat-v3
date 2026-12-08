@@ -15,3 +15,17 @@ export declare const TARGETED_MATRIX: BrowserMatrix;
 export declare function classifyBrowserScope(
   changedFiles: string[],
 ): BrowserScopeResult;
+
+export type CiTier = "docs" | "light" | "module" | "full";
+
+export interface TierResult {
+  tier: CiTier;
+  module: string | null;
+  unit: string[];
+}
+
+export declare const TIERS: CiTier[];
+export declare function isHighRiskFile(file: string): boolean;
+export declare function isLightFile(file: string): boolean;
+export declare function cleanPaths(changedFiles: string[]): string[];
+export declare function classifyTier(changedFiles: string[]): TierResult;
