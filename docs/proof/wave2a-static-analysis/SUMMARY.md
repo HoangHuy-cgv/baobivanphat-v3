@@ -75,6 +75,19 @@ Config treats module contracts as public surface so barrels stay clean:
 - Targeted suites (`check-lint-rules`, money vouchers, sales-pdf-model,
   inventory): 8 files / 134 tests pass.
 
+## UI proof (no pixel change possible)
+
+Every change is a deletion of unreferenced code/exports (verified by
+repo-wide search before each cut), so no screen can render differently.
+Render proof after the change, same convention as Wave 1:
+
+- `docs/proof/wave2a-static-analysis/catalog-desktop.png` (desktop, seeded
+  catalog rows render as "Danh mục") and
+  `docs/proof/wave2a-static-analysis/catalog-mobile-390.png` (390px).
+- Console drive on the four surfaces owning deleted code — `/money`,
+  `/sales`, `/inventory`, `/purchase`: **zero page errors** on each
+  (`"pageErrors": []`).
+
 ## Behavior
 
 No runtime behavior change: only deleted unreferenced code/exports and added
