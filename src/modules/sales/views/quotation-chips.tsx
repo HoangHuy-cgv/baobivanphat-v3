@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { InlineField } from "../../platform/public.ts";
 import {
   exceptionChipsFor,
   uiClosureOf,
@@ -100,19 +101,19 @@ export function DimCell({
   unit?: string;
 }) {
   return (
-    <div className="quote-dim-cell">
+    <InlineField size="sm" suffix={unit}>
       <input
         type="number"
         min={1}
         aria-label={label}
         placeholder={label}
         data-testid={testId}
-        className="num"
+        className="inline-field__input num"
+        style={{ width: 64, flex: "none" }}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      {unit ? <span className="sales-hint">{unit}</span> : null}
-    </div>
+    </InlineField>
   );
 }
 

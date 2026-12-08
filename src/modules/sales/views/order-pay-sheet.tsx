@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
+import { InlineField } from "../../platform/public.ts";
 import type { OrderType } from "../model/order.ts";
 import { designFileUrl, isDesignPdf, isStoredDesignFile } from "./MediaThumb.tsx";
 import type { MoneyLine } from "./frame.ts";
@@ -43,15 +44,17 @@ export function OrderPaySheet({
               </span>
             )}
           </div>
-          <input
-            type="text"
-            className="field__input"
-            aria-label="Tệp thiết kế"
-            data-testid="sales-design-input"
-            placeholder="Khóa tệp thiết kế (vd: mau-a.png)"
-            value={designFileKey}
-            onChange={(event) => onDesignInput(event.target.value)}
-          />
+          <InlineField>
+            <input
+              type="text"
+              className="inline-field__input"
+              aria-label="Tệp thiết kế"
+              data-testid="sales-design-input"
+              placeholder="Khóa tệp thiết kế (vd: mau-a.png)"
+              value={designFileKey}
+              onChange={(event) => onDesignInput(event.target.value)}
+            />
+          </InlineField>
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp,application/pdf"

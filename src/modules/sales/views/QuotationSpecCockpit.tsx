@@ -1,6 +1,6 @@
 import { Form } from "react-router";
 
-import { SmartDate } from "../../platform/public.ts";
+import { InlineField, SmartDate } from "../../platform/public.ts";
 import { lineGoodsFromMicros, withVat } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import type { QuotationLineView, QuotationView } from "../model/quotation.ts";
@@ -329,26 +329,28 @@ export function QuotationPricingPanel({
                   {line.quantity > 0 ? quoteQtyLabel(line.quantity, quote.productGroup) : "—"}
                 </td>
                 <td className="num">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    aria-label={`MOQ ${line.productName}`}
-                    data-testid={`quote-moq-input-${index}`}
-                    className="quote-table-input num"
-                    value={formatThousands(displayMoq)}
-                    onChange={(event) =>
-                      onPriceChange(line.id, { moq: formatThousands(event.target.value) })
-                    }
-                  />
+                  <InlineField size="sm">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      aria-label={`MOQ ${line.productName}`}
+                      data-testid={`quote-moq-input-${index}`}
+                      className="inline-field__input num"
+                      value={formatThousands(displayMoq)}
+                      onChange={(event) =>
+                        onPriceChange(line.id, { moq: formatThousands(event.target.value) })
+                      }
+                    />
+                  </InlineField>
                 </td>
                 <td className="num">
-                  <label className="quote-table-unit">
+                  <InlineField as="label" size="sm" suffix="đ">
                     <input
                       type="text"
                       inputMode="numeric"
                       aria-label={`Đơn giá ${line.productName}`}
                       data-testid={`quote-price-input-${index}`}
-                      className="quote-table-unit__input num"
+                      className="inline-field__input num"
                       placeholder="Nhập giá..."
                       value={formatThousands(displayPrice)}
                       onChange={(event) => {
@@ -368,8 +370,7 @@ export function QuotationPricingPanel({
                         }
                       }}
                     />
-                    <span className="quote-table-unit__unit">đ</span>
-                  </label>
+                  </InlineField>
                 </td>
               </tr>
             );
@@ -380,34 +381,32 @@ export function QuotationPricingPanel({
               <td className="order-line__name">{labelFor("entity", "print_tool")}</td>
               <td className="num">{quote.colorCount ? `${quote.colorCount} màu` : "—"}</td>
               <td className="num">
-                <label className="quote-table-unit">
+                <InlineField as="label" size="sm" suffix="trục">
                   <input
                     type="text"
                     inputMode="numeric"
                     aria-label="Số lượng trục"
                     data-testid="quote-price-cyl-qty"
-                    className="quote-table-unit__input num"
+                    className="inline-field__input num"
                     placeholder="1"
                     value={formatThousands(cylQtyInput || String(quote.colorCount ?? 1))}
                     onChange={(event) => onCylQtyChange(String(parseThousands(event.target.value)))}
                   />
-                  <span className="quote-table-unit__unit">trục</span>
-                </label>
+                </InlineField>
               </td>
               <td className="num">
-                <label className="quote-table-unit">
+                <InlineField as="label" size="sm" suffix="đ">
                   <input
                     type="text"
                     inputMode="numeric"
                     aria-label={labelFor("field", "print_tool_price")}
                     data-testid="quote-price-cyl-unit"
-                    className="quote-table-unit__input num"
+                    className="inline-field__input num"
                     placeholder="Giá trục..."
                     value={formatThousands(cylPriceInput)}
                     onChange={(event) => onCylPriceChange(formatThousands(event.target.value))}
                   />
-                  <span className="quote-table-unit__unit">đ</span>
-                </label>
+                </InlineField>
               </td>
             </tr>
           ) : null}
@@ -418,19 +417,18 @@ export function QuotationPricingPanel({
               <td className="num">—</td>
               <td className="num">—</td>
               <td className="num">
-                <label className="quote-table-unit">
+                <InlineField as="label" size="sm" suffix="đ">
                   <input
                     type="text"
                     inputMode="numeric"
                     aria-label={labelFor("field", "plate_fee")}
                     data-testid="quote-price-plate-fee"
-                    className="quote-table-unit__input num"
+                    className="inline-field__input num"
                     placeholder="Phí khuôn..."
                     value={formatThousands(plateFeeInput)}
                     onChange={(event) => onPlateFeeChange(formatThousands(event.target.value))}
                   />
-                  <span className="quote-table-unit__unit">đ</span>
-                </label>
+                </InlineField>
               </td>
             </tr>
           ) : null}

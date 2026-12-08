@@ -3,7 +3,7 @@ import { Form, Link } from "react-router";
 
 import { ROUTES, type OrderView, type Route } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
-import { SmartDate, formatSmartDate } from "../../platform/public.ts";
+import { InlineField, SmartDate, formatSmartDate } from "../../platform/public.ts";
 import { formatAmount } from "./frame.ts";
 import { ACCOUNT_LABEL, ROUTE_LABEL } from "./labels.ts";
 import type { OrderVoucherRow, OrderWorkspaceBody } from "./types.ts";
@@ -128,16 +128,18 @@ export function OrderWorkspacePanel({
                 </option>
               ))}
             </select>
-            <input
-              type="text"
-              inputMode="numeric"
-              aria-label="Số tiền phân bổ"
-              placeholder="Số tiền phân bổ (đ)"
-              data-testid="sales-alloc-amount"
-              className="field__input num"
-              value={formatViInt(currentAmount)}
-              onChange={(event) => setAllocAmount(parseViInt(event.target.value))}
-            />
+            <InlineField>
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-label="Số tiền phân bổ"
+                placeholder="Số tiền phân bổ (đ)"
+                data-testid="sales-alloc-amount"
+                className="inline-field__input num"
+                value={formatViInt(currentAmount)}
+                onChange={(event) => setAllocAmount(parseViInt(event.target.value))}
+              />
+            </InlineField>
             <input type="hidden" name="allocatedAmount" value={currentAmount} />
             <div className="drawer-footer">
               <button type="button" className="button button--ghost" onClick={() => onSubView(null)}>
@@ -313,19 +315,18 @@ export function OrderWorkspacePanel({
                     </button>
                   ) : null}
                 </div>
-                <div className="unit-box">
+                <InlineField suffix="đ">
                   <input
                     type="text"
                     inputMode="numeric"
                     aria-label="Số tiền thu"
                     data-testid="sales-pt-amount"
-                    className="unit-box__input num"
+                    className="inline-field__input num"
                     placeholder="Số tiền thu"
                     value={formatViInt(amount)}
                     onChange={(event) => setAmount(parseViInt(event.target.value))}
                   />
-                  <span className="unit-box__suffix">đ</span>
-                </div>
+                </InlineField>
                 <button
                   type="submit"
                   data-testid="sales-pt-submit"
