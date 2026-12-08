@@ -3,7 +3,7 @@ import {
   listMaterials,
   listProducts,
   readBomLines,
-  readProducts,
+  type CatalogMaterial,
   type CatalogProduct,
 } from "../../catalog/public.ts";
 import { gate2Refusal, listOrderViews, type OrderView } from "../../sales/public.ts";
@@ -224,56 +224,84 @@ function cardOf(placement: BoardCardPlacement, stages: readonly StageRow[], sale
 
 const BOARD_COLUMNS: BoardColumnId[] = ["draft", "laminate", "cut", "accessories"];
 
-export async function productionBoard(env: Env, request: Request): Promise<Response> {
-  return withSession(env, request, { screen: true }, async () => {
-    const rows = await listWorkOrderRows(env);
-    const live = rows.filter((row) => row.state === "draft" || NOT_CLOSED.has(row.state));
-    const ids = live.map((row) => row.id);
-    const [stages, flags, sales, products] = await Promise.all([
-      listStageRows(env, ids),
-      listFlagRows(env, ids),
-      readSalesIndex(env),
-      readProducts(env, [...new Set(live.map((row) => row.productId))]),
-    ]);
-    const stagesByOrder = new Map<string, StageRow[]>();
-    for (const stage of stages) {
-      const list = stagesByOrder.get(stage.workOrderId) ?? [];
-      list.push(stage);
-      stagesByOrder.set(stage.workOrderId, list);
-    }
-    const flagsByOrder = new Map(flags.map((flag) => [flag.workOrderId, flag]));
-    const placed: BoardCardPlacement[] = [];
-    for (const row of live) {
-      const flag = flagsByOrder.get(row.id);
-      if (flag === undefined) continue;
-      const own = stagesByOrder.get(row.id) ?? [];
-      const placement = placementOf(row, own, flag, sales, products);
-      if (placement !== null) placed.push(placement);
-    }
-    const columns: BoardColumn[] = BOARD_COLUMNS.map((column) => {
-      const own = placed.filter((placement) => placement.column === column);
-      const cards = own
-        .sort(orderPlacements)
-        .map((placement) => cardOf(placement, stagesByOrder.get(placement.order.id) ?? [], sales));
-      return { column, cards };
-    });
-    return json({ board: productionBoardView(columns) }, 200);
+export type ProductionScreenReads = {
+  rows: WorkOrderRow[];
+  stages: StageRow[];
+  flags: FlagRow[];
+  sales: SalesIndex;
+  products: Map<string, CatalogProduct>;
+  catalogList: CatalogProduct[];
+  materials: CatalogMaterial[];
+  bom: Map<string, { materialId: string; quantityMicros: number }[]>;
+};
+
+export async function loadProductionScreenReads(env: Env): Promise<ProductionScreenReads> {
+  const rows = await listWorkOrderRows(env);
+  const liveIds = new Set(
+    rows.filter((row) => row.state === "draft" || NOT_CLOSED.has(row.state)).map((row) => row.id),
+  );
+  const ids = [...liveIds];
+  const [stages, flags, sales, catalogList, materials] = await Promise.all([
+    listStageRows(env, ids),
+    listFlagRows(env, ids),
+    readSalesIndex(env),
+    listProducts(env),
+    listMaterials(env),
+  ]);
+  const products = new Map(catalogList.map((product) => [product.id, product]));
+  const bom = await readBomLines(
+    env,
+    catalogList.map((product) => product.id),
+  );
+  return { rows, stages, flags, sales, products, catalogList, materials, bom };
+}
+
+function boardColumnsOf(reads: ProductionScreenReads): BoardColumn[] {
+  const { rows, sales, products, stages, flags } = reads;
+  const live = rows.filter((row) => row.state === "draft" || NOT_CLOSED.has(row.state));
+  const stagesByOrder = new Map<string, StageRow[]>();
+  for (const stage of stages) {
+    const list = stagesByOrder.get(stage.workOrderId) ?? [];
+    list.push(stage);
+    stagesByOrder.set(stage.workOrderId, list);
+  }
+  const flagsByOrder = new Map(flags.map((flag) => [flag.workOrderId, flag]));
+  const placed: BoardCardPlacement[] = [];
+  for (const row of live) {
+    const flag = flagsByOrder.get(row.id);
+    if (flag === undefined) continue;
+    const own = stagesByOrder.get(row.id) ?? [];
+    const placement = placementOf(row, own, flag, sales, products);
+    if (placement !== null) placed.push(placement);
+  }
+  return BOARD_COLUMNS.map((column) => {
+    const own = placed.filter((placement) => placement.column === column);
+    const cards = own
+      .sort(orderPlacements)
+      .map((placement) => cardOf(placement, stagesByOrder.get(placement.order.id) ?? [], sales));
+    return { column, cards };
   });
 }
 
-export async function productionOptions(env: Env, request: Request): Promise<Response> {
+export async function productionBoard(
+  env: Env,
+  request: Request,
+  reads?: ProductionScreenReads,
+): Promise<Response> {
   return withSession(env, request, { screen: true }, async () => {
-    const [sales, materials, catalogList] = await Promise.all([
-      readSalesIndex(env),
-      listMaterials(env),
-      listProducts(env),
-    ]);
-    const catalog = new Map(catalogList.map((product) => [product.id, product]));
-    const bom = await readBomLines(
-      env,
-      catalogList.map((product) => product.id),
-    );
-    const materialNames = new Map(materials.map((material) => [material.id, material]));
+    const loaded = reads ?? (await loadProductionScreenReads(env));
+    return json({ board: productionBoardView(boardColumnsOf(loaded)) }, 200);
+  });
+}
+
+function optionsDataOf(reads: ProductionScreenReads): {
+  salesOrders: SalesOrderOption[];
+  stockProducts: StockProductOption[];
+  materials: MaterialOption[];
+} {
+  const { sales, catalogList, materials, bom } = reads;
+  const catalog = new Map(catalogList.map((product) => [product.id, product]));
+  const materialNames = new Map(materials.map((material) => [material.id, material]));
 
     const salesOrders: SalesOrderOption[] = [];
     for (const order of sales.orders) {
@@ -342,8 +370,29 @@ export async function productionOptions(env: Env, request: Request): Promise<Res
         kind: material.kind,
       }));
 
+    return { salesOrders, stockProducts, materials: materialOptions };
+}
+
+export async function productionOptions(
+  env: Env,
+  request: Request,
+  reads?: ProductionScreenReads,
+): Promise<Response> {
+  return withSession(env, request, { screen: true }, async () => {
+    const loaded = reads ?? (await loadProductionScreenReads(env));
+    const data = optionsDataOf(loaded);
+    return json({ options: productionOptionsView(data) }, 200);
+  });
+}
+
+export async function productionScreen(env: Env, request: Request): Promise<Response> {
+  return withSession(env, request, { screen: true }, async () => {
+    const reads = await loadProductionScreenReads(env);
     return json(
-      { options: productionOptionsView({ salesOrders, stockProducts, materials: materialOptions }) },
+      {
+        board: productionBoardView(boardColumnsOf(reads)),
+        options: productionOptionsView(optionsDataOf(reads)),
+      },
       200,
     );
   });

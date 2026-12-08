@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useActionData, useLoaderData, useNavigation, useSearchParams } from "react-router";
+import { useActionData, useFetcher, useLoaderData, useNavigation, useSearchParams } from "react-router";
 
 import { ScreenRefusal } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
@@ -62,6 +62,7 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
   const actionData = useActionData<typeof blowingAction>();
   const [params, setParams] = useSearchParams();
   const navigation = useNavigation();
+  const invoiceFetcher = useFetcher<typeof blowingAction>();
   const [query, setQuery] = useState("");
   const [docTab, setDocTab] = useState<BlowingDocTab>("all");
   const [sellerFilter, setSellerFilter] = useState<"van_phat" | "tue_nhi" | null>(null);
@@ -73,6 +74,33 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
 
   const submitting = navigation.state !== "idle";
   const error = actionData && "error" in actionData ? actionData.error : null;
+  const toggleCommand = invoiceFetcher.state !== "idle" ? invoiceFetcher.formData?.get("command") : null;
+  const toggleParsed: unknown = typeof toggleCommand === "string" ? JSON.parse(toggleCommand) : null;
+  const togglingSaleId =
+    toggleParsed !== null &&
+    typeof toggleParsed === "object" &&
+    "saleId" in toggleParsed &&
+    typeof toggleParsed.saleId === "string"
+      ? toggleParsed.saleId
+      : null;
+
+  function handleToggleFilmSaleInvoice(
+    targetSaleId: string,
+    invoiced: boolean,
+    invoiceNumber?: string | null,
+  ): void {
+    invoiceFetcher.submit(
+      {
+        command: JSON.stringify({
+          kind: "toggle-film-sale-invoiced",
+          saleId: targetSaleId,
+          invoiced,
+          invoiceNumber: invoiceNumber ?? null,
+        }),
+      },
+      { method: "post" },
+    );
+  }
   const monthParam = params.get("month");
   const openId = params.get("open");
   const composeParam = knownDocument(params.get("compose"));
@@ -406,8 +434,10 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
           docTab={docTab}
           sellerFilter={sellerFilter}
           query={query}
+          togglingSaleId={togglingSaleId}
           onOpenSale={handleOpenSale}
           onOpenTrade={handleOpenTrade}
+          onToggleSaleInvoice={handleToggleFilmSaleInvoice}
         />
       )}
       {resolved.focus.mode === "view" ? (
@@ -435,8 +465,12 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
           key={selectedSale.id}
           sale={selectedSale}
           submitting={submitting}
+          togglingInvoice={togglingSaleId === selectedSale.id}
           error={error}
           onClose={handleCloseDrawer}
+          onToggleInvoice={(invoiced, invoiceNumber) =>
+            handleToggleFilmSaleInvoice(selectedSale.id, invoiced, invoiceNumber)
+          }
         />
       ) : null}
       {selectedTrade !== undefined && panel === null && resolved.focus.mode === "shut" ? (

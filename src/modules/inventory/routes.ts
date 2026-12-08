@@ -13,6 +13,7 @@ import {
 } from "./service/deliveries.ts";
 import { stockCard } from "./service/stock-card.ts";
 import { cancelScrapSale, createScrapSale, listScrapSales } from "./service/scrap-sales.ts";
+import { inventoryScreen } from "./service/screen.ts";
 import { readDeliveryPhoto, uploadDeliveryPhoto } from "./service/uploads.ts";
 
 export const gates: ApiGateEntry[] = [{ path: "/api/inventory/*", handler: passwordGuard }];
@@ -23,6 +24,18 @@ export const routes: ApiRoute[] = [
     path: "/api/inventory/stock-balance",
     access: "employee",
     handler: (c) => stockBalance(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/inventory/screen",
+    access: "employee",
+    handler: (c) => inventoryScreen(c.env, c.req.raw, "van_phat"),
+  },
+  {
+    method: "GET",
+    path: "/api/inventory/blowing-screen",
+    access: "employee",
+    handler: (c) => inventoryScreen(c.env, c.req.raw, "blowing_machine"),
   },
   {
     method: "GET",

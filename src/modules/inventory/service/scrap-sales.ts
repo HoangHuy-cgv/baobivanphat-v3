@@ -26,7 +26,7 @@ import {
   type StockWarehouse,
 } from "../../supply/public.ts";
 import { InventoryError } from "../model/inventory.ts";
-import { loadItemCatalog } from "./items.ts";
+import { loadItemCatalog, type ItemCatalog } from "./items.ts";
 import { json, optionalText, readBody, withSession } from "./session.ts";
 
 function parseWarehouse(value: unknown): StockWarehouse {
@@ -37,6 +37,8 @@ function parseWarehouse(value: unknown): StockWarehouse {
 }
 
 const SCRAP_SALE_STATES = ["posted", "cancel"] as const;
+
+const D1_MAX_PARAMS = 100;
 
 function parseScrapState(value: unknown): (typeof SCRAP_SALE_STATES)[number] {
   if (!isOneOf(SCRAP_SALE_STATES, value)) {
@@ -61,17 +63,46 @@ type ScrapSaleView = {
   cancelReason: string | null;
 };
 
-async function toViews(env: Env, rows: readonly ScrapSaleRow[]): Promise<ScrapSaleView[]> {
-  const catalog = await loadItemCatalog(env);
-  const vouchers = await listAllVoucherRows(env);
+async function readAdjustmentCodes(env: Env, ids: readonly string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Map();
+  const out = new Map<string, string>();
+  for (let start = 0; start < unique.length; start += D1_MAX_PARAMS) {
+    const chunk = unique.slice(start, start + D1_MAX_PARAMS);
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(`select id, code from stock_adjustment where id in (${marks})`)
+      .bind(...chunk)
+      .all<{ id: string; code: string }>();
+    for (const row of result.results ?? []) out.set(row.id, row.code);
+  }
+  return out;
+}
+
+export type ScrapReads = {
+  rows: ScrapSaleRow[];
+  catalog: ItemCatalog;
+  voucherById: Map<string, string>;
+  adjustmentCodes: Map<string, string>;
+};
+
+export async function loadScrapReads(env: Env, catalog?: ItemCatalog): Promise<ScrapReads> {
+  const [loadedCatalog, rows, vouchers] = await Promise.all([
+    catalog ?? loadItemCatalog(env),
+    listScrapSaleRecords(env),
+    listAllVoucherRows(env),
+  ]);
   const voucherById = new Map(vouchers.map((voucher) => [voucher.id, voucher.code]));
-  const views: ScrapSaleView[] = [];
-  for (const row of rows) {
-    const material = catalog.materials.get(row.materialId);
-    const found = await env.DB.prepare("select code from stock_adjustment where id = ?")
-      .bind(row.stockAdjustmentId)
-      .first<{ code: string }>();
-    views.push({
+  const adjustmentCodes = await readAdjustmentCodes(
+    env,
+    rows.map((row) => row.stockAdjustmentId),
+  );
+  return { rows, catalog: loadedCatalog, voucherById, adjustmentCodes };
+}
+
+export function scrapSaleViewsOf(reads: ScrapReads, rows: readonly ScrapSaleRow[] = reads.rows): ScrapSaleView[] {
+  return rows.map((row) => {
+    const material = reads.catalog.materials.get(row.materialId);
+    return {
       id: row.id,
       materialId: row.materialId,
       materialCode: material?.code ?? row.materialId,
@@ -81,13 +112,22 @@ async function toViews(env: Env, rows: readonly ScrapSaleRow[]): Promise<ScrapSa
       amount: row.amount,
       note: row.note,
       state: parseScrapState(row.state),
-      stockCode: found?.code ?? "",
-      voucherCode: voucherById.get(row.cashVoucherId) ?? "",
+      stockCode: reads.adjustmentCodes.get(row.stockAdjustmentId) ?? "",
+      voucherCode: reads.voucherById.get(row.cashVoucherId) ?? "",
       createdAt: new Date(Number(row.createdAt) * 1000).toISOString(),
       cancelReason: row.cancelReason,
-    });
-  }
-  return views;
+    };
+  });
+}
+
+async function toViews(env: Env, rows: readonly ScrapSaleRow[]): Promise<ScrapSaleView[]> {
+  const [catalog, vouchers] = await Promise.all([loadItemCatalog(env), listAllVoucherRows(env)]);
+  const voucherById = new Map(vouchers.map((voucher) => [voucher.id, voucher.code]));
+  const adjustmentCodes = await readAdjustmentCodes(
+    env,
+    rows.map((row) => row.stockAdjustmentId),
+  );
+  return scrapSaleViewsOf({ rows: [...rows], catalog, voucherById, adjustmentCodes });
 }
 
 export async function createScrapSale(env: Env, request: Request, now: Date = new Date()): Promise<Response> {
@@ -212,13 +252,14 @@ export async function createScrapSale(env: Env, request: Request, now: Date = ne
   });
 }
 
-export async function listScrapSales(env: Env, request: Request): Promise<Response> {
+export async function listScrapSales(env: Env, request: Request, reads?: ScrapReads): Promise<Response> {
   return withSession(env, request, { screen: true, action: "record_stock_adjustment" }, async () => {
     const url = new URL(request.url);
     const warehouseParam = optionalText(url.searchParams.get("warehouse"));
     const warehouse = warehouseParam === null ? null : parseWarehouse(warehouseParam);
-    const rows = await listScrapSaleRecords(env);
-    return json({ sales: await toViews(env, warehouse === null ? rows : rows.filter((row) => row.warehouse === warehouse)) }, 200);
+    const loaded = reads ?? (await loadScrapReads(env));
+    const rows = warehouse === null ? loaded.rows : loaded.rows.filter((row) => row.warehouse === warehouse);
+    return json({ sales: scrapSaleViewsOf(loaded, rows) }, 200);
   });
 }
 

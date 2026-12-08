@@ -112,6 +112,7 @@ export {
   createFilmSaleRecord,
   listFilmSaleRecords,
   readFilmSaleRecord,
+  setFilmSaleInvoicedRecord,
   updateFilmSaleRecord,
 } from "./service/film-sale.ts";
 export {

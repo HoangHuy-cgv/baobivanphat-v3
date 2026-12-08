@@ -781,3 +781,87 @@ describe("optimistic locking on quotation edits", () => {
     expect(legacy.status).toBe(200);
   });
 });
+
+describe("quotation list D1 bound-parameter cap", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    ({ db, env } = freshDatabase("v3-quote-cap-"));
+    db.exec("pragma foreign_keys = on");
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+        `('${CUSTOMER_POSTPAID}', 'DT-00001', 'Khach Bao Bi A', 'khach bao bi a', 1, 'postpaid', '${SELLER}', 0, 'active', 1, 1)`,
+    );
+  });
+
+  function trackBinds(source: Env): { tracked: Env; counts: number[] } {
+    const counts: number[] = [];
+    const rawPrepare = source.DB.prepare.bind(source.DB);
+    const trackedDb = {
+      ...source.DB,
+      prepare: (sql: string) => {
+        const statement = rawPrepare(sql) as unknown as {
+          bind: (...args: unknown[]) => unknown;
+          [key: string]: unknown;
+        };
+        const rawBind = statement.bind.bind(statement) as (...args: unknown[]) => unknown;
+        return {
+          ...statement,
+          bind: (...args: unknown[]) => {
+            counts.push(args.length);
+            return rawBind(...args);
+          },
+        };
+      },
+    };
+    return { tracked: { ...source, DB: trackedDb } as unknown as Env, counts };
+  }
+
+  it("lists 120 quotations with converted orders while every statement binds at most 100 parameters", async () => {
+    signIn("sales", SELLER);
+    const COUNT = 120;
+    const orderValues: string[] = [];
+    const quoteValues: string[] = [];
+    const lineValues: string[] = [];
+    const expectedCodes = new Map<string, string>();
+    for (let index = 0; index < COUNT; index += 1) {
+      const orderId = `o-cap-${index}`;
+      const code = `DH-CAP-${String(index).padStart(4, "0")}`;
+      expectedCodes.set(orderId, code);
+      orderValues.push(
+        `('${orderId}', '${code}', '${CUSTOMER_POSTPAID}', 'postpaid', 8, 'sale', ${index + 1}, ${index + 1})`,
+      );
+      quoteValues.push(
+        `('q-cap-${index}', 'BG-CAP-${index}', '${CUSTOMER_POSTPAID}', 'laminated_pouch', 'silk_screen', 'converted', '${orderId}', 'employee-director', ${index + 1}, ${index + 1})`,
+      );
+      lineValues.push(
+        `('ql-cap-${index}', 'q-cap-${index}', 'Tui cap ${index}', 5000000, '{}', ${index + 1}, ${index + 1})`,
+      );
+    }
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
+        orderValues.join(","),
+    );
+    db.exec(
+      `insert into quotation (id, code, customer_id, product_group, print_type, state, converted_order_id, created_by, created_at, updated_at) values ` +
+        quoteValues.join(","),
+    );
+    db.exec(
+      `insert into quotation_line (id, quotation_id, product_name, quantity_micros, spec_json, created_at, updated_at) values ` +
+        lineValues.join(","),
+    );
+
+    const { tracked, counts } = trackBinds(env);
+    const listed = await read(await listQuotations(tracked, req(undefined, "GET")));
+    expect(listed.status).toBe(200);
+    const quotations = must(listed.quotations, "quotations");
+    expect(quotations).toHaveLength(COUNT);
+    for (const view of quotations) {
+      expect(view.lines).toHaveLength(1);
+      expect(view.convertedOrderCode).toBe(expectedCodes.get(view.convertedOrderId ?? "") ?? null);
+    }
+    expect(counts.length).toBeGreaterThan(0);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(100);
+  });
+});

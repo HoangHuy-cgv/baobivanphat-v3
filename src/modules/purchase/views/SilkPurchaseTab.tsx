@@ -112,6 +112,9 @@ export function SilkPurchaseTab({
         {visible.map((item) => {
           if (item.kind === "order_line") {
             const isSelected = selectedLineIds.has(item.salesOrderLineId);
+            const productLabel = item.salesOrder.brand
+              ? `${item.productName} · ${item.salesOrder.brand}`
+              : item.productName;
             return (
               <tr
                 key={`silk-line-${item.salesOrderLineId}`}
@@ -129,7 +132,7 @@ export function SilkPurchaseTab({
                 </td>
                 <td className="cell-muted"><SmartDate at={item.createdAt} /></td>
                 <td className="cell-primary" title={item.salesOrder.customer.name}>{item.salesOrder.customer.name}</td>
-                <td title={item.productName}>{item.productName}</td>
+                <td title={productLabel}>{productLabel}</td>
                 <td className="num">
                   {formatNumber(item.quantity)} {labelFor("unit", item.unit)}
                 </td>
@@ -149,7 +152,9 @@ export function SilkPurchaseTab({
           const totalReturned = job.lines.reduce((acc, l) => acc + l.returned, 0);
           const customerName = job.lines[0]?.customer?.name ?? job.supplier.name;
           const unit = job.lines[0]?.unit ?? "piece";
-          const productNames = job.lines.map((l) => l.name).join(", ");
+          const productNames = job.lines
+            .map((l) => (l.brand ? `${l.name} · ${l.brand}` : l.name))
+            .join(", ");
           const unitLabel = labelFor("unit", unit);
 
           return (

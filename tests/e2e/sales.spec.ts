@@ -567,7 +567,7 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
     accountant = await newPage(browser, ACCOUNTANT_PHONE);
     await accountant.goto(`/sales?open=${rotoId}`);
     await accountant.getByTestId("sales-linked-docs").locator("summary").click();
-    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Chưa xuất");
+    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Nhập hóa đơn");
     await accountant.getByTestId("sales-invoice-pill").click();
     await accountant.getByTestId("sales-invoice-number-input").fill("0001234");
     await snapArtifact(accountant, "before-invoice-number-note");
@@ -615,11 +615,11 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
       accountant.getByTestId("sales-invoice-save").click(),
     ]);
     expect(unmarkRes.status()).toBe(200);
-    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Chưa xuất");
+    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Nhập hóa đơn");
     await expect(accountant.getByTestId("sales-invoiced-row")).not.toContainText("0001234");
     await accountant.goto(`/sales?open=${rotoId}`);
     await accountant.getByTestId("sales-linked-docs").locator("summary").click();
-    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Chưa xuất");
+    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Nhập hóa đơn");
     await expect(accountant.getByTestId("sales-invoiced-row")).not.toContainText("0001234");
   });
 

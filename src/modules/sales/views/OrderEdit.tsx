@@ -435,7 +435,7 @@ export function OrderFormBody({
 
           {draft.lines.length > 0 || toolAmount > 0 ? (
             <div className="order-line-head">
-              <span>{labelFor("field", "product_name")}</span>
+              <span>{labelFor("entity", "product")}</span>
               <span className="num">{labelFor("field", "quantity")}</span>
               <span className="num">{labelFor("field", "unit_price")}</span>
             </div>

@@ -296,48 +296,37 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
   max-width: 100%;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   background: transparent;
-  color: var(--text-faint);
+  color: var(--primary-text);
   font-family: var(--font);
   font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing);
 }
 
 .invoice-chip:hover:not(:disabled) {
-  background: var(--hover);
-  border-color: var(--border-strong);
-  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.invoice-chip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs, 2px);
 }
 
 .invoice-chip--filled {
-  background: var(--success-wash);
-  border-color: var(--success-border);
-  color: var(--success);
-  font-weight: var(--weight-medium);
-}
-
-.invoice-chip--filled:hover:not(:disabled) {
-  background: rgba(52, 211, 153, 0.16);
-  border-color: var(--success);
   color: var(--success);
 }
 
 .invoice-chip:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.invoice-chip__check {
-  flex-shrink: 0;
-  font-size: var(--text-xs);
 }
 
 .invoice-chip__text {

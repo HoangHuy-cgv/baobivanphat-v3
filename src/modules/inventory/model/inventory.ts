@@ -20,6 +20,43 @@ export const VAN_PHAT_MATERIAL_GROUPS: readonly StockGroup[] = [
   "scrap",
 ] as const;
 
+/** Stock tabs on Kho Van Phat: the four Van Phat/pouch groups. `material` stays an API alias only, not a tab. */
+export const VAN_PHAT_STOCK_TABS: readonly StockGroup[] = [
+  "printed_film",
+  "plain_film",
+  "supplies",
+  "pouch_ngcs",
+];
+
+export type InventoryView = "stock" | "scrap";
+
+export type InventoryScope = "van_phat" | "blowing_machine";
+
+export function resolveInventoryView(params: URLSearchParams, canSellScrap: boolean): InventoryView {
+  const view: InventoryView = params.get("view") === "scrap" ? "scrap" : "stock";
+  return view === "scrap" && !canSellScrap ? "stock" : view;
+}
+
+export function resolveInventoryPeriod(params: URLSearchParams): InventoryPeriod {
+  const value = params.get("period");
+  return value !== null && (INVENTORY_PERIODS as readonly string[]).includes(value)
+    ? (value as InventoryPeriod)
+    : "month";
+}
+
+export function resolveInventoryGroup(
+  params: URLSearchParams,
+  scope: InventoryScope,
+  view: InventoryView,
+): StockGroup {
+  if (scope === "blowing_machine") return "blowing_machine";
+  if (view === "scrap") return "scrap";
+  const value = params.get("group");
+  return value !== null && (VAN_PHAT_STOCK_TABS as readonly string[]).includes(value)
+    ? (value as StockGroup)
+    : "printed_film";
+}
+
 export const STOCK_STATUSES = ["in_stock", "low_stock", "out_of_stock"] as const;
 export type StockStatus = (typeof STOCK_STATUSES)[number];
 

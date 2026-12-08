@@ -8,7 +8,7 @@ type OptionsBody = {
 };
 
 async function rewriteOptions(page: Page, rewrite: (body: OptionsBody) => void): Promise<void> {
-  await page.route("**/api/purchase/options", async (route) => {
+  await page.route("**/api/purchase/screen", async (route) => {
     const response = await route.fetch();
     const body = (await response.json()) as OptionsBody;
     rewrite(body);

@@ -64,7 +64,7 @@ test("every list toolbar stays on one desktop row with Xuất CSV", { tag: ["@CS
     { route: "/purchase?tab=silk", csv: "export-silk-purchase-csv" },
     { route: "/purchase?tab=stock", csv: "export-stock-purchase-csv" },
     { route: "/inventory", csv: "export-inventory-csv" },
-    { route: "/inventory?view=delivery", csv: "export-delivery-candidates-csv" },
+    { route: "/delivery", csv: "export-delivery-candidates-csv" },
     { route: "/inventory?view=scrap", csv: "export-scrap-csv" },
     { route: "/money?tab=cashbook", csv: "export-ledger-csv" },
     { route: "/money?tab=receivable", csv: "export-receivable-csv" },
@@ -84,7 +84,7 @@ test("every list toolbar stays on one desktop row with Xuất CSV", { tag: ["@CS
   }
 
   await test.step("delivery notes keep one toolbar row", async () => {
-    await page.goto("/inventory?view=delivery");
+    await page.goto("/delivery");
     await page.getByTestId("delivery-tab-notes").click();
     await expect(page.getByTestId("export-delivery-notes-csv")).toBeVisible();
     await expectSingleRowToolbar(page, "export-delivery-notes-csv");

@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import {
   Drawer,
@@ -45,7 +45,13 @@ export function PurchaseOrderViewDrawer({
   const [receiveLines, setReceiveLines] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const invoiceInputRef = useRef<HTMLInputElement>(null);
+  const [editingInvoice, setEditingInvoice] = useState(false);
+  const [invoiceDraft, setInvoiceDraft] = useState("");
+  const [invoiceOrderId, setInvoiceOrderId] = useState<string | null>(order?.id ?? null);
+  if ((order?.id ?? null) !== invoiceOrderId) {
+    setInvoiceOrderId(order?.id ?? null);
+    setEditingInvoice(false);
+  }
   const pdfPreview = usePdfPreview();
 
   if (!isOpen || !order) {
@@ -374,28 +380,96 @@ export function PurchaseOrderViewDrawer({
                 </span>
               </div>
             ) : null}
-            {onToggleInvoiced && order.state !== "cancel" ? (
-              <div className="purchase-invoice-row">
-                <label className="purchase-checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={order.invoiced}
+            {order.state !== "cancel" ? (
+              <div className="purchase-docs-row" data-testid="po-invoiced-row">
+                <span>Hóa đơn</span>
+                {editingInvoice && onToggleInvoiced ? (
+                  <form
+                    className="po-invoice-edit"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const trimmed = invoiceDraft.trim();
+                      const nextNumber = trimmed === "" ? null : trimmed;
+                      const nextInvoiced = nextNumber !== null;
+                      setPending(true);
+                      setErrorMsg("");
+                      void onToggleInvoiced(order.id, nextInvoiced, nextNumber)
+                        .then(() => setEditingInvoice(false))
+                        .catch((err: unknown) => {
+                          setErrorMsg(
+                            err instanceof Error ? err.message : labelFor("refusal", "unknown_error"),
+                          );
+                        })
+                        .finally(() => setPending(false));
+                    }}
+                  >
+                    <input
+                      type="text"
+                      className="purchase-table-input"
+                      value={invoiceDraft}
+                      onChange={(event) => setInvoiceDraft(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setEditingInvoice(false);
+                        }
+                      }}
+                      placeholder={labelFor("invoice", "invoice_number")}
+                      aria-label={labelFor("invoice", "invoice_number")}
+                      data-testid="po-invoice-number-input"
+                      disabled={pending}
+                      autoFocus
+                      onFocus={(event) => event.currentTarget.select()}
+                    />
+                    <button
+                      type="submit"
+                      className="button button--primary button--sm"
+                      data-testid="po-invoice-save"
+                      disabled={pending}
+                    >
+                      Lưu
+                    </button>
+                    <button
+                      type="button"
+                      className="button button--ghost button--sm"
+                      data-testid="po-invoice-cancel"
+                      onClick={() => setEditingInvoice(false)}
+                      disabled={pending}
+                    >
+                      Hủy
+                    </button>
+                  </form>
+                ) : onToggleInvoiced ? (
+                  <button
+                    type="button"
+                    className={
+                      order.invoiced || order.invoiceNumber
+                        ? "po-invoice-trigger is-issued"
+                        : "po-invoice-trigger"
+                    }
                     data-testid="po-toggle-invoiced"
-                    onChange={(e) => onToggleInvoiced(order.id, e.target.checked, invoiceInputRef.current?.value ?? null)}
-                  />
-                  {order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}
-                  {order.invoiceNumber ? ` · ${order.invoiceNumber}` : null}
-                </label>
-                <input
-                  key={`${order.id}:${order.invoiceNumber ?? ""}`}
-                  ref={invoiceInputRef}
-                  type="text"
-                  className="purchase-table-input"
-                  defaultValue={order.invoiceNumber ?? ""}
-                  placeholder={labelFor("invoice", "invoice_number")}
-                  aria-label={labelFor("invoice", "invoice_number")}
-                  data-testid="po-invoice-number-input"
-                />
+                    onClick={() => {
+                      setInvoiceDraft(order.invoiceNumber ?? "");
+                      setEditingInvoice(true);
+                    }}
+                    disabled={pending}
+                  >
+                    {order.invoiceNumber
+                      ? `${labelFor("invoice", "received")} · ${order.invoiceNumber}`
+                      : order.invoiced
+                        ? labelFor("invoice", "received")
+                        : "Nhập hóa đơn"}
+                  </button>
+                ) : (
+                  <span>
+                    {order.invoiceNumber
+                      ? `${labelFor("invoice", "received")} · ${order.invoiceNumber}`
+                      : order.invoiced
+                        ? labelFor("invoice", "received")
+                        : labelFor("invoice", "not_received")}
+                  </span>
+                )}
               </div>
             ) : null}
           </div>

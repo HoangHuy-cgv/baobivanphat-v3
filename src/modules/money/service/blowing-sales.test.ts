@@ -15,7 +15,7 @@ vi.mock("./session.ts", async () => {
   return { ...actual, sessionFor: async () => holders.session };
 });
 
-import { cancelFilmSale, createFilmSale, updateFilmSale } from "./blowing-sales.ts";
+import { cancelFilmSale, createFilmSale, toggleFilmSaleInvoiced, updateFilmSale } from "./blowing-sales.ts";
 
 const NOW = new Date("2026-09-15T03:00:00.000Z");
 const LATER = new Date("2026-10-20T03:00:00.000Z");
@@ -304,5 +304,81 @@ describe("optimistic locking on film sale edits", () => {
 
     const legacy = await answered(await updateFilmSale(env, request(editBody(undefined), "PATCH"), sale.id, NOW));
     expect(legacy.status).toBe(200);
+  });
+});
+
+describe("blowing film sale invoice tracking", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    ({ db, env } = freshDatabase("v3-blowing-sales-invoice-"));
+    db.exec("pragma foreign_keys = on");
+    db.exec(
+      `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
+        `('${FILM}', 'NVL-00090', 'Mang thoi PE', 'mang thoi pe', 'film', 'kg', 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+        `('${PARTNER}', 'DT-00326', 'Tuệ Nhi', 'tuệ nhi', 1, 'prepaid', 0, 'active', 1, 1)`,
+    );
+    signIn("accountant");
+  });
+
+  it("sets and clears invoice number on a posted sale, logs change_log, and rejects cancelled or unauthorized calls", async () => {
+    const created = await answered(
+      await createFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+    );
+    expect(created.status).toBe(201);
+    const sale = created.sale as { id: string; invoiced: boolean; invoiceNumber: string | null };
+    expect(sale.invoiced).toBe(false);
+    expect(sale.invoiceNumber).toBeNull();
+
+    const setRes = await answered(
+      await toggleFilmSaleInvoiced(
+        env,
+        request({ invoiced: true, invoiceNumber: "0009876" }),
+        sale.id,
+        LATER,
+      ),
+    );
+    expect(setRes.status).toBe(200);
+    expect(setRes.sale).toMatchObject({ id: sale.id, invoiced: true, invoiceNumber: "0009876" });
+
+    const logs = db
+      .prepare("select field, before, after from change_log where entity = 'blowing_film_sale' and entity_id = ? order by rowid")
+      .all(sale.id);
+    expect(logs).toEqual([
+      { field: "invoiced", before: "false", after: "true" },
+      { field: "invoice_number", before: "", after: "0009876" },
+    ]);
+
+    const clearRes = await answered(
+      await toggleFilmSaleInvoiced(
+        env,
+        request({ invoiced: false, invoiceNumber: "ignored" }),
+        sale.id,
+        LATER,
+      ),
+    );
+    expect(clearRes.status).toBe(200);
+    expect(clearRes.sale).toMatchObject({ id: sale.id, invoiced: false, invoiceNumber: null });
+
+    signIn("sales");
+    const forbiddenRes = await answered(
+      await toggleFilmSaleInvoiced(env, request({ invoiced: true, invoiceNumber: "0001111" }), sale.id, LATER),
+    );
+    expect(forbiddenRes.status).toBe(403);
+
+    signIn("accountant");
+    const cancelRes = await answered(
+      await cancelFilmSale(env, request({ reason: "sai so lieu" }), sale.id, NOW),
+    );
+    expect(cancelRes.status).toBe(200);
+
+    const onCancelled = await answered(
+      await toggleFilmSaleInvoiced(env, request({ invoiced: true, invoiceNumber: "0002222" }), sale.id, LATER),
+    );
+    expect(onCancelled).toMatchObject({ status: 400, error: "invalid_film_sale_state" });
   });
 });

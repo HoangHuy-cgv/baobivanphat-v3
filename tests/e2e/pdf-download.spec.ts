@@ -72,8 +72,9 @@ async function downloadPdfViaPreview(
   expectedTitle: string,
   expectedName: RegExp,
   capturePreviewPath?: string,
+  triggerTestId = "drawer-print-preview",
 ): Promise<{ file: string; bytes: number }> {
-  await page.getByTestId("drawer-print-preview").click();
+  await page.getByTestId(triggerTestId).click();
   const modal = page.getByTestId("pdf-preview-modal");
   await expect(modal).toBeVisible();
   await expect(modal.getByTestId("pdf-preview-page").first()).toBeVisible({ timeout: 60_000 });
@@ -219,18 +220,34 @@ test("P1 pdf download: Typst preview downloads vector PDF for all eight sheets",
 
   await test.step("three sales sheets download as real PDFs through preview modal", async () => {
     await director.goto(`/sales?open=${orderId}`);
-    await expect(director.getByTestId("sales-print-target")).toBeVisible();
     await expect(director.getByTestId("drawer-print-preview")).toBeVisible();
+    await expect(director.getByTestId("sales-print-contract")).toBeVisible();
+    await expect(director.getByTestId("sales-print-payment-request")).toBeVisible();
     await director
       .locator(".drawer-panel")
       .screenshot({ path: path.join(dir, "pdf-drawer-xuat-in.png") });
     const pickerCases = [
-      { doc: "order", title: "ĐƠN ĐẶT HÀNG", pattern: /-don-dat-hang\.pdf$/, capture: path.join(dir, "pdf-preview-modal-order.png") },
-      { doc: "contract", title: "HỢP ĐỒNG MUA BÁN", pattern: /-hop-dong-mua-ban\.pdf$/ },
-      { doc: "payment_request", title: "THÔNG BÁO THANH TOÁN", pattern: /-thong-bao-thanh-toan\.pdf$/ },
+      {
+        doc: "order",
+        triggerTestId: "drawer-print-preview",
+        title: "ĐƠN ĐẶT HÀNG",
+        pattern: /-don-dat-hang\.pdf$/,
+        capture: path.join(dir, "pdf-preview-modal-order.png"),
+      },
+      {
+        doc: "contract",
+        triggerTestId: "sales-print-contract",
+        title: "HỢP ĐỒNG MUA BÁN",
+        pattern: /-hop-dong-mua-ban\.pdf$/,
+      },
+      {
+        doc: "payment_request",
+        triggerTestId: "sales-print-payment-request",
+        title: "THÔNG BÁO THANH TOÁN",
+        pattern: /-thong-bao-thanh-toan\.pdf$/,
+      },
     ] as const;
     for (const item of pickerCases) {
-      await director.getByTestId("sales-print-target").selectOption(item.doc);
       const full = new RegExp(`^${orderCode}${item.pattern.source}`);
       const saved = await downloadPdfViaPreview(
         director,
@@ -238,6 +255,7 @@ test("P1 pdf download: Typst preview downloads vector PDF for all eight sheets",
         item.title,
         full,
         "capture" in item ? item.capture : undefined,
+        item.triggerTestId,
       );
       manifest.push(`${item.doc}: ${path.basename(saved.file)} (${saved.bytes} bytes)`);
     }

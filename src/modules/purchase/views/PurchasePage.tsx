@@ -43,26 +43,27 @@ export async function purchaseLoader(): Promise<PurchaseLoaderData> {
   const me = await readScreenMe("purchase");
   if (me === null) return { allowed: false };
 
-  const [boardRes, optionsRes] = await Promise.all([
-    apiFetch("/api/purchase/board"),
-    apiFetch("/api/purchase/options"),
-  ]);
+  const screenRes = await apiFetch("/api/purchase/screen");
 
-  if (!boardRes.ok || !optionsRes.ok) {
+  if (!screenRes.ok) {
     return { allowed: false };
   }
 
-  const [board, options] = await Promise.all([
-    readJson<PurchaseBoardData>(boardRes),
-    readJson<PurchaseOptionsData>(optionsRes),
-  ]);
+  const screen = await readJson<PurchaseBoardData & PurchaseOptionsData>(screenRes);
 
   return {
     allowed: true,
     role: me.employee.role,
     actions: me.actions,
-    board,
-    options,
+    board: {
+      orderQueue: screen.orderQueue,
+      silkOrders: screen.silkOrders,
+      stockOrders: screen.stockOrders,
+    },
+    options: {
+      suppliers: screen.suppliers,
+      materials: screen.materials,
+    },
   };
 }
 
@@ -346,6 +347,7 @@ export default function PurchasePage() {
         salesOrderLineId: l.salesOrderLineId,
         productId: l.productId,
         productName: l.productName,
+        brand: l.salesOrder.brand,
         unit: l.unit,
         quantity: String(l.quantity),
         unitPrice: l.unitPrice !== null ? String(l.unitPrice) : null,

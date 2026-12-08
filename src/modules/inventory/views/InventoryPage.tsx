@@ -21,21 +21,23 @@ import {
   useTablePage,
   type CsvColumn,
 } from "../../platform/public.ts";
-import { member } from "../../supply/public.ts";
 import {
   INVENTORY_PERIODS,
+  VAN_PHAT_STOCK_TABS,
+  resolveInventoryGroup,
+  resolveInventoryPeriod,
+  resolveInventoryView,
   type InventoryPeriod,
+  type InventoryScope,
+  type InventoryView,
   type StockGroup,
   type StockStatus,
 } from "../model/inventory.ts";
-import { DeliveryPanel } from "./DeliveryPanel.tsx";
 import { ScrapSaleExport, ScrapSalePanel } from "./ScrapSalePanel.tsx";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
-import type { DeliveryBoard, ScrapSaleView, StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
+import type { ScrapSaleView, StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
 
-export type InventoryView = "stock" | "delivery" | "scrap";
-
-export type InventoryScope = "van_phat" | "blowing_machine";
+export type { InventoryScope, InventoryView };
 
 export type InventoryLoaderData =
   | { allowed: false }
@@ -44,98 +46,50 @@ export type InventoryLoaderData =
       canAdjust: boolean;
       canSellScrap: boolean;
       balance: StockBalanceView;
-      board: DeliveryBoard | null;
       card: StockCardView | null;
       cardError: string | null;
       scrapSales: ScrapSaleView[];
     };
 
 function readView(params: URLSearchParams): InventoryView {
-  const value = params.get("view");
-  if (value === "delivery" || value === "scrap") return value;
-  return "stock";
+  return resolveInventoryView(params, true);
 }
 
 function readPeriod(params: URLSearchParams): InventoryPeriod {
-  const value = params.get("period");
-  return member(INVENTORY_PERIODS, value) ? value : "month";
-}
-
-/** Stock tabs on Kho Van Phat: the four Van Phat/pouch groups. `material` stays an API alias only, not a tab. */
-export const VAN_PHAT_STOCK_TABS: readonly StockGroup[] = [
-  "printed_film",
-  "plain_film",
-  "supplies",
-  "pouch_ngcs",
-];
-
-function readStockTab(params: URLSearchParams): StockGroup {
-  const value = params.get("group");
-  return member(VAN_PHAT_STOCK_TABS, value) ? value : "printed_film";
-}
-
-function resolveView(params: URLSearchParams, scope: InventoryScope, canSellScrap: boolean): InventoryView {
-  const raw = readView(params);
-  if ((raw === "scrap" && !canSellScrap) || (scope === "blowing_machine" && raw === "delivery")) return "stock";
-  return raw;
+  return resolveInventoryPeriod(params);
 }
 
 function resolveGroup(params: URLSearchParams, scope: InventoryScope, view: InventoryView): StockGroup {
-  if (scope === "blowing_machine") return "blowing_machine";
-  if (view === "scrap") return "scrap";
-  return readStockTab(params);
+  return resolveInventoryGroup(params, scope, view);
 }
 
 async function loadInventory(request: Request, scope: InventoryScope): Promise<InventoryLoaderData> {
-  const me = await readScreenMe("inventory");
-  if (me === null) return { allowed: false };
-
-  const canSellScrap = me.actions.includes("record_scrap_sale");
+  const screenPath = scope === "blowing_machine" ? "/api/inventory/blowing-screen" : "/api/inventory/screen";
   const url = new URL(request.url);
-  const view = resolveView(url.searchParams, scope, canSellScrap);
-  const query = new URLSearchParams({
-    period: readPeriod(url.searchParams),
-    group: resolveGroup(url.searchParams, scope, view),
-  });
-  const search = (url.searchParams.get("search") ?? "").trim();
-  if (search !== "") query.set("search", search);
-
-  const response = await apiFetch(`/api/inventory/stock-balance?${query.toString()}`);
-  if (!response.ok) return { allowed: false };
-  const balance = await readJson<StockBalanceView>(response);
-  let board: DeliveryBoard | null = null;
-  if (scope === "van_phat" && view === "delivery") {
-    const boardResponse = await apiFetch("/api/inventory/deliveries");
-    if (boardResponse.ok) board = await readJson<DeliveryBoard>(boardResponse);
+  const query = new URLSearchParams();
+  for (const key of ["view", "period", "group", "search", "card", "warehouse"]) {
+    const value = url.searchParams.get(key);
+    if (value !== null) query.set(key, value);
   }
-  let card: StockCardView | null = null;
-  let cardError: string | null = null;
-  const cardId = (url.searchParams.get("card") ?? "").trim();
-  if (cardId !== "") {
-    const warehouse = url.searchParams.get("warehouse") ?? scope;
-    const cardResponse = await apiFetch(
-      `/api/inventory/stock-card/${encodeURIComponent(cardId)}?warehouse=${encodeURIComponent(warehouse)}`,
-    );
-    if (cardResponse.ok) card = await readJson<StockCardView>(cardResponse);
-    else {
-      const body = await tryReadJson<{ error?: string }>(cardResponse);
-      cardError = body?.error ?? "unknown_error";
-    }
-  }
-  let scrapSales: ScrapSaleView[] = [];
-  if (canSellScrap) {
-    const scrapResponse = await apiFetch("/api/inventory/scrap-sales");
-    if (scrapResponse.ok) scrapSales = (await readJson<{ sales: ScrapSaleView[] }>(scrapResponse)).sales;
-  }
+  const [me, screenResponse] = await Promise.all([
+    readScreenMe("inventory"),
+    apiFetch(`${screenPath}?${query.toString()}`),
+  ]);
+  if (me === null || !screenResponse.ok) return { allowed: false };
+  const screen = await readJson<{
+    balance: StockBalanceView;
+    card: StockCardView | null;
+    cardError: string | null;
+    scrapSales: ScrapSaleView[];
+  }>(screenResponse);
   return {
     allowed: true,
     canAdjust: me.actions.includes("record_stock_adjustment"),
-    canSellScrap,
-    balance,
-    board,
-    card,
-    cardError,
-    scrapSales,
+    canSellScrap: me.actions.includes("record_scrap_sale"),
+    balance: screen.balance,
+    card: screen.card,
+    cardError: screen.cardError,
+    scrapSales: screen.scrapSales,
   };
 }
 
@@ -187,12 +141,10 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const period = readPeriod(params);
   const rawView = readView(params);
   const canSell = data.allowed ? data.canSellScrap : false;
-  const view: InventoryView =
-    (rawView === "scrap" && !canSell) || (isBlowing && rawView === "delivery") ? "stock" : rawView;
+  const view: InventoryView = rawView === "scrap" && !canSell ? "stock" : rawView;
   const group = resolveGroup(params, scope, view);
   const search = params.get("search") ?? "";
   const balance = data.allowed ? data.balance : null;
-  const board = data.allowed ? data.board : null;
   const rows = balance?.rows ?? [];
   const scopedScrapSales = data.allowed ? data.scrapSales.filter((entry) => entry.warehouse === scope) : [];
   const showsTable = view === "stock";
@@ -291,16 +243,6 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
                 {groupLabel(id)}
               </button>
             ))}
-            <button
-              type="button"
-              role="tab"
-              className="tabs__tab"
-              aria-selected={view === "delivery"}
-              data-testid="inventory-view-delivery"
-              onClick={() => setView({ view: "delivery" })}
-            >
-              {labelFor("screen", "delivery")}
-            </button>
             {data.canSellScrap ? (
               <button
                 type="button"
@@ -362,14 +304,6 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
           {stockErrorLabel(cardError)}
         </p>
       )}
-      {view === "delivery" && !isBlowing ? (
-        <DeliveryPanel
-          board={board ?? { candidates: [], notes: [] }}
-          onChanged={async () => {
-            revalidator.revalidate();
-          }}
-        />
-      ) : null}
       {showsTable ? (
         <StockBalanceTable
           rows={rows}

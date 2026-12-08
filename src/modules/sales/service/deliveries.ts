@@ -27,6 +27,7 @@ import {
   parseQuantityMicros,
   QUANTITY_MICROS_SCALE,
   SalesError,
+  type OrderView,
   type PaymentMode,
   type ProductGroup,
 } from "../model/order.ts";
@@ -163,6 +164,93 @@ async function accessoriesDone(env: Env, lineIds: readonly string[]): Promise<bo
     .bind(...unique)
     .all<{ doneAt: number | null }>();
   return (result.results ?? []).every((row) => row.doneAt !== null);
+}
+
+async function readSilkReturnedGoodBatch(
+  env: Env,
+  orderIds: readonly string[],
+): Promise<Map<string, Map<string, number>>> {
+  const byOrder = new Map<string, Map<string, number>>();
+  for (const chunk of chunkOf([...new Set(orderIds)], 50)) {
+    if (chunk.length === 0) continue;
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      "select pl.sales_order_id as orderId, pl.sales_order_line_id as lineId, coalesce(sum(pl.returned_micros), 0) as returned " +
+        "from print_job_line pl join print_job pj on pj.id = pl.print_job_id " +
+        `where pj.state <> 'cancel' and pl.sales_order_id in (${marks}) group by pl.sales_order_line_id`,
+    )
+      .bind(...chunk)
+      .all<{ orderId: string; lineId: string; returned: number }>();
+    for (const row of result.results ?? []) {
+      let lines = byOrder.get(row.orderId);
+      if (lines === undefined) {
+        lines = new Map<string, number>();
+        byOrder.set(row.orderId, lines);
+      }
+      lines.set(row.lineId, Number(row.returned));
+    }
+  }
+  return byOrder;
+}
+
+async function readSilkOutstandingBatch(env: Env, orderIds: readonly string[]): Promise<Map<string, number>> {
+  const outstanding = new Map<string, number>();
+  for (const chunk of chunkOf([...new Set(orderIds)], 50)) {
+    if (chunk.length === 0) continue;
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      "select pl.sales_order_id as orderId, pl.sent_micros as sentMicros, pl.returned_micros as returnedMicros, " +
+        "pl.damaged_micros as damagedMicros from print_job_line pl " +
+        "join print_job pj on pj.id = pl.print_job_id " +
+        `where pj.state <> 'cancel' and pl.sales_order_id in (${marks})`,
+    )
+      .bind(...chunk)
+      .all<{ orderId: string; sentMicros: number; returnedMicros: number; damagedMicros: number }>();
+    for (const row of result.results ?? []) {
+      outstanding.set(
+        row.orderId,
+        (outstanding.get(row.orderId) ?? 0) +
+          printOutstandingMicros({
+            sentMicros: Number(row.sentMicros),
+            returnedMicros: Number(row.returnedMicros),
+            damagedMicros: Number(row.damagedMicros),
+          }),
+      );
+    }
+  }
+  return outstanding;
+}
+
+function chunkOf(values: readonly string[], size: number): string[][] {
+  const chunks: string[][] = [];
+  for (let start = 0; start < values.length; start += size) {
+    chunks.push(values.slice(start, start + size));
+  }
+  return chunks;
+}
+
+async function readAccessoryDoneBatch(
+  env: Env,
+  lineIds: readonly string[],
+): Promise<Map<string, boolean>> {
+  const unique = [...new Set(lineIds.filter((id) => id !== ""))];
+  const doneByLine = new Map<string, boolean>();
+  for (const id of unique) doneByLine.set(id, true);
+  for (const chunk of chunkOf(unique, 50)) {
+    if (chunk.length === 0) continue;
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      "select wo.sales_order_line_id as lineId, wos.done_at as doneAt " +
+        "from work_order wo join work_order_stage wos on wos.work_order_id = wo.id " +
+        `where wo.sales_order_line_id in (${marks}) and wo.state <> 'cancel' and wos.stage = 'accessories'`,
+    )
+      .bind(...chunk)
+      .all<{ lineId: string; doneAt: number | null }>();
+    for (const row of result.results ?? []) {
+      if (row.doneAt === null) doneByLine.set(row.lineId, false);
+    }
+  }
+  return doneByLine;
 }
 
 export async function readDeliveryBlocker(
@@ -586,9 +674,18 @@ export async function readDeliveryBoard(env: Env): Promise<DeliveryBoard> {
     env,
     [...new Set(views.flatMap((view) => view.lines.map((line) => line.productId)))],
   );
+  const saleOrderIds = views.map((view) => view.id);
+  const [silkReturnedByOrder, silkOutstandingByOrder, accessoryDoneByLine] = await Promise.all([
+    readSilkReturnedGoodBatch(env, saleOrderIds),
+    readSilkOutstandingBatch(env, saleOrderIds),
+    readAccessoryDoneBatch(
+      env,
+      views.flatMap((view) => view.lines.map((line) => line.id)),
+    ),
+  ]);
   const candidates: DeliveryCandidate[] = [];
   for (const view of views) {
-    const silkReturned = await readSilkReturnedGood(env, view.id);
+    const silkReturned = silkReturnedByOrder.get(view.id) ?? new Map<string, number>();
     const lines: DeliveryCandidateLine[] = [];
     for (const line of view.lines) {
       const product = products.get(line.productId);
@@ -621,19 +718,40 @@ export async function readDeliveryBoard(env: Env): Promise<DeliveryBoard> {
       });
     }
     if (lines.length === 0) continue;
-    const blocked = await readDeliveryBlocker(
-      env,
-      view.id,
-      lines.map((line) => line.lineId),
-    );
     candidates.push({
       orderId: view.id,
       orderCode: view.code,
       customerName: view.customer.name,
       paymentMode: view.paymentMode,
-      blocked,
+      blocked: blockerForSaleView(view, lines, silkOutstandingByOrder, accessoryDoneByLine),
       lines,
     });
   }
   return { candidates, notes: await readDeliveryNotes(env) };
+}
+
+function blockerForSaleView(
+  view: Pick<
+    OrderView,
+    "id" | "paymentMode" | "orderPaid" | "amountToCollect"
+  >,
+  lines: readonly { lineId: string }[],
+  silkOutstandingByOrder: Map<string, number>,
+  accessoryDoneByLine: Map<string, boolean>,
+): DeliveryBlocker | null {
+  const paymentRefusal = deliveryPaymentRefusal({
+    paymentMode: view.paymentMode,
+    paidMicros: view.orderPaid,
+    amountToCollectMicros: view.amountToCollect,
+  });
+  if (paymentRefusal !== null) return paymentRefusal;
+  if (
+    deliveryWaitingForAccessories({
+      paymentMode: view.paymentMode,
+      accessoryDone: lines.every((line) => accessoryDoneByLine.get(line.lineId) ?? true),
+    })
+  ) {
+    return "accessories_pending";
+  }
+  return silkDeliveryRefusal(silkOutstandingByOrder.get(view.id) ?? 0);
 }

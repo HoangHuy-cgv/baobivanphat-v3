@@ -16,7 +16,7 @@ vi.mock("../../access/public.ts", async () => {
   return { ...actual, resolveEmployeeSession: async () => holders.session };
 });
 
-import { purchaseBoard } from "./board.ts";
+import { purchaseBoard, purchaseScreen } from "./board.ts";
 import { needOf, suggestLines } from "./suggest.ts";
 import {
   cancelPurchaseOrder,
@@ -1148,5 +1148,26 @@ describe("optimistic locking on purchase order edits", () => {
 
     const legacy = await answered(await editPurchaseOrder(env, req(payload(undefined)), order.id));
     expect(legacy.status).toBe(200);
+  });
+});
+
+describe("purchase screen action gate parity", () => {
+  const get = (path: string): Request => new Request(`http://local${path}`);
+
+  it("matches the legacy board's see_supplier_prices_and_payables gate for every role", async () => {
+    for (const role of ["director", "accountant", "workshop_manager", "sales", "warehouse"] as const) {
+      signIn(role);
+      const board = await answered(await purchaseBoard(env, get("/api/purchase/board")));
+      const screen = await answered(await purchaseScreen(env, get("/api/purchase/screen")));
+      expect(screen.status).toBe(board.status);
+    }
+
+    signIn("director");
+    expect((await answered(await purchaseBoard(env, get("/api/purchase/board")))).status).toBe(200);
+    expect((await answered(await purchaseScreen(env, get("/api/purchase/screen")))).status).toBe(200);
+
+    signIn("sales");
+    expect((await answered(await purchaseBoard(env, get("/api/purchase/board")))).status).toBe(403);
+    expect((await answered(await purchaseScreen(env, get("/api/purchase/screen")))).status).toBe(403);
   });
 });

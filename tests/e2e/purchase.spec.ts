@@ -302,7 +302,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await expect(page.locator(".drawer-panel")).toBeVisible();
   await expect(page.getByTestId("silk-dispatch-submit-btn")).toBeVisible();
-  await expect(page.getByTestId("silk-supplier-name")).toHaveText(`In Thanh Tung ${stamp}`);
+  await expect(page.locator(".drawer-panel .drawer-header__title")).toHaveText(`In Thanh Tung ${stamp}`);
   await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_silk_dispatch_1920.png"), fullPage: true, animations: "disabled" });
   await page.getByTestId("silk-dispatch-submit-btn").click();
 

@@ -1,12 +1,12 @@
 import { Form } from "react-router";
 
 import { SmartDate } from "../../platform/public.ts";
-import { withVat } from "../model/order.ts";
+import { lineGoodsFromMicros, withVat } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
-import type { QuotationView } from "../model/quotation.ts";
+import type { QuotationLineView, QuotationView } from "../model/quotation.ts";
 import { MediaThumb } from "./MediaThumb.tsx";
 import { formatAmount } from "./frame.ts";
-import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL } from "./labels.ts";
+import { GROUP_LABEL, PRINT_TYPE_LABEL } from "./labels.ts";
 import {
   formatQuoteMaterial,
   formatQuotePouchSummary,
@@ -33,6 +33,11 @@ export function parseThousands(val: string | number): number {
   return isNaN(num) ? 0 : num;
 }
 
+function quotedLineAmount(line: QuotationLineView): number {
+  if (line.unitPrice === null) return 0;
+  return lineGoodsFromMicros(line.moqMicros ?? line.quantityMicros, line.unitPrice);
+}
+
 export function QuotationSpecCockpit({
   quote,
   hideLines = false,
@@ -43,7 +48,7 @@ export function QuotationSpecCockpit({
   const leadLine = quote.lines[0];
   const leadSpec = leadLine?.spec ?? {};
   const isRoll = quote.productGroup === "laminated_roll";
-  const isCustom = isCustomQuoteGroup(quote.productGroup);
+  const hasPrice = quote.lines.length > 0 && quote.lines.every((line) => line.unitPrice !== null);
   const printDetail =
     quote.printType === "rotogravure"
       ? `${PRINT_TYPE_LABEL[quote.printType]} (${
@@ -107,34 +112,88 @@ export function QuotationSpecCockpit({
       {!hideLines && quote.lines.length > 0 ? (
         <table className="order-lines quote-variant-table" data-testid="quote-view-lines">
           <thead>
-            <tr>
-              <th scope="col">{isCustom ? "Mẫu in / Sản phẩm" : "Sản phẩm / Quy cách"}</th>
-              <th scope="col" className="num">SL dự kiến</th>
-              <th scope="col" className="num">MOQ</th>
-              <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
-            </tr>
+            {hasPrice ? (
+              <tr>
+                <th scope="col">{labelFor("entity", "product")}</th>
+                <th scope="col" className="num">MOQ</th>
+                <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
+                <th scope="col" className="num">{labelFor("money", "line_amount")}</th>
+              </tr>
+            ) : (
+              <tr>
+                <th scope="col">{labelFor("entity", "product")}</th>
+                <th scope="col" className="num">SL dự kiến</th>
+                <th scope="col" className="num">MOQ</th>
+                <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
+              </tr>
+            )}
           </thead>
           <tbody>
-            {quote.lines.map((line) => {
-              const shortName = shortProductName(line.productName, quote.brand);
-              return (
-                <tr key={line.id}>
-                  <td>
-                    <div className="order-line__name">
-                      <strong>{shortName}</strong>
-                      <span className="quote-line-brand-hidden">{line.productName}</span>
-                    </div>
-                  </td>
-                  <td className="num">{quoteQtyLabel(line.quantity, quote.productGroup)}</td>
-                  <td className="num">
-                    {line.moq !== null ? quoteQtyLabel(line.moq, quote.productGroup) : "—"}
-                  </td>
-                  <td className="num">
-                    {line.unitPrice !== null ? formatAmount(line.unitPrice) : "—"}
-                  </td>
-                </tr>
-              );
-            })}
+            {hasPrice ? (
+              <>
+                {quote.lines.map((line) => {
+                  const shortName = shortProductName(line.productName, quote.brand);
+                  return (
+                    <tr key={line.id}>
+                      <td>
+                        <div className="order-line__name">
+                          {shortName}
+                          <span className="quote-line-brand-hidden">{line.productName}</span>
+                        </div>
+                      </td>
+                      <td className="num">
+                        {quoteQtyLabel(line.moq ?? line.quantity, quote.productGroup)}
+                      </td>
+                      <td className="num">
+                        {line.unitPrice !== null ? formatAmount(line.unitPrice) : "—"}
+                      </td>
+                      <td className="num">{formatAmount(quotedLineAmount(line))}</td>
+                    </tr>
+                  );
+                })}
+                {quote.toolAmount > 0 ? (
+                  <tr className="order-line--tool" data-testid="quote-view-tool-row">
+                    <td className="order-line__name">
+                      {quote.printType === "offset"
+                        ? labelFor("work_tool", "plate")
+                        : labelFor("entity", "print_tool")}
+                    </td>
+                    <td className="num">
+                      {quote.printType === "rotogravure" && quote.cylinderQuantity > 0
+                        ? `${quote.cylinderQuantity.toLocaleString("vi-VN")} trục`
+                        : "—"}
+                    </td>
+                    <td className="num">
+                      {quote.printType === "rotogravure" && quote.cylinderUnitPrice > 0
+                        ? formatAmount(quote.cylinderUnitPrice)
+                        : "—"}
+                    </td>
+                    <td className="num">{formatAmount(quote.toolAmount)}</td>
+                  </tr>
+                ) : null}
+              </>
+            ) : (
+              quote.lines.map((line) => {
+                const shortName = shortProductName(line.productName, quote.brand);
+                return (
+                  <tr key={line.id}>
+                    <td>
+                      <div className="order-line__name">
+                        <strong>{shortName}</strong>
+                        <span className="quote-line-brand-hidden">{line.productName}</span>
+                      </div>
+                    </td>
+                    <td className="num">{quoteQtyLabel(line.quantity, quote.productGroup)}</td>
+                    <td className="num">
+                      {line.moq !== null ? quoteQtyLabel(line.moq, quote.productGroup) : "—"}
+                    </td>
+                    <td className="num">
+                      {line.unitPrice !== null ? formatAmount(line.unitPrice) : "—"}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       ) : null}
@@ -143,59 +202,27 @@ export function QuotationSpecCockpit({
 }
 
 export function QuotationPriceBreakdown({ quote }: { quote: QuotationView }) {
-  const unit = GROUP_UNIT[quote.productGroup];
   const hasPrice = quote.lines.length > 0 && quote.lines.every((line) => line.unitPrice !== null);
-  const totalQty = quote.lines.reduce((sum, line) => sum + line.quantity, 0);
-  const goodsTotal = quote.lines.reduce(
-    (sum, line) => sum + Math.round(line.quantity * (line.unitPrice ?? 0)),
-    0,
-  );
-  const firstUnitPrice = quote.lines[0]?.unitPrice ?? null;
-  const uniformUnitPrice =
-    firstUnitPrice !== null && quote.lines.every((line) => line.unitPrice === firstUnitPrice)
-      ? firstUnitPrice
-      : null;
+  const goodsTotal = quote.lines.reduce((sum, line) => sum + quotedLineAmount(line), 0);
   const preVat = goodsTotal + quote.toolAmount;
   const grandTotal = withVat(preVat);
   const vat = grandTotal - preVat;
 
   return (
-    <div className="quote-split-band">
+    <div className="order-summary">
       <MediaThumb printType={quote.printType} designFileKey={quote.designFileKey} />
 
       {hasPrice ? (
-        <div className="quote-breakdown">
-          {uniformUnitPrice !== null ? (
-            <div className="quote-breakdown__row">
-              <span className="sales-hint">Số lượng × Đơn giá:</span>
-              <span className="num">
-                {totalQty.toLocaleString("vi-VN", { maximumFractionDigits: 6 })} {unit} ×{" "}
-                {formatAmount(uniformUnitPrice)}
-              </span>
-            </div>
-          ) : null}
-          <div className="quote-breakdown__row">
-            <span className="sales-hint">Tổng tiền hàng:</span>
-            <span className="num">{formatAmount(goodsTotal)}</span>
-          </div>
-          {quote.toolAmount > 0 ? (
-            <div className="quote-breakdown__row">
-              <span className="sales-hint">
-                {quote.printType === "offset"
-                  ? `${labelFor("field", "plate_fee")}:`
-                  : `Phí trục (${formatAmount(quote.cylinderUnitPrice)} × ${quote.cylinderQuantity} cây):`}
-              </span>
-              <span className="num">{formatAmount(quote.toolAmount)}</span>
-            </div>
-          ) : null}
-          <div className="quote-breakdown__row">
-            <span className="sales-hint">Thuế VAT (8%):</span>
-            <span className="num">{formatAmount(vat)}</span>
-          </div>
-          <div className="quote-breakdown__total">
-            <span>{labelFor("money", "grand_total")}:</span>
-            <span className="num">{formatAmount(grandTotal)}</span>
-          </div>
+        <div className="order-pay">
+          <span className="order-pay__label">Tạm tính</span>
+          <span className="num">{formatAmount(preVat)}</span>
+          <span className="order-pay__label">VAT 8%</span>
+          <span className="num">{formatAmount(vat)}</span>
+          <div className="order-pay__rule" />
+          <span className="order-pay__label order-pay__total">
+            {labelFor("money", "grand_total")}
+          </span>
+          <span className="num order-pay__total">{formatAmount(grandTotal)}</span>
         </div>
       ) : (
         <div className="quote-split-placeholder">
@@ -242,8 +269,17 @@ export function QuotationPricingPanel({
   onRejectReasonChange: (value: string) => void;
 }) {
   const isCustom = isCustomQuoteGroup(quote.productGroup);
+  const needsCylinder = quote.printType === "rotogravure" && quote.hasCylinder === false;
   const firstLine = quote.lines[0];
   const defaultUnitPrice = firstLine ? (priceInputs[firstLine.id]?.unitPrice ?? "") : "";
+  const pricingNote = (
+    <div className="quote-pricing-note">
+      <p>Giá nhập chưa bao gồm VAT 8%.</p>
+      {needsCylinder ? (
+        <p>Số lượng trục mặc định theo số màu in, có thể điều chỉnh.</p>
+      ) : null}
+    </div>
+  );
 
   return (
     <Form
@@ -259,7 +295,7 @@ export function QuotationPricingPanel({
       <table className="order-lines quote-pricing-table" data-testid="quote-view-lines">
         <thead>
           <tr>
-            <th scope="col">{isCustom ? "Mẫu in / Sản phẩm" : "Sản phẩm / Quy cách"}</th>
+            <th scope="col">{labelFor("entity", "product")}</th>
             <th scope="col" className="num">SL dự kiến</th>
             <th scope="col" className="num">MOQ</th>
             <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
@@ -285,7 +321,7 @@ export function QuotationPricingPanel({
               <tr key={line.id}>
                 <td>
                   <div className="order-line__name">
-                    <strong>{shortName}</strong>
+                    {shortName}
                     <span className="quote-line-brand-hidden">{line.productName}</span>
                   </div>
                 </td>
@@ -306,96 +342,109 @@ export function QuotationPricingPanel({
                   />
                 </td>
                 <td className="num">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    aria-label={`Đơn giá ${line.productName}`}
-                    data-testid={`quote-price-input-${index}`}
-                    className="quote-table-input num"
-                    placeholder="Nhập giá..."
-                    value={formatThousands(displayPrice)}
-                    onChange={(event) => {
-                      const val = formatThousands(event.target.value);
-                      onPriceChange(line.id, { unitPrice: val });
-                      if (index === 0 && isCustom) {
-                        for (let i = 1; i < quote.lines.length; i++) {
-                          const other = quote.lines[i];
-                          if (
-                            other &&
-                            (priceInputs[other.id]?.unitPrice === undefined ||
-                              priceInputs[other.id]?.unitPrice === "")
-                          ) {
-                            onPriceChange(other.id, { unitPrice: val });
+                  <label className="quote-table-unit">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      aria-label={`Đơn giá ${line.productName}`}
+                      data-testid={`quote-price-input-${index}`}
+                      className="quote-table-unit__input num"
+                      placeholder="Nhập giá..."
+                      value={formatThousands(displayPrice)}
+                      onChange={(event) => {
+                        const val = formatThousands(event.target.value);
+                        onPriceChange(line.id, { unitPrice: val });
+                        if (index === 0 && isCustom) {
+                          for (let i = 1; i < quote.lines.length; i++) {
+                            const other = quote.lines[i];
+                            if (
+                              other &&
+                              (priceInputs[other.id]?.unitPrice === undefined ||
+                                priceInputs[other.id]?.unitPrice === "")
+                            ) {
+                              onPriceChange(other.id, { unitPrice: val });
+                            }
                           }
                         }
-                      }
-                    }}
-                  />
+                      }}
+                    />
+                    <span className="quote-table-unit__unit">đ</span>
+                  </label>
                 </td>
               </tr>
             );
           })}
+
+          {needsCylinder ? (
+            <tr className="order-line--tool">
+              <td className="order-line__name">{labelFor("entity", "print_tool")}</td>
+              <td className="num">{quote.colorCount ? `${quote.colorCount} màu` : "—"}</td>
+              <td className="num">
+                <label className="quote-table-unit">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label="Số lượng trục"
+                    data-testid="quote-price-cyl-qty"
+                    className="quote-table-unit__input num"
+                    placeholder="1"
+                    value={formatThousands(cylQtyInput || String(quote.colorCount ?? 1))}
+                    onChange={(event) => onCylQtyChange(String(parseThousands(event.target.value)))}
+                  />
+                  <span className="quote-table-unit__unit">trục</span>
+                </label>
+              </td>
+              <td className="num">
+                <label className="quote-table-unit">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={labelFor("field", "print_tool_price")}
+                    data-testid="quote-price-cyl-unit"
+                    className="quote-table-unit__input num"
+                    placeholder="Giá trục..."
+                    value={formatThousands(cylPriceInput)}
+                    onChange={(event) => onCylPriceChange(formatThousands(event.target.value))}
+                  />
+                  <span className="quote-table-unit__unit">đ</span>
+                </label>
+              </td>
+            </tr>
+          ) : null}
+
+          {quote.printType === "offset" ? (
+            <tr className="order-line--tool">
+              <td className="order-line__name">{labelFor("work_tool", "plate")}</td>
+              <td className="num">—</td>
+              <td className="num">—</td>
+              <td className="num">
+                <label className="quote-table-unit">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={labelFor("field", "plate_fee")}
+                    data-testid="quote-price-plate-fee"
+                    className="quote-table-unit__input num"
+                    placeholder="Phí khuôn..."
+                    value={formatThousands(plateFeeInput)}
+                    onChange={(event) => onPlateFeeChange(formatThousands(event.target.value))}
+                  />
+                  <span className="quote-table-unit__unit">đ</span>
+                </label>
+              </td>
+            </tr>
+          ) : null}
         </tbody>
       </table>
 
       {quote.designFileKey ? (
-        <div className="quote-pricing-thumb">
+        <div className="order-summary">
           <MediaThumb printType={quote.printType} designFileKey={quote.designFileKey} />
-          <span className="sales-hint">{quote.designFileKey}</span>
+          {pricingNote}
         </div>
-      ) : null}
-
-      {quote.printType === "rotogravure" && quote.hasCylinder === false ? (
-        <div className="quote-pricing-tool-row">
-          <label className="quote-inline-unit">
-            <span className="quote-inline-unit__label">Giá trục chưa VAT</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              aria-label={labelFor("field", "print_tool_price")}
-              data-testid="quote-price-cyl-unit"
-              className="quote-inline-unit__input num"
-              placeholder="0"
-              value={formatThousands(cylPriceInput)}
-              onChange={(event) => onCylPriceChange(formatThousands(event.target.value))}
-            />
-            <span className="quote-inline-unit__unit">đ</span>
-          </label>
-          <label className="quote-inline-unit">
-            <span className="quote-inline-unit__label">Số lượng trục</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              aria-label="Số lượng trục"
-              data-testid="quote-price-cyl-qty"
-              className="quote-inline-unit__input num"
-              placeholder="1"
-              value={formatThousands(cylQtyInput || String(quote.colorCount ?? 1))}
-              onChange={(event) => onCylQtyChange(String(parseThousands(event.target.value)))}
-            />
-            <span className="quote-inline-unit__unit">trục</span>
-          </label>
-        </div>
-      ) : null}
-
-      {quote.printType === "offset" ? (
-        <div className="quote-pricing-tool-row quote-pricing-tool-row--single">
-          <label className="quote-inline-unit">
-            <span className="quote-inline-unit__label">{labelFor("field", "plate_fee")}</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              aria-label={labelFor("field", "plate_fee")}
-              data-testid="quote-price-plate-fee"
-              className="quote-inline-unit__input num"
-              placeholder="0"
-              value={formatThousands(plateFeeInput)}
-              onChange={(event) => onPlateFeeChange(formatThousands(event.target.value))}
-            />
-            <span className="quote-inline-unit__unit">đ</span>
-          </label>
-        </div>
-      ) : null}
+      ) : (
+        pricingNote
+      )}
 
       {rejectOpen ? (
         <input

@@ -165,6 +165,12 @@ export type MoneyCommand =
     }
   | { kind: "cancel-film-sale"; saleId: string; reason: string }
   | {
+      kind: "toggle-film-sale-invoiced";
+      saleId: string;
+      invoiced: boolean;
+      invoiceNumber?: string | null | undefined;
+    }
+  | {
       kind: "create-film-purchase";
       partnerId: string;
       materialId: string;

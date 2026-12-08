@@ -11,6 +11,7 @@ import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { listSupplierDocuments, type SupplierDocument } from "../../supply/public.ts";
 import { isRecord } from "./session.ts";
+import type { BoardReads } from "./board-reads.ts";
 
 type PayableBoard = { total: number; partners: PayablePartner[] };
 
@@ -67,21 +68,16 @@ function groupPayables(
   return { total: rows.reduce((sum, row) => sum + row.payable, 0), partners: rows };
 }
 
-export async function payablesByPartner(env: Env): Promise<PayableBoard> {
-  const [documents, allocations, partners] = await Promise.all([
-    listSupplierDocuments(env),
-    listSupplierAllocations(env),
-    listPartners(env),
-  ]);
-  return groupPayables(documents, allocations, partners);
+export async function payablesByPartner(env: Env, reads?: BoardReads): Promise<PayableBoard> {
+  const documents = reads?.supplierDocuments ?? (await listSupplierDocuments(env));
+  const allocations = reads?.supplierAllocations ?? (await listSupplierAllocations(env));
+  return groupPayables(documents, allocations, reads?.partners ?? (await listPartners(env)));
 }
 
-export async function blowingPayablesByPartner(env: Env): Promise<PayableBoard> {
-  const [documents, allocations, partners] = await Promise.all([
-    listSupplierDocuments(env),
-    listSupplierAllocations(env),
-    listPartners(env),
-  ]);
+export async function blowingPayablesByPartner(env: Env, reads?: BoardReads): Promise<PayableBoard> {
+  const documents = reads?.supplierDocuments ?? (await listSupplierDocuments(env));
+  const allocations = reads?.supplierAllocations ?? (await listSupplierAllocations(env));
+  const partners = reads?.partners ?? (await listPartners(env));
   return groupPayables(
     documents.filter((document) => document.unit === "blowing_machine"),
     allocations,
