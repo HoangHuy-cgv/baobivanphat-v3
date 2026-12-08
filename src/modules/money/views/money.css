@@ -362,7 +362,12 @@
 .invoice-edit-input::placeholder {
   color: var(--text-faint);
   font-size: var(--text-xs);
-  font-weight: var(--weight-normal);
+  font-weight: var(--weight-regular);
+}
+
+.invoice-edit-input:focus {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 1px 0 0 var(--primary);
 }
 
 .catalog-table tbody td.tone-primary,
@@ -843,5 +848,9 @@
   .invoice-edit-input,
   .money-pending-pill {
     min-height: 36px;
+  }
+
+  .invoice-edit-input {
+    font-size: 16px;
   }
 }

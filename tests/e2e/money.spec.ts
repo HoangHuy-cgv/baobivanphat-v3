@@ -137,6 +137,8 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   await expect(invoiceChip).toContainText("Nhập hóa đơn");
   await invoiceChip.click();
   const orderInvoiceInput = childRow.getByTestId(`order-invoice-number-${order.id}`);
+  await expect(orderInvoiceInput).toBeFocused();
+  await childRow.screenshot({ path: `${test.info().outputDir}/money-invoice-edit-focused.png` });
   await orderInvoiceInput.fill("0001284");
   await orderInvoiceInput.press("Enter");
   await expect(childRow.getByTestId(`order-invoice-${order.id}`)).toContainText("0001284");
