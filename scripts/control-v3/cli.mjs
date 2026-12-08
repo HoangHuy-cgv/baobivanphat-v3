@@ -35,15 +35,15 @@ export function printHelp(stream = process.stdout) {
   stream.write(`control-v3: drive the running app through the repo's Playwright install.
 
 Usage
-  node scripts/control-v3.mjs doctor
-  node scripts/control-v3.mjs open <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--dry-run]
-  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--before] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs maintain [--viewport <preset|WxH>] [--dry-run]
-  node scripts/control-v3.mjs labels [--phone <phone>] [--simulate-mismatch <route>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs measure [--interactions <list>] [--repetitions <n>] [--phone <phone>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs session [--phone <phone>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs doctor [--isolated] [--fresh] [--base-url <url>]
+  node scripts/control-v3.mjs open <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--allow-empty] [--viewport <preset|WxH>] [--isolated] [--fresh] [--base-url <url>] [--dry-run]
+  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--before] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--allow-empty] [--viewport <preset|WxH>] [--out <dir>] [--isolated] [--fresh] [--base-url <url>] [--dry-run]
+  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--allow-empty] [--viewport <preset|WxH>] [--out <dir>] [--isolated] [--fresh] [--base-url <url>] [--dry-run]
+  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--allow-empty] [--viewport <preset|WxH>] [--out <dir>] [--isolated] [--fresh] [--base-url <url>] [--dry-run]
+  node scripts/control-v3.mjs maintain [--viewport <preset|WxH>] [--isolated] [--fresh] [--base-url <url>] [--dry-run]
+  node scripts/control-v3.mjs labels [--phone <phone>] [--simulate-mismatch <route>] [--viewport <preset|WxH>] [--out <dir>] [--isolated] [--fresh] [--base-url <url>] [--dry-run]
+  node scripts/control-v3.mjs measure [--interactions <list>] [--repetitions <n>] [--phone <phone>] [--viewport <preset|WxH>] [--out <dir>] [--isolated] [--fresh] [--base-url <url>] [--dry-run]
+  node scripts/control-v3.mjs session [--phone <phone>] [--viewport <preset|WxH>] [--out <dir>] [--isolated] [--fresh] [--base-url <url>] [--dry-run]
   node scripts/control-v3.mjs --help
 
 Commands
@@ -117,8 +117,14 @@ Options
   --expect-no-text <text>  Exit 1 when the page body contains <text>; use it to reject
                            a refusal alert such as "Không có quyền".
                            Empty-state guard: exit 1 when the body shows "Chưa có dữ liệu"
-                           unless --expect-text names it; an action drive that lands on
-                           no rows proves nothing.
+                           unless --allow-empty is passed, an interactive action ran, or
+                           --expect-text names it.
+  --allow-empty     Permit "Chưa có dữ liệu" empty-state screens when inspecting an unpopulated route.
+  --isolated        Boot an ephemeral isolated Vite/D1 server on .cloudflare/state-control,
+                    apply drizzle/ migrations, auto-seed if needed, and tear down on exit.
+                    Also used automatically when :5173 is down and no base URL is set.
+  --fresh           Wipe .cloudflare/state-control before booting the isolated server (implies --isolated).
+  --base-url <url>  Target a running server URL explicitly instead of :5173 or isolated auto-boot.
   --viewport <val>  Browser viewport preset ("desktop" 1920x1080 default, or "<width>x<height>").
   --out <dir>       Directory for this run's evidence, relative to the repo root
                     (default ${DEFAULT_OUT}). Written by snapshot, console, network-log,
@@ -154,6 +160,10 @@ export function parseArgs(rest, command) {
     repetitions: null,
     simulateMismatch: null,
     out: null,
+    baseUrl: null,
+    isolated: false,
+    fresh: false,
+    allowEmpty: false,
     viewport: VIEWPORT_PRESETS.desktop,
     viewportGiven: false,
   };
@@ -274,6 +284,27 @@ export function parseArgs(rest, command) {
       if (!next) throw new ControlError("--simulate-mismatch requires a route");
       options.simulateMismatch = next;
       i += 1;
+    } else if (arg === "--allow-empty") {
+      options.allowEmpty = true;
+    } else if (arg === "--isolated") {
+      options.isolated = true;
+    } else if (arg === "--fresh") {
+      options.fresh = true;
+      options.isolated = true;
+    } else if (arg === "--base-url") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--base-url requires a URL");
+      let parsed;
+      try {
+        parsed = new URL(next);
+      } catch {
+        throw new ControlError(`--base-url is not a valid URL: ${next}`);
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        throw new ControlError("--base-url must use http:// or https://");
+      }
+      options.baseUrl = next.replace(/\/+$/, "");
+      i += 1;
     } else if (arg === "--out") {
       const next = rest[i + 1];
       if (!next) throw new ControlError("--out requires a directory");
@@ -292,6 +323,9 @@ export function parseArgs(rest, command) {
   }
   if (options.pendingSelect !== null) {
     throw new ControlError(`--select ${options.pendingSelect} requires its --option text`);
+  }
+  if (options.isolated && options.baseUrl !== null) {
+    throw new ControlError("--isolated and --fresh cannot be combined with --base-url");
   }
   return { flags, options, positionals };
 }

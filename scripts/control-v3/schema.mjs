@@ -50,9 +50,9 @@ export async function appliedMigrations(base, databaseId) {
   }
 }
 
-export async function schemaDrift(base) {
+export async function schemaDrift(base, databaseName = "DB") {
   const files = await migrationFiles();
-  const databaseId = await databaseUuid(base);
+  const databaseId = await databaseUuid(base, databaseName);
   if (databaseId === null) return { databaseId: null, applied: 0, pending: [] };
   const applied = await appliedMigrations(base, databaseId);
   const pending = pendingNames(files, applied);

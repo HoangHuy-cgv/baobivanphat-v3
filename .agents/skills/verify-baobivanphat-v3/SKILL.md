@@ -20,16 +20,18 @@ A passing screen proves one executed path. It is not a proof of every entry poin
 
 ## Preconditions
 
-The app the operator opens is `http://localhost:5173`. Port, seeding, and state rules are owned by `AGENTS.md` (`## Commands`) and apply to every drive below.
+Run `control-v3` in one shot with `--isolated` (no manual `pnpm dev` or `pkill` needed):
 
-```powershell
-pnpm dev
-node scripts/control-v3.mjs doctor
+```bash
+node scripts/control-v3.mjs doctor --isolated --fresh
+node scripts/control-v3.mjs snapshot / --isolated --allow-empty
 ```
 
-Readiness: `GET /api/access/me` answers `401` when the worker is up and you are anonymous. `doctor` exits `0` only when `usable` is `true`. Its default `url` is `http://localhost:5173`; `CONTROL_BASE_URL` or `VERIFY_BASE_URL` can select another running instance.
+`--isolated` picks a free port, boots an ephemeral Vite/D1 worker backed by `.cloudflare/state-control` (never touching `.cloudflare/state` or `.cloudflare/state-e2e`), runs `db-migrate.mjs`, checks dev session for `0901000003` and auto-seeds via `POST /api/dev/seed` using `DEV_SEED_KEY` from env or `.dev.vars`, runs the command, and tears down its entire process group on exit. Pass `--fresh` to wipe `.cloudflare/state-control` first. When no `--base-url`, `CONTROL_BASE_URL`, or `VERIFY_BASE_URL` is set and `http://localhost:5173` is unreachable, `control-v3` auto-boots isolated mode automatically.
 
-`POST /api/dev/seed` answers `409 {"error":"real_data_present"}` on a database that carries the import marker, `404` when `DEV_SEED_KEY` is unset, and reseeds only when the `x-seed-key` header matches. A wipe of `.cloudflare/state` destroys imported data that is not reproducible. `pnpm test:e2e` uses its own `.cloudflare/state-e2e`; it never touches `.cloudflare/state`.
+When targeting a live dev instance (`pnpm dev` at `http://localhost:5173`), pass `--base-url <url>` or set `CONTROL_BASE_URL` / `VERIFY_BASE_URL`. Readiness: `GET /api/access/me` answers `401` when the worker is up and you are anonymous, and `doctor` exits `0` only when `usable` is `true` (including `seeded: true` for `0901000003`).
+
+`POST /api/dev/seed` answers `409 {"error":"real_data_present"}` on a database that carries the import marker, `404` when `DEV_SEED_KEY` is unset, and reseeds only when the `x-seed-key` header matches. A wipe of `.cloudflare/state` destroys imported data that is not reproducible. `pnpm test:e2e` uses `.cloudflare/state-e2e`, and `control-v3 --isolated` uses `.cloudflare/state-control`; neither touches `.cloudflare/state`.
 
 ## Evidence paths
 
@@ -85,6 +87,8 @@ node scripts/control-v3.mjs session --phone 0901000004
 - `--phone none` runs anonymous, for screens with no sign-in. Default phone is `0901000003`; see [references/helpers.md](references/helpers.md) for the full flag table.
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for animations and network to go quiet. `--click` takes a testid only; never CSS, DOM position, or coordinates.
 - `--viewport <preset|WxH>` sets the browser viewport (`desktop` = `1920x1080`, or a custom `WxH`).
+- `--allow-empty` permits `"Chưa có dữ liệu"` empty-state screens on unpopulated routes (interactive drives with `--click`/`--fill`/`--select`/`--press` also skip the empty-state guard automatically).
+- `--isolated` / `--fresh` / `--base-url <url>` control server targeting (`--isolated` manages `.cloudflare/state-control` in one shot; `--fresh` wipes it before boot).
 - `--dry-run` prints the plan, the expectation, and every path it would write without launching Chromium or writing files.
 
 ### `maintain`
@@ -139,14 +143,14 @@ For an interaction change, add the before/after image. A reader who cannot read 
 
 ## Cleanup
 
-- Kill what you started, by job id or PID tree. On Windows: `taskkill /PID <pid> /T /F`. On POSIX: `kill -- -<pgid>`. Never kill by image name; the dev server, the e2e server, and the user's editor all run `node`.
+- Prefer 1-shot `node scripts/control-v3.mjs ... --isolated` instead of starting `pnpm dev` manually; `control-v3` stops its own Vite/workerd process group on exit or signal and keeps `.cloudflare/state-control` isolated from `.cloudflare/state` and `.cloudflare/state-e2e`.
 - `pnpm test:e2e` stops its own server. It leaves `.cloudflare/state-e2e` on disk, which the next run wipes.
-- Do not create a second state directory or a second dev server to look at the app.
+- If you ever started another process manually, kill only by job id or PID tree (`taskkill /PID <pid> /T /F` on Windows, `kill -- -<pgid>` on POSIX); never kill by image name.
 - Leave `.audit/evidence/` and everything under it alone. Evidence outlives the teardown.
 
 ## Helpers
 
-Signatures and behavior of the helpers are in [references/helpers.md](references/helpers.md). Fixture employees, the temporary password, and route aliases are in [references/fixtures.md](references/fixtures.md). Seed the sales-journey fixture (reseed plus material, postpaid partner, priced product, BOM) with exactly one command: `DEV_SEED_KEY="$(grep DEV_SEED_KEY .dev.vars | cut -d= -f2)" node .agents/skills/verify-baobivanphat-v3/scripts/fixture-sales.mjs`.
+Signatures and behavior of the helpers are in [references/helpers.md](references/helpers.md). Fixture employees, the temporary password, and route aliases are in [references/fixtures.md](references/fixtures.md). When populated sales-journey rows (material, postpaid partner, priced product, BOM) are needed against a running dev server (`pnpm dev` or `CONTROL_BASE_URL=...`), seed them with: `DEV_SEED_KEY="$(grep DEV_SEED_KEY .dev.vars | cut -d= -f2)" node .agents/skills/verify-baobivanphat-v3/scripts/fixture-sales.mjs`.
 
 ## Feature map
 

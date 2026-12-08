@@ -12,7 +12,10 @@ export declare function runSql(
 
 export declare function appliedMigrations(base: string, databaseId: string): Promise<string[]>;
 
-export declare function schemaDrift(base: string): Promise<{
+export declare function schemaDrift(
+  base: string,
+  databaseName?: string,
+): Promise<{
   databaseId: string | null;
   applied: number;
   pending: string[];

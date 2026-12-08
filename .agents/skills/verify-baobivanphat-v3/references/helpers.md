@@ -21,6 +21,10 @@ Read this when a helper's signature or exit behaviour matters. The procedure is 
 | `--expect-no-text <text>` | Exit `1` when the body contains the text; use it to reject a refusal alert such as `Không có quyền` |
 | `--before` | With `--click`, write `<stem>.before.png` before the click; the report carries `beforePng` |
 | `--phone none` | Anonymous run; the report records `auth: anonymous` instead of `dev-session` |
+| `--allow-empty` | Permit `"Chưa có dữ liệu"` empty-state screens when inspecting an unpopulated route (interactive action drives also skip the empty-state guard) |
+| `--isolated` | Boot an ephemeral Vite/D1 server on `.cloudflare/state-control`, migrate, auto-seed `0901000003`, and tear down on exit |
+| `--fresh` | Wipe `.cloudflare/state-control` before booting the isolated server (implies `--isolated`) |
+| `--base-url <url>` | Target a running app URL explicitly instead of `:5173` or isolated auto-boot |
 
 A body containing `Không có quyền` fails by default. Pass `--expect-text "Không có quyền"` when the refusal is the behavior under test.
 
