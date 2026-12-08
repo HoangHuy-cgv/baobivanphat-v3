@@ -7,6 +7,7 @@ export interface PrBodyOptions {
   after?: string;
   metric?: string;
   pin?: string;
+  noDoc?: string;
   ui: boolean;
 }
 

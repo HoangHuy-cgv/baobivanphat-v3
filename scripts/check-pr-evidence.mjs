@@ -40,6 +40,14 @@ const REQUIRED = [
 const INTERACTION = "PR này đổi màn hình hoặc hành vi";
 const NO_INTERACTION = "PR này không đổi tương tác";
 
+// A behavior change (src/, api/, app/) must move its document with it:
+// docs/business/, the user-POV feature map, or docs/BACKLOG.md — or say why
+// not in one validated "No-doc:" line. Docs, tests, and scripts alone move no
+// behavior, so they never trip this gate.
+const BEHAVIOR_PATTERN = /^(?:src|api|app)\//;
+const DOC_TOUCH_PATTERN =
+  /^(?:docs\/business\/|\.agents\/skills\/verify-baobivanphat-v3\/features\/|docs\/BACKLOG\.md$)/;
+
 const DEFAULT_REPO = "HoangHuy-cgv/baobivanphat-v3";
 
 const ARTIFACT_PATH_PATTERN =
@@ -145,6 +153,35 @@ function shaMatches(lineShas, headSha) {
   );
 }
 
+// Doc-touch gate: when behavior files move, the document that owns the
+// behavior moves with them, or the body says why not. changedFiles is null
+// when the caller has no file list (a local dry run): with nothing to judge,
+// the gate stays silent. An empty list is a real answer (docs-only diff) and
+// passes.
+export function checkDocTouch(changedFiles, lines) {
+  if (changedFiles === null || changedFiles === undefined) return [];
+  const touched = changedFiles
+    .map((file) => String(file).trim())
+    .filter(Boolean);
+  if (!touched.some((file) => BEHAVIOR_PATTERN.test(file))) return [];
+  if (touched.some((file) => DOC_TOUCH_PATTERN.test(file))) return [];
+  const body = Array.isArray(lines)
+    ? lines
+    : String(lines ?? "").split(/\r?\n/);
+  const reason = lineValue(body, "No-doc");
+  if (reason === null) {
+    const sample = touched
+      .filter((file) => BEHAVIOR_PATTERN.test(file))
+      .slice(0, 3)
+      .join(", ");
+    return [
+      `đổi ${sample} mà không chạm docs/business/, feature-map, hoặc docs/BACKLOG.md: chạm doc hoặc thêm dòng "- No-doc: <lý do>"`,
+    ];
+  }
+  if (reason.length < 10) return ['dòng "No-doc" chưa có nội dung thật'];
+  return [];
+}
+
 export function liveRunInspector({ repo, runId }) {
   const out = execFileSync(
     "gh",
@@ -157,6 +194,7 @@ export function liveRunInspector({ repo, runId }) {
 
 export function checkEvidence(body, options = {}) {
   const { ui = false, runInspector, fileChecker } = options;
+  const changedFiles = options.changedFiles ?? null;
   const expectedRepo =
     options.expectedRepo ?? process.env.GITHUB_REPOSITORY ?? DEFAULT_REPO;
   const headSha = options.headSha ?? process.env.PR_HEAD_SHA ?? null;
@@ -292,6 +330,8 @@ export function checkEvidence(body, options = {}) {
     }
   }
 
+  failures.push(...checkDocTouch(changedFiles, lines));
+
   if (ui) {
     const beforeAfter = lineValue(lines, "Trước/Sau");
     if (beforeAfter === null) {
@@ -315,6 +355,10 @@ function main() {
   const body = process.env.PR_BODY ?? "";
   const ui = process.env.PR_UI === "true";
   const options = { ui };
+  const changedRaw = process.env.PR_CHANGED_FILES ?? "";
+  if (changedRaw.trim() !== "") {
+    options.changedFiles = changedRaw.split(/\r?\n/);
+  }
   if (process.env.GH_TOKEN) {
     options.runInspector = liveRunInspector;
   }
