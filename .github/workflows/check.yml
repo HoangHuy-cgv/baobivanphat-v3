@@ -297,7 +297,15 @@ jobs:
             if [ "$tier" = "module" ] && [ -n "$module" ]; then
               # One isolated module never needs full-app E2E: run its own
               # specs on one shard, or skip E2E when it has no dedicated specs.
-              if [ -n "$module_specs" ] && [ "$(printf '%s' "$module_specs" | wc -w)" -le 8 ]; then
+              # Fail-closed: a targeted set over the 8-spec cap escalates to
+              # full tier (full check + full 3-shard E2E), never zero E2E.
+              spec_count=$(printf '%s' "$module_specs" | wc -w)
+              if [ -n "$module_specs" ] && [ "$spec_count" -le 8 ]; then
+                browser=true
+              elif [ -n "$module_specs" ]; then
+                tier="full"
+                module=""
+                module_specs=""
                 browser=true
               else
                 browser=false

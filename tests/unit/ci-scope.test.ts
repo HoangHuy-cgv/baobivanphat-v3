@@ -193,6 +193,17 @@ describe("ci-tier", () => {
     ).toEqual(["tests/e2e/inventory.spec.ts", "tests/e2e/quotations.spec.ts"]);
   });
 
+  it("escalates an oversized module spec set (> 8 specs) to the full tier", () => {
+    // catalog already maps 8 specs; one extra touched spec makes 9, which
+    // must fail closed to full (full check + full 3-shard E2E), never zero E2E.
+    expect(
+      classifyTier([
+        "src/modules/catalog/views/CatalogPage.tsx",
+        "tests/e2e/sales.spec.ts",
+      ]).tier,
+    ).toBe("full");
+  });
+
   it("keeps print-only changes on the full check tier", () => {
     expect(
       classifyTier([

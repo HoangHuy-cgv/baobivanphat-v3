@@ -163,20 +163,30 @@ export function classifyTier(changedFiles) {
   if (modules.size === 1) {
     const [module] = modules;
     if (SINGLE_MODULE_ALLOWLIST.has(module)) {
+      const specs = moduleE2eSpecs(module, files);
+      // Fail-closed: an oversized targeted set (> 8 specs) escalates to
+      // full tier so the PR runs full check + full 3-shard E2E, never zero E2E.
+      if (specs.length > 8) {
+        return { tier: "full", module: null, unit: [], specs: [] };
+      }
       return {
         tier: "module",
         module,
         unit: [`src/modules/${module}`, UNIT_GUARD_DIR],
-        specs: moduleE2eSpecs(module, files),
+        specs,
       };
     }
   }
   if (modules.size === 0 && hasSpecOnly) {
+    const specs = moduleE2eSpecs("__none__", files);
+    if (specs.length > 8) {
+      return { tier: "full", module: null, unit: [], specs: [] };
+    }
     return {
       tier: "module",
       module: null,
       unit: [UNIT_GUARD_DIR],
-      specs: moduleE2eSpecs("__none__", files),
+      specs,
     };
   }
   return { tier: "full", module: null, unit: [], specs: [] };
