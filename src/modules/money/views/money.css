@@ -339,52 +339,35 @@
 .invoice-edit-form {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   width: 100%;
-  max-width: 168px;
+  max-width: 104px;
 }
 
 .invoice-edit-input {
-  flex: 1;
+  width: 96px;
   min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--primary);
-  background: var(--card);
+  padding: 2px 2px 3px;
+  border: 0;
+  border-bottom: 1.5px solid var(--primary);
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
   font-family: var(--font);
-  font-size: var(--text-compact);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   outline: none;
-  box-shadow: 0 0 0 2px var(--ring);
 }
 
 .invoice-edit-input::placeholder {
   color: var(--text-faint);
-}
-
-.invoice-edit-save {
-  flex-shrink: 0;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--radius-md);
-  border: 0;
-  background: var(--primary);
-  color: var(--primary-fg);
-  font-family: var(--font);
   font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
+  font-weight: var(--weight-regular);
 }
 
-.invoice-edit-save:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.invoice-edit-save:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.invoice-edit-input:focus {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 1px 0 0 var(--primary);
 }
 
 .catalog-table tbody td.tone-primary,
@@ -863,8 +846,11 @@
 
   .invoice-chip,
   .invoice-edit-input,
-  .invoice-edit-save,
   .money-pending-pill {
     min-height: 36px;
+  }
+
+  .invoice-edit-input {
+    font-size: 16px;
   }
 }

@@ -22,9 +22,11 @@ export function InvoiceNumberCell({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(invoiceNumber ?? "");
-  const formRef = useRef<HTMLFormElement>(null);
+  const closedRef = useRef(false);
 
   function commit() {
+    if (closedRef.current) return;
+    closedRef.current = true;
     const trimmed = draft.trim();
     const nextNumber = trimmed === "" ? null : trimmed;
     const nextInvoiced = nextNumber !== null;
@@ -37,17 +39,11 @@ export function InvoiceNumberCell({
   if (editing) {
     return (
       <form
-        ref={formRef}
         className="invoice-edit-form"
         onClick={(event) => event.stopPropagation()}
         onSubmit={(event) => {
           event.preventDefault();
           commit();
-        }}
-        onBlur={(event) => {
-          if (!formRef.current?.contains(event.relatedTarget as Node | null)) {
-            commit();
-          }
         }}
       >
         <input
@@ -58,9 +54,11 @@ export function InvoiceNumberCell({
           value={draft}
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
+              closedRef.current = true;
               setEditing(false);
             }
           }}
@@ -68,14 +66,6 @@ export function InvoiceNumberCell({
           aria-label={labelFor("invoice", "invoice_number")}
           disabled={disabled}
         />
-        <button
-          type="submit"
-          className="invoice-edit-save"
-          data-testid={`${testIdPrefix}-save-${id}`}
-          disabled={disabled}
-        >
-          Lưu
-        </button>
       </form>
     );
   }
@@ -90,6 +80,7 @@ export function InvoiceNumberCell({
       disabled={disabled}
       onClick={(event) => {
         event.stopPropagation();
+        closedRef.current = false;
         setDraft(invoiceNumber ?? "");
         setEditing(true);
       }}

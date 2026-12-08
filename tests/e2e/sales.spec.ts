@@ -577,7 +577,7 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
           new URL(res.url()).pathname === `/api/sales/orders/${rotoId}/invoiced` &&
           res.request().method() === "POST",
       ),
-      accountant.getByTestId("sales-invoice-save").click(),
+      accountant.getByTestId("sales-invoice-number-input").press("Enter"),
     ]);
     expect(invRes.status()).toBe(200);
     await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("Đã xuất");
@@ -612,7 +612,7 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
           new URL(res.url()).pathname === `/api/sales/orders/${rotoId}/invoiced` &&
           res.request().method() === "POST",
       ),
-      accountant.getByTestId("sales-invoice-save").click(),
+      accountant.getByTestId("sales-invoice-number-input").blur(),
     ]);
     expect(unmarkRes.status()).toBe(200);
     await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Nhập hóa đơn");

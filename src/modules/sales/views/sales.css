@@ -952,32 +952,33 @@
 .sales-invoice-edit {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   margin-left: 6px;
   vertical-align: middle;
 }
 
 .sales-invoice-edit input[type="text"] {
-  width: 120px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--primary);
-  background: var(--card);
+  width: 96px;
+  padding: 2px 2px 3px;
+  border: 0;
+  border-bottom: 1.5px solid var(--primary);
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
-  font-size: var(--text-xs);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   outline: none;
 }
 
 .sales-invoice-edit input[type="text"]::placeholder {
   color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
 }
 
-.sales-invoice-edit .button {
-  height: 28px;
-  padding: 0 10px;
-  font-size: var(--text-xs);
+.sales-invoice-edit input[type="text"]:focus {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 1px 0 0 var(--primary);
 }
 
 .sales-voucher-list {
