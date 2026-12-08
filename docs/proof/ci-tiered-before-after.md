@@ -5,12 +5,12 @@ bộ unit suite + full E2E; sửa high-risk vẫn chạy đủ mọi cửa như 
 
 ## Tầng kiểm tra (nguồn thật: `scripts/ci-scope.mjs` → `classifyTier`)
 
-| Tầng              | Vùng sửa                                                                                                                                               | `check` chạy                                               | E2E                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| `docs`            | chỉ `docs/**`, `*.md`                                                                                                                                  | `check.mjs --docs-only`, không install                     | bỏ qua                                                               |
-| `light`           | file không đổi hành vi app: `.vscode/`, issue/PR template, `eslint.config.js`, prettier config, `knip.json` (+ docs/md)                                | `pnpm check:fast` (vẫn chạy lint nên rule yếu là rớt ngay) | bỏ qua                                                               |
-| `module`          | đúng 1 module thuộc allowlist (`catalog`, `inventory`, `production`, `purchase`, `supply`) + docs/test/spec của nó; hoặc chỉ sửa `tests/e2e/*.spec.ts` | `pnpm check:fast` + `vitest run <module> tests/unit`       | giữ nguyên luật cũ (view 1 module → 1 shard đúng spec; còn lại full) |
-| `full` (mặc định) | mọi thứ khác, diff rỗng, push/`workflow_dispatch`                                                                                                      | `pnpm check` đầy đủ                                        | full 3 shard                                                         |
+| Tầng              | Vùng sửa                                                                                                                                               | `check` chạy                                               | E2E                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `docs`            | chỉ `docs/**`, `*.md`                                                                                                                                  | `check.mjs --docs-only`, không install                     | bỏ qua                                                                                                      |
+| `light`           | file không đổi hành vi app: `.vscode/`, issue/PR template, `eslint.config.js`, prettier config, `knip.json` (+ docs/md)                                | `pnpm check:fast` (vẫn chạy lint nên rule yếu là rớt ngay) | bỏ qua                                                                                                      |
+| `module`          | đúng 1 module thuộc allowlist (`catalog`, `inventory`, `production`, `purchase`, `supply`) + docs/test/spec của nó; hoặc chỉ sửa `tests/e2e/*.spec.ts` | `pnpm check:fast` + `vitest run <module> tests/unit`       | targeted 1 shard đúng spec của module (`module-specs`), kể cả sửa service/model; không bao giờ full-app E2E |
+| `full` (mặc định) | mọi thứ khác, diff rỗng, push/`workflow_dispatch`                                                                                                      | `pnpm check` đầy đủ                                        | full 3 shard                                                                                                |
 
 ## High-risk → luôn `full`, không giảm gì (cho `checker` audit)
 
@@ -25,6 +25,13 @@ bộ unit suite + full E2E; sửa high-risk vẫn chạy đủ mọi cửa như 
 playwright/tsconfig`, `wrangler.*`, `cloudflare.config.ts`, `index.html`)
 - Module mới chưa có map E2E, chỉ sửa `tests/unit/` (guard test của CI),
   hoặc chạm ≥ 2 module
+- Ngoại lệ duy nhất trong `full`: print-only (`src/modules/platform/views/print/**`
+  - docs) vẫn chạy `check` đầy đủ nhưng E2E giữ targeted 1 shard đúng 3 print
+    spec. Lý do an toàn: print view render PDF đơn hàng/báo giá (tài liệu tiền),
+    và 3 spec (`order-pdf-polish-proof`, `pdf-download`, `print-sheets`) assert
+    trực tiếp trên PDF thật tạo từ đơn hàng/báo giá thật — đúng mặt rủi ro,
+    không cần full-app E2E cho một sửa Typst/mẫu in. (Trước PR này print-only đã
+    chạy targeted; bản đầu của PR vô tình ép full — đã sửa lại.)
 
 Luật an toàn: `classifyTier` trả `full` cho mọi trường hợp không nhận diện
 được; `browser` bị ép full-matrix khi `tier == full` kể cả khi view map được
@@ -57,12 +64,16 @@ PR không bao giờ kẹt chờ check thiếu.
   `browser` skipped → kỳ vọng cả run ≈ install + static (~60–90s).
 - Tầng `module` ví dụ `inventory` (đo local trên VPS dev, khác runner CI nên
   chỉ mang tính tham chiếu): `vitest run src/modules/inventory tests/unit`
-  373 passed / 3 skipped trong ~20s (đo thật local), cộng `check:fast` ~36s.
+  373 passed / 3 skipped trong ~20s (đo thật local), cộng `check:fast` ~36s
+  (đo thật local); E2E targeted 1 shard đúng spec module (ước tính ~60–120s
+  thay vì full 3 shard ~200–290s đo thật) → kỳ vọng cả run ≈ 2–3 phút thay vì
+  ~4m34s (đo thật, run 48061716520). Số CI thật sẽ thay vào khi có PR module
+  đầu tiên sau merge.
 - Tầng `docs`: không đổi (đường cũ giữ nguyên).
 
 ## Xác minh routing (không phải self-report)
 
-- `tests/unit/ci-scope.test.ts`: 29 test pass, gồm 3 kịch bản
+- `tests/unit/ci-scope.test.ts`: 32 test pass, gồm 3 kịch bản
   docs-only → `docs`, 1 module (`inventory`) → `module` + đúng unit path,
   pricing (`sales`) → `full`, cộng 13 ca high-risk, cross-module, module lạ,
   diff rỗng (chạy local thật, xem log CI của PR).
@@ -73,8 +84,9 @@ PR không bao giờ kẹt chờ check thiếu.
   - `src/modules/inventory/views/InventoryPage.tsx` → `tier=module`,
     `unit=src/modules/inventory tests/unit`, `browser-mode=targeted`
     1 shard đúng `tests/e2e/inventory.spec.ts`.
-  - `src/modules/inventory/service/stock.ts` → `tier=module` + unit thu hẹp,
-    E2E giữ full theo luật view-cũ (không nới E2E cho sửa service).
+  - `src/modules/inventory/service/stock.ts` → `tier=module` + unit thu hẹp
+    - E2E targeted 1 shard đúng `tests/e2e/inventory.spec.ts` (luật mới:
+      module tier không bao giờ chạy full-app E2E).
   - `src/modules/access/views/Shell.tsx` → `tier=full`; targeted spec của
     access bị workflow ép về full-matrix (luật mới trong `check.yml`).
   - `src/modules/sales/service/quote.ts` → `tier=full`, full E2E.

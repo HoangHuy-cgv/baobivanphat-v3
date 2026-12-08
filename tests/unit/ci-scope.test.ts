@@ -3,6 +3,8 @@ import {
   classifyBrowserScope,
   classifyTier,
   FULL_MATRIX,
+  isPrintOnlyChange,
+  moduleE2eSpecs,
   TARGETED_MATRIX,
 } from "../../scripts/ci-scope.mjs";
 import { browserShardFailures } from "../../scripts/cloudflare/deploy-gate.mjs";
@@ -107,6 +109,7 @@ describe("ci-tier", () => {
       tier: "docs",
       module: null,
       unit: [],
+      specs: [],
     });
   });
 
@@ -129,6 +132,7 @@ describe("ci-tier", () => {
       tier: "module",
       module: "inventory",
       unit: ["src/modules/inventory", "tests/unit"],
+      specs: ["tests/e2e/inventory.spec.ts"],
     });
   });
 
@@ -137,6 +141,7 @@ describe("ci-tier", () => {
       tier: "module",
       module: null,
       unit: ["tests/unit"],
+      specs: ["tests/e2e/quotations.spec.ts"],
     });
   });
 
@@ -157,7 +162,7 @@ describe("ci-tier", () => {
   ])("routes high-risk change (%s) to the full tier", (_label, file) => {
     expect(
       classifyTier([file, "src/modules/inventory/views/Page.tsx"]),
-    ).toEqual({ tier: "full", module: null, unit: [] });
+    ).toEqual({ tier: "full", module: null, unit: [], specs: [] });
   });
 
   it("routes cross-module changes to the full tier", () => {
@@ -177,6 +182,46 @@ describe("ci-tier", () => {
 
   it("defaults empty diffs to the full tier", () => {
     expect(classifyTier([]).tier).toBe("full");
+  });
+
+  it("scopes module E2E specs to the changed module plus touched specs", () => {
+    expect(
+      moduleE2eSpecs("inventory", [
+        "src/modules/inventory/service/stock.ts",
+        "tests/e2e/quotations.spec.ts",
+      ]),
+    ).toEqual(["tests/e2e/inventory.spec.ts", "tests/e2e/quotations.spec.ts"]);
+  });
+
+  it("keeps print-only changes on the full check tier", () => {
+    expect(
+      classifyTier([
+        "src/modules/platform/views/print/OrderPrint.tsx",
+        "docs/business/sales.md",
+      ]).tier,
+    ).toBe("full");
+  });
+
+  it("detects print-only changes for the targeted print-spec E2E", () => {
+    expect(
+      isPrintOnlyChange([
+        "src/modules/platform/views/print/OrderPrint.tsx",
+        "docs/business/sales.md",
+      ]),
+    ).toBe(true);
+    expect(
+      isPrintOnlyChange([
+        "src/modules/platform/views/print/OrderPrint.tsx",
+        "src/modules/sales/views/SalesFrame.tsx",
+      ]),
+    ).toBe(false);
+    expect(
+      isPrintOnlyChange([
+        "src/modules/platform/views/print/OrderPrint.tsx",
+        "tests/e2e/sales.spec.ts",
+      ]),
+    ).toBe(false);
+    expect(isPrintOnlyChange(["docs/business/sales.md"])).toBe(false);
   });
 });
 

@@ -207,6 +207,9 @@ jobs:
       verify: ${{ steps.classify.outputs.verify }}
       tier: ${{ steps.changed.outputs.tier }}
       unit: ${{ steps.changed.outputs.unit }}
+      module: ${{ steps.changed.outputs.module }}
+      module-specs: ${{ steps.changed.outputs.module-specs }}
+      print-only: ${{ steps.changed.outputs.print-only }}
       browser: ${{ steps.changed.outputs.browser }}
       browser-mode: ${{ steps.changed.outputs.browser-mode }}
       browser-matrix: ${{ steps.changed.outputs.browser-matrix }}
@@ -279,15 +282,32 @@ jobs:
             routing=$(printf '%s\n' "$changed" | node scripts/ci-scope.mjs)
             tier=$(printf '%s\n' "$routing" | sed -n 's/^tier=//p')
             unit=$(printf '%s\n' "$routing" | sed -n 's/^unit=//p')
-            if [ "$tier" = "full" ]; then
+            module=$(printf '%s\n' "$routing" | sed -n 's/^module=//p')
+            module_specs=$(printf '%s\n' "$routing" | sed -n 's/^module-specs=//p')
+            print_only=$(printf '%s\n' "$routing" | sed -n 's/^print-only=//p')
+            if [ "$tier" = "full" ] && [ "$print_only" != "true" ]; then
               # Full tier means high-risk or cross-cutting files (CI
               # definitions, lockfiles, migrations, shared core): they never
               # match the app-file pattern above, so force the E2E gate on.
+              # Print-only changes keep their targeted print-spec E2E below:
+              # the print specs assert on real order/quotation PDFs.
               # This runs before the browser output below, so the gate sees it.
               browser=true
             fi
+            if [ "$tier" = "module" ] && [ -n "$module" ]; then
+              # One isolated module never needs full-app E2E: run its own
+              # specs on one shard, or skip E2E when it has no dedicated specs.
+              if [ -n "$module_specs" ] && [ "$(printf '%s' "$module_specs" | wc -w)" -le 8 ]; then
+                browser=true
+              else
+                browser=false
+              fi
+            fi
             echo "tier=$tier" >> "$GITHUB_OUTPUT"
             echo "unit=$unit" >> "$GITHUB_OUTPUT"
+            echo "module=$module" >> "$GITHUB_OUTPUT"
+            echo "module-specs=$module_specs" >> "$GITHUB_OUTPUT"
+            echo "print-only=$print_only" >> "$GITHUB_OUTPUT"
           fi
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "code-push=$code_push" >> "$GITHUB_OUTPUT"
@@ -295,13 +315,19 @@ jobs:
           echo "light=$light" >> "$GITHUB_OUTPUT"
           echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
           if [ "$browser" = "true" ] && [ "$EVENT_NAME" = "pull_request" ]; then
-            if [ "$tier" = "full" ]; then
+            if [ "$tier" = "full" ] && [ "$print_only" != "true" ]; then
               # High-risk or cross-cutting changes always run the full
               # 3-shard E2E suite, even when the changed views map to one
               # module (e.g. auth views keep a targeted spec mapping).
               echo "browser-mode=full" >> "$GITHUB_OUTPUT"
               echo 'browser-matrix={"shardIndex":[1,2,3],"shardTotal":[3]}' >> "$GITHUB_OUTPUT"
               echo "browser-specs=" >> "$GITHUB_OUTPUT"
+            elif [ "$tier" = "module" ] && [ -n "$module" ]; then
+              # One isolated module: its own specs on one shard, never the
+              # full 3-shard suite (service/model changes included).
+              echo "browser-mode=targeted" >> "$GITHUB_OUTPUT"
+              echo 'browser-matrix={"shardIndex":[1],"shardTotal":[1]}' >> "$GITHUB_OUTPUT"
+              echo "browser-specs=$module_specs" >> "$GITHUB_OUTPUT"
             else
               printf '%s\n' "$routing" | grep -E '^(browser-mode|browser-matrix|browser-specs)=' >> "$GITHUB_OUTPUT"
             fi

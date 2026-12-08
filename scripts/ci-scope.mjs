@@ -111,19 +111,38 @@ export function cleanPaths(changedFiles) {
   return changedFiles.map((file) => file.trim()).filter(Boolean);
 }
 
+export function isPrintOnlyChange(changedFiles) {
+  const files = cleanPaths(changedFiles);
+  return (
+    files.length > 0 &&
+    files.every(
+      (file) => DOC_PATTERN.test(file) || PRINT_VIEW_PATTERN.test(file),
+    ) &&
+    files.some((file) => PRINT_VIEW_PATTERN.test(file))
+  );
+}
+
+export function moduleE2eSpecs(module, changedFiles) {
+  const specs = new Set(MODULE_E2E_SPECS[module] ?? []);
+  for (const file of cleanPaths(changedFiles)) {
+    if (E2E_SPEC_PATTERN.test(file)) specs.add(file);
+  }
+  return [...specs].sort();
+}
+
 export function classifyTier(changedFiles) {
   const files = cleanPaths(changedFiles);
   if (files.length === 0) {
-    return { tier: "full", module: null, unit: [] };
+    return { tier: "full", module: null, unit: [], specs: [] };
   }
   if (!files.some((file) => !DOC_PATTERN.test(file))) {
-    return { tier: "docs", module: null, unit: [] };
+    return { tier: "docs", module: null, unit: [], specs: [] };
   }
   if (files.some(isHighRiskFile)) {
-    return { tier: "full", module: null, unit: [] };
+    return { tier: "full", module: null, unit: [], specs: [] };
   }
   if (files.every(isLightFile)) {
-    return { tier: "light", module: null, unit: [] };
+    return { tier: "light", module: null, unit: [], specs: [] };
   }
   const modules = new Set();
   let hasSpecOnly = false;
@@ -139,7 +158,7 @@ export function classifyTier(changedFiles) {
       hasSpecOnly = true;
       continue;
     }
-    return { tier: "full", module: null, unit: [] };
+    return { tier: "full", module: null, unit: [], specs: [] };
   }
   if (modules.size === 1) {
     const [module] = modules;
@@ -148,13 +167,19 @@ export function classifyTier(changedFiles) {
         tier: "module",
         module,
         unit: [`src/modules/${module}`, UNIT_GUARD_DIR],
+        specs: moduleE2eSpecs(module, files),
       };
     }
   }
   if (modules.size === 0 && hasSpecOnly) {
-    return { tier: "module", module: null, unit: [UNIT_GUARD_DIR] };
+    return {
+      tier: "module",
+      module: null,
+      unit: [UNIT_GUARD_DIR],
+      specs: moduleE2eSpecs("__none__", files),
+    };
   }
-  return { tier: "full", module: null, unit: [] };
+  return { tier: "full", module: null, unit: [], specs: [] };
 }
 
 export function classifyBrowserScope(changedFiles) {
@@ -230,6 +255,9 @@ function main() {
   process.stdout.write(`browser-specs=${result.specs.join(" ")}\n`);
   process.stdout.write(`tier=${tier.tier}\n`);
   process.stdout.write(`unit=${tier.unit.join(" ")}\n`);
+  process.stdout.write(`module=${tier.module ?? ""}\n`);
+  process.stdout.write(`module-specs=${tier.specs.join(" ")}\n`);
+  process.stdout.write(`print-only=${isPrintOnlyChange(files)}\n`);
 }
 
 if (
