@@ -144,7 +144,11 @@
   font-size: var(--text-compact);
   font-weight: var(--weight-medium);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing);
+  transition:
+    background-color var(--duration-fast) var(--easing),
+    border-color var(--duration-fast) var(--easing),
+    color var(--duration-fast) var(--easing),
+    box-shadow var(--duration-fast) var(--easing);
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -164,7 +168,6 @@
   color: var(--primary-fg);
   border-color: var(--primary);
   font-weight: var(--weight-semibold);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
 }
 
 .option-btn--active:hover,
