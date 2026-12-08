@@ -46,8 +46,11 @@ PR không bao giờ kẹt chờ check thiếu.
 ## After
 
 - PR này tự nó chạm `scripts/` + workflow → rơi tầng `full` (đo thật trên CI
-  của chính PR, xem URL run trong thân PR). Không có chuyện CI tự nới cho
-  chính mình.
+  của chính PR: run 48070184201, head `c8eb641`, `conclusion: success`):
+  `scope` 7s + `check` 87s (đo thật, full `pnpm check`) + `browser` 3 shard
+  247s/281s/205s (đo thật) + `browser_gate`/`evidence` pass,
+  `policy` skipping (đúng luật, chỉ chạy khi push thẳng main).
+  Không có chuyện CI tự nới cho chính mình.
 - Tầng `light` (ước tính từ lịch sử CI + đo local, sẽ thay bằng số CI khi có
   PR light đầu tiên): `check:fast` pass local thật trên VPS dev trong ~36s
   (đo thật local: format/lint/typecheck/build, không unit suite);
