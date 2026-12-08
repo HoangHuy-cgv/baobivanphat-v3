@@ -5,7 +5,10 @@ import type {
   ApiRoute,
   Env,
 } from "../src/modules/platform/public.ts";
-import { isInputError } from "../src/modules/platform/public.ts";
+import {
+  buildServerErrorLog,
+  isInputError,
+} from "../src/modules/platform/public.ts";
 
 export type ModuleRoutes = { gates?: ApiGateEntry[]; routes?: ApiRoute[] };
 
@@ -242,7 +245,25 @@ export function createApp(modules: ModuleRoutes[]) {
       const raw = (error as { getResponse: () => Response }).getResponse();
       return withSecurityHeaders(context.newResponse(raw.body, raw));
     }
-    console.error(error);
+    let requestId = context.req.raw.headers.get("x-request-id")?.trim();
+    if (!requestId) {
+      try {
+        requestId = crypto.randomUUID();
+      } catch {
+        requestId = String(Date.now());
+      }
+    }
+    console.error(
+      JSON.stringify(
+        buildServerErrorLog({
+          method: context.req.method.toUpperCase(),
+          path: context.req.path,
+          requestId,
+          status: 500,
+          error,
+        }),
+      ),
+    );
     return withSecurityHeaders(context.text("Internal Server Error", 500));
   });
   for (const module of modules) {
