@@ -1,7 +1,12 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, readJson, tryReadJson } from "../../platform/public.ts";
+import {
+  apiFetch,
+  LoadingHint,
+  readJson,
+  tryReadJson,
+} from "../../platform/public.ts";
 
 export function isStoredDesignFile(key: string | null): key is string {
   return key !== null && key.startsWith("design-file-");
@@ -192,7 +197,7 @@ export function MediaThumb({
           event.target.value = "";
         }}
       />
-      {uploading ? <span className="sales-hint">Đang tải…</span> : null}
+      {uploading ? <LoadingHint /> : null}
       {uploadError === null ? null : (
         <span className="strip strip--danger" role="alert">
           {uploadError}
