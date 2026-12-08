@@ -167,6 +167,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
+      - name: Collect changed files for the doc-touch gate
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
+          { echo "PR_CHANGED_FILES<<EOF"; git diff --name-only "$PR_BASE_SHA" HEAD; echo "EOF"; } >> "$GITHUB_ENV"
       - name: Require the confirmed done-check and one artifact
         env:
           PR_BODY: ${{ github.event.pull_request.body }}

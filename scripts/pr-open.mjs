@@ -33,6 +33,9 @@ export function buildPrBody(opts) {
   if (opts.ui) {
     lines.push(`- Trước/Sau: ${opts.beforeAfter}`);
   }
+  if (opts.noDoc) {
+    lines.push(`- No-doc: ${opts.noDoc}`);
+  }
   lines.push(
     "",
     "## Tương tác",
@@ -59,6 +62,7 @@ function parseArgs(argv) {
     after: "",
     metric: "",
     pin: "",
+    noDoc: "",
     base: "main",
     ui: null,
     draft: false,
@@ -101,6 +105,9 @@ function parseArgs(argv) {
         break;
       case "--pin":
         opts.pin = next();
+        break;
+      case "--no-doc":
+        opts.noDoc = next();
         break;
       case "--base":
         opts.base = next();
@@ -153,17 +160,22 @@ function main() {
     console.error("Missing required --title");
     process.exit(2);
   }
+  const changedOut = run(
+    "git",
+    ["diff", "--name-only", `origin/${opts.base}...HEAD`],
+    { cwd },
+  );
+  const changedFiles = changedOut.split(/\r?\n/);
   if (opts.ui === null) {
-    const diffOut = run(
-      "git",
-      ["diff", "--name-only", `origin/${opts.base}...HEAD`],
-      { cwd },
-    );
-    opts.ui = detectUiChange(diffOut.split(/\r?\n/));
+    opts.ui = detectUiChange(changedFiles);
   }
 
   const body = buildPrBody(opts);
-  const failures = checkEvidence(body, { ui: opts.ui, root: cwd });
+  const failures = checkEvidence(body, {
+    ui: opts.ui,
+    root: cwd,
+    changedFiles,
+  });
   if (failures.length > 0) {
     for (const failure of failures)
       console.error(`pr-open validation failed: ${failure}`);

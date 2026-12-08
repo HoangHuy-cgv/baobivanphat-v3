@@ -26,5 +26,11 @@ export declare function checkEvidence(
     runInspector?: RunInspector;
     fileChecker?: FileChecker;
     root?: string;
+    changedFiles?: string[] | null;
   },
+): string[];
+
+export declare function checkDocTouch(
+  changedFiles: string[] | null | undefined,
+  lines: string[] | string,
 ): string[];
