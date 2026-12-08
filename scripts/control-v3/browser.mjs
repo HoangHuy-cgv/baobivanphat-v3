@@ -2,13 +2,20 @@ import { existsSync, mkdirSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 
-import { ControlError } from "./cli.mjs";
+import { ControlError, DEFAULT_PHONE } from "./cli.mjs";
 
-export const baseUrl = (
+export const DEFAULT_BASE_URL = "http://localhost:5173";
+
+export let baseUrl = (
   process.env.CONTROL_BASE_URL ??
   process.env.VERIFY_BASE_URL ??
-  "http://localhost:5173"
+  DEFAULT_BASE_URL
 ).replace(/\/+$/, "");
+
+export function setBaseUrl(next) {
+  baseUrl = String(next ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+  return baseUrl;
+}
 
 function portOf(url) {
   const parsed = new URL(url);
@@ -31,18 +38,34 @@ function probe(host, port) {
   });
 }
 
-export async function reach() {
-  if (!(await probe(new URL(baseUrl).hostname, portOf(baseUrl)))) {
+export async function reach(targetUrl = baseUrl) {
+  const normalized = String(targetUrl).replace(/\/+$/, "");
+  if (!(await probe(new URL(normalized).hostname, portOf(normalized)))) {
     return { reachable: false, status: null };
   }
   try {
-    const response = await fetch(`${baseUrl}/api/access/me`, {
+    const response = await fetch(`${normalized}/api/access/me`, {
       redirect: "manual",
       signal: AbortSignal.timeout(5000),
     });
     return { reachable: true, status: response.status };
   } catch {
     return { reachable: false, status: null };
+  }
+}
+
+export async function checkSeeded(targetUrl = baseUrl, phone = DEFAULT_PHONE) {
+  const normalized = String(targetUrl).replace(/\/+$/, "");
+  try {
+    const response = await fetch(`${normalized}/api/dev/session`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ phone }),
+      signal: AbortSignal.timeout(5000),
+    });
+    return response.ok;
+  } catch {
+    return false;
   }
 }
 
@@ -56,8 +79,8 @@ export async function browserStatus() {
   }
 }
 
-export function unreachableMessage() {
-  return `dev server not reachable at ${baseUrl} — run pnpm dev first, or set CONTROL_BASE_URL to the running app`;
+export function unreachableMessage(targetUrl = baseUrl) {
+  return `dev server not reachable at ${targetUrl} — run pnpm dev first, pass --isolated, or set CONTROL_BASE_URL / --base-url to the running app`;
 }
 
 export function browserMessage() {
@@ -198,7 +221,7 @@ function sameText(left, right) {
     String(right ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
 }
 
-function assertExpectations(landed, options, bodyText) {
+export function assertExpectations(landed, options, bodyText) {
   const refusal = "Không có quyền";
   if (bodyText.includes(refusal) && !(options.expectText ?? []).some((text) => text.includes(refusal))) {
     throw new ControlError(
@@ -206,13 +229,15 @@ function assertExpectations(landed, options, bodyText) {
     );
   }
   const emptyText = "Chưa có dữ liệu";
+  const hasActions = (options.actions?.length ?? 0) > 0 || Boolean(options.click);
   if (
     bodyText.includes(emptyText) &&
     !options.allowEmpty &&
+    !hasActions &&
     !(options.expectText ?? []).some((text) => text.includes(emptyText))
   ) {
     throw new ControlError(
-      `empty state at ${landed.url}: the body contains ${JSON.stringify(emptyText)} — a drive that asserts nothing on no rows is worse than no drive; pass --expect-text ${JSON.stringify(emptyText)} when the empty list is the behavior under test`,
+      `empty state at ${landed.url}: the body contains ${JSON.stringify(emptyText)} — a drive that asserts nothing on no rows is worse than no drive; pass --allow-empty or --expect-text ${JSON.stringify(emptyText)} when the empty list is the behavior under test`,
     );
   }
   if (options.expectScreen != null && !sameText(landed.screen, options.expectScreen)) {
@@ -327,6 +352,7 @@ function attachCollectors(page, sink) {
 
 const SIGNAL_EXIT_CODE = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
 const activeBrowsers = new Set();
+let browserSignalHandlerEnabled = true;
 let signalHandlersInstalled = false;
 let shutdownPromise = null;
 
@@ -368,8 +394,16 @@ const boundSignalHandlers = Object.keys(SIGNAL_EXIT_CODE).map((signal) => [
   () => handleBrowserSignal(signal),
 ]);
 
+function removeSignalListeners() {
+  if (!signalHandlersInstalled) return;
+  signalHandlersInstalled = false;
+  for (const [signal, listener] of boundSignalHandlers) {
+    process.off(signal, listener);
+  }
+}
+
 function installSignalHandlers() {
-  if (signalHandlersInstalled) return;
+  if (!browserSignalHandlerEnabled || signalHandlersInstalled) return;
   signalHandlersInstalled = true;
   for (const [signal, listener] of boundSignalHandlers) {
     process.on(signal, listener);
@@ -378,10 +412,23 @@ function installSignalHandlers() {
 
 function uninstallSignalHandlers() {
   if (!signalHandlersInstalled || activeBrowsers.size > 0) return;
-  signalHandlersInstalled = false;
-  for (const [signal, listener] of boundSignalHandlers) {
-    process.off(signal, listener);
+  removeSignalListeners();
+}
+
+export function setBrowserSignalHandlerEnabled(enabled) {
+  browserSignalHandlerEnabled = Boolean(enabled);
+  if (!browserSignalHandlerEnabled) {
+    removeSignalListeners();
+  } else if (activeBrowsers.size > 0) {
+    installSignalHandlers();
   }
+}
+
+export async function closeAllManagedBrowsers() {
+  const browsers = [...activeBrowsers];
+  activeBrowsers.clear();
+  await Promise.allSettled(browsers.map((browser) => closeBrowserSafely(browser)));
+  uninstallSignalHandlers();
 }
 
 export async function launchManagedBrowser(options = {}) {

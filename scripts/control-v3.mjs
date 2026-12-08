@@ -8,13 +8,19 @@ import {
   resolveTarget,
 } from "./control-v3/cli.mjs";
 import {
+  DEFAULT_BASE_URL,
   baseUrl,
   browserMessage,
-  browserStatus, exportSessionState,
+  browserStatus,
+  checkSeeded,
+  closeAllManagedBrowsers,
+  exportSessionState,
   launchManagedBrowser,
   plan,
   postDevSession,
   reach,
+  setBaseUrl,
+  setBrowserSignalHandlerEnabled,
   shellScreens,
   unreachableMessage,
   withScreen,
@@ -39,9 +45,105 @@ import {
 } from "./control-v3/perf.mjs";
 import { schemaDrift } from "./control-v3/schema.mjs";
 import { resolveDatabaseName } from "./control-v3/worktree.mjs";
+import { bootIsolatedServer, ensureDevSeeded, stopProcessTree } from "./lib/local-server.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const runDir = path.join(root, DEFAULT_OUT);
+const CONTROL_STATE_DIR = ".cloudflare/state-control";
+const SIGNAL_EXIT_CODE = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
+
+async function withTargetServer(options, fn) {
+  const explicitEnvUrl = process.env.CONTROL_BASE_URL || process.env.VERIFY_BASE_URL || null;
+  if (options.baseUrl !== null) {
+    setBaseUrl(options.baseUrl);
+    return await fn({ isolated: false });
+  }
+  let shouldIsolate = options.isolated || options.fresh;
+  if (!shouldIsolate) {
+    if (explicitEnvUrl !== null) {
+      setBaseUrl(explicitEnvUrl);
+      return await fn({ isolated: false });
+    }
+    const localReach = await reach(DEFAULT_BASE_URL);
+    if (localReach.reachable) {
+      setBaseUrl(DEFAULT_BASE_URL);
+      return await fn({ isolated: false });
+    }
+    shouldIsolate = true;
+  }
+
+  let shuttingDown = false;
+  let shutdownPromise = null;
+  const activeChildren = new Set();
+  const trackChild = (child) => {
+    activeChildren.add(child);
+    const release = () => activeChildren.delete(child);
+    child.once("close", release);
+    child.once("error", release);
+    return child;
+  };
+  const cleanup = () => {
+    if (shutdownPromise !== null) return shutdownPromise;
+    const children = [...activeChildren];
+    activeChildren.clear();
+    shutdownPromise = Promise.allSettled([
+      closeAllManagedBrowsers(),
+      ...children.map((child) => stopProcessTree(child, 8000)),
+    ]);
+    return shutdownPromise;
+  };
+  const signalListeners = [];
+  setBrowserSignalHandlerEnabled(false);
+  for (const [signal, exitCode] of Object.entries(SIGNAL_EXIT_CODE)) {
+    const listener = () => {
+      shuttingDown = true;
+      if (shutdownPromise !== null) return;
+      cleanup().finally(() => process.exit(exitCode));
+    };
+    signalListeners.push([signal, listener]);
+    process.on(signal, listener);
+  }
+
+  let server = null;
+  try {
+    const tagStderr = (chunk) => {
+      for (const line of String(chunk).split("\n")) {
+        if (line.length > 0) process.stderr.write(`[control-server] ${line}\n`);
+      }
+    };
+    const startPort = Number(process.env.CONTROL_PORT ?? 5175);
+    server = await bootIsolatedServer({
+      root,
+      startPort: Number.isInteger(startPort) && startPort > 0 ? startPort : 5175,
+      stateDir: CONTROL_STATE_DIR,
+      databaseName: resolveDatabaseName(),
+      fresh: options.fresh,
+      trackChild,
+      isShuttingDown: () => shuttingDown,
+      onStdout: tagStderr,
+      onStderr: tagStderr,
+      migrateStdio: "pipe",
+      label: "control-v3",
+    });
+    try {
+      await ensureDevSeeded(server.baseUrl, { root, phone: DEFAULT_PHONE });
+    } catch (error) {
+      throw new ControlError(error instanceof Error ? error.message : String(error));
+    }
+    setBaseUrl(server.baseUrl);
+    return await fn({ isolated: true, server });
+  } finally {
+    try {
+      await cleanup();
+    } finally {
+      server?.child?.unref?.();
+      for (const [signal, listener] of signalListeners) {
+        process.off(signal, listener);
+      }
+      setBrowserSignalHandlerEnabled(true);
+    }
+  }
+}
 
 function describe(error) {
   if (error instanceof ControlError) return error.message;
@@ -63,32 +165,45 @@ function stemFor(command, target, options) {
 }
 
 async function runDoctor(rest) {
-  const { flags, positionals } = parseArgs(rest, "doctor");
+  const { flags, options, positionals } = parseArgs(rest, "doctor");
   if (flags.has("help")) return printHelp();
   if (positionals.length > 0) {
     throw new ControlError('doctor takes no arguments — run "node scripts/control-v3.mjs --help"');
   }
-  const [reached, browser] = await Promise.all([reach(), browserStatus()]);
-  const schema = reached.reachable
-    ? await schemaDrift(baseUrl)
-    : { databaseId: null, applied: 0, pending: [] };
-  const report = {
-    url: baseUrl,
-    databaseName: resolveDatabaseName(),
-    reachable: reached.reachable,
-    httpStatus: reached.status,
-    browser,
-    schema,
-    usable: reached.reachable && browser.available && schema.pending.length === 0,
-  };
-  console.log(JSON.stringify(report, null, 2));
-  if (!reached.reachable) throw new ControlError(unreachableMessage());
-  if (!browser.available) throw new ControlError(browserMessage());
-  if (schema.pending.length > 0) {
-    throw new ControlError(
-      `the database is ${schema.pending.length} migration(s) behind drizzle/: ${schema.pending.join(", ")} — run "node scripts/db-migrate.mjs", because every screen reading those columns fails to load`,
-    );
-  }
+  return withTargetServer(options, async () => {
+    const databaseName = resolveDatabaseName();
+    const [reached, browser] = await Promise.all([reach(baseUrl), browserStatus()]);
+    const schema = reached.reachable
+      ? await schemaDrift(baseUrl, databaseName)
+      : { databaseId: null, applied: 0, pending: [] };
+    const seeded =
+      reached.reachable && schema.pending.length === 0
+        ? await checkSeeded(baseUrl, DEFAULT_PHONE)
+        : false;
+    const report = {
+      url: baseUrl,
+      databaseName,
+      reachable: reached.reachable,
+      httpStatus: reached.status,
+      browser,
+      schema,
+      seeded,
+      usable: reached.reachable && browser.available && schema.pending.length === 0 && seeded,
+    };
+    console.log(JSON.stringify(report, null, 2));
+    if (!reached.reachable) throw new ControlError(unreachableMessage());
+    if (!browser.available) throw new ControlError(browserMessage());
+    if (schema.pending.length > 0) {
+      throw new ControlError(
+        `the database is ${schema.pending.length} migration(s) behind drizzle/: ${schema.pending.join(", ")} — run "node scripts/db-migrate.mjs", because every screen reading those columns fails to load`,
+      );
+    }
+    if (!seeded) {
+      throw new ControlError(
+        `the dev database has no employee ${DEFAULT_PHONE} — run POST /api/dev/seed with DEV_SEED_KEY from .dev.vars, or pass --isolated`,
+      );
+    }
+  });
 }
 
 async function runOpen(rest) {
@@ -97,11 +212,14 @@ async function runOpen(rest) {
   if (options.before) throw new ControlError("--before is only valid with snapshot plus an action (--click, --fill, --select, --press)");
   const target = resolveTarget(positionals[0]);
   if (flags.has("dry-run")) {
+    if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
     console.log(JSON.stringify(plan(target, options, ["print route, url, and screen name"]), null, 2));
     return;
   }
-  const landed = await withScreen(target, options, async (_page, result) => result);
-  console.log(JSON.stringify({ route: target.entryPath, ...landed }, null, 2));
+  return withTargetServer(options, async () => {
+    const landed = await withScreen(target, options, async (_page, result) => result);
+    console.log(JSON.stringify({ route: target.entryPath, ...landed }, null, 2));
+  });
 }
 
 async function runSnapshot(rest) {
@@ -113,31 +231,44 @@ async function runSnapshot(rest) {
     );
   }
   const target = resolveTarget(positionals[0]);
-  return record({
-    dir: outDir(options),
-    stem: stemFor("snapshot", target, options),
-    dryRun: flags.has("dry-run"),
-    plan: plan(target, options, ["collect the ARIA snapshot", "capture the screenshot"]),
-    summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
-    run: async ({ files }) => {
-      const beforePng = options.before ? files.png.replace(/\.png$/, ".before.png") : null;
-      const captured = await withScreen(target, { ...options, beforePath: beforePng }, async (page, landed) => {
-        await page.screenshot({ path: files.png });
-        const aria = await page.ariaSnapshotJSON();
+  if (flags.has("dry-run")) {
+    if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
+    return record({
+      dir: outDir(options),
+      stem: stemFor("snapshot", target, options),
+      dryRun: true,
+      plan: plan(target, options, ["collect the ARIA snapshot", "capture the screenshot"]),
+      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      run: async () => ({ report: {}, code: 0 }),
+    });
+  }
+  return withTargetServer(options, async () =>
+    record({
+      dir: outDir(options),
+      stem: stemFor("snapshot", target, options),
+      dryRun: false,
+      plan: null,
+      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      run: async ({ files }) => {
+        const beforePng = options.before ? files.png.replace(/\.png$/, ".before.png") : null;
+        const captured = await withScreen(target, { ...options, beforePath: beforePng }, async (page, landed) => {
+          await page.screenshot({ path: files.png });
+          const aria = await page.ariaSnapshotJSON();
+          return {
+            route: target.entryPath,
+            ...landed,
+            capturedAt: new Date().toISOString(),
+            viewport: page.viewportSize(),
+            aria,
+          };
+        });
         return {
-          route: target.entryPath,
-          ...landed,
-          capturedAt: new Date().toISOString(),
-          viewport: page.viewportSize(),
-          aria,
+          report: { ...captured, png: files.png, json: files.json, ...(beforePng === null ? {} : { beforePng }) },
+          code: 0,
         };
-      });
-      return {
-        report: { ...captured, png: files.png, json: files.json, ...(beforePng === null ? {} : { beforePng }) },
-        code: 0,
-      };
-    },
-  });
+      },
+    }),
+  );
 }
 
 async function runConsole(rest) {
@@ -145,34 +276,47 @@ async function runConsole(rest) {
   if (flags.has("help")) return printHelp();
   if (options.before) throw new ControlError("--before is only valid with snapshot plus an action (--click, --fill, --select, --press)");
   const target = resolveTarget(positionals[0]);
-  return record({
-    dir: outDir(options),
-    stem: stemFor("console", target, options),
-    dryRun: flags.has("dry-run"),
-    plan: plan(target, options, ["collect console messages", "collect page errors"]),
-    summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
-    run: async ({ summary }) => {
-      const report = await withScreen(target, options, async (_page, landed, sink) => ({
-        route: target.entryPath,
-        url: landed.url,
-        screen: landed.screen,
-        screenSource: landed.screenSource,
-        heading: landed.heading,
-        auth: landed.auth,
-        messages: sink.console,
-        pageErrors: sink.pageErrors,
-      }));
-      const errors = report.messages.filter((message) => message.type === "error").length;
-      const failed = errors > 0 || report.pageErrors.length > 0;
-      return {
-        report,
-        code: failed ? 1 : 0,
-        reason: failed
-          ? `${summary.route} logged ${errors} console error(s) and ${report.pageErrors.length} page error(s) — a correct screenshot is not a correct screen`
-          : undefined,
-      };
-    },
-  });
+  if (flags.has("dry-run")) {
+    if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
+    return record({
+      dir: outDir(options),
+      stem: stemFor("console", target, options),
+      dryRun: true,
+      plan: plan(target, options, ["collect console messages", "collect page errors"]),
+      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      run: async () => ({ report: {}, code: 0 }),
+    });
+  }
+  return withTargetServer(options, async () =>
+    record({
+      dir: outDir(options),
+      stem: stemFor("console", target, options),
+      dryRun: false,
+      plan: null,
+      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      run: async ({ summary }) => {
+        const report = await withScreen(target, options, async (_page, landed, sink) => ({
+          route: target.entryPath,
+          url: landed.url,
+          screen: landed.screen,
+          screenSource: landed.screenSource,
+          heading: landed.heading,
+          auth: landed.auth,
+          messages: sink.console,
+          pageErrors: sink.pageErrors,
+        }));
+        const errors = report.messages.filter((message) => message.type === "error").length;
+        const failed = errors > 0 || report.pageErrors.length > 0;
+        return {
+          report,
+          code: failed ? 1 : 0,
+          reason: failed
+            ? `${summary.route} logged ${errors} console error(s) and ${report.pageErrors.length} page error(s) — a correct screenshot is not a correct screen`
+            : undefined,
+        };
+      },
+    }),
+  );
 }
 
 async function runNetworkLog(rest) {
@@ -180,32 +324,45 @@ async function runNetworkLog(rest) {
   if (flags.has("help")) return printHelp();
   if (options.before) throw new ControlError("--before is only valid with snapshot plus an action (--click, --fill, --select, --press)");
   const target = resolveTarget(positionals[0]);
-  return record({
-    dir: outDir(options),
-    stem: stemFor("network-log", target, options),
-    dryRun: flags.has("dry-run"),
-    plan: plan(target, options, ["collect failed and 4xx/5xx requests"]),
-    summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
-    run: async ({ summary }) => {
-      const report = await withScreen(target, options, async (_page, landed, sink) => ({
-        route: target.entryPath,
-        url: landed.url,
-        screen: landed.screen,
-        screenSource: landed.screenSource,
-        heading: landed.heading,
-        auth: landed.auth,
-        requests: sink.requests,
-      }));
-      const failed = report.requests.length > 0;
-      return {
-        report,
-        code: failed ? 1 : 0,
-        reason: failed
-          ? `${summary.route} made ${report.requests.length} request(s) that failed or answered 400 or worse`
-          : undefined,
-      };
-    },
-  });
+  if (flags.has("dry-run")) {
+    if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
+    return record({
+      dir: outDir(options),
+      stem: stemFor("network-log", target, options),
+      dryRun: true,
+      plan: plan(target, options, ["collect failed and 4xx/5xx requests"]),
+      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      run: async () => ({ report: {}, code: 0 }),
+    });
+  }
+  return withTargetServer(options, async () =>
+    record({
+      dir: outDir(options),
+      stem: stemFor("network-log", target, options),
+      dryRun: false,
+      plan: null,
+      summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+      run: async ({ summary }) => {
+        const report = await withScreen(target, options, async (_page, landed, sink) => ({
+          route: target.entryPath,
+          url: landed.url,
+          screen: landed.screen,
+          screenSource: landed.screenSource,
+          heading: landed.heading,
+          auth: landed.auth,
+          requests: sink.requests,
+        }));
+        const failed = report.requests.length > 0;
+        return {
+          report,
+          code: failed ? 1 : 0,
+          reason: failed
+            ? `${summary.route} made ${report.requests.length} request(s) that failed or answered 400 or worse`
+            : undefined,
+        };
+      },
+    }),
+  );
 }
 
 const MAINTAIN_ANCHORS = [
@@ -226,6 +383,7 @@ async function runMaintain(rest) {
     throw new ControlError("maintain takes no --before or --expect-* options; use open or snapshot");
   }
   if (flags.has("dry-run")) {
+    if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
     console.log(
       JSON.stringify(
         {
@@ -239,7 +397,8 @@ async function runMaintain(rest) {
     );
     return;
   }
-  const reached = await reach();
+  return withTargetServer(options, async () => {
+    const reached = await reach();
   if (!reached.reachable) throw new ControlError(unreachableMessage());
   const offered = await withScreen(
     resolveTarget("/"),
@@ -291,6 +450,7 @@ async function runMaintain(rest) {
         .join(", ")} — a title fallback means the route refused or its loader failed`,
     );
   }
+  });
 }
 
 async function runSession(rest) {
@@ -308,26 +468,39 @@ async function runSession(rest) {
   if (positionals.length > 0) {
     throw new ControlError('session takes no positional arguments — run "node scripts/control-v3.mjs --help"');
   }
-  return record({
-    dir: outDir(options),
-    stem: stemFor("session", null, options),
-    dryRun: flags.has("dry-run"),
-    plan: {
+  if (flags.has("dry-run")) {
+    if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
+    return record({
+      dir: outDir(options),
+      stem: stemFor("session", null, options),
       dryRun: true,
-      phone: options.phone,
-      url: baseUrl,
-      steps: [
-        options.phone === "none"
-          ? "anonymous storageState"
-          : `POST ${baseUrl}/api/dev/session as ${options.phone}`,
-      ],
-    },
-    summary: { phone: options.phone, url: baseUrl },
-    run: async ({ files }) => {
-      const exported = await exportSessionState(options.phone, files.json);
-      return { report: exported, code: 0, keepsJson: true };
-    },
-  });
+      plan: {
+        dryRun: true,
+        phone: options.phone,
+        url: baseUrl,
+        steps: [
+          options.phone === "none"
+            ? "anonymous storageState"
+            : `POST ${baseUrl}/api/dev/session as ${options.phone}`,
+        ],
+      },
+      summary: { phone: options.phone, url: baseUrl },
+      run: async () => ({ report: {}, code: 0 }),
+    });
+  }
+  return withTargetServer(options, async () =>
+    record({
+      dir: outDir(options),
+      stem: stemFor("session", null, options),
+      dryRun: false,
+      plan: null,
+      summary: { phone: options.phone, url: baseUrl },
+      run: async ({ files }) => {
+        const exported = await exportSessionState(options.phone, files.json);
+        return { report: exported, code: 0, keepsJson: true };
+      },
+    }),
+  );
 }
 
 async function runLabels(rest) {
@@ -345,6 +518,7 @@ async function runLabels(rest) {
     throw new ControlError("labels takes no --before, --expect-*, or form verbs; it compares every sidebar label itself");
   }
   if (flags.has("dry-run")) {
+    if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
     console.log(
       JSON.stringify(
         {
@@ -367,7 +541,8 @@ async function runLabels(rest) {
     );
     return;
   }
-  const reached = await reach();
+  return withTargetServer(options, async () => {
+    const reached = await reach();
   if (!reached.reachable) throw new ControlError(unreachableMessage());
   const offered = await withScreen(
     resolveTarget("/"),
@@ -451,6 +626,7 @@ async function runLabels(rest) {
           : undefined,
       };
     },
+  });
   });
 }
 
@@ -646,6 +822,7 @@ async function runMeasure(rest) {
     throw new ControlError(`measure needs --repetitions ${MIN_REPETITIONS} or more; a percentile over fewer runs is noise`);
   }
   if (flags.has("dry-run")) {
+    if (options.baseUrl !== null) setBaseUrl(options.baseUrl);
     console.log(
       JSON.stringify(
         {
@@ -680,7 +857,8 @@ async function runMeasure(rest) {
     );
     return;
   }
-  const reached = await reach();
+  return withTargetServer(options, async () => {
+    const reached = await reach();
   if (!reached.reachable) throw new ControlError(unreachableMessage());
   const { devices } = await import("@playwright/test");
   const managed = await launchManagedBrowser();
@@ -764,6 +942,7 @@ async function runMeasure(rest) {
   } finally {
     await managed.close();
   }
+  });
 }
 
 const [command, ...rest] = process.argv.slice(2);
