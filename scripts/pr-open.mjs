@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkEvidence } from "./check-pr-evidence.mjs";
 
@@ -16,6 +18,64 @@ function run(cmd, args, options = {}) {
 
 export function detectUiChange(changedFiles) {
   return changedFiles.some((file) => UI_PATH_PATTERN.test(file.trim()));
+}
+
+export function findContaminatingFeatureBranches({ base, branch, cwd }) {
+  if (base !== "main") return [];
+  const refsRaw = run(
+    "git",
+    ["for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/feat/"],
+    { cwd },
+  );
+  const refs = refsRaw.split(/\r?\n/).filter(Boolean);
+  const contaminated = [];
+  for (const ref of refs) {
+    if (ref === `origin/${branch}`) continue;
+    const aheadCount = Number(
+      run("git", ["rev-list", "--count", `origin/${base}..${ref}`], { cwd }) || "0",
+    );
+    if (aheadCount <= 0) continue;
+    const isAnc = spawnSync("git", ["merge-base", "--is-ancestor", ref, "HEAD"], {
+      cwd,
+      stdio: "ignore",
+    });
+    if (isAnc.status === 0) {
+      contaminated.push({ ref, aheadCount });
+    }
+  }
+  return contaminated;
+}
+
+export function hasMatchingCheckStamp({ cwd, requiredMode }) {
+  const dirty = run("git", ["status", "--porcelain", "--untracked-files=no"], { cwd });
+  if (dirty) return false;
+  const head = run("git", ["rev-parse", "HEAD"], { cwd });
+  const gitDir = run("git", ["rev-parse", "--git-dir"], { cwd });
+  const stampPath = path.resolve(cwd, gitDir, "check-pass-sha");
+  if (!existsSync(stampPath)) return false;
+  const [stampedHead = "", stampedMode = ""] = readFileSync(stampPath, "utf8")
+    .trim()
+    .split(/\r?\n/);
+  if (stampedHead !== head) return false;
+  if (requiredMode === "docs-only") {
+    return stampedMode === "full" || stampedMode === "docs-only";
+  }
+  return stampedMode === "full";
+}
+
+function ensureCleanCheckGate({ cwd, type }) {
+  const requiredMode = type === "docs" ? "docs-only" : "full";
+  if (hasMatchingCheckStamp({ cwd, requiredMode })) return;
+  const args = ["scripts/check.mjs"];
+  if (requiredMode === "docs-only") args.push("--docs-only");
+  console.error(
+    `pr-open: chưa có dấu pnpm check (${requiredMode}) xanh cho HEAD hiện tại — đang chạy tự động...`,
+  );
+  const res = spawnSync(process.execPath, args, { cwd, stdio: "inherit" });
+  if (res.status !== 0) {
+    console.error("pr-open: cổng kiểm tra thất bại, hủy mở PR.");
+    process.exit(1);
+  }
 }
 
 export function buildPrBody(opts) {
@@ -159,7 +219,7 @@ function main() {
   }
 
   const body = buildPrBody(opts);
-  const failures = checkEvidence(body, { ui: opts.ui, root: cwd });
+  const failures = checkEvidence(body, { ui: opts.ui, root: cwd, requireTracked: true });
   if (failures.length > 0) {
     for (const failure of failures) console.error(`pr-open validation failed: ${failure}`);
     process.exit(1);
@@ -176,6 +236,15 @@ function main() {
     console.error(`Refusing to open PR from base branch (${branch || "detached"})`);
     process.exit(1);
   }
+  const contaminated = findContaminatingFeatureBranches({ base: opts.base, branch, cwd });
+  if (contaminated.length > 0) {
+    const names = contaminated.map((c) => `${c.ref} (+${c.aheadCount} commits)`).join(", ");
+    console.error(
+      `pr-open validation failed: nhánh ${branch} đang chứa commit từ nhánh feature chưa merge vào ${opts.base}: ${names}. Hãy cắt nhánh từ origin/${opts.base} (hoặc truyền --base <nhánh>).`,
+    );
+    process.exit(1);
+  }
+  ensureCleanCheckGate({ cwd, type: opts.type });
   const repoSlug = repoSlugFromOrigin(cwd);
 
   const existingRaw = run(

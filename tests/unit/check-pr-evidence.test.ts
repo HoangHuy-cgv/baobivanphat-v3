@@ -249,4 +249,22 @@ describe("check-pr-evidence file existence", () => {
     expect(failures.join("\n")).toContain("không tồn tại");
     expect(failures.join("\n")).toContain(missing);
   });
+
+  it("rejects an untracked/gitignored artifact when requireTracked is true", () => {
+    const untracked = realFile("untracked.log", "ok\n");
+    const failures = checkEvidence(body({ "Bằng chứng": `pnpm check exit 0, ${untracked}` }), {
+      requireTracked: true,
+    });
+    expect(failures.join("\n")).toContain("chưa được git track");
+    expect(failures.join("\n")).toContain(untracked);
+  });
+
+  it("accepts a git-tracked path when requireTracked is true", () => {
+    expect(
+      checkEvidence(
+        body({ "Bằng chứng": "pnpm check exit 0, tests/unit/check-pr-evidence.test.ts" }),
+        { requireTracked: true },
+      ),
+    ).toEqual([]);
+  });
 });

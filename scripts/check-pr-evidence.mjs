@@ -142,8 +142,23 @@ export function liveRunInspector({ repo, runId }) {
   return { conclusion: data.conclusion ?? null, headSha: data.headSha ?? null };
 }
 
+function defaultTrackedChecker(root) {
+  return (cited) => {
+    if (cited.startsWith("/")) return true;
+    try {
+      execFileSync("git", ["ls-files", "--error-unmatch", "--", cited], {
+        cwd: root,
+        stdio: ["ignore", "ignore", "ignore"],
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+}
+
 export function checkEvidence(body, options = {}) {
-  const { ui = false, runInspector, fileChecker } = options;
+  const { ui = false, runInspector, fileChecker, requireTracked = false, trackedChecker } = options;
   const expectedRepo = options.expectedRepo ?? process.env.GITHUB_REPOSITORY ?? DEFAULT_REPO;
   const headSha = options.headSha ?? process.env.PR_HEAD_SHA ?? null;
   const text = String(body ?? "");
@@ -228,12 +243,19 @@ export function checkEvidence(body, options = {}) {
       // behind a good file. The run URL stays a valid proof on its own for
       // evidence lines that cite no file at all.
       const checkFile = fileChecker ?? defaultFileState(options.root ?? process.cwd());
+      const checkTracked = requireTracked
+        ? (trackedChecker ?? defaultTrackedChecker(options.root ?? process.cwd()))
+        : null;
       for (const cited of artifactPathsOf(evidence)) {
         const state = checkFile(cited);
         if (state === "missing") {
           failures.push(`dòng "Bằng chứng" nêu artifact không tồn tại: ${cited}`);
         } else if (state === "empty") {
           failures.push(`dòng "Bằng chứng" nêu artifact rỗng: ${cited}`);
+        } else if (checkTracked && !checkTracked(cited)) {
+          failures.push(
+            `dòng "Bằng chứng" nêu artifact chưa được git track (CI checkout sẽ không thấy): ${cited} — hãy lưu vào docs/proof/ hoặc tests/ và commit`,
+          );
         }
       }
       if (path === null && !runProof) {

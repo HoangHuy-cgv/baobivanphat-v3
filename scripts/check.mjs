@@ -1,4 +1,5 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -64,4 +65,29 @@ for (const result of results) {
   console.log(`  ${result.code === 0 ? "pass" : "FAIL"}  ${result.name}  ${result.ms} ms`);
 }
 console.log(`  ${failures.length === 0 ? "pass" : "FAIL"}  TOTAL  ${totalMs} ms`);
+if (failures.length === 0) {
+  try {
+    const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (!dirty) {
+      const head = execFileSync("git", ["rev-parse", "HEAD"], {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }).trim();
+      const gitDir = execFileSync("git", ["rev-parse", "--git-dir"], {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }).trim();
+      const mode = docsOnly ? "docs-only" : fast ? "fast" : "full";
+      writeFileSync(path.resolve(root, gitDir, "check-pass-sha"), `${head}\n${mode}\n`);
+    }
+  } catch {
+    // Non-git temp dir or read-only gitdir; skip stamp.
+  }
+}
 process.exit(failures.length === 0 ? 0 : 1);

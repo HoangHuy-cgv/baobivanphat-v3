@@ -11,6 +11,8 @@ export type FileState = "ok" | "missing" | "empty";
 
 export type FileChecker = (cited: string) => FileState;
 
+export type TrackedChecker = (cited: string) => boolean;
+
 export declare function checkEvidence(
   body: string,
   options?: {
@@ -19,6 +21,8 @@ export declare function checkEvidence(
     headSha?: string | null;
     runInspector?: RunInspector;
     fileChecker?: FileChecker;
+    requireTracked?: boolean;
+    trackedChecker?: TrackedChecker;
     root?: string;
   },
 ): string[];
