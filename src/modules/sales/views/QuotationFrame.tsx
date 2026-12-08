@@ -7,6 +7,7 @@ import {
   ChangeLog,
   Drawer,
   formatGroupedInput,
+  InlineField,
   Pagination,
   parseGroupedInput,
   PdfPreviewModal,
@@ -458,16 +459,18 @@ export function QuotationFrame({
 
                   {isBulkQuote ? (
                     <div className="quote-line-input-row">
-                      <input
-                        type="text"
-                        aria-label="Thương hiệu đơn hàng"
-                        data-testid="quote-convert-brand"
-                        className="field__input"
-                        placeholder={labelFor("entity", "brand")}
-                        list={activeCustomer && activeCustomer.brands.length > 0 ? brandListId : undefined}
-                        value={convertBrand}
-                        onChange={(event) => setConvertBrand(event.target.value)}
-                      />
+                      <InlineField>
+                        <input
+                          type="text"
+                          aria-label="Thương hiệu đơn hàng"
+                          data-testid="quote-convert-brand"
+                          className="inline-field__input"
+                          placeholder={labelFor("entity", "brand")}
+                          list={activeCustomer && activeCustomer.brands.length > 0 ? brandListId : undefined}
+                          value={convertBrand}
+                          onChange={(event) => setConvertBrand(event.target.value)}
+                        />
+                      </InlineField>
                       {activeCustomer && activeCustomer.brands.length > 0 ? (
                         <datalist id={brandListId}>
                           {activeCustomer.brands.map((brand) => (
@@ -483,13 +486,16 @@ export function QuotationFrame({
                       {activeQuote.lines.length > 1 ? (
                         <span className="quote-line-input-row__name">{line.productName}</span>
                       ) : null}
-                      <div className="quote-inline-unit quote-inline-unit--flex">
+                      <InlineField
+                        className="quote-inline-unit--flex"
+                        suffix={GROUP_UNIT[activeQuote.productGroup]}
+                      >
                         <input
                           type="text"
                           inputMode={allowsDecimalQuantity(activeQuote.productGroup) ? "decimal" : "numeric"}
                           aria-label={`Số lượng đặt ${line.productName}`}
                           data-testid={`quote-convert-qty-${index}`}
-                          className="quote-inline-unit__input num"
+                          className="inline-field__input num"
                           placeholder={`MOQ ${line.moq ?? line.quantity}`}
                           value={formatGroupedInput(
                             convertQty[line.id] ?? String(line.moq ?? line.quantity),
@@ -505,10 +511,7 @@ export function QuotationFrame({
                             })
                           }
                         />
-                        <span className="quote-inline-unit__unit">
-                          {GROUP_UNIT[activeQuote.productGroup]}
-                        </span>
-                      </div>
+                      </InlineField>
                     </div>
                   ))}
                 </Form>

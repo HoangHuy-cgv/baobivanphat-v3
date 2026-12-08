@@ -8,6 +8,7 @@ import {
   Drawer,
   ExportCsvButton,
   formatTableMoney,
+  InlineField,
   Pagination,
   PdfPreviewModal,
   SearchField,
@@ -756,14 +757,16 @@ export function SalesFrame({
                   <input type="hidden" name="intent" value="design" />
                   <input type="hidden" name="id" value={activeOrder.id} />
                   <input type="hidden" name="orderId" value={activeOrder.id} />
-                  <input
-                    type="text"
-                    name="key"
-                    className="field__input"
-                    aria-label="Khóa tệp thiết kế mới"
-                    value={designKeyInput}
-                    onChange={(event) => setDesignKeyInput(event.target.value)}
-                  />
+                  <InlineField>
+                    <input
+                      type="text"
+                      name="key"
+                      className="inline-field__input"
+                      aria-label="Khóa tệp thiết kế mới"
+                      value={designKeyInput}
+                      onChange={(event) => setDesignKeyInput(event.target.value)}
+                    />
+                  </InlineField>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp,application/pdf"

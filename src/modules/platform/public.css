@@ -777,6 +777,95 @@ td.center {
   background: var(--danger-wash);
 }
 
+.inline-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  transition: border-color var(--duration-fast) var(--easing);
+}
+
+.inline-field:focus-within {
+  border-bottom-color: var(--primary);
+}
+
+.inline-field[data-invalid="true"] {
+  border-bottom-color: var(--danger);
+}
+
+.inline-field:has(> input:disabled) {
+  opacity: 0.6;
+}
+
+.inline-field--sm {
+  height: 32px;
+}
+
+.inline-field--sm .inline-field__input,
+.inline-field--sm > input {
+  font-size: var(--text-compact);
+}
+
+.inline-field--lg {
+  height: 44px;
+}
+
+.inline-field--lg .inline-field__input,
+.inline-field--lg > input {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.inline-field__input,
+.inline-field > input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-base);
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.inline-field__input::placeholder,
+.inline-field > input::placeholder {
+  color: var(--text-faint);
+}
+
+.inline-field__input.num,
+.inline-field > input.num {
+  text-align: right;
+}
+
+.inline-field__input:disabled,
+.inline-field > input:disabled {
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+.inline-field__input[readonly],
+.inline-field > input[readonly] {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.inline-field__affix {
+  color: var(--text-muted);
+  font-size: var(--text-compact);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+}
+
 .status-pill,
 .order-pill,
 .inventory-pill,
@@ -982,6 +1071,7 @@ td.center {
   select,
   textarea,
   .field__input,
+  .inline-field__input,
   .catalog-search__input {
     font-size: 16px;
   }

@@ -31,6 +31,7 @@ export { ChangeLog } from "./views/ChangeLog.tsx";
 export { Drawer, DrawerFooter } from "./views/Drawer.tsx";
 export { Pagination, getPageItems } from "./views/Pagination.tsx";
 export { SearchField } from "./views/SearchField.tsx";
+export { InlineField, type InlineFieldSize } from "./views/InlineField.tsx";
 export { formatDocumentDate, formatSmartDate } from "./views/date.ts";
 export { formatGroupedInput, formatTableMoney, parseGroupedInput } from "./views/format.ts";
 export { SmartDate } from "./views/SmartDate.tsx";

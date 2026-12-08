@@ -1213,6 +1213,14 @@
   flex: 1;
 }
 
+.quote-dim-cluster {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
 .quote-dim-cell {
   display: inline-flex;
   align-items: center;
