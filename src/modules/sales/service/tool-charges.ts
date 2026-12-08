@@ -10,6 +10,7 @@ import {
 import {
   isInputError,
   allocateCode,
+  readBody,
   recordFields,
   staleEditResponse,
   textOrNull,
@@ -150,10 +151,7 @@ export async function createToolCharge(
   if (!allowed(session, CREATE_ACTION)) return forbidden();
   try {
     await assertOrderTakesCharge(env, orderId);
-    const raw = await readJsonRecord(request);
-    if (raw === null) {
-      throw new SalesError("invalid_tool_charge", "a tool charge is an object");
-    }
+    const raw = await readBody(request);
     const amount = amountOf(raw);
     const printToolId =
       typeof raw.printToolId === "string" ? raw.printToolId.trim() : "";
@@ -211,10 +209,7 @@ export async function updateToolCharge(
     if (refusal)
       throw new SalesError(refusal, "only a draft tool charge changes");
     await assertMonthOpen(env, current.chargeMonth);
-    const raw = await readJsonRecord(request);
-    if (raw === null) {
-      throw new SalesError("invalid_tool_charge", "a tool charge is an object");
-    }
+    const raw = await readBody(request);
     const staleCharge = staleEditResponse(raw.updatedAt, current.updatedAt);
     if (staleCharge) return staleCharge;
     const amount = amountOf(raw);

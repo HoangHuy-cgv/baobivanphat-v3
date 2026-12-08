@@ -12,6 +12,7 @@ import {
   InputError,
   isInputError,
   allocateCode,
+  readBody,
   type Env,
 } from "../../platform/public.ts";
 import {
@@ -57,7 +58,6 @@ import {
   json,
   mayOpen,
   ownOrder,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -672,10 +672,7 @@ export async function createOrder(
   if (!session) return unauthorized();
   if (!allowed(session, DRAFT_ACTION)) return forbidden();
   try {
-    const raw = await readJsonRecord(request);
-    if (raw === null) {
-      throw new SalesError("invalid_customer", "an order names its customer");
-    }
+    const raw = await readBody(request);
     let input: CreateInput;
     try {
       input = await parseCreateInput(env, session, raw);

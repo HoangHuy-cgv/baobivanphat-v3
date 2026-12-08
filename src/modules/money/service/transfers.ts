@@ -1,4 +1,9 @@
-import { isInputError, textOrNull, type Env } from "../../platform/public.ts";
+import {
+  isInputError,
+  readBody,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
 import {
   cancelTransferRecord,
   createTransferRecord,
@@ -49,13 +54,7 @@ export async function createTransfer(
     return forbidden();
 
   try {
-    const raw = await readJsonRecord(request);
-    if (!raw || typeof raw !== "object") {
-      throw new MoneyError(
-        "invalid_counter_account",
-        "a transfer names both accounts",
-      );
-    }
+    const raw = await readBody(request);
     const input = parseTransferInput(raw);
     await assertBlowingMonthOpen(env, input.unit, now);
     const stored = await createTransferRecord(

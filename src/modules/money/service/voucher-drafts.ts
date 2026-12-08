@@ -14,7 +14,12 @@ import {
   type VoucherLineInput,
 } from "../../cash/public.ts";
 import { readCustomer, readPartner } from "../../catalog/public.ts";
-import { isInputError, textOrNull, type Env } from "../../platform/public.ts";
+import {
+  isInputError,
+  readBody,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
 import {
   assertSupplierTargetsValid,
   parseSupplierAllocations,
@@ -31,7 +36,6 @@ import {
   forbidden,
   json,
   permissionLevel,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -108,13 +112,7 @@ export async function createCashReceiptVoucher(
   if (!session) return unauthorized();
 
   try {
-    const raw = await readJsonRecord(request);
-    if (!raw || typeof raw !== "object") {
-      throw new MoneyError(
-        "invalid_voucher_amount",
-        "voucher payload must be an object",
-      );
-    }
+    const raw = await readBody(request);
     const category = parseCategoryOf(
       "receive",
       raw.category ?? "customer_receipt",
@@ -238,13 +236,7 @@ export async function createCashPaymentVoucher(
   if (!session) return unauthorized();
 
   try {
-    const raw = await readJsonRecord(request);
-    if (!raw || typeof raw !== "object") {
-      throw new MoneyError(
-        "invalid_category",
-        "a payment voucher names its category",
-      );
-    }
+    const raw = await readBody(request);
     const category = parseCategoryOf("pay", raw.category, true);
     const spec = categorySpec("pay", category);
     const action =

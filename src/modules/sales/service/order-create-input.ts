@@ -5,7 +5,13 @@ import {
   type CatalogProduct,
   type ProductSpec,
 } from "../../catalog/public.ts";
-import { asInteger, textOrNull, type Env } from "../../platform/public.ts";
+import {
+  asArray,
+  asInteger,
+  asRecord,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
 import {
   CUSTOM_OWNED_GROUPS,
   SalesError,
@@ -18,7 +24,6 @@ import {
   validateToolCharge,
   type OrderType,
 } from "../model/order.ts";
-import { asRecord } from "../../platform/public.ts";
 import { ownOrder } from "./session.ts";
 
 type ParsedLine = {
@@ -163,7 +168,12 @@ export async function parseCreateInput(
       "that customer belongs to another book",
     );
   }
-  const rawLines = Array.isArray(raw.lines) ? raw.lines : [];
+  const rawLines =
+    raw.lines === undefined
+      ? []
+      : asArray(raw.lines, (message) => {
+          throw new SalesError("empty_order", message);
+        });
   if (rawLines.length === 0)
     throw new SalesError("empty_order", "an order carries at least one line");
   const ids = [...new Set(rawLines.map(productIdOf))];

@@ -1,5 +1,4 @@
 import type { ToolChargeView } from "./tool-charge.ts";
-import { asInteger, asNumber } from "../../platform/public.ts";
 
 const VAT_RATE = 8;
 
@@ -140,10 +139,8 @@ export function parseQuantityMicros(
   value: unknown,
   productGroup: ProductGroup,
 ): number {
-  const num = asNumber(value, (message) => {
-    throw new SalesError("invalid_quantity", message);
-  });
-  if (num <= 0) {
+  const num = typeof value === "string" ? Number(value.trim()) : value;
+  if (typeof num !== "number" || !Number.isFinite(num) || num <= 0) {
     throw new SalesError(
       "invalid_quantity",
       "quantity must be a finite number above zero",
@@ -549,10 +546,8 @@ export function confirmGate(
 
 export function parseUnitPrice(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
-  const price = asInteger(value, (message) => {
-    throw new SalesError("invalid_unit_price", message);
-  });
-  if (price <= 0) {
+  const price: unknown = typeof value === "string" ? Number(value) : value;
+  if (typeof price !== "number" || !Number.isInteger(price) || price <= 0) {
     throw new SalesError(
       "invalid_unit_price",
       "a unit price is empty or a whole number above zero",

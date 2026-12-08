@@ -1,4 +1,9 @@
-import { isInputError, textOrNull, type Env } from "../../platform/public.ts";
+import {
+  isInputError,
+  readBody,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
 import {
   listOpeningBalances,
   MoneyError,
@@ -12,7 +17,6 @@ import {
   forbidden,
   json,
   permissionLevel,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -48,13 +52,7 @@ export async function setOpeningBalanceRoute(
 
   try {
     const account: FinancialAccount = parseAccount(accountParam);
-    const raw = await readJsonRecord(request);
-    if (raw === null) {
-      throw new MoneyError(
-        "invalid_opening_balance",
-        "an opening balance needs an amount",
-      );
-    }
+    const raw = await readBody(request);
     const amount = parseOpeningBalance(raw.amount);
     const stored = await setOpeningBalance(
       env,

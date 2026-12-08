@@ -10,14 +10,18 @@ import {
   parseVoucherAmount,
   refundedAgainst,
 } from "../../cash/public.ts";
-import { isInputError, textOrNull, type Env } from "../../platform/public.ts";
+import {
+  isInputError,
+  readBody,
+  textOrNull,
+  type Env,
+} from "../../platform/public.ts";
 import { listOrderViews } from "../../sales/public.ts";
 import type { RefundTarget } from "../model/refund.ts";
 import {
   forbidden,
   json,
   permissionLevel,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -127,10 +131,7 @@ export async function createCashRefund(
     return forbidden();
 
   try {
-    const raw = await readJsonRecord(request);
-    if (!raw || typeof raw !== "object") {
-      throw new MoneyError("invalid_partner", "a refund names its customer");
-    }
+    const raw = await readBody(request);
     const partnerId =
       typeof raw.partnerId === "string" ? raw.partnerId.trim() : "";
     if (partnerId === "")

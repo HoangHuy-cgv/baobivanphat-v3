@@ -25,6 +25,7 @@ import {
 } from "../../cash/public.ts";
 import {
   isInputError,
+  readBody,
   recordChange,
   recordFields,
   staleEditResponse,
@@ -193,9 +194,7 @@ export async function createFilmSale(
   if (permissionLevel(session, "record_payment_voucher") !== "allow")
     return forbidden();
   try {
-    const raw = await readJsonRecord(request);
-    if (raw === null || typeof raw !== "object")
-      throw new MoneyError("invalid_film_sale", "film sale payload required");
+    const raw = await readBody(request);
     const input = await parseSaleCreate(env, raw);
     await assertBlowingMonthOpen(env, "blowing_machine", now);
     const stored = await createFilmSaleRecord(
@@ -247,9 +246,7 @@ export async function updateFilmSale(
         `${current.code} is not editable`,
       );
     await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
-    const raw = await readJsonRecord(request);
-    if (raw === null || typeof raw !== "object")
-      throw new MoneyError("invalid_film_sale", "film sale payload required");
+    const raw = await readBody(request);
     const staleSale = staleEditResponse(raw.updatedAt, current.updatedAt);
     if (staleSale) return staleSale;
     const reason = textOrNull(raw.reason);

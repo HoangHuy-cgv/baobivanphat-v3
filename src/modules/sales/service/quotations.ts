@@ -15,6 +15,7 @@ import {
   isInputError,
   allocateCode,
   listChanges,
+  readBody,
   recordFields,
   staleEditResponse,
   textOrNull,
@@ -231,13 +232,7 @@ export async function createQuotation(
     return forbidden();
 
   try {
-    const raw = await readJsonRecord(request);
-    if (raw === null) {
-      throw new QuotationError(
-        "invalid_customer",
-        "quotation payload must be an object",
-      );
-    }
+    const raw = await readBody(request);
     if (session.role === "sales" && typeof raw.customerId === "string") {
       const probe = await readCustomer(env, raw.customerId);
       if (
@@ -340,13 +335,7 @@ export async function updateQuotation(
         "only pending_price quotations can be edited",
       );
     }
-    const raw = await readJsonRecord(request);
-    if (raw === null) {
-      throw new QuotationError(
-        "invalid_spec",
-        "quotation payload must be an object",
-      );
-    }
+    const raw = await readBody(request);
     const staleQuotation = staleEditResponse(
       raw.updatedAt,
       bundle.row.updatedAt,
@@ -436,13 +425,7 @@ export async function priceQuotation(
         "only pending_price quotations can be priced",
       );
     }
-    const raw = await readJsonRecord(request);
-    if (raw === null) {
-      throw new QuotationError(
-        "line_missing_price",
-        "pricing payload must be an object",
-      );
-    }
+    const raw = await readBody(request);
     const productGroup: ProductGroup = parseQuoteProductGroup(
       bundle.row.productGroup,
     );
