@@ -35,7 +35,7 @@
   --radius-lg: 8px;
   --radius-xl: 12px;
   --shadow-drawer: -4px 0 24px rgba(0, 0, 0, 0.6);
-  --shadow-primary: 0 4px 12px rgba(37, 99, 235, 0.35);
+  --shadow-primary: none;
   --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.3);
   --surface-disabled: rgba(0, 0, 0, 0.2);
 
@@ -439,7 +439,11 @@ td.center {
   font-size: var(--text-base);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing);
+  transition:
+    background-color var(--duration-fast) var(--easing),
+    border-color var(--duration-fast) var(--easing),
+    color var(--duration-fast) var(--easing),
+    box-shadow var(--duration-fast) var(--easing);
 }
 
 .pagination-btn:hover:not(:disabled) {
@@ -635,8 +639,6 @@ td.center {
   margin: 0;
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -1108,5 +1110,14 @@ td.center {
 
   .catalog-section .catalog-table {
     min-width: 720px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
   }
 }
