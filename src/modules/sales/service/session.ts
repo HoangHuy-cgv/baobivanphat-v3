@@ -12,7 +12,6 @@ import { readRequestJson } from "../../platform/public.ts";
 export {
   forbiddenResponse as forbidden,
   jsonResponse as json,
-  readRequestJson as readJson,
   unauthorizedResponse as unauthorized,
 } from "../../platform/public.ts";
 

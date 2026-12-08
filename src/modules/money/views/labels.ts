@@ -10,7 +10,6 @@ import {
   type MoneyErrorCode,
   type PartnerPaymentMode,
   type PayCategory,
-  type ReceivablePartner,
   type ReceiveCategory,
   type TimeSpan,
   type VoucherCategory,
@@ -104,12 +103,6 @@ export function supplierKindLabel(kind: "material" | "silk"): string {
 export function paymentModeLabel(mode: PartnerPaymentMode): string {
   return PAYMENT_MODE_LABEL[mode];
 }
-
-const ROLE_LABEL = {
-  customer: labelFor("entity", "customer"),
-  supplier: labelFor("entity", "supplier"),
-  both: labelFor("partner_role", "both"),
-} as const satisfies Record<ReceivablePartner["role"], string>;
 
 type UiErrorCode =
   MoneyErrorCode | "invalid_blowing_output" | "no_permission" | "unauthorized";
@@ -224,10 +217,6 @@ export function accountLabel(account: FinancialAccount): string {
 
 export function unitLabel(unit: AccountingUnit): string {
   return UNIT_LABEL[unit];
-}
-
-export function roleLabel(role: ReceivablePartner["role"]): string {
-  return ROLE_LABEL[role];
 }
 
 export function kindLabel(kind: LedgerRow["kind"]): TextOf<"cash_kind"> {

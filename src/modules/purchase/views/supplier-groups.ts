@@ -12,8 +12,6 @@ export const STOCK_SUPPLIERS = [
   "DAO LINH ĐẠT THÀNH",
 ] as const;
 
-export const SILK_SUPPLIER = "ANH TÙNG";
-
 export const INACTIVE_SUPPLIERS = [
   "MỘC ẤN",
   "BAO BÌ AB",

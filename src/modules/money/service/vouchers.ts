@@ -1,9 +1,5 @@
 export { moneyFail, remainingRefundCredit } from "./voucher-common.ts";
 export {
-  assertFilmSaleTargetsValid,
-  parseFilmSaleAllocations,
-} from "./voucher-allocations.ts";
-export {
   buildVoucherView,
   getVoucher,
   listCashVouchers,

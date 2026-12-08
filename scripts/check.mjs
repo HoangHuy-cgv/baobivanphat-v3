@@ -44,6 +44,7 @@ const steps = [
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },
+  { name: "dead code", command: "pnpm exec knip" },
   { name: "build", command: "pnpm build" },
   { name: "unit tests", command: "pnpm exec vitest run", heavy: true },
 ];

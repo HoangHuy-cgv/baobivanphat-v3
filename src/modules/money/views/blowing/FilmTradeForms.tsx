@@ -5,7 +5,7 @@ import {
   formatGroupedInput,
   parseGroupedInput,
 } from "../../../platform/public.ts";
-import { Drawer, InlineField } from "../../../platform/public.ts";
+import { InlineField } from "../../../platform/public.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { MaterialOption, PartyOption } from "../types.ts";
 import { moneyErrorLabel } from "../labels.ts";
@@ -116,17 +116,5 @@ export function FilmPurchaseBody({
       />
       <NoteInput value={note} onChange={setNote} testId="film-purchase-note" />
     </ComposeShell>
-  );
-}
-
-export function FilmPurchaseForm(props: FormProps) {
-  return (
-    <Drawer
-      isOpen
-      title={labelFor("action", "record_film_purchase")}
-      onClose={props.onClose}
-    >
-      <FilmPurchaseBody {...props} />
-    </Drawer>
   );
 }

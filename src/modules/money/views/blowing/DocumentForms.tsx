@@ -6,14 +6,10 @@ import {
   parseGroupedInput,
 } from "../../../platform/public.ts";
 import { Drawer, InlineField } from "../../../platform/public.ts";
-import type {
-  FinancialAccount,
-  FilmBuyer,
-  PayCategory,
-} from "../../../cash/public.ts";
-import type { MaterialOption, PartyOption, PersonOption } from "../types.ts";
+import type { FilmBuyer } from "../../../cash/public.ts";
+import type { MaterialOption, PartyOption } from "../types.ts";
 import type { MoneyCommand } from "../commands.ts";
-import { ACCOUNT_CHOICES, accountLabel, formatDong } from "../labels.ts";
+import { formatDong } from "../labels.ts";
 import {
   AmountBox,
   ChoiceButtons,
@@ -80,20 +76,6 @@ export function OutputBody({
       </InlineField>
       <NoteInput value={note} onChange={setNote} testId="blowing-output-note" />
     </ComposeShell>
-  );
-}
-
-export function OutputForm(
-  props: FormProps & { materials: readonly MaterialOption[] },
-) {
-  return (
-    <Drawer
-      isOpen
-      title={labelFor("action", "record_blowing_output")}
-      onClose={props.onClose}
-    >
-      <OutputBody {...props} />
-    </Drawer>
   );
 }
 
@@ -201,23 +183,6 @@ export function FilmSaleBody({
   );
 }
 
-export function FilmSaleForm(
-  props: FormProps & {
-    materials: readonly MaterialOption[];
-    parties: readonly PartyOption[];
-  },
-) {
-  return (
-    <Drawer
-      isOpen
-      title={labelFor("action", "create_film_sale")}
-      onClose={props.onClose}
-    >
-      <FilmSaleBody {...props} />
-    </Drawer>
-  );
-}
-
 export type BlowingDocumentKind = "sale" | "purchase" | "output";
 
 export function BlowingDocumentDrawer({
@@ -292,119 +257,6 @@ export function BlowingDocumentDrawer({
           onClose={onClose}
         />
       )}
-    </Drawer>
-  );
-}
-
-const EXPENSE_KINDS = [
-  {
-    id: "plastic",
-    category: "raw_material_purchase",
-    note: "Chi nhựa Máy thổi",
-  },
-  { id: "electricity", category: "operations", note: "Chi điện Máy thổi" },
-  { id: "water", category: "operations", note: "Chi nước Máy thổi" },
-  { id: "salary", category: "salary", note: "Chi lương Máy thổi" },
-] as const satisfies readonly {
-  id: string;
-  category: PayCategory;
-  note: string;
-}[];
-
-type ExpenseKind = (typeof EXPENSE_KINDS)[number]["id"];
-
-export function ExpenseForm({
-  people,
-  submitting,
-  error,
-  onClose,
-}: FormProps & { people: readonly PersonOption[] }) {
-  const [kind, setKind] = useState<ExpenseKind>("plastic");
-  const [account, setAccount] = useState<FinancialAccount>("sacom");
-  const [amount, setAmount] = useState("");
-  const [employeeId, setEmployeeId] = useState(people[0]?.id ?? "");
-  const selected =
-    EXPENSE_KINDS.find((item) => item.id === kind) ?? EXPENSE_KINDS[0];
-  const [note, setNote] = useState<string>(selected.note);
-  const value = Number(amount);
-  const command: MoneyCommand | null =
-    !Number.isInteger(value) ||
-    value <= 0 ||
-    (kind === "salary" && employeeId === "")
-      ? null
-      : {
-          kind: "create-payment",
-          category: selected.category,
-          account,
-          unit: "blowing_machine",
-          amount: value,
-          note: note.trim() || selected.note,
-          partnerId: null,
-          employeeId: kind === "salary" ? employeeId : null,
-        };
-  return (
-    <Drawer
-      isOpen
-      title={labelFor("action", "create_blowing_expense")}
-      onClose={onClose}
-    >
-      <ComposeShell
-        command={command}
-        disabled={submitting}
-        label={labelFor("action", "create_pay_voucher")}
-        onClose={onClose}
-      >
-        <ErrorStrip error={error} />
-        <ChoiceButtons
-          label={labelFor("field", "expense_kind")}
-          testId="blowing-expense-kind"
-          value={kind}
-          options={EXPENSE_KINDS.map((item) => ({
-            id: item.id,
-            label: labelFor("expense_kind", item.id),
-          }))}
-          onChange={(next) => {
-            const nextKind =
-              EXPENSE_KINDS.find((item) => item.id === next) ??
-              EXPENSE_KINDS[0];
-            setKind(next);
-            setNote(nextKind.note);
-          }}
-        />
-        {kind === "salary" ? (
-          <Picker
-            label={labelFor("entity", "employee")}
-            testId="blowing-expense-employee"
-            value={employeeId}
-            options={people.map((person) => ({
-              id: person.id,
-              label: person.name,
-            }))}
-            onChange={setEmployeeId}
-          />
-        ) : null}
-        <ChoiceButtons
-          label={labelFor("field", "account")}
-          testId="blowing-expense-account"
-          value={account}
-          options={ACCOUNT_CHOICES.map((id) => ({
-            id,
-            label: accountLabel(id),
-          }))}
-          onChange={setAccount}
-        />
-        <AmountBox
-          label={labelFor("field", "amount")}
-          value={amount}
-          onChange={setAmount}
-          testId="blowing-expense-amount"
-        />
-        <NoteInput
-          value={note}
-          onChange={setNote}
-          testId="blowing-expense-note"
-        />
-      </ComposeShell>
     </Drawer>
   );
 }
