@@ -8,7 +8,7 @@ import {
   type VoucherLineInput,
 } from "../../cash/public.ts";
 import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
-import type { Env } from "../../platform/public.ts";
+import { asInteger, type Env } from "../../platform/public.ts";
 import {
   listSupplierDocuments,
   type SupplierDocument,
@@ -135,12 +135,10 @@ export function parseSupplierAllocations(
         "a supplier payment allocates to a purchase order or a print job",
       );
     }
-    const amount = entry.allocatedAmount;
-    if (
-      typeof amount !== "number" ||
-      !Number.isInteger(amount) ||
-      amount <= 0
-    ) {
+    const amount = asInteger(entry.allocatedAmount, (message) => {
+      throw new MoneyError("invalid_voucher_amount", message);
+    });
+    if (amount <= 0) {
       throw new MoneyError(
         "invalid_voucher_amount",
         "an allocation is a whole amount above zero",

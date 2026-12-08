@@ -5,7 +5,7 @@ import {
   type CatalogProduct,
   type ProductSpec,
 } from "../../catalog/public.ts";
-import { textOrNull, type Env } from "../../platform/public.ts";
+import { asInteger, textOrNull, type Env } from "../../platform/public.ts";
 import {
   CUSTOM_OWNED_GROUPS,
   SalesError,
@@ -18,7 +18,8 @@ import {
   validateToolCharge,
   type OrderType,
 } from "../model/order.ts";
-import { jsonRecord, ownOrder } from "./session.ts";
+import { asRecord } from "../../platform/public.ts";
+import { ownOrder } from "./session.ts";
 
 type ParsedLine = {
   product: CatalogProduct;
@@ -30,8 +31,10 @@ type ParsedLine = {
 
 export function parseToolAmount(value: unknown): number {
   if (value === null || value === undefined || value === "") return 0;
-  const amount: unknown = typeof value === "string" ? Number(value) : value;
-  if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0) {
+  const amount = asInteger(value, (message) => {
+    throw new SalesError("invalid_tool_charge", message);
+  });
+  if (amount < 0) {
     throw new SalesError(
       "invalid_tool_charge",
       "a tool amount is a whole number at zero or above",
@@ -86,13 +89,9 @@ function parseLineInput(
   products: Map<string, CatalogProduct>,
   role: string,
 ): ParsedLine {
-  const body = jsonRecord(raw);
-  if (body === null) {
-    throw new SalesError(
-      "invalid_quantity",
-      "a line names a product and a quantity",
-    );
-  }
+  const body = asRecord(raw, (message) => {
+    throw new SalesError("invalid_quantity", message);
+  });
   const productId = typeof body.productId === "string" ? body.productId : "";
   const product = products.get(productId);
   if (!product)

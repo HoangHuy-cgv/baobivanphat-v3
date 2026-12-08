@@ -1,3 +1,5 @@
+import { asInteger } from "../../platform/public.ts";
+
 export const VOUCHER_KINDS = ["receive", "pay"] as const;
 export type VoucherKind = (typeof VOUCHER_KINDS)[number];
 
@@ -411,8 +413,10 @@ export type UnallocatedReceiptSummary = {
 };
 
 export function parseVoucherAmount(value: unknown): number {
-  const amount: unknown = typeof value === "string" ? Number(value) : value;
-  if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
+  const amount = asInteger(value, (message) => {
+    throw new MoneyError("invalid_voucher_amount", message);
+  });
+  if (amount <= 0) {
     throw new MoneyError(
       "invalid_voucher_amount",
       "voucher amount must be a positive integer",

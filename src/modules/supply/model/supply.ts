@@ -1,3 +1,5 @@
+import { asInteger, asNumber } from "../../platform/public.ts";
+
 export const MICROS = 1_000_000;
 
 export const PURCHASE_ORIGINS = ["order", "stock"] as const;
@@ -198,13 +200,10 @@ export function parseMicros(
   unit: StockUnit,
   allowZero = false,
 ): number {
-  const num = typeof value === "string" ? Number(value.trim()) : value;
-  if (
-    typeof num !== "number" ||
-    !Number.isFinite(num) ||
-    num < 0 ||
-    (!allowZero && num === 0)
-  ) {
+  const num = asNumber(value, (message) => {
+    throw new SupplyError("invalid_quantity", message);
+  });
+  if (num < 0 || (!allowZero && num === 0)) {
     throw new SupplyError(
       "invalid_quantity",
       "quantity must be a finite number above zero",
@@ -225,8 +224,10 @@ export function parseMicros(
 }
 
 export function parsePrice(value: unknown): number {
-  const num = typeof value === "string" ? Number(value.trim()) : value;
-  if (typeof num !== "number" || !Number.isInteger(num) || num <= 0) {
+  const num = asInteger(value, (message) => {
+    throw new SupplyError("invalid_unit_price", message);
+  });
+  if (num <= 0) {
     throw new SupplyError(
       "invalid_unit_price",
       "unit price is a whole number above zero",

@@ -1,7 +1,12 @@
 import { drizzle } from "drizzle-orm/d1";
 import { eq } from "drizzle-orm";
 
-import { recordChange, type Actor, type Env } from "../../platform/public.ts";
+import {
+  asInteger,
+  recordChange,
+  type Actor,
+  type Env,
+} from "../../platform/public.ts";
 import {
   MoneyError,
   parseAccount,
@@ -14,8 +19,10 @@ export type OpeningBalanceRow = typeof accountOpeningBalance.$inferSelect;
 export type OpeningBalanceMap = Record<FinancialAccount, number>;
 
 export function parseOpeningBalance(value: unknown): number {
-  const amount: unknown = typeof value === "string" ? Number(value) : value;
-  if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0) {
+  const amount = asInteger(value, (message) => {
+    throw new MoneyError("invalid_opening_balance", message);
+  });
+  if (amount < 0) {
     throw new MoneyError(
       "invalid_opening_balance",
       "opening balance must be a non-negative integer",
