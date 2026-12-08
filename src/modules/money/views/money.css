@@ -364,29 +364,6 @@
   color: var(--text-faint);
 }
 
-.invoice-edit-save {
-  flex-shrink: 0;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--radius-md);
-  border: 0;
-  background: var(--primary);
-  color: var(--primary-fg);
-  font-family: var(--font);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-
-.invoice-edit-save:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.invoice-edit-save:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .catalog-table tbody td.tone-primary,
 .tone-primary {
   color: var(--primary-text);
@@ -863,7 +840,6 @@
 
   .invoice-chip,
   .invoice-edit-input,
-  .invoice-edit-save,
   .money-pending-pill {
     min-height: 36px;
   }

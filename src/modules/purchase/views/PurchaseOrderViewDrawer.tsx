@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import {
   Drawer,
@@ -47,12 +47,36 @@ export function PurchaseOrderViewDrawer({
   const [errorMsg, setErrorMsg] = useState("");
   const [editingInvoice, setEditingInvoice] = useState(false);
   const [invoiceDraft, setInvoiceDraft] = useState("");
+  const invoiceClosedRef = useRef(false);
   const [invoiceOrderId, setInvoiceOrderId] = useState<string | null>(order?.id ?? null);
   if ((order?.id ?? null) !== invoiceOrderId) {
     setInvoiceOrderId(order?.id ?? null);
     setEditingInvoice(false);
   }
   const pdfPreview = usePdfPreview();
+
+  function commitInvoice() {
+    if (!order || !onToggleInvoiced || invoiceClosedRef.current) return;
+    invoiceClosedRef.current = true;
+    const trimmed = invoiceDraft.trim();
+    const nextNumber = trimmed === "" ? null : trimmed;
+    const nextInvoiced = nextNumber !== null;
+    if (nextInvoiced === order.invoiced && nextNumber === (order.invoiceNumber ?? null)) {
+      setEditingInvoice(false);
+      return;
+    }
+    setPending(true);
+    setErrorMsg("");
+    void onToggleInvoiced(order.id, nextInvoiced, nextNumber)
+      .then(() => setEditingInvoice(false))
+      .catch((err: unknown) => {
+        invoiceClosedRef.current = false;
+        setErrorMsg(
+          err instanceof Error ? err.message : labelFor("refusal", "unknown_error"),
+        );
+      })
+      .finally(() => setPending(false));
+  }
 
   if (!isOpen || !order) {
     return (
@@ -388,19 +412,7 @@ export function PurchaseOrderViewDrawer({
                     className="po-invoice-edit"
                     onSubmit={(event) => {
                       event.preventDefault();
-                      const trimmed = invoiceDraft.trim();
-                      const nextNumber = trimmed === "" ? null : trimmed;
-                      const nextInvoiced = nextNumber !== null;
-                      setPending(true);
-                      setErrorMsg("");
-                      void onToggleInvoiced(order.id, nextInvoiced, nextNumber)
-                        .then(() => setEditingInvoice(false))
-                        .catch((err: unknown) => {
-                          setErrorMsg(
-                            err instanceof Error ? err.message : labelFor("refusal", "unknown_error"),
-                          );
-                        })
-                        .finally(() => setPending(false));
+                      commitInvoice();
                     }}
                   >
                     <input
@@ -408,10 +420,12 @@ export function PurchaseOrderViewDrawer({
                       className="purchase-table-input"
                       value={invoiceDraft}
                       onChange={(event) => setInvoiceDraft(event.target.value)}
+                      onBlur={commitInvoice}
                       onKeyDown={(event) => {
                         if (event.key === "Escape") {
                           event.preventDefault();
                           event.stopPropagation();
+                          invoiceClosedRef.current = true;
                           setEditingInvoice(false);
                         }
                       }}
@@ -422,23 +436,6 @@ export function PurchaseOrderViewDrawer({
                       autoFocus
                       onFocus={(event) => event.currentTarget.select()}
                     />
-                    <button
-                      type="submit"
-                      className="button button--primary button--sm"
-                      data-testid="po-invoice-save"
-                      disabled={pending}
-                    >
-                      Lưu
-                    </button>
-                    <button
-                      type="button"
-                      className="button button--ghost button--sm"
-                      data-testid="po-invoice-cancel"
-                      onClick={() => setEditingInvoice(false)}
-                      disabled={pending}
-                    >
-                      Hủy
-                    </button>
                   </form>
                 ) : onToggleInvoiced ? (
                   <button
@@ -450,6 +447,7 @@ export function PurchaseOrderViewDrawer({
                     }
                     data-testid="po-toggle-invoiced"
                     onClick={() => {
+                      invoiceClosedRef.current = false;
                       setInvoiceDraft(order.invoiceNumber ?? "");
                       setEditingInvoice(true);
                     }}
