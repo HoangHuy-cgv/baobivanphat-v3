@@ -23,10 +23,10 @@ import {
   type FilmSaleRow,
   type FilmSaleView,
 } from "../../cash/public.ts";
-import { isInputError, recordChange, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, readJsonRecord, recordChange, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { parseMicros, parsePrice, SupplyError } from "../../supply/public.ts";
 import type { BoardReads } from "./board-reads.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, permissionLevel, sessionFor, unauthorized } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
 import { syncFilmPurchaseForSale } from "./film-trades.ts";
 

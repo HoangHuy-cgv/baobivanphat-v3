@@ -5,7 +5,7 @@ import {
   type CatalogProduct,
   type ProductSpec,
 } from "../../catalog/public.ts";
-import { textOrNull, type Env } from "../../platform/public.ts";
+import { jsonRecord, textOrNull, type Env } from "../../platform/public.ts";
 import {
   CUSTOM_OWNED_GROUPS,
   SalesError,
@@ -18,7 +18,7 @@ import {
   validateToolCharge,
   type OrderType,
 } from "../model/order.ts";
-import { jsonRecord, ownOrder } from "./session.ts";
+import { ownOrder } from "./session.ts";
 
 type ParsedLine = {
   product: CatalogProduct;

@@ -1,4 +1,4 @@
-import { isOneOf, isRecord } from "./record.ts";
+import { isOneOf, isRecord } from "../../platform/public.ts";
 
 export const PRINT_TOOL_LOCATIONS = [
   "vanphat",

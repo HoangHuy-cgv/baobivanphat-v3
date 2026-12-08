@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { listSalespeople } from "../../access/public.ts";
 import { listCustomers, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
+import { jsonRecord } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import { microsToQuantity, toolTotal } from "../model/order.ts";
 import {
@@ -15,7 +16,6 @@ import {
   type QuotationView,
 } from "../model/quotation.ts";
 import { dbFor, readOrderSnapshot } from "./orders.ts";
-import { jsonRecord } from "./session.ts";
 
 export function parseJsonSpec(raw: string): Record<string, unknown> {
   try {

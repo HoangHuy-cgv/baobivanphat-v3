@@ -10,7 +10,7 @@ import {
   type CatalogPartner,
 } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
-import { staleEditResponse } from "../../platform/public.ts";
+import { isRecord, staleEditResponse } from "../../platform/public.ts";
 import { loadOrderView, type OrderView } from "../../sales/public.ts";
 import {
   cancelPurchaseOrderRecord,
@@ -37,7 +37,6 @@ import {
 import { filmMaterials, needOf, suggestLines } from "./suggest.ts";
 import {
   allowed,
-  isRecord,
   json,
   optionalText,
   readBody,

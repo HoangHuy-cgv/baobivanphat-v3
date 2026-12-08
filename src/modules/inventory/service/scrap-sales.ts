@@ -14,9 +14,8 @@ import {
   updateVoucherStateRow,
   type ScrapSaleRow,
 } from "../../cash/public.ts";
-import { allocateCode, recordChange, type Env } from "../../platform/public.ts";
+import { allocateCode, isOneOf, recordChange, type Env } from "../../platform/public.ts";
 import {
-  isOneOf,
   member,
   parseMicros,
   STOCK_WAREHOUSES,

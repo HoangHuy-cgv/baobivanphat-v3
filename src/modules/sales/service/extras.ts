@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { can } from "../../access/public.ts";
 import { listCustomers, listPrintTools, listProducts, readCustomer, readProducts } from "../../catalog/public.ts";
 import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../cash/public.ts";
-import { isInputError, listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, listChanges, readJsonRecord, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
 import { dbFor, fail, loadBundle, reloadOrder, viewOf } from "./orders.ts";
@@ -15,7 +15,6 @@ import {
   json,
   mayOpen,
   mayOpenQuotations,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";

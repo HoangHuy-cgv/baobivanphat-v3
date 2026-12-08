@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { labelFor } from "../../../labels/index.ts";
 import { readCustomer, readProducts, type CatalogProduct } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { isInputError, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, jsonRecord, readJsonRecord, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
@@ -38,10 +38,8 @@ import {
   allowed,
   forbidden,
   json,
-  jsonRecord,
   mayOpen,
   ownOrder,
-  readJsonRecord,
   sessionFor,
   unauthorized,
   type SalesSession,

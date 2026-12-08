@@ -1,8 +1,6 @@
 export {
   ACTIVE_PRINT_JOB_STATES,
   ACTIVE_PURCHASE_STATES,
-  isOneOf,
-  isRecord,
   lineAmount,
   member,
   MICROS,

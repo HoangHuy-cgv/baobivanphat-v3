@@ -9,7 +9,7 @@ import {
   readVoucherRow,
   type VoucherLineInput,
 } from "../../cash/public.ts";
-import { isInputError, recordChange, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, readJsonRecord, recordChange, textOrNull, type Env } from "../../platform/public.ts";
 import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
 import {
   assertFilmSaleTargetsValid,
@@ -18,7 +18,7 @@ import {
 } from "./voucher-allocations.ts";
 import { moneyFail } from "./voucher-common.ts";
 import { buildVoucherView } from "./voucher-view.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, permissionLevel, sessionFor, unauthorized } from "./session.ts";
 
 export async function allocateVoucherToOrder(
   env: Env,

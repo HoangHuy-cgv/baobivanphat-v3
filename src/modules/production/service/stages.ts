@@ -11,7 +11,7 @@ import {
   type Stage,
   type StockUnit,
 } from "../model/production.ts";
-import { isOneOf } from "../model/record.ts";
+import { isOneOf } from "../../platform/public.ts";
 import { loadContext, postMovements, workOrderMovement, type ProductionContext } from "./context.ts";
 import { lineLedgerStatements } from "./ledger.ts";
 import { viewOf } from "./orders.ts";

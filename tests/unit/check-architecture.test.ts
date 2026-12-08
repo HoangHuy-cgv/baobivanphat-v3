@@ -51,4 +51,33 @@ describe("check-architecture", () => {
     expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain("cycle");
   });
+
+  it("accepts the canonical shared record guards in platform", () => {
+    const result = run({
+      "src/modules/platform/model/record.ts":
+        "export function isRecord(v: unknown): v is Record<string, unknown> { return v !== null; }\nexport function isOneOf<T extends string | number>(l: readonly T[], v: unknown): v is T { return false; }\nexport function jsonRecord(v: unknown): Record<string, unknown> | null { return null; }\n",
+      "src/modules/platform/route.ts":
+        "export async function readJsonRecord(r: Request): Promise<Record<string, unknown> | null> { return null; }\n",
+      "src/modules/platform/public.ts":
+        "export { isOneOf, isRecord, jsonRecord } from './model/record.ts';\nexport { readJsonRecord } from './route.ts';\n",
+      "src/modules/sales/service/session.ts":
+        "import { isRecord } from '../../platform/public.ts';\nexport const ownOrder = isRecord;\n",
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Architecture OK");
+  });
+
+  it("refuses a redefined shared guard outside platform", () => {
+    const result = run({
+      "src/modules/platform/model/record.ts":
+        "export function isRecord(v: unknown): v is Record<string, unknown> { return v !== null; }\n",
+      "src/modules/platform/public.ts":
+        "export { isRecord } from './model/record.ts';\n",
+      "src/modules/sales/service/session.ts":
+        "export function isRecord(v: unknown): v is Record<string, unknown> { return true; }\n",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('redefines shared guard "isRecord"');
+    expect(result.stderr).toContain("platform/public.ts");
+  });
 });

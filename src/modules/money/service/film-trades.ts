@@ -19,7 +19,7 @@ import {
   type FilmSaleRow,
   type FilmTradeView,
 } from "../../cash/public.ts";
-import { isInputError, recordChange, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, readJsonRecord, recordChange, textOrNull, type Env } from "../../platform/public.ts";
 import {
   appendStockMovements,
   parseMicros,
@@ -27,7 +27,7 @@ import {
   SupplyError,
   type StockMovement,
 } from "../../supply/public.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, permissionLevel, sessionFor, unauthorized } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
 
 const MICROS = 1_000_000;

@@ -190,6 +190,27 @@ const rootModulePublicSurface = new Set([
   "src/modules/platform/public.ts",
   "src/modules/platform/public.css",
 ]);
+
+const SHARED_GUARD_CANONICAL = {
+  isRecord: "src/modules/platform/model/record.ts (exported from platform/public.ts)",
+  isOneOf: "src/modules/platform/model/record.ts (exported from platform/public.ts)",
+  jsonRecord: "src/modules/platform/model/record.ts (exported from platform/public.ts)",
+  readJsonRecord: "src/modules/platform/route.ts (exported from platform/public.ts)",
+};
+const SHARED_GUARD_DEF_RE =
+  /export\s+(?:async\s+function|function|const)\s+(isRecord|isOneOf|jsonRecord|readJsonRecord)\b/g;
+for (const file of walkFiles(modulesDir, (entry) => /\.(ts|tsx)$/.test(entry))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (rel === "src/modules/platform/model/record.ts" || rel === "src/modules/platform/route.ts") continue;
+  if (rel.endsWith(".test.ts") || rel.endsWith(".test.tsx")) continue;
+  const clean = stripComments(readFileSync(file, "utf8"));
+  for (const match of clean.matchAll(SHARED_GUARD_DEF_RE)) {
+    failures.push(
+      `${rel}:${lineAt(clean, match.index)}: redefines shared guard "${match[1]}". Import it from platform/public.ts instead; the canonical definition lives in ${SHARED_GUARD_CANONICAL[match[1]]}.`,
+    );
+  }
+}
+
 for (const rel of rootEntryFiles) {
   const file = path.join(root, rel);
   if (!statSync(file, { throwIfNoEntry: false })) continue;

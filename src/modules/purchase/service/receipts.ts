@@ -1,5 +1,5 @@
 import { assertBlowingMonthOpen } from "../../cash/public.ts";
-import { readIdempotencyKey, type Env } from "../../platform/public.ts";
+import { isRecord, readIdempotencyKey, type Env } from "../../platform/public.ts";
 import {
   cancelDraftReceipt,
   closePurchaseOrderRecord,
@@ -16,7 +16,7 @@ import {
   type ReceiptLineInput,
 } from "../../supply/public.ts";
 import { loadPurchaseOrder, originAction, respondWithOrder } from "./orders.ts";
-import { allowed, isRecord, json, optionalText, readBody, seesPrices, withSession, type PurchaseSession } from "./session.ts";
+import { allowed, json, optionalText, readBody, seesPrices, withSession, type PurchaseSession } from "./session.ts";
 import { receiptView } from "./views.ts";
 import { assertPhotoStored } from "./uploads.ts";
 

@@ -8,7 +8,7 @@ import {
   type ProductInput,
   type ProductSpec,
 } from "../../catalog/public.ts";
-import { textOrNull, type Env } from "../../platform/public.ts";
+import { jsonRecord, textOrNull, type Env } from "../../platform/public.ts";
 import { isCustomOwnedGroup, SalesError } from "../model/order.ts";
 import {
   QuotationError,
@@ -18,7 +18,7 @@ import {
   parseQuoteQuantityMicros,
 } from "../model/quotation.ts";
 import { hasMixedPhysicalSpecs } from "./order-create-input.ts";
-import { jsonRecord, ownOrder } from "./session.ts";
+import { ownOrder } from "./session.ts";
 import { resolveDesignFileKey } from "./uploads.ts";
 
 type ParsedQuoteLine = {

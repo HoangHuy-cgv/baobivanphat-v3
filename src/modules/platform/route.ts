@@ -3,6 +3,7 @@ import type { Context, Next } from "hono";
 import type { Env } from "./service/auth.ts";
 
 import { InputError } from "./model/input-error.ts";
+import { jsonRecord } from "./model/record.ts";
 
 export { InputError } from "./model/input-error.ts";
 
@@ -41,6 +42,10 @@ export async function readRequestJson(request: Request): Promise<unknown> {
   } catch {
     return null;
   }
+}
+
+export async function readJsonRecord(request: Request): Promise<Record<string, unknown> | null> {
+  return jsonRecord(await readRequestJson(request));
 }
 
 export async function readBody(request: Request): Promise<Record<string, unknown>> {

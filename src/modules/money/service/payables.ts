@@ -9,8 +9,8 @@ import {
 } from "../../cash/public.ts";
 import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
+import { isRecord } from "../../platform/public.ts";
 import { listSupplierDocuments, type SupplierDocument } from "../../supply/public.ts";
-import { isRecord } from "./session.ts";
 import type { BoardReads } from "./board-reads.ts";
 
 type PayableBoard = { total: number; partners: PayablePartner[] };

@@ -2,9 +2,8 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ActionCode } from "../../access/public.ts";
-import { isInputError, allocateCode, listChanges, recordChange, recordFields, staleEditResponse, type ChangeRecord, type Env,  } from "../../platform/public.ts";
+import { isInputError, allocateCode, isRecord, listChanges, recordChange, recordFields, staleEditResponse, type ChangeRecord, type Env,  } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
-import { isRecord } from "../model/record.ts";
 import {
   MATERIAL_ATTRIBUTE_KEYS,
   MaterialError,

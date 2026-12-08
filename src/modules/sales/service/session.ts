@@ -7,8 +7,6 @@ import {
   type Role,
 } from "../../access/public.ts";
 
-import { readRequestJson } from "../../platform/public.ts";
-
 export {
   forbiddenResponse as forbidden,
   jsonResponse as json,
@@ -26,15 +24,6 @@ export function ownOrder(
 ): boolean {
   if (role !== "sales") return true;
   return salespersonId !== null && salespersonId === employeeId;
-}
-
-export function jsonRecord(value: unknown): Record<string, unknown> | null {
-  if (value === null || typeof value !== "object") return null;
-  return { ...value };
-}
-
-export async function readJsonRecord(request: Request): Promise<Record<string, unknown> | null> {
-  return jsonRecord(await readRequestJson(request));
 }
 
 export function mayOpen(role: Role): boolean {

@@ -1,4 +1,4 @@
-import { isOneOf } from "./record.ts";
+import { isOneOf } from "../../platform/public.ts";
 
 export const MICROS = 1_000_000;
 

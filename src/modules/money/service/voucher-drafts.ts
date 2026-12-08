@@ -14,7 +14,7 @@ import {
   type VoucherLineInput,
 } from "../../cash/public.ts";
 import { readCustomer, readPartner } from "../../catalog/public.ts";
-import { isInputError, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, readJsonRecord, textOrNull, type Env } from "../../platform/public.ts";
 import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
 import {
   assertFilmSaleTargetsValid,
@@ -24,7 +24,7 @@ import {
 } from "./voucher-allocations.ts";
 import { moneyFail, ownCustomer } from "./voucher-common.ts";
 import { buildVoucherView } from "./voucher-view.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, permissionLevel, sessionFor, unauthorized } from "./session.ts";
 
 async function resolveCounterparty(
   env: Env,

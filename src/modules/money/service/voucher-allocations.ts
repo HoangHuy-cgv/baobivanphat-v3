@@ -2,8 +2,8 @@ import { MoneyError, parseVoucherAmount } from "../../cash/public.ts";
 import type { VoucherLineInput } from "../../cash/public.ts";
 import { listFilmSaleAllocations, readFilmSaleRecord } from "../../cash/public.ts";
 import type { Env } from "../../platform/public.ts";
+import { isRecord } from "../../platform/public.ts";
 import { readOrderSnapshot } from "../../sales/public.ts";
-import { isRecord } from "./session.ts";
 
 export function parseOrderAllocations(raw: Record<string, unknown>, defaultAmount: number): VoucherLineInput[] {
   if (typeof raw.orderId === "string" && raw.orderId.trim() !== "") {

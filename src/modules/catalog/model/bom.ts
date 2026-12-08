@@ -1,5 +1,5 @@
 import type { ProductGroup } from "./product.ts";
-import { isRecord } from "./record.ts";
+import { isRecord } from "../../platform/public.ts";
 
 export type BomUnit = "kg" | "meter" | "piece";
 

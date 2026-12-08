@@ -8,6 +8,7 @@ import {
   ExportCsvButton,
   formatGroupedInput,
   formatTableMoney,
+  isOneOf,
   Pagination,
   parseGroupedInput,
   SmartDate,
@@ -15,7 +16,7 @@ import {
   useTablePage,
   type CsvColumn,
 } from "../../platform/public.ts";
-import { isOneOf, STOCK_WAREHOUSES } from "../../supply/public.ts";
+import { STOCK_WAREHOUSES } from "../../supply/public.ts";
 import type { ScrapSaleView } from "./shapes.ts";
 import { stockErrorLabel } from "./StockCardDrawer.tsx";
 

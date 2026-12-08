@@ -201,12 +201,23 @@ export default [
         {
           patterns: [
             {
-              group: ["**/views/**", "**/public*", "**/*.tsx"],
+              group: ["**/views/**", "**/*.tsx"],
               message:
-                "Pure domain model/ cannot import UI views, .tsx, or public barrels (Dune 1-way dependency).",
+                "Pure domain model/ cannot import UI views or .tsx (Dune 1-way dependency).",
             },
             ...boundaryRootPatterns,
           ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        ...baseRestrictedSyntax,
+        {
+          // #model-platform-barrel-only
+          selector:
+            "ImportDeclaration[source.value=/^(?!.*platform\\/public).*public/]",
+          message:
+            "Pure domain model/ cannot import feature public barrels (Dune 1-way dependency). Import shared helpers from platform/public.ts instead.",
         },
       ],
     },

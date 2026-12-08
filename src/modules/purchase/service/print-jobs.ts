@@ -1,5 +1,6 @@
 import { isThanhTung, listPartners, readProducts } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
+import { isRecord } from "../../platform/public.ts";
 import { listOrderViews, type OrderLineView, type OrderView } from "../../sales/public.ts";
 import {
   cancelPrintJobRecord,
@@ -19,7 +20,7 @@ import {
   type PrintReturnInput,
   type PrintUnit,
 } from "../../supply/public.ts";
-import { json, optionalText, readBody, withSession, isRecord } from "./session.ts";
+import { json, optionalText, readBody, withSession } from "./session.ts";
 import { loadViewContext, printJobView } from "./views.ts";
 
 export function isSilkLine(line: Pick<OrderLineView, "productGroup" | "printType">): boolean {

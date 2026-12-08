@@ -13,7 +13,7 @@ import {
   ProductionError,
   type WorkOrderOrigin,
 } from "../model/production.ts";
-import { isOneOf, isRecord } from "../model/record.ts";
+import { isOneOf, isRecord } from "../../platform/public.ts";
 import {
   currentStageOf,
   planFor,

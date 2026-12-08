@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 
 import { labelFor } from "../../../labels/index.ts";
 import { readPaidAmountsForOrders, unlinkDraftOrderAllocations } from "../../cash/public.ts";
-import { isInputError, recordFields, type Env } from "../../platform/public.ts";
+import { isInputError, readJsonRecord, recordFields, type Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { SalesError } from "../model/order.ts";
 import { dbFor, fail, reloadOrder, scopedBundle } from "./orders.ts";
@@ -11,7 +11,6 @@ import {
   forbidden,
   json,
   mayOpen,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";

@@ -10,7 +10,7 @@ import {
   readCustomer,
 } from "../../catalog/public.ts";
 import { listSalespeople } from "../../access/public.ts";
-import { InputError, isInputError, allocateCode, listChanges, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, jsonRecord, listChanges, readJsonRecord, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
   isCustomOwnedGroup,
@@ -43,9 +43,7 @@ import {
   allowedOnQuotations,
   forbidden,
   json,
-  jsonRecord,
   mayOpenQuotations,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";

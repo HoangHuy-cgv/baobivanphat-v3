@@ -8,12 +8,12 @@ import {
   updateVoucherStateRow,
 } from "../../cash/public.ts";
 import { readCustomer, readPartner } from "../../catalog/public.ts";
-import { isInputError, recordChange, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, readJsonRecord, recordChange, textOrNull, type Env } from "../../platform/public.ts";
 import { assertSupplierTargetsValid } from "./payables.ts";
 import { assertFilmSaleTargetsValid, assertOrderTargetsValid } from "./voucher-allocations.ts";
 import { moneyFail, ownCustomer, remainingRefundCredit } from "./voucher-common.ts";
 import { buildVoucherView } from "./voucher-view.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, permissionLevel, sessionFor, unauthorized } from "./session.ts";
 
 export async function approveVoucher(
   env: Env,

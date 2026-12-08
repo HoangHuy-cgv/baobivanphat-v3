@@ -8,7 +8,7 @@ import {
   readProducts,
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { InputError, isInputError, allocateCode, type Env } from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, readJsonRecord, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
 import {
   SalesError,
@@ -43,7 +43,6 @@ import {
   json,
   mayOpen,
   ownOrder,
-  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";

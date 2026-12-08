@@ -4,7 +4,7 @@ import type { MaterialGroup, MaterialUnit } from "../model/material.ts";
 import type { PaymentMode, SupplierKind } from "../model/partner.ts";
 import type { PrintToolLocation } from "../model/print-tool.ts";
 import { FEATURES, type Feature } from "../model/product.ts";
-import { isOneOf } from "../model/record.ts";
+import { isOneOf } from "../../platform/public.ts";
 import type {
   Closure,
   Colour,

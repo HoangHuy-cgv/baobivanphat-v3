@@ -1,4 +1,4 @@
-import { readIdempotencyKey, type Env } from "../../platform/public.ts";
+import { readIdempotencyKey, isRecord, type Env } from "../../platform/public.ts";
 import {
   cancelDeliveryDraft,
   confirmDelivery as confirmDeliveryRecord,
@@ -8,7 +8,6 @@ import {
   SalesError,
 } from "../../sales/public.ts";
 import { allowed, json, optionalText, readBody, withSession } from "./session.ts";
-import { isRecord } from "../model/record.ts";
 
 function parseLines(raw: unknown): { lineId: string; quantity: string | number }[] {
   if (!Array.isArray(raw) || raw.length === 0) {
