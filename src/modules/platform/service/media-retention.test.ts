@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { Env } from "./auth.ts";
 import {
+  DESIGN_FILE_RETENTION_DAYS,
   MEDIA_RETENTION_DAYS_DEFAULT,
   MEDIA_RETENTION_DAYS_MIN,
   purgeExpiredMedia,
+  resolveDesignRetentionDays,
   resolveRetentionDays,
 } from "./media-retention.ts";
 
@@ -60,6 +62,27 @@ describe("resolveRetentionDays", () => {
   });
 });
 
+describe("resolveDesignRetentionDays", () => {
+  it("keeps design files for 3 years", () => {
+    expect(DESIGN_FILE_RETENTION_DAYS).toBe(1095);
+    expect(resolveDesignRetentionDays({} as Env)).toBe(1095);
+  });
+
+  it("never drops below 3 years, even with a hostile configured window", () => {
+    expect(
+      resolveDesignRetentionDays({ MEDIA_RETENTION_DAYS: "7" } as Env),
+    ).toBe(1095);
+    expect(resolveDesignRetentionDays({} as Env, 1)).toBe(1095);
+  });
+
+  it("honours a longer explicit window above 3 years", () => {
+    expect(resolveDesignRetentionDays({} as Env, 1500)).toBe(1500);
+    expect(
+      resolveDesignRetentionDays({ MEDIA_RETENTION_DAYS: "1500" } as Env),
+    ).toBe(1500);
+  });
+});
+
 describe("purgeExpiredMedia", () => {
   const now = new Date("2026-12-03T00:00:00.000Z").getTime();
 
@@ -111,5 +134,27 @@ describe("purgeExpiredMedia", () => {
     expect(summary.retentionDays).toBe(30);
     expect(deleted).toEqual([]);
     expect(summary).toMatchObject({ checked: 1, deleted: 0, kept: 1 });
+  });
+
+  it("keeps design files under a hostile window while purging other expired media", async () => {
+    const deleted: string[] = [];
+    const env = mockEnv(
+      {
+        "design-file-11111111-1111-4111-8111-111111111111.png": {
+          uploaded: new Date(now - 40 * DAY),
+        },
+        "return-photo-22222222-2222-4222-8222-222222222222.png": {
+          uploaded: new Date(now - 40 * DAY),
+        },
+      },
+      deleted,
+    );
+    const summary = await purgeExpiredMedia(env, { retentionDays: 1, now });
+    expect(summary.retentionDays).toBe(30);
+    expect(summary.designRetentionDays).toBe(1095);
+    expect(deleted).toEqual([
+      "return-photo-22222222-2222-4222-8222-222222222222.png",
+    ]);
+    expect(summary).toMatchObject({ checked: 2, deleted: 1, kept: 1 });
   });
 });

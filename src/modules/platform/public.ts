@@ -35,9 +35,11 @@ export {
   readBoundedBytes,
 } from "./service/uploads.ts";
 export {
+  DESIGN_FILE_RETENTION_DAYS,
   MEDIA_RETENTION_DAYS_DEFAULT,
   MEDIA_RETENTION_DAYS_MIN,
   purgeExpiredMedia,
+  resolveDesignRetentionDays,
   resolveRetentionDays,
   type RetentionSummary,
 } from "./service/media-retention.ts";

@@ -46,13 +46,13 @@ to pnpm 9.10.0, so the pin is what keeps CI on 12.16.1
 
 ## 3. Free tier, the numbers that decide the shape
 
-| Layer         | Free plan                                                               | Consequence                                                                                                                                                 |
-| :------------ | :---------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workers       | 100 000 requests/day, 10 ms CPU each, 64 MiB script                     | no SSR; every request stays thin                                                                                                                            |
-| Static Assets | free, 20 000 files                                                      | the SPA costs no Worker request                                                                                                                             |
-| D1            | 500 MB per database, 5 GB total, 5 M rows read/day, 100 000 written/day | every filtered column needs an index                                                                                                                        |
-| R2            | 10 GB-month, egress free (bound as `MEDIA`)                             | retention is a code-owned weekly sweep (`purgeExpiredMedia`: default 730 days, floor 30 via `MEDIA_RETENTION_DAYS`); no per-prefix rule exists in this repo |
-| Cron          | 5 triggers allowed                                                      | one weekly sweep, Monday 03:00 UTC (`0 3 * * 1` in `cloudflare.config.ts`)                                                                                  |
+| Layer         | Free plan                                                               | Consequence                                                                                                                                                                                       |
+| :------------ | :---------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Workers       | 100 000 requests/day, 10 ms CPU each, 64 MiB script                     | no SSR; every request stays thin                                                                                                                                                                  |
+| Static Assets | free, 20 000 files                                                      | the SPA costs no Worker request                                                                                                                                                                   |
+| D1            | 500 MB per database, 5 GB total, 5 M rows read/day, 100 000 written/day | every filtered column needs an index                                                                                                                                                              |
+| R2            | 10 GB-month, egress free (bound as `MEDIA`)                             | retention is a code-owned weekly sweep (`purgeExpiredMedia`: general media default 730 days, floor 30 via `MEDIA_RETENTION_DAYS`; `design-file-*` kept 3 years, 1095 days, for customer reprints) |
+| Cron          | 5 triggers allowed                                                      | one weekly sweep, Monday 03:00 UTC (`0 3 * * 1` in `cloudflare.config.ts`)                                                                                                                        |
 
 Source: [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
 [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), and
@@ -97,7 +97,7 @@ command from memory. Source: the `cf` CLI command index, upstream 2026-10-31.
 1. **10 ms CPU.** No SSR and no heavy per-request work. Measure a cold request before adding middleware.
 2. **D1 reads.** The stock ledger is the largest table. Every filter gets an index; a report without one is a
    defect, not a slow page.
-3. **R2 retention.** One weekly sweep deletes every object older than the retention window (default 730 days), so stored media cannot grow into a permanent bill — but `design-file-*` reprint sources age the same way. The schedule and bucket binding live in `cloudflare.config.ts`; the window lives in `src/modules/platform/service/media-retention.ts` and is pinned by `tests/unit/stack-retention.test.ts`.
+3. **R2 retention.** One weekly sweep deletes general media older than the retention window (default 730 days, floor 30), so stored media cannot grow into a permanent bill — while `design-file-*` reprint sources are kept 3 years (1095 days). The schedule and bucket binding live in `cloudflare.config.ts`; the windows live in `src/modules/platform/service/media-retention.ts` and are pinned by `tests/unit/stack-retention.test.ts`.
 4. **`cf` beta.** A command can change. Preview with `--dry-run`; keep the exact command in the PR.
 5. **pnpm build scripts.** pnpm may block a dependency's install script. Approve only the package that needs
    it; never allow all. A blocked native binary shows up as a build error, not an install warning.

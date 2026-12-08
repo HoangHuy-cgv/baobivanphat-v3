@@ -4,9 +4,19 @@ export const MEDIA_RETENTION_DAYS_DEFAULT = 730;
 
 export const MEDIA_RETENTION_DAYS_MIN = 30;
 
+export const DESIGN_FILE_RETENTION_DAYS = 1095;
+
+const DESIGN_FILE_KEY_PREFIX = "design-file-";
+
+export function isDesignFileKey(value: string): boolean {
+  return value.startsWith(DESIGN_FILE_KEY_PREFIX);
+}
+
 export type RetentionSummary = {
   retentionDays: number;
+  designRetentionDays: number;
   cutoff: string;
+  designCutoff: string;
   checked: number;
   deleted: number;
   kept: number;
@@ -24,13 +34,28 @@ export function resolveRetentionDays(env: Env, override?: number): number {
   return Math.max(MEDIA_RETENTION_DAYS_MIN, days);
 }
 
+export function resolveDesignRetentionDays(
+  env: Env,
+  override?: number,
+): number {
+  return Math.max(
+    DESIGN_FILE_RETENTION_DAYS,
+    resolveRetentionDays(env, override),
+  );
+}
+
 export async function purgeExpiredMedia(
   env: Env,
   options?: { retentionDays?: number; now?: number },
 ): Promise<RetentionSummary> {
   const retentionDays = resolveRetentionDays(env, options?.retentionDays);
+  const designRetentionDays = resolveDesignRetentionDays(
+    env,
+    options?.retentionDays,
+  );
   const now = options?.now ?? Date.now();
   const cutoff = now - retentionDays * 86400_000;
+  const designCutoff = now - designRetentionDays * 86400_000;
   let checked = 0;
   let deleted = 0;
   let kept = 0;
@@ -41,7 +66,10 @@ export async function purgeExpiredMedia(
     );
     for (const object of page.objects) {
       checked += 1;
-      if (object.uploaded.getTime() < cutoff) {
+      const expired =
+        object.uploaded.getTime() <
+        (isDesignFileKey(object.key) ? designCutoff : cutoff);
+      if (expired) {
         await env.MEDIA.delete(object.key);
         deleted += 1;
       } else {
@@ -53,7 +81,9 @@ export async function purgeExpiredMedia(
   }
   return {
     retentionDays,
+    designRetentionDays,
     cutoff: new Date(cutoff).toISOString(),
+    designCutoff: new Date(designCutoff).toISOString(),
     checked,
     deleted,
     kept,
