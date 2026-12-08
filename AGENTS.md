@@ -8,7 +8,7 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 - `node scripts/wt-start.mjs <branch> [--parallel]` - switch or create a worktree (reuses the warm `baobivanphat-v3-ui-hot` worktree by default, auto-syncs `.dev.vars` and deps). Use `--cleanup <branch>` after merge.
 - `node scripts/pr-open.mjs --title ... --type ... --done-check ... --evidence ... [--before-after ...] [--draft] [--auto-merge]` - validate PR evidence locally against `scripts/check-pr-evidence.mjs` before creating or updating the PR.
 - `pnpm check:fast` - local fast gate (static checks, typecheck, lint, build; skips full unit suite). Pair with targeted `pnpm exec vitest run <affected-files>` and targeted E2E (`ALLOW_LOCAL_E2E=1 pnpm test:e2e <spec>`) or `control-v3` during local iteration.
-- `pnpm check` - every gate including the full unit suite; leave full `pnpm check` and the 3-shard `browser` E2E suite to GitHub CI unless changing shared infra/config. Use `node scripts/check.mjs --docs-only` for docs.
+- `pnpm check` - every gate including the full unit suite; leave full `pnpm check` and the 4-shard `browser` E2E suite to GitHub CI unless changing shared infra/config. Use `node scripts/check.mjs --docs-only` for docs.
 - `pnpm labels` - regenerate `src/labels/labels.ts` from `docs/business/glossary.md`.
 - `node scripts/check-refusals.mjs` - refusal codes, their messages, and the shrinking untested list.
 - `pnpm test:e2e <spec>` - one browser spec; on Linux it also needs `ALLOW_LOCAL_E2E=1`.

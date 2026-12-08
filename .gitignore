@@ -18,3 +18,6 @@ public/version.json
 
 # Scratch captures: local screenshots and shooting rigs, never tracked.
 scratch/
+
+# Local lint/format caches from `pnpm lint` and prettier --check --cache.
+.eslintcache

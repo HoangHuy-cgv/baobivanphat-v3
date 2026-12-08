@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -22,8 +22,13 @@ const docsOnly = process.argv.includes("--docs-only");
 // A fast pass on a small VPS skips the unit suite, which CI always runs.
 const fast = process.argv.includes("--fast");
 
+// At most this many independent steps run at once: enough to overlap the
+// slow gates (typecheck, lint, build, unit tests) without starving a small
+// runner or interleaving output beyond readability.
+const PARALLEL_LIMIT = 4;
+
 const steps = [
-  { name: "format", command: "pnpm exec prettier --check ." },
+  { name: "format", command: "pnpm exec prettier --check --cache ." },
   { name: "comments", command: "node scripts/check-comments.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
   {
@@ -55,22 +60,94 @@ const selected = docsOnly
     ? steps.filter((step) => step.heavy !== true)
     : steps;
 
-const results = [];
-for (const step of selected) {
-  console.log(`\n== ${step.name}\n$ ${step.command}`);
-  const startedAt = performance.now();
-  const run = spawnSync(step.command, {
-    cwd: root,
-    shell: true,
-    encoding: "utf8",
-    env: { ...process.env, FORCE_COLOR: "0" },
+// Binding types generate the worker bindings other steps consume, so they
+// run alone first; everything after them is independent and runs in parallel.
+const sequential = docsOnly
+  ? []
+  : selected.filter((step) => step.name === "binding types");
+const parallel = docsOnly
+  ? selected
+  : selected.filter((step) => step.name !== "binding types");
+
+function runStep(step) {
+  return new Promise((resolve) => {
+    const startedAt = performance.now();
+    const child = spawn(step.command, {
+      cwd: root,
+      shell: true,
+      encoding: "utf8",
+      env: { ...process.env, FORCE_COLOR: "0" },
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("error", (error) => {
+      resolve({
+        name: step.name,
+        command: step.command,
+        code: 1,
+        ms: Math.round(performance.now() - startedAt),
+        stdout,
+        stderr: `${stderr}${error.message}\n`,
+      });
+    });
+    child.on("close", (code) => {
+      resolve({
+        name: step.name,
+        command: step.command,
+        code: code ?? 1,
+        ms: Math.round(performance.now() - startedAt),
+        stdout,
+        stderr,
+      });
+    });
   });
-  const ms = Math.round(performance.now() - startedAt);
-  process.stdout.write(run.stdout ?? "");
-  process.stderr.write(run.stderr ?? "");
-  const code = run.status ?? 1;
-  console.log(`exit ${code}`);
-  results.push({ name: step.name, code, ms });
+}
+
+async function runPool(pool) {
+  const results = new Array(pool.length);
+  let next = 0;
+  async function worker() {
+    while (next < pool.length) {
+      const index = next;
+      next += 1;
+      results[index] = await runStep(pool[index]);
+    }
+  }
+  const workers = Math.min(PARALLEL_LIMIT, pool.length);
+  await Promise.all(Array.from({ length: workers }, worker));
+  return results;
+}
+
+function printResult(result) {
+  console.log(`\n== ${result.name}\n$ ${result.command}`);
+  process.stdout.write(result.stdout ?? "");
+  process.stderr.write(result.stderr ?? "");
+  console.log(`exit ${result.code} (${result.ms} ms)`);
+}
+
+const results = [];
+for (const step of sequential) {
+  const result = await runStep(step);
+  printResult(result);
+  results.push(result);
+}
+if (parallel.length > 0) {
+  if (sequential.length > 0) {
+    console.log(
+      `\n== parallel batch: ${parallel.length} steps, at most ${PARALLEL_LIMIT} at a time`,
+    );
+  }
+  const settled = await runPool(parallel);
+  for (const result of settled) {
+    printResult(result);
+    results.push(result);
+  }
 }
 
 const failures = results.filter((result) => result.code !== 0);
