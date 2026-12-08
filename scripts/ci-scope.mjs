@@ -29,6 +29,8 @@ export const MODULE_E2E_SPECS = {
   purchase: [
     "tests/e2e/purchase.spec.ts",
     "tests/e2e/purchase-drawer-money.spec.ts",
+    "tests/e2e/purchase-drawer-sync.spec.ts",
+    "tests/e2e/purchase-invoice-autosave.spec.ts",
     "tests/e2e/purchase-tui-ngcs-guard.spec.ts",
     "tests/e2e/purchase-validation.spec.ts",
   ],
@@ -75,14 +77,14 @@ const HIGH_RISK_PATTERNS = [
   /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|vite\.config\.[a-z]+|vitest\.config\.[a-z]+|playwright\.config\.[a-z]+|tsconfig\.json|wrangler\.[a-z]+|cloudflare\.config\.ts|drizzle\.config\.ts|index\.html)$/,
 ];
 
-// Files that cannot change app behavior. Lint/format configs stay here
-// because the light tier still runs lint itself, so a weakened rule fails
-// the PR before anything is skipped.
+// Files that cannot change app behavior. eslint.config.js is deliberately not
+// here: the light tier skips vitest, so a weakened lint rule would pass
+// silently. It routes to the module tier with the lint-rule guard test below.
 const LIGHT_PATTERNS = [
   /^(?:docs\/|.*\.md$)/,
   /^\.vscode\//,
   /^\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE)/,
-  /^(eslint\.config\.js|\.prettierrc.*|prettier\.config\.[a-z]+|knip\.json)$/,
+  /^(\.prettierrc.*|prettier\.config\.[a-z]+|knip\.json)$/,
 ];
 
 // Single-module tier is limited to modules with a proven E2E spec mapping
@@ -95,6 +97,25 @@ const SINGLE_MODULE_ALLOWLIST = new Set([
   "supply",
 ]);
 
+// A shared module's public interface (schema, public API surface, route
+// table) is consumed by sales, money, fixtures and core APIs, so any change
+// here always runs the full tier even though catalog/supply themselves are
+// module-tier eligible. Module-root only: similarly named view or test files
+// (public.css, views/routes.test.ts) keep their normal routing.
+const SHARED_INTERFACE_PATTERN =
+  /^src\/modules\/(catalog|supply)\/(public|routes|schema)\.ts$/;
+
+// Weakening an ESLint rule must fail loudly: an eslint.config.js change runs
+// the lint-rule protection suite instead of the light tier (which skips
+// vitest entirely).
+export const LINT_RULE_GUARD_TEST = "tests/unit/check-lint-rules.test.ts";
+const LINT_CONFIG_PATTERN = /^eslint\.config\.js$/;
+
+// A *.test.ts/*.spec.ts edit under a reduced-tier module cannot change app
+// behavior, so it runs the module unit paths with zero E2E.
+const MODULE_TEST_PATTERN =
+  /^src\/modules\/([^/]+)\/.*\.(test|spec)\.[cm]?[jt]sx?$/;
+
 const MODULE_PATH_PATTERN = /^src\/modules\/([^/]+)\//;
 const UNIT_GUARD_DIR = "tests/unit";
 
@@ -105,6 +126,10 @@ export function isHighRiskFile(file) {
 
 export function isLightFile(file) {
   return LIGHT_PATTERNS.some((pattern) => pattern.test(file));
+}
+
+export function isSharedInterfaceFile(file) {
+  return SHARED_INTERFACE_PATTERN.test(file);
 }
 
 export function cleanPaths(changedFiles) {
@@ -141,8 +166,62 @@ export function classifyTier(changedFiles) {
   if (files.some(isHighRiskFile)) {
     return { tier: "full", module: null, unit: [], specs: [] };
   }
+  if (files.some(isSharedInterfaceFile)) {
+    return { tier: "full", module: null, unit: [], specs: [] };
+  }
+  if (
+    files.some((file) => LINT_CONFIG_PATTERN.test(file)) &&
+    files.every(
+      (file) =>
+        DOC_PATTERN.test(file) ||
+        isLightFile(file) ||
+        LINT_CONFIG_PATTERN.test(file),
+    )
+  ) {
+    return {
+      tier: "module",
+      module: null,
+      unit: [LINT_RULE_GUARD_TEST],
+      specs: [],
+    };
+  }
   if (files.every(isLightFile)) {
     return { tier: "light", module: null, unit: [], specs: [] };
+  }
+  const rest = files.filter(
+    (file) => !DOC_PATTERN.test(file) && !isLightFile(file),
+  );
+  const testModules = new Set();
+  const testOnly =
+    rest.length > 0 &&
+    rest.every((file) => {
+      const match = MODULE_TEST_PATTERN.exec(file);
+      if (match === null || !SINGLE_MODULE_ALLOWLIST.has(match[1])) {
+        return false;
+      }
+      testModules.add(match[1]);
+      return true;
+    });
+  if (testOnly) {
+    const modules = [...testModules].sort();
+    if (modules.length === 1) {
+      const [module] = modules;
+      return {
+        tier: "module",
+        module,
+        unit: [`src/modules/${module}`, UNIT_GUARD_DIR],
+        specs: [],
+      };
+    }
+    return {
+      tier: "module",
+      module: null,
+      unit: [
+        ...modules.map((module) => `src/modules/${module}`),
+        UNIT_GUARD_DIR,
+      ],
+      specs: [],
+    };
   }
   const modules = new Set();
   let hasSpecOnly = false;

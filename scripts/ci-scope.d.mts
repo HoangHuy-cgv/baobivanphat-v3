@@ -26,8 +26,10 @@ export interface TierResult {
 }
 
 export declare const TIERS: CiTier[];
+export declare const LINT_RULE_GUARD_TEST: string;
 export declare function isHighRiskFile(file: string): boolean;
 export declare function isLightFile(file: string): boolean;
+export declare function isSharedInterfaceFile(file: string): boolean;
 export declare function isPrintOnlyChange(changedFiles: string[]): boolean;
 export declare function moduleE2eSpecs(
   module: string,

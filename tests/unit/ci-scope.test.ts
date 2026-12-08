@@ -4,6 +4,8 @@ import {
   classifyTier,
   FULL_MATRIX,
   isPrintOnlyChange,
+  isSharedInterfaceFile,
+  LINT_RULE_GUARD_TEST,
   moduleE2eSpecs,
   TARGETED_MATRIX,
 } from "../../scripts/ci-scope.mjs";
@@ -114,10 +116,67 @@ describe("ci-tier", () => {
   });
 
   it("routes lint/format config changes to the light tier", () => {
-    expect(classifyTier(["eslint.config.js"]).tier).toBe("light");
     expect(classifyTier(["knip.json"]).tier).toBe("light");
     expect(classifyTier(["docs/business/sales.md", ".prettierrc"]).tier).toBe(
       "light",
+    );
+  });
+
+  it("routes eslint config changes to the module tier with the lint-rule guard", () => {
+    expect(classifyTier(["eslint.config.js"])).toEqual({
+      tier: "module",
+      module: null,
+      unit: [LINT_RULE_GUARD_TEST],
+      specs: [],
+    });
+    expect(
+      classifyTier(["eslint.config.js", "docs/business/sales.md"]),
+    ).toEqual({
+      tier: "module",
+      module: null,
+      unit: [LINT_RULE_GUARD_TEST],
+      specs: [],
+    });
+    expect(LINT_RULE_GUARD_TEST).toBe("tests/unit/check-lint-rules.test.ts");
+  });
+
+  it("refuses the light tier when eslint config ships with app code", () => {
+    expect(
+      classifyTier([
+        "eslint.config.js",
+        "src/modules/inventory/views/InventoryPage.tsx",
+      ]).tier,
+    ).toBe("full");
+  });
+
+  it("escalates catalog and supply shared-interface changes to full", () => {
+    for (const file of [
+      "src/modules/catalog/schema.ts",
+      "src/modules/catalog/public.ts",
+      "src/modules/catalog/routes.ts",
+      "src/modules/supply/public.ts",
+      "src/modules/supply/schema.ts",
+    ]) {
+      expect(isSharedInterfaceFile(file)).toBe(true);
+      expect(classifyTier([file])).toEqual({
+        tier: "full",
+        module: null,
+        unit: [],
+        specs: [],
+      });
+    }
+  });
+
+  it("keeps similarly named catalog view and test files on module routing", () => {
+    expect(isSharedInterfaceFile("src/modules/catalog/public.css")).toBe(false);
+    expect(
+      isSharedInterfaceFile("src/modules/catalog/views/routes.test.ts"),
+    ).toBe(false);
+    expect(
+      classifyTier(["src/modules/catalog/views/CatalogPage.tsx"]).tier,
+    ).toBe("module");
+    expect(classifyTier(["src/modules/supply/service/stock.ts"]).tier).toBe(
+      "module",
     );
   });
 
@@ -182,6 +241,70 @@ describe("ci-tier", () => {
 
   it("defaults empty diffs to the full tier", () => {
     expect(classifyTier([]).tier).toBe("full");
+  });
+
+  it("covers the purchase page scenarios in the module tier", () => {
+    const result = classifyTier([
+      "src/modules/purchase/views/PurchasePage.tsx",
+    ]);
+    expect(result.tier).toBe("module");
+    expect(result.module).toBe("purchase");
+    expect(result.specs).toEqual([
+      "tests/e2e/purchase-drawer-money.spec.ts",
+      "tests/e2e/purchase-drawer-sync.spec.ts",
+      "tests/e2e/purchase-invoice-autosave.spec.ts",
+      "tests/e2e/purchase-tui-ngcs-guard.spec.ts",
+      "tests/e2e/purchase-validation.spec.ts",
+      "tests/e2e/purchase.spec.ts",
+    ]);
+  });
+
+  it("skips E2E for unit-test-only edits inside reduced-tier modules", () => {
+    expect(
+      classifyTier(["src/modules/purchase/service/orders.test.ts"]),
+    ).toEqual({
+      tier: "module",
+      module: "purchase",
+      unit: ["src/modules/purchase", "tests/unit"],
+      specs: [],
+    });
+    expect(
+      classifyTier([
+        "src/modules/catalog/model/product.test.ts",
+        "docs/business/catalog.md",
+      ]),
+    ).toEqual({
+      tier: "module",
+      module: "catalog",
+      unit: ["src/modules/catalog", "tests/unit"],
+      specs: [],
+    });
+  });
+
+  it("skips E2E for test-only edits spanning reduced-tier modules", () => {
+    expect(
+      classifyTier([
+        "src/modules/purchase/service/orders.test.ts",
+        "src/modules/supply/model/supply.test.ts",
+      ]),
+    ).toEqual({
+      tier: "module",
+      module: null,
+      unit: ["src/modules/purchase", "src/modules/supply", "tests/unit"],
+      specs: [],
+    });
+  });
+
+  it("keeps E2E when a test-only edit touches app code or high-risk modules", () => {
+    expect(
+      classifyTier([
+        "src/modules/purchase/service/orders.test.ts",
+        "src/modules/purchase/service/orders.ts",
+      ]).specs.length,
+    ).toBeGreaterThan(0);
+    expect(classifyTier(["src/modules/sales/service/quote.test.ts"]).tier).toBe(
+      "full",
+    );
   });
 
   it("scopes module E2E specs to the changed module plus touched specs", () => {
