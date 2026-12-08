@@ -7,6 +7,10 @@ import {
 } from "react-router";
 
 import { apiFetch } from "../src/modules/platform/public.ts";
+import {
+  ErrorBoundary,
+  RouteErrorElement,
+} from "../src/modules/platform/public.ts";
 
 import "../src/modules/platform/public.css";
 
@@ -40,10 +44,13 @@ function RouteHydrateFallback() {
 }
 
 const router = createBrowserRouter([
-  ...modules.flatMap((module) => module.publicRoutes ?? []),
+  ...modules
+    .flatMap((module) => module.publicRoutes ?? [])
+    .map((route) => ({ ...route, errorElement: <RouteErrorElement /> })),
   {
     path: "/",
     Component: shell.Component,
+    errorElement: <RouteErrorElement />,
     ...(shell.loader === undefined ? {} : { loader: shell.loader }),
     ...(shell.action === undefined ? {} : { action: shell.action }),
     shouldRevalidate: ({ actionResult, defaultShouldRevalidate }) =>
@@ -57,6 +64,8 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <ErrorBoundary>
+      <RouterProvider router={router} />
+    </ErrorBoundary>
   </StrictMode>,
 );

@@ -10,6 +10,20 @@ export {
 export { InputError } from "./route.ts";
 export { isInputError } from "./model/input-error.ts";
 export type { Actor } from "./model/actor.ts";
+export {
+  buildClientErrorLog,
+  buildServerErrorLog,
+  parseClientErrorReport,
+  redactSecrets,
+  resolveRequestId,
+  truncateText,
+} from "./model/error-log.ts";
+export type {
+  ClientErrorReport,
+  ErrorSource,
+  StructuredErrorLog,
+} from "./model/error-log.ts";
+export { handleClientError } from "./service/client-errors.ts";
 export { user } from "./schema.ts";
 export type { Env } from "./service/auth.ts";
 export { allocateCode } from "./service/code.ts";
@@ -47,6 +61,17 @@ export {
 } from "./service/auth.ts";
 export type { ChangeRecord } from "./service/change-log.ts";
 export { CatalogTable } from "./views/CatalogTable.tsx";
+export {
+  ClientErrorFallback,
+  ErrorBoundary,
+  RouteErrorElement,
+  RouteErrorFallback,
+} from "./views/ErrorBoundary.tsx";
+export {
+  reportClientError,
+  resetClientErrorBudget,
+} from "./views/client-error.ts";
+export type { ClientErrorInfo } from "./views/client-error.ts";
 export {
   downloadCsv,
   escapeCsvCell,
