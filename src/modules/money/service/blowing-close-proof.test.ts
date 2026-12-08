@@ -119,7 +119,4 @@ it("prints one stored blowing close beside the documents that derived it", async
     cost: 650_000,
     result: 850_000,
   });
-  console.log(
-    "BLOWING_CLOSE_PROOF=" + JSON.stringify({ close: stored, sales, expenses }),
-  );
 });
