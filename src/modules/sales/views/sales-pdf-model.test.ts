@@ -167,6 +167,7 @@ const ORDER: OrderView = {
         delivered: 0,
         settled: 2100,
         remaining: 2100,
+        openWorkOrders: 0,
       },
       lineFull: false,
     },

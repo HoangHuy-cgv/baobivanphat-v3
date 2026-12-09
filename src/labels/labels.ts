@@ -169,6 +169,7 @@ export const LABELS = {
     delivery_unpaid: "Chặn giao · Chưa thu đủ",
     ready: "Sẵn sàng giao",
     silk_job_pending: "Chặn giao · Chờ in lụa",
+    work_order_open: "Chặn giao · Chờ lệnh SX",
   },
   delivery_state: {
     cancel: "Đã hủy",

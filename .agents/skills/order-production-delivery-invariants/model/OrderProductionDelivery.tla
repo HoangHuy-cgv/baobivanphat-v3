@@ -16,7 +16,10 @@
              no-negative-stock enforcement)
 
   Scope (one confirmed production-source line, one material, finished goods
-  of one product; payment gate assumed satisfied):
+  of one product; paid-up assumed):
+    pMode \in {"credit", "prepaid"} .. payment mode of the order (Init
+      branches both): credit delivers partial output while the work order
+      still runs; prepaid holds every delivery until wo = "done".
     ApproveWorkOrder  src/modules/production/service/orders.ts approveWorkOrder
     AddStageOutput    src/modules/production/service/stages.ts addStageOutput
     CompleteStages    stages.ts completeStage (abstracted: all ticks done)
@@ -27,12 +30,17 @@
     CancelOrder       sales/service/cancel.ts cancelConfirmed
 
   Out of scope (documented assumptions, covered by unit tests, not by TLC):
-    A1 payment and Gate-2 math are pure functions (model/order.ts,
-       model/delivery.ts) with unit tests; the model assumes paid-up.
+    A1 payment, settlement (settled_qty stays ordered while a work order
+       is open), and Gate-2 math are pure functions (model/order.ts,
+       model/delivery.ts) with unit tests; the model assumes paid-up and
+       covers the work-order gate through pMode above.
     A2 silk-screen path (returned-good accounting) and stock/purchase source
        paths are not modelled; only the workshop production source is.
     A3 stage-output corrections racing close are excluded: corrections are
        operator-driven and serialized in the UI by the closing drawer.
+       A downward correct_step_report below the delivered quantity is
+       allowed by flow.md §3.4 (customer shortage after delivery) and
+       needs no invariant here.
     A4 accessory cap checks stay check-then-act; they raise refusals, never
        break an invariant below.
 *)
@@ -57,15 +65,16 @@ VARIABLES
     deliv,          \* delivery rows: proc -> "none" | "draft" | "done"
     frozenDeliv,    \* delivered value frozen at order cancel
     woCancelled,    \* latched once a work-order cancel claims
-    stagesDone, cutDone,     \* all stage completion ticks taken
+    stagesDone,     \* all stage completion ticks taken
     cutDone,        \* terminal stage completion tick taken
     pc,             \* per-process program counter
     cache,          \* per-process stale reads: proc -> [out, led, iss]
-    liveAtCheck     \* live-children verdict read by the canceller
+    liveAtCheck,    \* live-children verdict read by the canceller
+    pMode            \* "credit" | "prepaid" payment mode of the order
 
 vars == <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
           issued, returned, orderState, deliv, frozenDeliv, woCancelled,
-          stagesDone, cutDone, pc, cache, liveAtCheck>>
+          stagesDone, cutDone, pc, cache, liveAtCheck, pMode>>
 
 Init ==
     /\ wo = "draft"
@@ -78,6 +87,7 @@ Init ==
     /\ issued = 0
     /\ returned = 0
     /\ orderState = "sale"
+    /\ pMode \in {"credit", "prepaid"}
     /\ deliv = [p \in {"d1", "d2"} |-> "none"]
     /\ frozenDeliv = 0
     /\ woCancelled = FALSE
@@ -104,7 +114,7 @@ ApproveCheck(p) ==
            /\ pc' = [pc EXCEPT ![p] = "done"]
            /\ UNCHANGED <<stageOut, ledger, openWOs, finished, delivered,
                           returned, orderState, deliv, frozenDeliv,
-                          woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                          woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
        ELSE
            /\ wo = "draft"
            /\ stock >= Need
@@ -114,7 +124,7 @@ ApproveCheck(p) ==
            /\ pc' = [pc EXCEPT ![p] = "issued"]
            /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished,
                           delivered, issued, returned, orderState, deliv,
-                          frozenDeliv, woCancelled, stagesDone, cutDone, liveAtCheck>>
+                          frozenDeliv, woCancelled, stagesDone, cutDone, liveAtCheck, pMode>>
 
 ApproveIssue(p) ==
     /\ ~FIXED
@@ -124,7 +134,7 @@ ApproveIssue(p) ==
     /\ pc' = [pc EXCEPT ![p] = "claimed"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, finished, delivered,
                    returned, orderState, deliv, frozenDeliv, woCancelled,
-                   stagesDone, cutDone, cache, liveAtCheck>>
+                   stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 ApproveClaim(p) ==
     /\ ~FIXED
@@ -133,7 +143,7 @@ ApproveClaim(p) ==
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 ApproveRefuse(p) ==
     /\ pc[p] = "start"
@@ -142,7 +152,7 @@ ApproveRefuse(p) ==
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 (* ---------------- AddStageOutput (terminal cut stage) ---------------- *)
 Qty(p) == IF p = "r1" THEN Q1 ELSE Q2
@@ -158,7 +168,7 @@ ReportRead(p) ==
     /\ pc' = [pc EXCEPT ![p] = IF FIXED THEN "atomic" ELSE "posted"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, liveAtCheck, pMode>>
 
 ReportPost(p) ==
     /\ ~FIXED
@@ -167,7 +177,7 @@ ReportPost(p) ==
     /\ pc' = [pc EXCEPT ![p] = "write"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, delivered, issued,
                    returned, orderState, deliv, frozenDeliv, woCancelled,
-                   stagesDone, cutDone, cache, liveAtCheck>>
+                   stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 ReportWrite(p) ==
     /\ ~FIXED
@@ -178,7 +188,7 @@ ReportWrite(p) ==
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<openWOs, stock, finished, delivered, issued, returned,
                    orderState, deliv, frozenDeliv, woCancelled, stagesDone, cutDone,
-                   cache, liveAtCheck>>
+                   cache, liveAtCheck, pMode>>
 
 ReportAtomic(p) ==
     /\ FIXED
@@ -191,7 +201,7 @@ ReportAtomic(p) ==
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<openWOs, stock, delivered, issued, returned, orderState,
                    deliv, frozenDeliv, woCancelled, stagesDone, cutDone, cache,
-                   liveAtCheck>>
+                   liveAtCheck, pMode>>
 
 ReportAtomicRefuse(p) ==
     /\ pc[p] = "atomic"
@@ -200,7 +210,7 @@ ReportAtomicRefuse(p) ==
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 ReportRefuse(p) ==
     /\ pc[p] = "start"
@@ -209,7 +219,7 @@ ReportRefuse(p) ==
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 (* ---------------- CompleteStages + CloseWorkOrder ---------------- *)
 CompleteAll ==
@@ -220,7 +230,7 @@ CompleteAll ==
     /\ pc' = [pc EXCEPT !["closer"] = "ticks"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, cache, liveAtCheck>>
+                   woCancelled, cache, liveAtCheck, pMode>>
 
 CompleteRefuse ==
     /\ pc["closer"] = "start"
@@ -228,7 +238,7 @@ CompleteRefuse ==
     /\ pc' = [pc EXCEPT !["closer"] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 CloseCheck ==
     /\ pc["closer"] = "ticks"
@@ -242,7 +252,7 @@ CloseCheck ==
            /\ pc' = [pc EXCEPT !["closer"] = "done"]
            /\ UNCHANGED <<stageOut, ledger, finished, delivered, issued,
                           orderState, deliv, frozenDeliv, woCancelled,
-                          stagesDone, cutDone, cache, liveAtCheck>>
+                          stagesDone, cutDone, cache, liveAtCheck, pMode>>
        ELSE
            /\ stagesDone
            /\ wo \in {"ready", "inprog"}
@@ -252,7 +262,7 @@ CloseCheck ==
            /\ pc' = [pc EXCEPT !["closer"] = "returning"]
            /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished,
                           delivered, issued, returned, orderState, deliv,
-                          frozenDeliv, woCancelled, stagesDone, cutDone, liveAtCheck>>
+                          frozenDeliv, woCancelled, stagesDone, cutDone, liveAtCheck, pMode>>
 
 CloseReturn ==
     /\ ~FIXED
@@ -262,7 +272,7 @@ CloseReturn ==
     /\ pc' = [pc EXCEPT !["closer"] = "closing"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, finished, delivered, issued,
                    orderState, deliv, frozenDeliv, woCancelled, stagesDone, cutDone,
-                   cache, liveAtCheck>>
+                   cache, liveAtCheck, pMode>>
 
 CloseClaim ==
     /\ ~FIXED
@@ -272,7 +282,7 @@ CloseClaim ==
     /\ pc' = [pc EXCEPT !["closer"] = "done"]
     /\ UNCHANGED <<stageOut, ledger, stock, finished, delivered, issued,
                    returned, orderState, deliv, frozenDeliv, woCancelled,
-                   stagesDone, cutDone, cache, liveAtCheck>>
+                   stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 CloseRefuse ==
     /\ pc["closer"] = "ticks"
@@ -280,7 +290,7 @@ CloseRefuse ==
     /\ pc' = [pc EXCEPT !["closer"] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 (* ---------------- CancelWorkOrder (draft, or ready with no output) ---------------- *)
 CancelWO ==
@@ -295,7 +305,7 @@ CancelWO ==
            /\ pc' = [pc EXCEPT !["wcancel"] = "done"]
            /\ UNCHANGED <<stageOut, ledger, finished, delivered, issued,
                           orderState, deliv, frozenDeliv, stagesDone, cutDone, cache,
-                          liveAtCheck>>
+                          liveAtCheck, pMode>>
        ELSE
            /\ wo = "draft" \/ (wo = "ready" /\ stageOut = 0)
            /\ cache' = [cache EXCEPT !["wcancel"] = [out |-> stageOut,
@@ -304,7 +314,7 @@ CancelWO ==
            /\ pc' = [pc EXCEPT !["wcancel"] = "wreturn"]
            /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished,
                           delivered, issued, returned, orderState, deliv,
-                          frozenDeliv, woCancelled, stagesDone, cutDone, liveAtCheck>>
+                          frozenDeliv, woCancelled, stagesDone, cutDone, liveAtCheck, pMode>>
 
 CancelWOReturn ==
     /\ ~FIXED
@@ -314,7 +324,7 @@ CancelWOReturn ==
     /\ pc' = [pc EXCEPT !["wcancel"] = "wclaim"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, finished, delivered, issued,
                    orderState, deliv, frozenDeliv, woCancelled, stagesDone, cutDone,
-                   cache, liveAtCheck>>
+                   cache, liveAtCheck, pMode>>
 
 CancelWOClaim ==
     /\ ~FIXED
@@ -325,7 +335,7 @@ CancelWOClaim ==
     /\ pc' = [pc EXCEPT !["wcancel"] = "done"]
     /\ UNCHANGED <<stageOut, ledger, stock, finished, delivered, issued,
                    returned, orderState, deliv, frozenDeliv, stagesDone, cutDone,
-                   cache, liveAtCheck>>
+                   cache, liveAtCheck, pMode>>
 
 CancelWORefuse ==
     /\ pc["wcancel"] = "start"
@@ -333,14 +343,14 @@ CancelWORefuse ==
     /\ pc' = [pc EXCEPT !["wcancel"] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 (* ---------------- Delivery draft + confirm ---------------- *)
 DQ(p) == IF p = "d1" THEN D1Q ELSE D2Q
 
 DelivValid(p) ==
     /\ orderState = "sale"
-    /\ wo = "done"
+    /\ (pMode = "credit" \/ wo = "done")
     /\ ledger - delivered >= DQ(p)
     /\ finished - delivered >= DQ(p)
 
@@ -353,7 +363,7 @@ CreateDraft(p) ==
     /\ pc' = [pc EXCEPT ![p] = IF FIXED THEN "commit" ELSE "recheck"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, frozenDeliv, woCancelled,
-                   stagesDone, cutDone, cache, liveAtCheck>>
+                   stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 CreateDraftRefuse(p) ==
     /\ pc[p] = "start"
@@ -362,7 +372,7 @@ CreateDraftRefuse(p) ==
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 ConfirmRecheck(p) ==
     /\ ~FIXED
@@ -371,7 +381,7 @@ ConfirmRecheck(p) ==
     /\ pc' = [pc EXCEPT ![p] = "claim"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 ConfirmRecheckRefuse(p) ==
     /\ ~FIXED
@@ -380,7 +390,7 @@ ConfirmRecheckRefuse(p) ==
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 ConfirmClaim(p) ==
     /\ ~FIXED
@@ -390,7 +400,7 @@ ConfirmClaim(p) ==
     /\ pc' = [pc EXCEPT ![p] = "post"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, frozenDeliv, woCancelled,
-                   stagesDone, cutDone, cache, liveAtCheck>>
+                   stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 ConfirmPost(p) ==
     /\ ~FIXED
@@ -400,13 +410,14 @@ ConfirmPost(p) ==
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, issued, returned,
                    orderState, deliv, frozenDeliv, woCancelled, stagesDone, cutDone,
-                   cache, liveAtCheck>>
+                   cache, liveAtCheck, pMode>>
 
 ConfirmCommit(p) ==
     /\ FIXED
     /\ pc[p] = "commit"
     /\ deliv[p] = "draft"
     /\ orderState = "sale"
+    /\ (pMode = "credit" \/ wo = "done")
     /\ ledger - delivered >= DQ(p)
     /\ finished - delivered >= DQ(p)
     /\ deliv' = [deliv EXCEPT ![p] = "done"]
@@ -415,17 +426,18 @@ ConfirmCommit(p) ==
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, issued, returned,
                    orderState, frozenDeliv, woCancelled, stagesDone, cutDone, cache,
-                   liveAtCheck>>
+                   liveAtCheck, pMode>>
 
 ConfirmCommitRefuse(p) ==
     /\ FIXED
     /\ pc[p] = "commit"
     /\ (deliv[p] /= "draft" \/ orderState /= "sale"
+        \/ (pMode = "prepaid" /\ wo /= "done")
         \/ ledger - delivered < DQ(p) \/ finished - delivered < DQ(p))
     /\ pc' = [pc EXCEPT ![p] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 (* ---------------- CancelOrder ---------------- *)
 CancelCheck ==
@@ -435,7 +447,7 @@ CancelCheck ==
     /\ pc' = [pc EXCEPT !["xcancel"] = IF FIXED THEN "xcommit" ELSE "xclaim"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache>>
+                   woCancelled, stagesDone, cutDone, cache, pMode>>
 
 CancelCheckRefuse ==
     /\ pc["xcancel"] = "start"
@@ -443,7 +455,7 @@ CancelCheckRefuse ==
     /\ pc' = [pc EXCEPT !["xcancel"] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 CancelClaim ==
     /\ ~FIXED
@@ -454,7 +466,7 @@ CancelClaim ==
     /\ pc' = [pc EXCEPT !["xcancel"] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, deliv, woCancelled, stagesDone, cutDone, cache,
-                   liveAtCheck>>
+                   liveAtCheck, pMode>>
 
 CancelClaimBlocked ==
     /\ ~FIXED
@@ -463,7 +475,7 @@ CancelClaimBlocked ==
     /\ pc' = [pc EXCEPT !["xcancel"] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 CancelCommit ==
     /\ FIXED
@@ -475,7 +487,7 @@ CancelCommit ==
     /\ pc' = [pc EXCEPT !["xcancel"] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, deliv, woCancelled, stagesDone, cutDone, cache,
-                   liveAtCheck>>
+                   liveAtCheck, pMode>>
 
 CancelCommitRefuse ==
     /\ FIXED
@@ -484,7 +496,7 @@ CancelCommitRefuse ==
     /\ pc' = [pc EXCEPT !["xcancel"] = "done"]
     /\ UNCHANGED <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
                    issued, returned, orderState, deliv, frozenDeliv,
-                   woCancelled, stagesDone, cutDone, cache, liveAtCheck>>
+                   woCancelled, stagesDone, cutDone, cache, liveAtCheck, pMode>>
 
 Next ==
     \/ \E p \in {"ap1", "ap2"} : ApproveCheck(p) \/ ApproveIssue(p)
@@ -510,7 +522,7 @@ NextAll == Next \/ Terminating
 I_StockNonNeg == stock >= 0 /\ finished >= 0
 I_NoDoubleIssue == issued <= Need
 I_LedgerAgree == ledger = stageOut /\ finished = stageOut - delivered
-I_ProdBeforeDeliv == delivered > 0 => wo = "done"
+I_ProdBeforeDeliv == pMode = "prepaid" => (delivered > 0 => wo = "done")
 I_DelivLteProd == delivered <= ledger /\ delivered <= stageOut
 I_CancelCleanOrder == orderState = "cancel" => (~liveNow /\ delivered = frozenDeliv)
 I_CancelCleanWO == woCancelled => wo = "cancel"

@@ -1,6 +1,6 @@
 ---
 name: cash-voucher-invariants
-description: " guard the cash-voucher (Phieu thu / Phieu chi) lifecycle of Bao Bi Van Phat v3 with TLA+ models and concurrency tests: approve, cancel, allocate/unlink, refund, and month-close under interleavings, partial failures, and retries. Use when touching voucher lifecycle code, before prod hardening, or to re-verify the guards."
+description: "Guard the cash-voucher (Phieu thu / Phieu chi) lifecycle of Bao Bi Van Phat v3 with TLA+ models and concurrency tests: approve, cancel, allocate/unlink, refund, and month-close under interleavings, partial failures, and retries. Use when touching voucher lifecycle code, before prod hardening, or to re-verify the guards."
 ---
 
 # Cash Voucher Invariants
@@ -13,7 +13,7 @@ operators act at once.
 
 ## What is modeled
 
-Three TLA+ specs in this directory, each mirroring the real discrete steps
+Four TLA+ specs in this directory, each mirroring the real discrete steps
 (one TLA+ action per SQL statement, so every interleaving is explorable):
 
 | Spec                      | Code path                                                                                         | Invariants                                                                                                                                                                |
@@ -73,6 +73,34 @@ pnpm exec vitest run src/modules/money/service/cash-voucher-invariants.test.ts
 `*-broken` configs must report a violated invariant; every other command
 above must be green. After touching any file named in the table, re-run all
 of the above plus `pnpm check:fast` before opening a PR.
+
+## Synced revisions
+
+Verification ran against `1dbd51e`. Every covered file below is at that
+commit; re-run this skill after touching any of them.
+
+| File                                                     | Commit    |
+| :------------------------------------------------------- | :-------- |
+| `CashVoucherRefund.tla`                                  | `1dbd51e` |
+| `CashVoucherRefundDirect.tla`                            | `1dbd51e` |
+| `CashVoucherAllocate.tla`                                | `1dbd51e` |
+| `CashVoucherLifecycle.tla`                               | `1dbd51e` |
+| `src/modules/money/service/refunds.ts`                   | `1dbd51e` |
+| `src/modules/money/service/voucher-lifecycle.ts`         | `1dbd51e` |
+| `src/modules/money/service/refund-credit.ts`             | `1dbd51e` |
+| `src/modules/money/service/voucher-posted-allocation.ts` | `1dbd51e` |
+| `src/modules/money/service/blowing-close.ts`             | `1dbd51e` |
+| `docs/business/money.md`                                 | `1dbd51e` |
+
+## Reading a result with /statechart
+
+Paste a TLC transcript (a green `*-guard`/`*-full` run, or a `*-broken`
+counterexample) into `/statechart` to render the voucher lifecycle as a
+state diagram: each TLC state becomes a node, each discrete SQL batch a
+labelled edge. A green run shows every path ending with all invariants
+intact; a red run highlights the violating edge and the invariant it breaks
+— match that edge to the code path in the table above, then reproduce it
+with a concurrency test beside the touched service before fixing.
 
 ## Known limits (out of scope, owned elsewhere)
 

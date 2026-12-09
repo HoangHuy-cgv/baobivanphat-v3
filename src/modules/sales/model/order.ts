@@ -392,6 +392,7 @@ type LineLedger = {
   delivered: number;
   settled: number;
   remaining: number;
+  openWorkOrders: number;
 };
 
 export type LineProduction = {
@@ -406,13 +407,16 @@ function sum(values: number[]): number {
 export function settledQuantityMicros(
   orderedMicros: number,
   producedMicros: number,
+  openWorkOrders = 0,
 ): number {
+  if (openWorkOrders > 0) return orderedMicros;
   return producedMicros > 0 ? producedMicros : orderedMicros;
 }
 
 export function lineLedger(
   ordered: number,
   children: ChildQuantities,
+  openWorkOrders = 0,
 ): LineLedger {
   const received = sum(children.received);
   const produced = sum(children.produced);
@@ -421,6 +425,7 @@ export function lineLedger(
     settledQuantityMicros(
       Math.round(ordered * QUANTITY_MICROS_SCALE),
       Math.round(produced * QUANTITY_MICROS_SCALE),
+      openWorkOrders,
     ) / QUANTITY_MICROS_SCALE;
   return {
     ordered,
@@ -429,13 +434,14 @@ export function lineLedger(
     delivered,
     settled,
     remaining: Math.max(0, settled - delivered),
+    openWorkOrders,
   };
 }
 
 export function isLineFull(
-  ledger: Pick<LineLedger, "delivered" | "settled">,
+  ledger: Pick<LineLedger, "delivered" | "settled" | "openWorkOrders">,
 ): boolean {
-  return ledger.delivered >= ledger.settled;
+  return ledger.openWorkOrders <= 0 && ledger.delivered >= ledger.settled;
 }
 
 export function isCompleted(allFull: boolean, receivable: number): boolean {
@@ -657,6 +663,7 @@ export type OrderLineView = {
     delivered: number;
     settled: number;
     remaining: number;
+    openWorkOrders: number;
   };
   lineFull: boolean;
 };

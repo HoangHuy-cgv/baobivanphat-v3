@@ -102,7 +102,7 @@ function charge(overrides: Partial<ToolChargeView> = {}): ToolChargeView {
 }
 
 describe("production settlement on the order view", () => {
-  it("bills the produced quantity as soon as output exists, and the ordered quantity before any output", () => {
+  it("bills the ordered quantity while any work order stays open, and the produced quantity once production closes", () => {
     const before = view(
       new Map([["line-1", { producedMicros: 0, openWorkOrders: 1 }]]),
     );
@@ -112,11 +112,18 @@ describe("production settlement on the order view", () => {
     const reported = view(
       new Map([["line-1", { producedMicros: 900_000_000, openWorkOrders: 1 }]]),
     );
-    expect(reported.amountToCollect).toBe(4_860_000);
-    expect(reported.orderReceivable).toBe(4_860_000);
-    expect(reported.lines[0]?.ledger.settled).toBe(900);
-    expect(reported.lines[0]?.lineAmount).toBe(4_500_000);
-    expect(reported.goods).toBe(4_500_000);
+    expect(reported.amountToCollect).toBe(5_400_000);
+    expect(reported.orderReceivable).toBe(5_400_000);
+    expect(reported.lines[0]?.ledger.settled).toBe(1000);
+    expect(reported.lines[0]?.lineAmount).toBe(5_000_000);
+    expect(reported.goods).toBe(5_000_000);
+    expect(reported.full).toBe(false);
+
+    const closed = view(
+      new Map([["line-1", { producedMicros: 900_000_000, openWorkOrders: 0 }]]),
+    );
+    expect(closed.amountToCollect).toBe(4_860_000);
+    expect(closed.lines[0]?.ledger.settled).toBe(900);
   });
 
   it("settles a short run at the produced quantity and an overrun above the ordered quantity", () => {
@@ -191,10 +198,9 @@ describe("production settlement on the order view", () => {
       lines,
     );
     expect(partial.orderTotal).toBe(6_480_000);
-    expect(partial.settlementTotal).toBe(5_940_000);
-    expect(partial.orderTotal).not.toBe(partial.settlementTotal);
-    expect(partial.amountToCollect).toBe(5_940_000);
-    expect(partial.goods).toBe(5_500_000);
+    expect(partial.settlementTotal).toBe(6_480_000);
+    expect(partial.amountToCollect).toBe(6_480_000);
+    expect(partial.goods).toBe(6_000_000);
 
     const full = view(
       new Map([
