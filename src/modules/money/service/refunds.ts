@@ -31,6 +31,7 @@ import {
   moneyFail,
   remainingRefundCredit,
 } from "./vouchers.ts";
+import { postedOrderRefundCredit } from "./refund-credit.ts";
 
 type RefundSource = {
   referenceType: "sales_order" | "cash_voucher";
@@ -187,17 +188,20 @@ export async function createCashRefund(
       },
       now,
     );
-    const settled = await remainingRefundCredit(
-      env,
-      customer.id,
-      target,
-      stored.id,
-    );
+    const settled =
+      state === "posted" && target.referenceType === "sales_order"
+        ? await postedOrderRefundCredit(
+            env,
+            target.referenceId,
+            stored.id,
+            amount,
+          )
+        : await remainingRefundCredit(env, customer.id, target, stored.id);
     if (amount > settled) {
       await deleteVoucherRecord(env, stored.id);
       throw new MoneyError(
         "over_refund_exceeds_credit",
-        `refunding ${amount} exceeds the ${settled} this customer may still be refunded`,
+        `refunding ${amount} exceeds the ${Math.max(0, settled)} this customer may still be refunded`,
       );
     }
     return json({ voucher: await buildVoucherView(env, stored) }, 201);

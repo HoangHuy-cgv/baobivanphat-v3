@@ -16,11 +16,12 @@ operators act at once.
 Three TLA+ specs in this directory, each mirroring the real discrete steps
 (one TLA+ action per SQL statement, so every interleaving is explorable):
 
-| Spec                   | Code path                                                                     | Invariants                                                                                                                                                                |
-| :--------------------- | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CashVoucherRefund`    | `refunds.ts` create, `voucher-lifecycle.ts` approve, `refund-credit.ts` guard | `PostedNeverOver`: posted refunds never exceed the credit; `QuietNeverOver`: at quiescence neither do live drafts                                                         |
-| `CashVoucherAllocate`  | `voucher-posted-allocation.ts` allocate                                       | `VoucherCapOK`: lines never exceed the voucher amount, in every state; `TargetQuietOK`: at quiescence never exceed the document payable                                   |
-| `CashVoucherLifecycle` | `voucher-lifecycle.ts` approve/cancel, `blowing-close.ts` close               | `NoDoubleWin`: exactly one of approve/cancel wins; `CloseClean`: a close never commits over open drafts; `CountedRight`: a close counts every voucher posted in its month |
+| Spec                      | Code path                                                                                         | Invariants                                                                                                                                                                |
+| :------------------------ | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CashVoucherRefund`       | `refunds.ts` create, `voucher-lifecycle.ts` approve, `refund-credit.ts` guard                     | `PostedNeverOver`: posted refunds never exceed the credit; `QuietNeverOver`: at quiescence neither do live drafts                                                         |
+| `CashVoucherRefundDirect` | `refunds.ts` create with Director immediate posting, `refund-credit.ts` `postedOrderRefundCredit` | `QuietNeverOver`: at quiescence live posted refunds never exceed the credit; `QuietKeepsCovered`: at quiescence at least one covered direct refund survives               |
+| `CashVoucherAllocate`     | `voucher-posted-allocation.ts` allocate                                                           | `VoucherCapOK`: lines never exceed the voucher amount, in every state; `TargetQuietOK`: at quiescence never exceed the document payable                                   |
+| `CashVoucherLifecycle`    | `voucher-lifecycle.ts` approve/cancel, `blowing-close.ts` close                                   | `NoDoubleWin`: exactly one of approve/cancel wins; `CloseClean`: a close never commits over open drafts; `CountedRight`: a close counts every voucher posted in its month |
 
 Each spec has a `Guards` constant. `Guards = TRUE` (the `*.cfg` files) is the
 shipped code and must pass. The `*Broken.cfg` variants model the pre-fix
@@ -55,12 +56,14 @@ export PATH=/usr/lib/jvm/java-21-openjdk-amd64/bin:$PATH
 TLA=~/dev/artifacts/tla/tla2tools.jar
 cd .agents/skills/cash-voucher-invariants
 java -cp "$TLA" tlc2.TLC -config CashVoucherRefund.cfg CashVoucherRefund.tla
+java -cp "$TLA" tlc2.TLC -config CashVoucherRefundDirect.cfg CashVoucherRefundDirect.tla
+java -cp "$TLA" tlc2.TLC -config CashVoucherRefundDirectFull.cfg CashVoucherRefundDirect.tla
 java -cp "$TLA" tlc2.TLC -config CashVoucherAllocateGuard.cfg CashVoucherAllocate.tla
 java -cp "$TLA" tlc2.TLC -config CashVoucherAllocateRecheck.cfg CashVoucherAllocate.tla
 java -cp "$TLA" tlc2.TLC -config CashVoucherLifecycle.cfg CashVoucherLifecycle.tla
 ```
 
-Then the automated guards (13 tests, each race reproduced concurrently via
+Then the automated guards (20 tests, each race reproduced concurrently via
 `Promise.all` and each sequential rule locked in):
 
 ```bash
