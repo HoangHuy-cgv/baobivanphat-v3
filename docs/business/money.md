@@ -135,7 +135,7 @@ With the approval gate live, every `PC` an accountant records leaves the safe an
 - `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher. Its Vietnamese label is `cash_voucher_state/unapproved` in [glossary.md §2.3](glossary.md).
 - `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
 - Month close refuses while an `unapproved` voucher is dated in the month (§6).
-- The refund guard counts draft, unapproved, and posted refunds (§1.1, §4).
+- The refund guard counts every live refund line once (§1.1, §4): a `PT` refund target counts `draft`, `unapproved`, and `posted` lines against `unallocated_amount`, while an overpaid-order target already nets `posted` refunds inside `order_paid`, so only `draft`/`unapproved` lines are subtracted on top (counting posted lines again would deduct them twice and block legitimate later tranches).
 
 ---
 

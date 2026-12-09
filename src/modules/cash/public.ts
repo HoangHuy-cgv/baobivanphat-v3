@@ -186,6 +186,7 @@ export {
   refundedAgainst,
   refundedByVoucherMap,
   refundedForVoucher,
+  refundedPendingAgainst,
   replaceVoucherLines,
   transitionVoucherState,
   unlinkDraftOrderAllocations,
