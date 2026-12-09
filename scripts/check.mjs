@@ -42,6 +42,11 @@ const steps = [
     docsOnly: true,
   },
   {
+    name: "proof logs",
+    command: "node scripts/check-proof-logs.mjs",
+    docsOnly: true,
+  },
+  {
     name: "features",
     command: "node scripts/check-features.mjs",
     docsOnly: true,

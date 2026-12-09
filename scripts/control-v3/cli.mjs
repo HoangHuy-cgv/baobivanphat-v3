@@ -124,10 +124,16 @@ Options
                            unless --allow-empty is passed, an interactive action ran, or
                            --expect-text names it.
   --allow-empty     Permit "Chưa có dữ liệu" empty-state screens when inspecting an unpopulated route.
-  --isolated        Boot an ephemeral isolated Vite/D1 server on .cloudflare/state-control,
-                    apply drizzle/ migrations, auto-seed if needed, and tear down on exit.
+  --isolated        Boot an ephemeral isolated Vite/D1 server on a per-run
+                    .cloudflare/state-control-<runId> directory (run id from
+                    CONTROL_RUN_ID / RUN_ID, else a per-process id), so parallel
+                    runs never share state; the directory is removed on exit
+                    while .audit/ evidence survives. Never touches
+                    .cloudflare/state or .cloudflare/state-e2e.
                     Also used automatically when :5173 is down and no base URL is set.
-  --fresh           Wipe .cloudflare/state-control before booting the isolated server (implies --isolated).
+  --fresh           Wipe the run's state-control-<runId> directory before booting
+                    the isolated server (implies --isolated; each run id starts
+                    fresh by construction).
   --base-url <url>  Target a running server URL explicitly instead of :5173 or isolated auto-boot.
   --viewport <val>  Browser viewport preset ("desktop" 1920x1080 default, or "<width>x<height>").
   --out <dir>       Directory for this run's evidence, relative to the repo root
