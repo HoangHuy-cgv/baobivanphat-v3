@@ -271,7 +271,8 @@ export function correctStageOutput(
               { kind: "output", deltaMicros: delta },
               seconds,
               {
-                sql: "exists (select 1 from work_order_stage where id = ? and output_micros = ?) " +
+                sql:
+                  "exists (select 1 from work_order_stage where id = ? and output_micros = ?) " +
                   "and exists (select 1 from work_order where id = ? and state <> 'cancel')",
                 params: [stage.id, prior, id],
               },
@@ -323,9 +324,7 @@ export function correctStageOutput(
           throw error;
         }
       })();
-      if (
-        Number(corrected?.[corrected.length - 1]?.meta?.changes ?? 0) !== 1
-      ) {
+      if (Number(corrected?.[corrected.length - 1]?.meta?.changes ?? 0) !== 1) {
         const fresh = await loadContext(env, id);
         if (fresh.order.state === "cancel") {
           throw new ProductionError(

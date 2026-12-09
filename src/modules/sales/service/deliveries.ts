@@ -315,9 +315,7 @@ export async function readDeliveryBlocker(
   }
   if (order.paymentMode === "credit") {
     const doneByLine = await readAccessoryDoneBatch(env, lineIds);
-    const anyPending = lineIds.some(
-      (id) => doneByLine.get(id) === false,
-    );
+    const anyPending = lineIds.some((id) => doneByLine.get(id) === false);
     if (anyPending) return "accessories_pending";
   } else if (
     deliveryWaitingForAccessories({
@@ -451,8 +449,7 @@ async function validateDraftLines(
   const production = await readLineProduction(env, lineIds);
   const silkReturned = await readSilkReturnedGood(env, bundle.order.id);
   for (const entry of parsed) {
-    const openWorkOrders =
-      production.get(entry.line.id)?.openWorkOrders ?? 0;
+    const openWorkOrders = production.get(entry.line.id)?.openWorkOrders ?? 0;
     if (
       deliveryWorkOrderRefusal({
         paymentMode: bundle.order.paymentMode,

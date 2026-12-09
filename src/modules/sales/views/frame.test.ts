@@ -44,6 +44,7 @@ function makeLine(overrides: Partial<OrderLineView> = {}): OrderLineView {
       delivered: 0,
       settled: ordered,
       remaining: ordered,
+      openWorkOrders: 0,
     },
     lineFull: false,
     ...overrides,

@@ -75,6 +75,37 @@ and zero warnings.
   v2-fixed explores 129,591 states (2 initial states, one per `pMode`) to
   depth 16 with no error and zero warnings.
 
+## Synced revisions
+
+Verification ran against `1dbd51e`. Every covered file below is at that
+commit; re-run this skill after touching any of them.
+
+| File                                               | Commit    |
+| :------------------------------------------------- | :-------- |
+| `model/OrderProductionDelivery.tla`                | `1dbd51e` |
+| `model/v1-*.cfg`, `model/v2-*.cfg`                 | `1dbd51e` |
+| `src/modules/sales/model/order.ts`                 | `1dbd51e` |
+| `src/modules/sales/model/delivery.ts`              | `1dbd51e` |
+| `src/modules/sales/service/deliveries.ts`          | `1dbd51e` |
+| `src/modules/sales/service/order-view.ts`          | `1dbd51e` |
+| `src/modules/sales/service/cancel.ts`              | `1dbd51e` |
+| `src/modules/production/service/orders.ts`         | `1dbd51e` |
+| `src/modules/production/service/stages.ts`         | `1dbd51e` |
+| `src/modules/production/service/close.ts`          | `1dbd51e` |
+| `src/modules/supply/service/stock.ts`              | `1dbd51e` |
+| `docs/business/flow.md`, `docs/business/supply.md` | `1dbd51e` |
+
+## Reading a result with /statechart
+
+Paste a transcript (`proof/v2/tlc-v2-<Invariant>.txt` for a green run, or a
+`proof/v1/` counterexample) into `/statechart` to render the lifecycle as a
+state diagram: each TLC state becomes a node (`wo`, `stageOut`, `ledger`,
+`delivered`, `pMode`), each action a labelled edge. A green run shows every
+path ending in `done` program counters with all invariants intact; a red run
+highlights the violating edge and the invariant it breaks — match that edge
+to the discrete batch in the table above, then reproduce it with a
+concurrency test beside the touched service before fixing.
+
 ## Changing the lifecycle
 
 1. Encode the new discrete steps in the spec first, keeping each `await`ed batch

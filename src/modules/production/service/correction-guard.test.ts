@@ -207,9 +207,9 @@ describe("stage correction guard", () => {
     ]);
     const statuses = results.map((entry) => entry.status).sort();
     expect(statuses).toEqual([200, 409]);
-    expect(
-      results.find((entry) => entry.status === 409)?.error,
-    ).toBe("concurrent_edit");
+    expect(results.find((entry) => entry.status === 409)?.error).toBe(
+      "concurrent_edit",
+    );
     expect(stageOutput()).toBe(80 * UNIT);
     expect(ledgerProduced()).toBe(80 * UNIT);
   });

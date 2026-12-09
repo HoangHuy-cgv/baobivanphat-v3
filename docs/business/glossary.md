@@ -1381,10 +1381,10 @@ State labels stay in §2.3 and the refusal labels in §25.
 | `field/delivery_previous_batches` | Các đợt đã giao       | Section heading for prior completed delivery notes of the same order.                              |
 | `field/delivery_in_transit`       | Đang đi giao          | Status prefix for an order with a draft delivery note out for signature.                           |
 
-| Code                                 | Label                    | Meaning                                                       |
-| :----------------------------------- | :----------------------- | :------------------------------------------------------------ |
+| Code                                 | Label                    | Meaning                                                                   |
+| :----------------------------------- | :----------------------- | :------------------------------------------------------------------------ |
 | `delivery_block/ready`               | Sẵn sàng giao            | The candidate passes the payment, work-order, silk, and accessory checks. |
-| `delivery_block/delivery_unpaid`     | Chặn giao · Chưa thu đủ  | A `prepaid` or `postpaid` order still owes money.             |
-| `delivery_block/silk_job_pending`    | Chặn giao · Chờ in lụa   | A silk print job line of the order is unreturned.             |
-| `delivery_block/accessories_pending` | Chặn giao · Chờ phụ kiện | An accessory step on the line is not done.                    |
-| `delivery_block/work_order_open`     | Chặn giao · Chờ lệnh SX  | A `prepaid` or `postpaid` line still has a work order that is not done. |
+| `delivery_block/delivery_unpaid`     | Chặn giao · Chưa thu đủ  | A `prepaid` or `postpaid` order still owes money.                         |
+| `delivery_block/silk_job_pending`    | Chặn giao · Chờ in lụa   | A silk print job line of the order is unreturned.                         |
+| `delivery_block/accessories_pending` | Chặn giao · Chờ phụ kiện | An accessory step on the line is not done.                                |
+| `delivery_block/work_order_open`     | Chặn giao · Chờ lệnh SX  | A `prepaid` or `postpaid` line still has a work order that is not done.   |

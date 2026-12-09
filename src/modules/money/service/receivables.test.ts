@@ -29,6 +29,7 @@ function line(id: string, productName: string): Line {
       delivered: 0,
       settled: 1000,
       remaining: 1000,
+      openWorkOrders: 0,
     },
     lineFull: false,
   };
