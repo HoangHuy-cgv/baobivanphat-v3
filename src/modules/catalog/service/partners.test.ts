@@ -61,7 +61,7 @@ const supplier = {
   name: "Xưởng Minh Long",
   roles: ["supplier"],
   supplierKind: "material",
-  supplierPaymentMode: "postpaid",
+  paymentMode: "postpaid",
 };
 
 async function readError(response: Response): Promise<string> {
@@ -84,8 +84,7 @@ describe("partner create spends no DT code on a refusal", () => {
     const both = {
       ...supplier,
       roles: ["customer", "supplier"],
-      customerPaymentMode: "postpaid",
-      supplierPaymentMode: "postpaid",
+      paymentMode: "postpaid",
     };
     for (const role of ["accountant", "sales"] as const) {
       signIn(role);
@@ -134,7 +133,7 @@ describe("partner create spends no DT code on a refusal", () => {
           ...supplier,
           name: "Hai vai kế toán",
           roles: ["customer", "supplier"],
-          customerPaymentMode: "postpaid",
+          paymentMode: "postpaid",
         },
         status: 403,
         error: "no_permission",
@@ -147,7 +146,7 @@ describe("partner create spends no DT code on a refusal", () => {
       },
       {
         role: "accountant",
-        body: { ...supplier, supplierPaymentMode: "net30" },
+        body: { ...supplier, paymentMode: "net30" },
         status: 400,
         error: "invalid_payment_mode",
       },
@@ -156,7 +155,7 @@ describe("partner create spends no DT code on a refusal", () => {
         body: {
           ...supplier,
           supplierKind: "silk",
-          supplierPaymentMode: "prepaid",
+          paymentMode: "prepaid",
         },
         status: 400,
         error: "supplier_silk_needs_credit",
@@ -244,10 +243,9 @@ describe("sales partner scoping and partial PATCH preservation", () => {
         name: "Cong ty Hai Vai",
         brands: ["Thuong hieu A"],
         roles: ["customer", "supplier"],
-        customerPaymentMode: "prepaid",
+        paymentMode: "prepaid",
         salespersonId: "seller-1",
         supplierKind: "material",
-        supplierPaymentMode: "postpaid",
       }),
     );
     expect(createdOwnRes.status).toBe(201);
@@ -260,7 +258,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
       request({
         name: "Khach Seller 2",
         roles: ["customer"],
-        customerPaymentMode: "prepaid",
+        paymentMode: "prepaid",
         salespersonId: "seller-2",
       }),
     );
@@ -281,10 +279,9 @@ describe("sales partner scoping and partial PATCH preservation", () => {
             name: "Cong ty Hai Vai",
             brands: ["Thuong hieu A"],
             roles: ["customer", "supplier"],
-            customerPaymentMode: "prepaid",
+            paymentMode: "postpaid",
             salespersonId: "seller-1",
             supplierKind: "silk",
-            supplierPaymentMode: "postpaid",
           }),
         },
       ),
@@ -320,7 +317,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
             name: "Cong ty Hai Vai Moi",
             brands: ["Thuong hieu A", "Thuong hieu B"],
             roles: ["customer"],
-            customerPaymentMode: "prepaid",
+            paymentMode: "credit",
             salespersonId: "seller-1",
           }),
         },
@@ -340,16 +337,16 @@ describe("sales partner scoping and partial PATCH preservation", () => {
 
     const stored = db
       .prepare(
-        "select is_supplier, supplier_kind, supplier_payment_mode from partner where id = ?",
+        "select is_supplier, supplier_kind, payment_mode from partner where id = ?",
       )
       .get(createdOwn.partner.id) as {
       is_supplier: number;
       supplier_kind: string | null;
-      supplier_payment_mode: string | null;
+      payment_mode: string | null;
     };
     expect(stored.is_supplier).toBe(1);
     expect(stored.supplier_kind).toBe("silk");
-    expect(stored.supplier_payment_mode).toBe("credit");
+    expect(stored.payment_mode).toBe("credit");
 
     const salesHistoryRes = await partnerHistory(
       env,
@@ -388,7 +385,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
           body: JSON.stringify({
             name: "Cong ty Hai Vai Moi",
             roles: ["customer"],
-            customerPaymentMode: "prepaid",
+            paymentMode: "credit",
             salespersonId: "seller-2",
           }),
         },
@@ -415,6 +412,140 @@ describe("sales partner scoping and partial PATCH preservation", () => {
     );
     expect(deactivated.status).toBe(404);
     expect(await readError(deactivated)).toBe("partner_not_found");
+  });
+
+  it("needs both role actions to change only payment_mode on a dual-role partner", async () => {
+    signIn("director");
+    const createdRes = await createPartnerMaster(
+      env,
+      request({
+        name: "Cong ty Hai Vai",
+        roles: ["customer", "supplier"],
+        paymentMode: "postpaid",
+        salespersonId: "seller-1",
+        supplierKind: "material",
+      }),
+    );
+    expect(createdRes.status).toBe(201);
+    const created = (await createdRes.json()) as {
+      partner: { id: string };
+    };
+    const partnerId = created.partner.id;
+    const onlyPaymentMode = {
+      name: "Cong ty Hai Vai",
+      roles: ["customer", "supplier"],
+      paymentMode: "prepaid",
+      salespersonId: "seller-1",
+      supplierKind: "material",
+    };
+
+    signIn("sales", "seller-1");
+    const salesEdit = await updatePartnerMaster(
+      env,
+      new Request(`http://local/api/catalog/partners/${partnerId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(onlyPaymentMode),
+      }),
+      partnerId,
+    );
+    expect(salesEdit.status).toBe(403);
+
+    const storedAfterSales = db
+      .prepare("select payment_mode from partner where id = ?")
+      .get(partnerId) as { payment_mode: string };
+    expect(storedAfterSales.payment_mode).toBe("postpaid");
+
+    signIn("director");
+    const directorEdit = await updatePartnerMaster(
+      env,
+      new Request(`http://local/api/catalog/partners/${partnerId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(onlyPaymentMode),
+      }),
+      partnerId,
+    );
+    expect(directorEdit.status).toBe(200);
+    const storedAfterDirector = db
+      .prepare("select payment_mode from partner where id = ?")
+      .get(partnerId) as { payment_mode: string };
+    expect(storedAfterDirector.payment_mode).toBe("prepaid");
+  });
+
+  it("honors legacy payment-term keys on partner PATCH when paymentMode is absent", async () => {
+    signIn("director");
+    const createdSupplierRes = await createPartnerMaster(
+      env,
+      request({
+        name: "Xuong Vat Lieu",
+        roles: ["supplier"],
+        supplierKind: "material",
+        paymentMode: "postpaid",
+      }),
+    );
+    expect(createdSupplierRes.status).toBe(201);
+    const createdSupplier = (await createdSupplierRes.json()) as {
+      partner: { id: string };
+    };
+
+    const legacySupplierEdit = await updatePartnerMaster(
+      env,
+      new Request(
+        `http://local/api/catalog/partners/${createdSupplier.partner.id}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "Xuong Vat Lieu",
+            roles: ["supplier"],
+            supplierKind: "material",
+            supplierPaymentMode: "credit",
+          }),
+        },
+      ),
+      createdSupplier.partner.id,
+    );
+    expect(legacySupplierEdit.status).toBe(200);
+    const supplierBody = (await legacySupplierEdit.json()) as {
+      changed: number;
+    };
+    expect(supplierBody.changed).toBe(1);
+    const storedSupplier = db
+      .prepare("select payment_mode from partner where id = ?")
+      .get(createdSupplier.partner.id) as { payment_mode: string };
+    expect(storedSupplier.payment_mode).toBe("credit");
+
+    const createdCustomerRes = await createPartnerMaster(
+      env,
+      request({ name: "Cua hang Ban Le", roles: ["customer"] }),
+    );
+    expect(createdCustomerRes.status).toBe(201);
+    const createdCustomer = (await createdCustomerRes.json()) as {
+      partner: { id: string };
+    };
+
+    const legacyCustomerEdit = await updatePartnerMaster(
+      env,
+      new Request(
+        `http://local/api/catalog/partners/${createdCustomer.partner.id}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "Cua hang Ban Le",
+            roles: ["customer"],
+            customerPaymentMode: "credit",
+          }),
+        },
+      ),
+      createdCustomer.partner.id,
+    );
+    expect(legacyCustomerEdit.status).toBe(200);
+    const storedCustomer = db
+      .prepare("select payment_mode from partner where id = ?")
+      .get(createdCustomer.partner.id) as { payment_mode: string };
+    expect(storedCustomer.payment_mode).toBe("credit");
   });
 });
 
@@ -463,7 +594,7 @@ describe("optimistic locking on partner edits", () => {
         name: "Xưởng Minh Long Mới",
         roles: ["supplier"],
         supplierKind: "material",
-        supplierPaymentMode: "postpaid",
+        paymentMode: "postpaid",
         updatedAt: fresh,
       }),
       partnerId,
@@ -480,7 +611,7 @@ describe("optimistic locking on partner edits", () => {
         name: "Tên cũ",
         roles: ["supplier"],
         supplierKind: "material",
-        supplierPaymentMode: "postpaid",
+        paymentMode: "postpaid",
         updatedAt: fresh,
       }),
       partnerId,
@@ -494,7 +625,7 @@ describe("optimistic locking on partner edits", () => {
         name: "Tên không token",
         roles: ["supplier"],
         supplierKind: "material",
-        supplierPaymentMode: "postpaid",
+        paymentMode: "postpaid",
       }),
       partnerId,
     );

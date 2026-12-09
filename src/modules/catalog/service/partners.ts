@@ -71,19 +71,15 @@ function toRow(
     brands: Array.isArray(row.brandsJson) ? row.brandsJson : [],
     status: row.status,
     updatedAt: row.updatedAt.toISOString(),
-    customer:
-      row.isCustomer && row.customerPaymentMode !== null
-        ? {
-            paymentMode: row.customerPaymentMode,
-            salespersonId: row.salespersonId,
-          }
-        : null,
+    paymentMode: row.paymentMode ?? "prepaid",
+    customer: row.isCustomer
+      ? {
+          salespersonId: row.salespersonId,
+        }
+      : null,
     supplier:
-      !redactSupplier &&
-      row.isSupplier &&
-      row.supplierKind !== null &&
-      row.supplierPaymentMode !== null
-        ? { kind: row.supplierKind, paymentMode: row.supplierPaymentMode }
+      !redactSupplier && row.isSupplier && row.supplierKind !== null
+        ? { kind: row.supplierKind }
         : null,
   };
 }
@@ -98,9 +94,23 @@ function snapshotOf(row: typeof partner.$inferSelect): PartnerSnapshot {
     contactPhone: mapped.contactPhone,
     shippingAddress: mapped.shippingAddress,
     brands: mapped.brands,
+    paymentMode: mapped.paymentMode,
     customer: mapped.customer,
     supplier: mapped.supplier,
   };
+}
+
+function needsDeferredGate(
+  input: PartnerInput,
+  before: PartnerSnapshot | null,
+): boolean {
+  if (input.customer === null) return false;
+  if (input.paymentMode !== "postpaid" && input.paymentMode !== "credit") {
+    return false;
+  }
+  if (input.supplier?.kind === "silk") return false;
+  if (before === null || before.customer === null) return true;
+  return before.paymentMode !== input.paymentMode;
 }
 
 function actionsFor(
@@ -136,12 +146,11 @@ function toValues(input: PartnerInput) {
     contactPhone: input.contactPhone,
     shippingAddress: input.shippingAddress,
     brandsJson: input.brands,
+    paymentMode: input.paymentMode,
     isCustomer: input.customer !== null,
-    customerPaymentMode: input.customer?.paymentMode ?? null,
     salespersonId: input.customer?.salespersonId ?? null,
     isSupplier: input.supplier !== null,
     supplierKind: input.supplier?.kind ?? null,
-    supplierPaymentMode: input.supplier?.paymentMode ?? null,
   };
 }
 
@@ -205,8 +214,7 @@ export async function createPartnerMaster(
       return forbidden();
     }
     if (
-      (input.customer?.paymentMode === "postpaid" ||
-        input.customer?.paymentMode === "credit") &&
+      needsDeferredGate(input, null) &&
       !allowed(session, "set_customer_to_postpaid")
     ) {
       return forbidden();
@@ -293,11 +301,14 @@ export async function updatePartnerMaster(
     const heldRoles = [...new Set([...rolesOf(before), ...rolesOf(input)])];
     if (!holdsAnyRoleAction(heldRoles, actions)) return forbidden();
     if (refusedChanges(changes, actions).length > 0) return forbidden();
-    const beforeDeferred = before.customer?.paymentMode;
-    const afterDeferred = input.customer?.paymentMode;
     if (
-      afterDeferred !== beforeDeferred &&
-      (afterDeferred === "postpaid" || afterDeferred === "credit") &&
+      changes.some((change) => change.field === "payment_mode") &&
+      !holdsEveryRoleAction(heldRoles, actions)
+    ) {
+      return forbidden();
+    }
+    if (
+      needsDeferredGate(input, before) &&
       !allowed(session, "set_customer_to_postpaid")
     ) {
       return forbidden();

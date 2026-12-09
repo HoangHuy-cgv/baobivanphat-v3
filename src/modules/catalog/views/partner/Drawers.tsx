@@ -49,12 +49,10 @@ export function PartnerViewDrawer({
             </dd>
           </div>
 
-          {partner.customer || (!redactSupplier && partner.supplier) ? (
-            <div className="catalog-spec-item">
-              <dt>Điều khoản</dt>
-              <dd>{partnerTermsLabel(partner, redactSupplier)}</dd>
-            </div>
-          ) : null}
+          <div className="catalog-spec-item">
+            <dt>Điều khoản</dt>
+            <dd>{partnerTermsLabel(partner)}</dd>
+          </div>
 
           {partner.customer ? (
             <div className="catalog-spec-item">

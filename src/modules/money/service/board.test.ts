@@ -39,7 +39,7 @@ describe("GET /api/money/board", () => {
   beforeEach(() => {
     ({ db, env } = freshDatabase("v3-money-board-"));
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, is_supplier, status, created_at, updated_at) values ` +
         `('c1', 'DT-00001', 'Khach A', 'khach a', 1, 'credit', 0, 'active', 1, 1)`,
     );
     db.exec(

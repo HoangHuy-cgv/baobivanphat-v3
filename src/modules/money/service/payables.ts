@@ -39,7 +39,7 @@ function groupPayables(
       supplierKind:
         partner?.supplierKind ??
         (document.referenceType === "print_job" ? "silk" : "material"),
-      paymentMode: partner?.supplierPaymentMode ?? "prepaid",
+      paymentMode: partner?.paymentMode ?? "prepaid",
       totalBilled: 0,
       totalPaid: 0,
       payable: 0,

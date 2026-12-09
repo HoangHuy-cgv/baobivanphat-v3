@@ -14,7 +14,6 @@ export function PartnerTable({
   partners,
   total,
   salespeople,
-  redactSupplier = false,
   wrapRef,
   padY,
   onSelect,
@@ -22,7 +21,6 @@ export function PartnerTable({
   partners: PartnerRow[];
   total: number;
   salespeople: { id: string; name: string }[];
-  redactSupplier?: boolean;
   wrapRef: RefObject<HTMLDivElement | null>;
   padY: number;
   onSelect: (partner: PartnerRow) => void;
@@ -63,7 +61,7 @@ export function PartnerTable({
           (person) => person.id === partner.customer?.salespersonId,
         );
         const listClass = partnerListClass(partner);
-        const termsLabel = partnerTermsLabel(partner, redactSupplier);
+        const termsLabel = partnerTermsLabel(partner);
         return (
           <tr
             key={partner.id}

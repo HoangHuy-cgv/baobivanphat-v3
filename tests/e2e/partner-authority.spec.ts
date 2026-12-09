@@ -18,8 +18,9 @@ type Partner = {
   name: string;
   taxCode: string | null;
   status: string;
-  customer: { paymentMode: string; salespersonId: string | null } | null;
-  supplier: { kind: string; paymentMode: string } | null;
+  paymentMode: string;
+  customer: { salespersonId: string | null } | null;
+  supplier: { kind: string } | null;
 };
 
 function inputOf(partner: Partner) {
@@ -30,10 +31,9 @@ function inputOf(partner: Partner) {
       ...(partner.customer === null ? [] : ["customer"]),
       ...(partner.supplier === null ? [] : ["supplier"]),
     ],
-    customerPaymentMode: partner.customer?.paymentMode ?? "prepaid",
+    paymentMode: partner.paymentMode ?? "prepaid",
     salespersonId: partner.customer?.salespersonId ?? "",
     supplierKind: partner.supplier?.kind ?? "material",
-    supplierPaymentMode: partner.supplier?.paymentMode ?? "prepaid",
   };
 }
 
@@ -160,7 +160,7 @@ async function createThroughForm(
       .getByTestId("create-partner-supplier-kind")
       .selectOption(supplier.kind);
     await page
-      .getByTestId("create-partner-supplier-payment-mode")
+      .getByTestId("create-partner-payment-mode")
       .selectOption(supplier.paymentMode);
   }
   const [response] = await Promise.all([
@@ -206,9 +206,8 @@ test(
     const directorBoth = await createPartnerRequest(director, {
       name: `Giám đốc tạo hai vai ${Date.now()}`,
       roles: ["customer", "supplier"],
-      customerPaymentMode: "postpaid",
+      paymentMode: "postpaid",
       supplierKind: "material",
-      supplierPaymentMode: "postpaid",
     });
     expect(directorBoth.status).toBe(201);
     console.log(
@@ -236,9 +235,8 @@ test(
     const refusedAccountantBoth = await createPartnerRequest(accountant, {
       name: "Kế toán tạo hai vai",
       roles: ["customer", "supplier"],
-      customerPaymentMode: "postpaid",
+      paymentMode: "postpaid",
       supplierKind: "material",
-      supplierPaymentMode: "postpaid",
     });
     expect(refusedAccountantBoth.status).toBe(403);
     expect(refusedAccountantBoth.error).toBe("no_permission");
@@ -259,9 +257,8 @@ test(
     const bothRolesInput = {
       ...inputOf(twoStep),
       roles: ["customer", "supplier"],
-      customerPaymentMode: "postpaid",
+      paymentMode: "postpaid",
       supplierKind: "material",
-      supplierPaymentMode: "postpaid",
     };
     const refusedAddSupplier = await patchPartner(
       accountant,
@@ -272,7 +269,7 @@ test(
     expect(refusedAddSupplier.error).toBe("no_permission");
     const movePostpaid = await patchPartner(director, twoStep.id, {
       ...inputOf(twoStep),
-      customerPaymentMode: "postpaid",
+      paymentMode: "postpaid",
     });
     expect(movePostpaid.status).toBe(200);
     const addSupplierRole = await patchPartner(
@@ -282,13 +279,10 @@ test(
     );
     expect(addSupplierRole.status).toBe(200);
     const finished = await readPartner(director, twoStep.id);
-    expect(finished?.supplier).toEqual({
-      kind: "material",
-      paymentMode: "postpaid",
-    });
-    expect(finished?.customer?.paymentMode).toBe("postpaid");
+    expect(finished?.supplier).toEqual({ kind: "material" });
+    expect(finished?.paymentMode).toBe("postpaid");
     expect((await historyFields(director, twoStep.id)).sort()).toEqual([
-      "customer_payment_mode",
+      "payment_mode",
       "supplier",
     ]);
     console.log(
@@ -303,30 +297,30 @@ test(
     await establishSession(warehouse, WAREHOUSE_PHONE);
     const customerField = await patchPartner(warehouse, twoStep.id, {
       ...inputOf(before as Partner),
-      customerPaymentMode: "postpaid",
+      paymentMode: "postpaid",
     });
     expect(customerField.status).toBe(403);
     expect(customerField.error).toBe("no_permission");
     await warehouseContext.close();
     const afterCustomerField = await readPartner(accountant, twoStep.id);
-    expect(afterCustomerField?.customer?.paymentMode).toBe(
-      before?.customer?.paymentMode,
-    );
+    expect(afterCustomerField?.paymentMode).toBe(before?.paymentMode);
     expect(await historyFields(accountant, twoStep.id)).toEqual(historyBefore);
     console.log(
-      `accountant customer-owned field: ${customerField.status}, stored mode ${afterCustomerField?.customer?.paymentMode}, ${historyBefore.length} log rows before and after`,
+      `accountant customer-owned field: ${customerField.status}, stored mode ${afterCustomerField?.paymentMode}, ${historyBefore.length} log rows before and after`,
     );
 
     const supplierField = await patchPartner(accountant, twoStep.id, {
       ...inputOf(afterCustomerField as Partner),
       supplierKind: "silk",
-      supplierPaymentMode: "credit",
+      paymentMode: "credit",
     });
     expect(supplierField.status).toBe(200);
     expect((await readPartner(accountant, twoStep.id))?.supplier).toEqual({
       kind: "silk",
-      paymentMode: "credit",
     });
+    expect((await readPartner(accountant, twoStep.id))?.paymentMode).toBe(
+      "credit",
+    );
     const restored = await patchPartner(accountant, twoStep.id, {
       ...inputOf((await readPartner(accountant, twoStep.id)) as Partner),
       supplierKind: "material",
@@ -347,7 +341,7 @@ test(
       name: "Sai loại",
       roles: ["supplier"],
       supplierKind: "cylinder",
-      supplierPaymentMode: "prepaid",
+      paymentMode: "prepaid",
     });
     expect(wrongKind.status).toBe(400);
     expect(wrongKind.error).toBe("invalid_supplier_kind");
@@ -356,7 +350,7 @@ test(
       name: "Lụa sai kỳ hạn",
       roles: ["supplier"],
       supplierKind: "silk",
-      supplierPaymentMode: "prepaid",
+      paymentMode: "prepaid",
     });
     expect(silkPrepaid.status).toBe(400);
     expect(silkPrepaid.error).toBe("supplier_silk_needs_credit");
@@ -368,7 +362,7 @@ test(
       name: `Nhà cung cấp thử ${Date.now()}`,
       roles: ["supplier"],
       supplierKind: "material",
-      supplierPaymentMode: "postpaid",
+      paymentMode: "postpaid",
     });
     expect(supplierOnly.status).toBe(201);
     expect(Number(supplierOnly.code?.replace(/^DT-/, ""))).toBe(
@@ -423,7 +417,7 @@ test(
     const salesSupplierField = await patchPartner(sales, twoStep.id, {
       ...inputOf((await readPartner(director, twoStep.id)) as Partner),
       supplierKind: "silk",
-      supplierPaymentMode: "credit",
+      paymentMode: "credit",
     });
     expect(salesSupplierField.status).toBe(403);
     const salesDeactivate = await deactivatePartner(sales, twoStep.id);
@@ -448,10 +442,9 @@ test(
           name: `Khach kiem ncc ${Date.now()}`,
           brands: ["Nhan Rieng A"],
           roles: ["customer", "supplier"],
-          customerPaymentMode: "prepaid",
+          paymentMode: "prepaid",
           salespersonId: sid,
           supplierKind: "material",
-          supplierPaymentMode: "postpaid",
         }),
       });
       return (await res.json()) as { partner: Partner };
@@ -469,7 +462,7 @@ test(
       name: `${bothOwnedRes.partner.name} sua`,
       brands: ["Nhan Rieng A", "Nhan Rieng B"],
       roles: ["customer"],
-      customerPaymentMode: "prepaid",
+      paymentMode: "prepaid",
       salespersonId: sellerId,
     });
     expect(partialPatch.status).toBe(200);
@@ -477,10 +470,8 @@ test(
       director,
       bothOwnedRes.partner.id,
     )) as Partner;
-    expect(verifiedAfter.supplier).toEqual({
-      kind: "material",
-      paymentMode: "postpaid",
-    });
+    expect(verifiedAfter.supplier).toEqual({ kind: "material" });
+    expect(verifiedAfter.paymentMode).toBe("prepaid");
     expect(verifiedAfter.name).toBe(`${bothOwnedRes.partner.name} sua`);
 
     console.log(
@@ -493,7 +484,7 @@ test(
     const directorSupplierField = await patchPartner(director, twoStep.id, {
       ...inputOf(directorBefore as Partner),
       supplierKind: "silk",
-      supplierPaymentMode: "credit",
+      paymentMode: "credit",
     });
     expect(directorSupplierField.status).toBe(200);
     const directorAfter = await readPartner(director, twoStep.id);
@@ -509,7 +500,7 @@ test(
       name: `Giám đốc tạo nhà cung cấp ${Date.now()}`,
       roles: ["supplier"],
       supplierKind: "material",
-      supplierPaymentMode: "postpaid",
+      paymentMode: "postpaid",
     });
     expect(directorSupplier.status).toBe(201);
     expect(directorSupplier.code).toMatch(/^DT-\d{5}$/);
@@ -577,23 +568,20 @@ test(
     const addCustomerRole = await patchPartner(director, supplierOnly.id, {
       ...inputOf(supplierOnly),
       roles: ["customer", "supplier"],
-      customerPaymentMode: "postpaid",
+      paymentMode: "postpaid",
     });
     expect(addCustomerRole.status).toBe(200);
     const finished = await readPartner(director, supplierOnly.id);
     expect(finished?.code).toBe(supplierOnly.code);
-    expect(finished?.customer?.paymentMode).toBe("postpaid");
-    expect(finished?.supplier).toEqual({
-      kind: "material",
-      paymentMode: "postpaid",
-    });
+    expect(finished?.paymentMode).toBe("postpaid");
+    expect(finished?.supplier).toEqual({ kind: "material" });
 
     const customerOwned = (
       await historyFields(director, supplierOnly.id)
     ).filter(
       (field) =>
         field === "customer" ||
-        field === "customer_payment_mode" ||
+        field === "payment_mode" ||
         field === "salesperson_id",
     );
     expect(customerOwned).toEqual(["customer"]);

@@ -27,17 +27,16 @@ function refusal(run: () => void): string | null {
 const customerOnly = {
   name: "Công ty An Phát",
   roles: ["customer"],
-  customerPaymentMode: "prepaid",
+  paymentMode: "prepaid",
   salespersonId: null,
 } as const;
 
 const both = {
   name: "Công ty An Phát",
   roles: ["customer", "supplier"],
-  customerPaymentMode: "prepaid",
+  paymentMode: "prepaid",
   salespersonId: "employee-1",
   supplierKind: "material",
-  supplierPaymentMode: "postpaid",
 } as const;
 
 const before: PartnerSnapshot = {
@@ -48,7 +47,8 @@ const before: PartnerSnapshot = {
   contactPhone: null,
   shippingAddress: null,
   brands: [],
-  customer: { paymentMode: "prepaid", salespersonId: null },
+  paymentMode: "prepaid",
+  customer: { salespersonId: null },
   supplier: null,
 };
 
@@ -62,7 +62,8 @@ describe("parsePartnerInput", () => {
       contactPhone: null,
       shippingAddress: null,
       brands: [],
-      customer: { paymentMode: "prepaid", salespersonId: null },
+      paymentMode: "prepaid",
+      customer: { salespersonId: null },
       supplier: null,
     });
   });
@@ -71,8 +72,7 @@ describe("parsePartnerInput", () => {
     expect(
       parsePartnerInput({
         ...both,
-        customerPaymentMode: "postpaid",
-        supplierPaymentMode: "postpaid",
+        paymentMode: "postpaid",
       }),
     ).toEqual({
       name: "Công ty An Phát",
@@ -82,8 +82,9 @@ describe("parsePartnerInput", () => {
       contactPhone: null,
       shippingAddress: null,
       brands: [],
-      customer: { paymentMode: "postpaid", salespersonId: "employee-1" },
-      supplier: { paymentMode: "postpaid", kind: "material" },
+      paymentMode: "postpaid",
+      customer: { salespersonId: "employee-1" },
+      supplier: { kind: "material" },
     });
   });
 
@@ -156,7 +157,7 @@ describe("parsePartnerInput", () => {
     ).toBe("Công ty Cổ phần Bao bì An Phát");
   });
 
-  it("stores independent payment modes when a partner holds both roles", () => {
+  it("stores one payment mode shared by both roles", () => {
     expect(parsePartnerInput(both)).toEqual({
       name: "Công ty An Phát",
       fullName: null,
@@ -165,16 +166,41 @@ describe("parsePartnerInput", () => {
       contactPhone: null,
       shippingAddress: null,
       brands: [],
-      customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
-      supplier: { paymentMode: "postpaid", kind: "material" },
+      paymentMode: "prepaid",
+      customer: { salespersonId: "employee-1" },
+      supplier: { kind: "material" },
     });
+    expect(parsePartnerInput({ ...both, paymentMode: "postpaid" })).toEqual({
+      name: "Công ty An Phát",
+      fullName: null,
+      taxCode: null,
+      contactName: null,
+      contactPhone: null,
+      shippingAddress: null,
+      brands: [],
+      paymentMode: "postpaid",
+      customer: { salespersonId: "employee-1" },
+      supplier: { kind: "material" },
+    });
+  });
+
+  it("reads legacy role payment keys as the shared payment mode", () => {
     expect(
       parsePartnerInput({
-        ...both,
-        customerPaymentMode: "prepaid",
-        supplierPaymentMode: "prepaid",
-      }).supplier,
-    ).toEqual({ paymentMode: "prepaid", kind: "material" });
+        name: "Công ty An Phát",
+        roles: ["customer"],
+        customerPaymentMode: "credit",
+        salespersonId: null,
+      }).paymentMode,
+    ).toBe("credit");
+    expect(
+      parsePartnerInput({
+        name: "Minh Long",
+        roles: ["supplier"],
+        supplierKind: "material",
+        supplierPaymentMode: "postpaid",
+      }).paymentMode,
+    ).toBe("postpaid");
   });
 
   it("trims the name", () => {
@@ -201,20 +227,16 @@ describe("parsePartnerInput", () => {
     ).toBe("invalid_roles");
   });
 
-  it("accepts credit as a customer payment mode", () => {
+  it("accepts credit as a payment mode", () => {
     expect(
-      parsePartnerInput({ ...customerOnly, customerPaymentMode: "credit" })
-        .customer,
-    ).toEqual({
-      paymentMode: "credit",
-      salespersonId: null,
-    });
+      parsePartnerInput({ ...customerOnly, paymentMode: "credit" }).paymentMode,
+    ).toBe("credit");
   });
 
   it("refuses a payment mode outside prepaid, postpaid, and credit", () => {
     expect(
       refusal(() =>
-        parsePartnerInput({ ...customerOnly, customerPaymentMode: "net30" }),
+        parsePartnerInput({ ...customerOnly, paymentMode: "net30" }),
       ),
     ).toBe("invalid_payment_mode");
   });
@@ -250,7 +272,7 @@ describe("parsePartnerInput", () => {
           ...both,
           roles: ["supplier"],
           supplierKind: "silk",
-          supplierPaymentMode: "prepaid",
+          paymentMode: "prepaid",
         }),
       ),
     ).toBe("supplier_silk_needs_credit");
@@ -261,9 +283,10 @@ describe("parsePartnerInput", () => {
       ...both,
       roles: ["supplier"],
       supplierKind: "silk",
-      supplierPaymentMode: "postpaid",
+      paymentMode: "postpaid",
     });
-    expect(parsed.supplier).toEqual({ paymentMode: "credit", kind: "silk" });
+    expect(parsed.supplier).toEqual({ kind: "silk" });
+    expect(parsed.paymentMode).toBe("credit");
   });
 
   it("validates contact phone digit count", () => {
@@ -296,7 +319,7 @@ describe("parsePartnerInput", () => {
         name: "Minh Long",
         roles: ["supplier"],
         supplierKind: "material",
-        supplierPaymentMode: "prepaid",
+        paymentMode: "prepaid",
         shippingAddress: "123 Street",
       }).shippingAddress,
     ).toBeNull();
@@ -314,12 +337,13 @@ describe("partnerChanges", () => {
         contactPhone: null,
         shippingAddress: null,
         brands: [],
-        customer: { paymentMode: "postpaid", salespersonId: null },
+        paymentMode: "postpaid",
+        customer: { salespersonId: null },
         supplier: null,
       }),
     ).toEqual([
       { field: "name", before: "Công ty An Phát", after: "An Phát mới" },
-      { field: "customer_payment_mode", before: "prepaid", after: "postpaid" },
+      { field: "payment_mode", before: "prepaid", after: "postpaid" },
     ]);
   });
 
@@ -333,6 +357,7 @@ describe("partnerChanges", () => {
         contactPhone: null,
         shippingAddress: null,
         brands: [],
+        paymentMode: before.paymentMode,
         customer: before.customer,
         supplier: null,
       }),
@@ -350,8 +375,9 @@ describe("partnerChanges", () => {
           contactPhone: null,
           shippingAddress: null,
           brands: [],
-          customer: { paymentMode: "prepaid", salespersonId: null },
-          supplier: { paymentMode: "postpaid", kind: "material" },
+          paymentMode: "postpaid",
+          customer: { salespersonId: null },
+          supplier: { kind: "material" },
         },
         {
           name: "Công ty An Phát",
@@ -361,14 +387,15 @@ describe("partnerChanges", () => {
           contactPhone: null,
           shippingAddress: null,
           brands: [],
-          customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
-          supplier: { paymentMode: "prepaid", kind: "silk" },
+          paymentMode: "prepaid",
+          customer: { salespersonId: "employee-1" },
+          supplier: { kind: "silk" },
         },
       ),
     ).toEqual([
       { field: "salesperson_id", before: null, after: "employee-1" },
       { field: "supplier_kind", before: "material", after: "silk" },
-      { field: "supplier_payment_mode", before: "postpaid", after: "prepaid" },
+      { field: "payment_mode", before: "postpaid", after: "prepaid" },
     ]);
   });
 
@@ -382,8 +409,9 @@ describe("partnerChanges", () => {
         contactPhone: null,
         shippingAddress: null,
         brands: [],
+        paymentMode: before.paymentMode,
         customer: before.customer,
-        supplier: { paymentMode: "prepaid", kind: "material" },
+        supplier: { kind: "material" },
       }),
     ).toEqual([{ field: "supplier", before: null, after: "supplier" }]);
   });
@@ -399,8 +427,9 @@ describe("partnerChanges", () => {
           contactPhone: null,
           shippingAddress: null,
           brands: [],
+          paymentMode: "postpaid",
           customer: before.customer,
-          supplier: { paymentMode: "postpaid", kind: "silk" },
+          supplier: { kind: "silk" },
         },
         {
           name: before.name,
@@ -410,6 +439,7 @@ describe("partnerChanges", () => {
           contactPhone: null,
           shippingAddress: null,
           brands: [],
+          paymentMode: "postpaid",
           customer: before.customer,
           supplier: null,
         },
@@ -438,15 +468,16 @@ describe("partnerChanges", () => {
       contactPhone: null,
       shippingAddress: null,
       brands: ["Vạn Phát"],
-      customer: { paymentMode: "postpaid", salespersonId: "e-1" },
-      supplier: { kind: "material", paymentMode: "postpaid" },
+      paymentMode: "postpaid",
+      customer: { salespersonId: "e-1" },
+      supplier: { kind: "material" },
     };
     const salesPatch = parsePartnerInput(
       resolvePartnerPatchRaw(
         {
           name: "Hai Vai Mới",
           roles: ["customer"],
-          customerPaymentMode: "postpaid",
+          paymentMode: "postpaid",
           salespersonId: "e-1",
           brands: ["Vạn Phát", "Thương Hiệu X"],
         },
@@ -456,8 +487,8 @@ describe("partnerChanges", () => {
     );
     expect(salesPatch.supplier).toEqual({
       kind: "material",
-      paymentMode: "postpaid",
     });
+    expect(salesPatch.paymentMode).toBe("postpaid");
 
     const accountantPatch = parsePartnerInput(
       resolvePartnerPatchRaw(
@@ -465,14 +496,13 @@ describe("partnerChanges", () => {
           name: "Hai Vai Mới",
           roles: ["supplier"],
           supplierKind: "silk",
-          supplierPaymentMode: "postpaid",
+          paymentMode: "postpaid",
         },
         dual,
         { customer: false, supplier: true },
       ),
     );
     expect(accountantPatch.customer).toEqual({
-      paymentMode: "postpaid",
       salespersonId: "e-1",
     });
     expect(accountantPatch.brands).toEqual(["Vạn Phát"]);
@@ -482,7 +512,7 @@ describe("partnerChanges", () => {
         {
           name: "Hai Vai Mới",
           roles: ["customer"],
-          customerPaymentMode: "postpaid",
+          paymentMode: "postpaid",
           salespersonId: "e-1",
         },
         dual,
@@ -517,30 +547,28 @@ describe("authority", () => {
     expect(fieldOwner("name")).toBe("shared");
     expect(fieldOwner("full_name")).toBe("shared");
     expect(fieldOwner("tax_code")).toBe("shared");
+    expect(fieldOwner("payment_mode")).toBe("shared");
     expect(fieldOwner("customer")).toBe("customer");
-    expect(fieldOwner("customer_payment_mode")).toBe("customer");
     expect(fieldOwner("salesperson_id")).toBe("customer");
     expect(fieldOwner("supplier")).toBe("supplier");
     expect(fieldOwner("supplier_kind")).toBe("supplier");
-    expect(fieldOwner("supplier_payment_mode")).toBe("supplier");
     expect(fieldOwner("shipping_address")).toBe("customer");
   });
 
   it("refuses only the changed fields the actor may not touch", () => {
-    const changes = [
+    const kindOnly = [
       { field: "name", before: "a", after: "b" },
-      { field: "customer_payment_mode", before: "prepaid", after: "postpaid" },
       { field: "supplier_kind", before: "material", after: "silk" },
     ];
     expect(
-      refusedChanges(changes, { customer: true, supplier: false }),
-    ).toEqual([changes[2]]);
+      refusedChanges(kindOnly, { customer: true, supplier: false }),
+    ).toEqual([kindOnly[1]]);
     expect(
-      refusedChanges(changes, { customer: false, supplier: true }),
-    ).toEqual([changes[1]]);
-    expect(refusedChanges(changes, { customer: true, supplier: true })).toEqual(
-      [],
-    );
+      refusedChanges(kindOnly, { customer: false, supplier: true }),
+    ).toEqual([]);
+    expect(
+      refusedChanges(kindOnly, { customer: true, supplier: true }),
+    ).toEqual([]);
   });
 
   it("refuses no shared identity field for either role action", () => {
@@ -623,11 +651,12 @@ describe("partner patch carries contact fields the form leaves out", () => {
       contactPhone: "+84 901 234 567",
       shippingAddress: "12 Lê Lợi",
       brands: [],
-      customer: { paymentMode: "prepaid" as const, salespersonId: null },
+      paymentMode: "prepaid" as const,
+      customer: { salespersonId: null },
       supplier: null,
     };
     const resolved = resolvePartnerPatchRaw(
-      { name: "An Nhiên", roles: ["customer"], customerPaymentMode: "prepaid" },
+      { name: "An Nhiên", roles: ["customer"], paymentMode: "prepaid" },
       before,
       { customer: true, supplier: true },
     ) as Record<string, unknown>;

@@ -4,7 +4,7 @@ The master-data hub: partners, materials, products with BOM, print cylinders, an
 
 ## Sub-features
 
-- `catalog-partner` keep customer, supplier, and dual-role partners with payment modes and salesperson ownership ([roles.md §2](../../../docs/business/roles.md)).
+- `catalog-partner` keep customer, supplier, and dual-role partners with one shared payment mode (`Trả trước`, `Trả sau`, `Công nợ`) and salesperson ownership ([roles.md §2](../../../docs/business/roles.md)).
 - `catalog-material` keep film, chemical, and packaging materials with group and unit.
 - `catalog-product` keep pouch products with full spec, selling price, and a bill of materials per product.
 - `catalog-print-tool` keep rotogravure cylinders (`Trục in`) with size-class pricing.

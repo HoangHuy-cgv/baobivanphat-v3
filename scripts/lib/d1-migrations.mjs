@@ -26,7 +26,7 @@ export const REPORTS = [
   {
     file: "0033_payment_modes_credit.sql",
     id: "0033 silk_postpaid",
-    sql: "select count(*) as n from partner where supplier_kind = 'silk' and supplier_payment_mode = 'postpaid'",
+    sql: "select count(*) as n from partner where supplier_kind = 'silk' and payment_mode <> 'credit'",
     kind: "count",
     missingTableIsEmpty: true,
   },

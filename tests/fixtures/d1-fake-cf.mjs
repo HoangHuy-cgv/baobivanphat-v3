@@ -51,10 +51,7 @@ if (command === "d1 list") {
       else rows([{ n: match.count }]);
     } else if (sql.includes("location = 'at_customer'")) {
       rows([]);
-    } else if (
-      sql.includes("supplier_kind = 'silk'") &&
-      sql.includes("postpaid")
-    ) {
+    } else if (sql.includes("supplier_kind = 'silk'")) {
       rows([{ n: 0 }]);
     } else if (
       sql.includes("from material") &&

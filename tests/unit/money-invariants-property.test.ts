@@ -586,7 +586,6 @@ describe("receivable board invariants", () => {
       isCustomer: true,
       isSupplier: false,
       supplierKind: null,
-      supplierPaymentMode: null,
       active: true,
     };
   }

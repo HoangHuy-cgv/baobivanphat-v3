@@ -103,7 +103,6 @@ function partner(
     brands: [],
     isCustomer: true,
     supplierKind: null,
-    supplierPaymentMode: null,
     isSupplier: false,
     active: true,
     ...patch,

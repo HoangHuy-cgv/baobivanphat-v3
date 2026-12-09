@@ -40,11 +40,10 @@ export const partner = sqliteTable(
     contactPhone: text("contact_phone"),
     shippingAddress: text("shipping_address"),
     isCustomer: integer("is_customer", { mode: "boolean" }).notNull(),
-    customerPaymentMode: text("customer_payment_mode").$type<PaymentMode>(),
+    paymentMode: text("payment_mode").$type<PaymentMode>().notNull(),
     salespersonId: text("salesperson_id"),
     isSupplier: integer("is_supplier", { mode: "boolean" }).notNull(),
     supplierKind: text("supplier_kind").$type<SupplierKind>(),
-    supplierPaymentMode: text("supplier_payment_mode").$type<PaymentMode>(),
     brandsJson: text("brands_json", { mode: "json" })
       .$type<string[]>()
       .notNull()
@@ -60,13 +59,10 @@ export const partner = sqliteTable(
       "partner_has_role",
       sql`${table.isCustomer} = 1 or ${table.isSupplier} = 1`,
     ),
+    check("partner_payment_mode", sql`${table.paymentMode} is not null`),
     check(
-      "partner_customer_payment_mode",
-      sql`(${table.isCustomer} = 1) = (${table.customerPaymentMode} is not null)`,
-    ),
-    check(
-      "partner_customer_payment_mode_allowed",
-      sql`${table.customerPaymentMode} in ('prepaid', 'postpaid', 'credit')`,
+      "partner_payment_mode_allowed",
+      sql`${table.paymentMode} in ('prepaid', 'postpaid', 'credit')`,
     ),
     check(
       "partner_salesperson_needs_customer",
@@ -81,16 +77,8 @@ export const partner = sqliteTable(
       sql`${table.supplierKind} in ('material', 'silk')`,
     ),
     check(
-      "partner_supplier_payment_mode",
-      sql`(${table.isSupplier} = 1) = (${table.supplierPaymentMode} is not null)`,
-    ),
-    check(
-      "partner_supplier_payment_mode_allowed",
-      sql`${table.supplierPaymentMode} in ('prepaid', 'postpaid', 'credit')`,
-    ),
-    check(
       "partner_silk_credit",
-      sql`${table.supplierKind} <> 'silk' or ${table.supplierPaymentMode} = 'credit'`,
+      sql`${table.supplierKind} <> 'silk' or ${table.paymentMode} = 'credit'`,
     ),
     check(
       "partner_shipping_customer_only",

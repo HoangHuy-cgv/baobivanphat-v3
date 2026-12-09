@@ -16,9 +16,10 @@ type PartnerBody = {
   code: string;
   status: string;
   name: string;
+  paymentMode: string;
   taxCode: string | null;
-  customer: { paymentMode: string; salespersonId: string | null } | null;
-  supplier: { kind: string; paymentMode: string } | null;
+  customer: { salespersonId: string | null } | null;
+  supplier: { kind: string } | null;
 };
 
 async function createPartner(
@@ -41,12 +42,10 @@ async function createPartner(
     await page
       .getByTestId("create-partner-supplier-kind")
       .selectOption(supplier.kind);
-    const supplierMode = page.getByTestId(
-      "create-partner-supplier-payment-mode",
-    );
-    if ((await supplierMode.count()) > 0)
-      await supplierMode.selectOption(supplier.paymentMode);
   }
+  const termMode = page.getByTestId("create-partner-payment-mode");
+  if ((await termMode.count()) > 0 && supplier?.paymentMode)
+    await termMode.selectOption(supplier.paymentMode);
   const [response] = await Promise.all([
     page.waitForResponse(
       (candidate) =>
@@ -105,10 +104,10 @@ test(
       supplier: false,
     });
     expect(partner.code).toMatch(/^DT-\d{5}$/);
-    expect(partner.customer?.paymentMode).toBe("prepaid");
+    expect(partner.paymentMode).toBe("prepaid");
     expect(partner.supplier).toBeNull();
     console.log(
-      `create: ${partner.code} customer ${partner.customer?.paymentMode}, supplier none`,
+      `create: ${partner.code} customer ${partner.paymentMode}, supplier none`,
     );
 
     const code = partner.code;
@@ -175,25 +174,25 @@ test(
     await director.reload();
     const modeForm = await openEdit(director, code);
     await modeForm
-      .getByTestId("edit-partner-customer-payment-mode")
+      .getByTestId("edit-partner-payment-mode")
       .selectOption("postpaid");
     const promoted = await saveRow(director, partner.id);
     expect(promoted.status()).toBe(200);
-    await expect(
-      modeForm.getByTestId("edit-partner-customer-payment-mode"),
-    ).toHaveValue("postpaid");
+    await expect(modeForm.getByTestId("edit-partner-payment-mode")).toHaveValue(
+      "postpaid",
+    );
 
     await director.reload();
     const revertForm = await openEdit(director, code);
     await revertForm
-      .getByTestId("edit-partner-customer-payment-mode")
+      .getByTestId("edit-partner-payment-mode")
       .selectOption("prepaid");
     const reverted = await saveRow(director, partner.id);
     expect(reverted.status()).toBe(200);
     const revertedBody = (await reverted.json()) as { partner: PartnerBody };
-    expect(revertedBody.partner.customer?.paymentMode).toBe("prepaid");
+    expect(revertedBody.partner.paymentMode).toBe("prepaid");
     await expect(
-      revertForm.getByTestId("edit-partner-customer-payment-mode"),
+      revertForm.getByTestId("edit-partner-payment-mode"),
     ).toHaveValue("prepaid");
     const paymentRows = director
       .locator('[data-testid="change-log-row"]')
@@ -213,7 +212,7 @@ test(
       "prepaid->postpaid",
     ]);
     console.log(
-      "payment mode: prepaid to postpaid and back, two customer_payment_mode rows",
+      "payment mode: prepaid to postpaid and back, two payment_mode rows",
     );
 
     const concurrent = await director.evaluate(async () => {
@@ -244,7 +243,7 @@ test(
       customer: true,
       supplier: false,
     });
-    expect(customerHalf.customer?.paymentMode).toBe("prepaid");
+    expect(customerHalf.paymentMode).toBe("prepaid");
     expect(customerHalf.supplier).toBeNull();
 
     const accountantContext = await browser.newContext();
@@ -260,7 +259,7 @@ test(
       .getByTestId("edit-partner-supplier-kind")
       .selectOption("material");
     await accountantForm
-      .getByTestId("edit-partner-customer-payment-mode")
+      .getByTestId("edit-partner-payment-mode")
       .selectOption("postpaid");
     const refusedStep = await saveRow(accountant, customerHalf.id);
     expect(refusedStep.status()).toBe(403);
@@ -275,7 +274,7 @@ test(
       addSupplierForm.getByTestId("edit-partner-role-supplier"),
     ).not.toBeChecked();
     await expect(
-      addSupplierForm.getByTestId("edit-partner-customer-payment-mode"),
+      addSupplierForm.getByTestId("edit-partner-payment-mode"),
     ).toHaveValue("prepaid");
     await setChipChecked(
       addSupplierForm.getByTestId("edit-partner-role-supplier"),
@@ -287,8 +286,8 @@ test(
     const bothSaved = await saveRow(director, customerHalf.id);
     expect(bothSaved.status()).toBe(200);
     const both = ((await bothSaved.json()) as { partner: PartnerBody }).partner;
-    expect(both.customer?.paymentMode).toBe("prepaid");
-    expect(both.supplier).toEqual({ kind: "material", paymentMode: "prepaid" });
+    expect(both.paymentMode).toBe("prepaid");
+    expect(both.supplier).toEqual({ kind: "material" });
     console.log(
       `both roles in two steps: ${customerHalf.code} customer by the Director, supplier added by the Director in a later save, one supplier log row`,
     );

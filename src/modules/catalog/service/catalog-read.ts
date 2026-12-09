@@ -31,7 +31,6 @@ export type CatalogPartner = {
   isCustomer: boolean;
   isSupplier: boolean;
   supplierKind: SupplierKind | null;
-  supplierPaymentMode: PaymentMode | null;
   active: boolean;
 };
 
@@ -61,9 +60,8 @@ type PartnerRow = {
   shipping_address: string | null;
   is_customer: number;
   is_supplier: number;
-  customer_payment_mode: PaymentMode | null;
+  payment_mode: PaymentMode | null;
   supplier_kind: SupplierKind | null;
-  supplier_payment_mode: PaymentMode | null;
   salesperson_id: string | null;
   brands_json: string;
   status: string;
@@ -99,7 +97,7 @@ type ProductRow = {
 };
 
 const PARTNER_COLUMNS =
-  "id, code, name, full_name, tax_code, contact_phone, shipping_address, is_customer, is_supplier, customer_payment_mode, supplier_kind, supplier_payment_mode, " +
+  "id, code, name, full_name, tax_code, contact_phone, shipping_address, is_customer, is_supplier, payment_mode, supplier_kind, " +
   "salesperson_id, brands_json, status";
 
 const PRODUCT_COLUMNS =
@@ -148,13 +146,12 @@ function toPartner(row: PartnerRow): CatalogPartner {
     taxCode: row.tax_code,
     contactPhone: row.contact_phone,
     shippingAddress: row.shipping_address,
-    paymentMode: row.customer_payment_mode ?? "prepaid",
+    paymentMode: row.payment_mode ?? "prepaid",
     salespersonId: row.salesperson_id,
     brands: parseBrandsJson(row.brands_json),
     isCustomer: row.is_customer === 1,
     isSupplier: row.is_supplier === 1,
     supplierKind: row.supplier_kind,
-    supplierPaymentMode: row.supplier_payment_mode,
     active: row.status === "active",
   };
 }

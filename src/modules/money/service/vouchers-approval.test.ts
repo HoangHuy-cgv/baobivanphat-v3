@@ -78,7 +78,7 @@ describe("PC approval gate (Chờ duyệt)", () => {
     ({ db, env } = freshDatabase("v3-pc-approval-"));
     db.exec("pragma foreign_keys = on");
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
         `('${CUSTOMER}', 'DT-00001', 'Khach A', 'khach a', 1, 'prepaid', 'employee-sales', 0, 'active', 1, 1)`,
     );
     db.exec(

@@ -598,7 +598,7 @@ export function optionsDataOf(reads: {
         code: partner.code,
         name: partner.name,
         supplierKind: partner.supplierKind,
-        paymentMode: partner.supplierPaymentMode,
+        paymentMode: partner.paymentMode ?? "prepaid",
       })),
     materials: reads.materials
       .filter((material) => material.active)

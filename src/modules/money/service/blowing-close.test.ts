@@ -133,7 +133,7 @@ describe("blowing month close", () => {
     ({ db, env } = freshDatabase("v3-money-close-"));
     db.exec("pragma foreign_keys = on");
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
         `('${CUSTOMER}', 'DT-00001', 'Khach A', 'khach a', 1, 'prepaid', '${SELLER}', 0, 'active', 1, 1)`,
     );
     db.exec(

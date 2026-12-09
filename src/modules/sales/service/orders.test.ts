@@ -151,7 +151,7 @@ function seedStockWorkOrder(): void {
 
 function seed(): void {
   db.exec(
-    `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+    `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
       `('${CUSTOMER_PREPAID}', 'DT-00001', 'An Nhien Foods', 'an nhien foods', 1, 'prepaid', '${SELLER}', 0, 'active', 1, 1), ` +
       `('${CUSTOMER_POSTPAID}', 'DT-00002', 'Cong ty Tra Sau', 'cong ty tra sau', 1, 'postpaid', '${SELLER}', 0, 'active', 1, 1), ` +
       `('${CUSTOMER_OTHER}', 'DT-00003', 'Binh Minh', 'binh minh', 1, 'prepaid', '${OTHER_SELLER}', 0, 'active', 1, 1)`,

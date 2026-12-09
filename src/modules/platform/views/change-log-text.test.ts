@@ -81,6 +81,9 @@ describe("history values", () => {
     expect(changeValueText("payment_mode", "prepaid", "sales_order")).toBe(
       "Trả trước",
     );
+    expect(changeValueText("payment_mode", "credit", "partner")).toBe(
+      "Công nợ",
+    );
     expect(changeValueText("customer_payment_mode", "credit", "partner")).toBe(
       "Công nợ",
     );

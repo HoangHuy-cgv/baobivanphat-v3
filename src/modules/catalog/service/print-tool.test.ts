@@ -50,15 +50,15 @@ function openDatabase(): { db: DatabaseSync; env: Env } {
   const { db, env } = freshDatabase("v3-print-tool-");
   db.exec("pragma foreign_keys = on");
   db.exec(
-    "insert into partner (id, code, name, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) " +
+    "insert into partner (id, code, name, is_customer, payment_mode, is_supplier, status, created_at, updated_at) " +
       "values ('partner-1', 'DT-00001', 'An Phat', 1, 'prepaid', 0, 'active', 0, 0)",
   );
   db.exec(
-    "insert into partner (id, code, name, is_customer, customer_payment_mode, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) " +
-      "values ('partner-2', 'DT-00002', 'Chi An', 0, null, 1, 'material', 'prepaid', 'active', 0, 0)",
+    "insert into partner (id, code, name, is_customer, payment_mode, is_supplier, supplier_kind, status, created_at, updated_at) " +
+      "values ('partner-2', 'DT-00002', 'Chi An', 0, 'prepaid', 1, 'material', 'active', 0, 0)",
   );
   db.exec(
-    "insert into partner (id, code, name, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) " +
+    "insert into partner (id, code, name, is_customer, payment_mode, is_supplier, status, created_at, updated_at) " +
       "values ('partner-3', 'DT-00003', 'Binh Minh', 1, 'postpaid', 0, 'active', 0, 0)",
   );
   return { db, env };

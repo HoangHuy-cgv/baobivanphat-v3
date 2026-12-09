@@ -20,15 +20,16 @@ function partnerPayload(form: FormData): string {
   };
   if (typeof updatedAtRaw === "string" && updatedAtRaw !== "")
     payload.updatedAt = updatedAtRaw;
+  if (roles.length > 0) {
+    payload.paymentMode = String(form.get("paymentMode") ?? "");
+  }
   if (roles.includes("customer")) {
-    payload.customerPaymentMode = String(form.get("customerPaymentMode") ?? "");
     payload.salespersonId = String(form.get("salespersonId") ?? "");
     const brandsRaw = form.get("brands");
     if (brandsRaw !== null) payload.brands = String(brandsRaw);
   }
   if (roles.includes("supplier")) {
     payload.supplierKind = String(form.get("supplierKind") ?? "");
-    payload.supplierPaymentMode = String(form.get("supplierPaymentMode") ?? "");
   }
   return JSON.stringify(payload);
 }

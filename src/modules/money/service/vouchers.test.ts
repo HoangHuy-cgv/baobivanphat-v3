@@ -111,7 +111,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
 
   function insertInactiveSupplier(): void {
     db.exec(
-      "insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) " +
+      "insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, payment_mode, status, created_at, updated_at) " +
         `values ('${INERT_SUPPLIER}', 'DT-00011', 'NCC Nghi', 'ncc nghi', 0, 1, 'material', 'postpaid', 'inactive', 1, 1)`,
     );
   }
@@ -120,7 +120,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     ({ db, env } = freshDatabase("v3-money-"));
     db.exec("pragma foreign_keys = on");
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
         `('${CUSTOMER}', 'DT-00001', 'Khach A', 'khach a', 1, 'prepaid', '${SELLER}', 0, 'active', 1, 1), ` +
         `('${OTHER_CUSTOMER}', 'DT-00002', 'Khach B', 'khach b', 1, 'prepaid', '${OTHER_SELLER}', 0, 'active', 1, 1)`,
     );
@@ -453,7 +453,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
 
   it("records a supplier cash refund as NCC hoàn tiền with the supplier required", async () => {
     db.exec(
-      "insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) " +
+      "insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, payment_mode, status, created_at, updated_at) " +
         "values ('supplier-1', 'DT-00009', 'NCC A', 'ncc a', 0, 1, 'material', 'postpaid', 'active', 1, 1)",
     );
     signIn("accountant");
@@ -580,8 +580,8 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const dualPartner = "dual-partner-1";
     const dualOrder = "order-dual-1";
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) values ` +
-        `('${dualPartner}', 'DT-00010', 'Doi Tac Hai Vai', 'doi tac hai vai', 1, 'postpaid', '${SELLER}', 1, 'material', 'postpaid', 'active', 1, 1)`,
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, supplier_kind, status, created_at, updated_at) values ` +
+        `('${dualPartner}', 'DT-00010', 'Doi Tac Hai Vai', 'doi tac hai vai', 1, 'postpaid', '${SELLER}', 1, 'material', 'active', 1, 1)`,
     );
     db.exec(
       `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
@@ -1545,7 +1545,7 @@ describe("optimistic locking on draft voucher edits", () => {
     ({ db, env } = freshDatabase("v3-money-lock-"));
     db.exec("pragma foreign_keys = on");
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
         `('${CUSTOMER}', 'DT-00001', 'Khach A', 'khach a', 1, 'prepaid', '${SELLER}', 0, 'active', 1, 1)`,
     );
     db.exec(
