@@ -271,6 +271,26 @@ test(
       expect(approved.status).toBe(200);
 
       await reportStageOutput(page, workOrderId, "cut", 900);
+      expect(
+        (
+          await api(
+            page,
+            "POST",
+            `/api/production/orders/${workOrderId}/stages/cut/complete`,
+            { scrapKind: "laminated_film", scrapQuantity: 0 },
+          )
+        ).status,
+      ).toBe(200);
+      expect(
+        (
+          await api(
+            page,
+            "POST",
+            `/api/production/orders/${workOrderId}/close`,
+            {},
+          )
+        ).status,
+      ).toBe(200);
 
       const settled = await api(page, "GET", `/api/sales/orders/${orderId}`);
       expect(settled.status).toBe(200);

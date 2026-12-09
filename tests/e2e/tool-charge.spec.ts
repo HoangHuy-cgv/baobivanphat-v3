@@ -355,6 +355,26 @@ test(
     });
 
     await test.step("a completed order refuses another charge", async () => {
+      expect(
+        (
+          await api(
+            page,
+            "POST",
+            `/api/production/orders/${workOrder.id}/stages/cut/complete`,
+            { scrapKind: "laminated_film", scrapQuantity: 0 },
+          )
+        ).status,
+      ).toBe(200);
+      expect(
+        (
+          await api(
+            page,
+            "POST",
+            `/api/production/orders/${workOrder.id}/close`,
+            {},
+          )
+        ).status,
+      ).toBe(200);
       const upload = await page.request.post(
         "/api/inventory/uploads/delivery-photo",
         {

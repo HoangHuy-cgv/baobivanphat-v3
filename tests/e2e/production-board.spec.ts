@@ -628,13 +628,13 @@ test(
         partnerId: customerId,
         account: "sacom",
         unit: "van_phat",
-        amount: 4_860_000,
+        amount: 5_400_000,
         note: `Thu đủ ${salesOrder.code}`,
         allocations: [
           {
             referenceType: "sales_order",
             referenceId: salesOrder.id,
-            allocatedAmount: 4_860_000,
+            allocatedAmount: 5_400_000,
           },
         ],
       });
@@ -729,7 +729,7 @@ test(
         orderReceivable: number;
       };
       expect(order.amountToCollect).toBe(4_860_000);
-      expect(order.orderPaid).toBe(4_860_000);
+      expect(order.orderPaid).toBe(5_400_000);
       expect(order.orderReceivable).toBe(0);
     });
 
@@ -1163,6 +1163,7 @@ test(
     await reportComplete(page, workOrder.id, "", "0");
     await claimCard(page, workOrder.id);
     await reportSave(page, workOrder.id, "1050");
+    await reportComplete(page, workOrder.id, "", "0");
 
     const detail = await api(page, "GET", `/api/sales/orders/${salesOrder.id}`);
     const order = detail.order as {
