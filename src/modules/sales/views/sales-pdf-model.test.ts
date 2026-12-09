@@ -102,6 +102,7 @@ const QUOTE: QuotationView = {
       id: "ql-1",
       productId: null,
       productName: "Túi màng ghép kiểm thử",
+      productFullName: null,
       quantityMicros: 2_000_000_000,
       quantity: 2000,
       moqMicros: 2_000_000_000,
@@ -150,6 +151,7 @@ const ORDER: OrderView = {
       productId: "p-1",
       productCode: "SP-00001",
       productName: "Túi màng ghép kiểm thử",
+      productFullName: null,
       productGroup: "laminated_pouch",
       printType: "rotogravure",
       route: "in_house",
@@ -207,6 +209,7 @@ const NOTE: DeliveryNoteView = {
   lines: [
     {
       productName: "Túi màng ghép kiểm thử",
+      productFullName: null,
       unit: "piece",
       quantity: "2.100",
       unitPrice: 13500,
@@ -257,6 +260,30 @@ describe("pdfFilenameFor", () => {
 });
 
 describe("quotationPdfSpec and domain reconciliation", () => {
+  it("prints the external full name on goods lines and Khuôn in on plate rows", () => {
+    const built = quotationPrintModel({
+      ...QUOTE,
+      plateFee: 1_500_000,
+      toolAmount: 7_500_000,
+      lines: [
+        {
+          ...QUOTE.lines[0]!,
+          productName: "Minh Râu Tím 3.2kg",
+          productFullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
+        },
+      ],
+    });
+    expect(built.lines[0]?.name).toBe("Túi Nước Giặt Minh Râu Tím 3.2kg");
+    expect(built.lines.some((line) => line.name === "Phí khuôn in")).toBe(true);
+    expect(built.lines.some((line) => line.name === "Phí chế bản in")).toBe(
+      false,
+    );
+  });
+
+  it("falls back to the short name when the full name is empty", () => {
+    const built = quotationPrintModel(QUOTE);
+    expect(built.lines[0]?.name).toBe("Túi màng ghép kiểm thử");
+  });
   it("keeps the server-anchored micros grand, cylinder row, and amount in words", () => {
     const built = quotationPrintModel(QUOTE);
     expect(built.readyMade).toBe(false);

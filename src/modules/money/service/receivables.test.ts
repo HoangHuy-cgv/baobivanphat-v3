@@ -12,6 +12,7 @@ function line(id: string, productName: string): Line {
     productId: `product-${id}`,
     productCode: `SP-${id}`,
     productName,
+    productFullName: null,
     productGroup: "laminated_pouch",
     printType: "rotogravure",
     route: null,

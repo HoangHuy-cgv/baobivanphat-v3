@@ -19,7 +19,10 @@ import {
   useTablePage,
   type CsvColumn,
 } from "../../platform/public.ts";
-import { deliveryNotePdfSpec } from "../../sales/public.ts";
+import {
+  deliveryNotePdfSpec,
+  externalProductName,
+} from "../../sales/public.ts";
 import type {
   DeliveryBoard,
   DeliveryCandidate,
@@ -112,11 +115,26 @@ function lineProducts(lines: readonly DeliveryCandidateLine[]): string {
   return [...new Set(lines.map((line) => line.productName))].join(" · ");
 }
 
+function lineProductsExternal(lines: readonly DeliveryCandidateLine[]): string {
+  return [...new Set(lines.map((line) => externalProductName(line)))].join(
+    " · ",
+  );
+}
+
 function noteProductsSummary(lines: readonly DeliveryNoteLine[]): string {
   return lines
     .map(
       (line) =>
         `${line.productName} (${formatGroupedInput(line.quantity, true)} ${labelFor("unit", line.unit)})`,
+    )
+    .join(" · ");
+}
+
+function noteProductsExternal(lines: readonly DeliveryNoteLine[]): string {
+  return lines
+    .map(
+      (line) =>
+        `${externalProductName(line)} (${formatGroupedInput(line.quantity, true)} ${labelFor("unit", line.unit)})`,
     )
     .join(" · ");
 }
@@ -199,6 +217,7 @@ function buildCreatedNoteView(
       const match = byLineId.get(line.salesOrderLineId);
       return {
         productName: match?.productName ?? "",
+        productFullName: match?.productFullName ?? null,
         unit: match?.unit ?? "piece",
         quantity: String(line.quantityMicros / 1_000_000),
         unitPrice: line.unitPrice,
@@ -367,7 +386,7 @@ export function DeliveryCandidatesExport({
           },
           {
             header: labelFor("entity", "product"),
-            value: (entry) => lineProducts(entry.lines),
+            value: (entry) => lineProductsExternal(entry.lines),
           },
           {
             header: labelFor("field", "quantity"),
@@ -424,7 +443,7 @@ export function DeliveryNotesExport({ notes }: { notes: DeliveryNoteView[] }) {
           },
           {
             header: labelFor("entity", "product"),
-            value: (entry) => noteProductsSummary(entry.lines),
+            value: (entry) => noteProductsExternal(entry.lines),
           },
           {
             header: labelFor("field", "status"),

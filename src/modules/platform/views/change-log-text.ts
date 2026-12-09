@@ -184,6 +184,9 @@ export function changeFieldLabel(
   if (field === "full_name" && entity === "material") {
     return labelFor("field", "material_full_name");
   }
+  if (field === "full_name" && entity === "product") {
+    return labelFor("field", "product_full_name");
+  }
   return FIELD_LABELS[field] ?? field;
 }
 

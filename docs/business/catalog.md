@@ -108,3 +108,12 @@ chip ngoại lệ (`closure` chuyển sang `zipper`).
 - `die_cut_handle`: `Xếp hông đáy đứng`.
 - `adhesive_tape_bag`: `Ép đầu gập`, `Đục lỗ treo`, `Đục lỗ thông hơi`.
 - `flat_open_bag`: `Miệng zipper`, `Xếp hông màng ống`.
+
+---
+
+## 5. Quy tắc tên sản phẩm (`name` ngắn nội bộ, `full_name` đầy đủ chứng từ)
+
+- Mỗi `Product` có **tên ngắn `name`** (hiển thị khắp UI nội bộ: danh sách, picker, bảng, tiêu đề drawer) và **tên đầy đủ `full_name`** (in trên chứng từ ngoài: báo giá, đơn hàng, hợp đồng, phiếu xuất kho, PO và CSV bàn giao; trống thì dùng `name`). Không có cột `short_name` riêng (xem [glossary.md §26](glossary.md)).
+- **Nhóm đại trà (`tui_ngcs`, `single_film_pouch`)**: tên sản phẩm KHÔNG chứa thương hiệu; thương hiệu nằm ở cấp đơn hàng (`Thương hiệu` duy nhất mỗi đơn/báo giá). Ví dụ `tui_ngcs`: `NGCS Đỏ Lớn 3.5kg` có ngắn và đầy đủ như nhau (để trống `full_name`, không ép khác nhau).
+- **Nhóm đặt riêng (`laminated_pouch`, `laminated_roll`)**: thương hiệu nằm tự nhiên trong tên sản phẩm, không bao giờ ép dạng `Tên - Brand` (form/báo giá không tự nối hay tự cắt hậu tố). Ví dụ đầy đủ `Túi Nước Giặt Minh Râu Tím 3.2kg`, ngắn `Minh Râu Tím 3.2kg`. Báo giá đặt riêng vẫn bắt buộc `Thương hiệu` và tên phải chứa thương hiệu đó (`400 invalid_spec` / `missing_brand` nếu thiếu).
+- **Dụng cụ in**: chỉ 2 loại — **Trục in** (in trục `rotogravure`, tính theo số cây trục) và **Khuôn in** (in không trục `offset`, phí một lần `Phí khuôn in`).

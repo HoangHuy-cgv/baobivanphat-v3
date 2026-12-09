@@ -126,6 +126,7 @@ const SPOUT_SIZES_MM: readonly number[] = [10, 16];
 
 export type ProductInput = {
   name: string;
+  fullName: string | null;
   productGroup: ProductGroup;
   printType: PrintType;
   pouchStyle: PouchStyle | null;
@@ -153,7 +154,12 @@ export type ProductInput = {
 
 export type ProductSpec = Omit<
   ProductInput,
-  "name" | "sellingPrice" | "silkPrintPrice" | "customerId" | "pendingPlateFee"
+  | "name"
+  | "fullName"
+  | "sellingPrice"
+  | "silkPrintPrice"
+  | "customerId"
+  | "pendingPlateFee"
 >;
 
 export type ProductRow = ProductInput & {
@@ -567,6 +573,14 @@ export function parseProductInput(raw: unknown): ProductInput {
       `a product name is 1 to ${NAME_LIMIT} characters`,
     );
   }
+  const rawFullName = optionalText(record.fullName);
+  const fullName = rawFullName === null ? null : displayName(rawFullName);
+  if (fullName !== null && fullName.length > NAME_LIMIT) {
+    throw new ProductError(
+      "invalid_name",
+      `a product full name is 1 to ${NAME_LIMIT} characters`,
+    );
+  }
   if (!isOneOf(PRODUCT_GROUPS, record.productGroup)) {
     throw new ProductError(
       "invalid_product_group",
@@ -623,6 +637,7 @@ export function parseProductInput(raw: unknown): ProductInput {
 
   const input: ProductInput = {
     name,
+    fullName,
     productGroup,
     printType: record.printType,
     pouchStyle: parseStyle(record, productGroup),
@@ -736,6 +751,7 @@ export function productChanges(
     if (left !== right) changes.push({ field, before: left, after: right });
   };
   push("name", before.name, after.name);
+  push("full_name", before.fullName, after.fullName);
   push("product_group", before.productGroup, after.productGroup);
   push("print_type", before.printType, after.printType);
   push("pouch_style", before.pouchStyle, after.pouchStyle);

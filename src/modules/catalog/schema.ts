@@ -147,6 +147,7 @@ export const product = sqliteTable(
     code: text("code").notNull().unique(),
     name: text("name").notNull(),
     nameKey: text("name_key"),
+    fullName: text("full_name"),
     productGroup: text("product_group").$type<ProductGroup>().notNull(),
     printType: text("print_type").$type<PrintType>().notNull(),
     pouchStyle: text("pouch_style").$type<PouchStyle>(),

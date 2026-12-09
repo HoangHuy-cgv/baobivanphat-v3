@@ -13,7 +13,6 @@ import {
   formatQuoteSizeSummary,
   isCustomQuoteGroup,
   quoteQtyLabel,
-  shortProductName,
 } from "./quotation-frame.ts";
 
 export type PriceInputRow = { unitPrice: string; moq: string };
@@ -166,18 +165,11 @@ export function QuotationSpecCockpit({
             {hasPrice ? (
               <>
                 {quote.lines.map((line) => {
-                  const shortName = shortProductName(
-                    line.productName,
-                    quote.brand,
-                  );
                   return (
                     <tr key={line.id}>
                       <td>
                         <div className="order-line__name">
-                          {shortName}
-                          <span className="quote-line-brand-hidden">
-                            {line.productName}
-                          </span>
+                          {line.productName}
                         </div>
                       </td>
                       <td className="num">
@@ -225,18 +217,11 @@ export function QuotationSpecCockpit({
               </>
             ) : (
               quote.lines.map((line) => {
-                const shortName = shortProductName(
-                  line.productName,
-                  quote.brand,
-                );
                 return (
                   <tr key={line.id}>
                     <td>
                       <div className="order-line__name">
-                        <strong>{shortName}</strong>
-                        <span className="quote-line-brand-hidden">
-                          {line.productName}
-                        </span>
+                        <strong>{line.productName}</strong>
                       </div>
                     </td>
                     <td className="num">
@@ -387,7 +372,6 @@ export function QuotationPricingPanel({
         </thead>
         <tbody>
           {quote.lines.map((line, index) => {
-            const shortName = shortProductName(line.productName, quote.brand);
             const currentPrice = priceInputs[line.id]?.unitPrice;
             const displayPrice =
               currentPrice !== undefined
@@ -404,12 +388,7 @@ export function QuotationPricingPanel({
             return (
               <tr key={line.id}>
                 <td>
-                  <div className="order-line__name">
-                    {shortName}
-                    <span className="quote-line-brand-hidden">
-                      {line.productName}
-                    </span>
-                  </div>
+                  <div className="order-line__name">{line.productName}</div>
                 </td>
                 <td className="num">
                   {line.quantity > 0

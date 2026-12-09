@@ -40,22 +40,39 @@ function ProductNameField({
   product: ProductRow | null;
 }) {
   return (
-    <label className="inline-row" htmlFor={`${scope}-name`}>
-      <span className="inline-row__label">{TERM.product_name}</span>
-      <InlineField>
-        <input
-          className="inline-field__input"
-          id={`${scope}-name`}
-          name="name"
-          aria-label={TERM.product_name}
-          defaultValue={product?.name ?? ""}
-          placeholder={`${TERM.product_name}...`}
-          required
-          maxLength={200}
-          data-testid={`${scope}-name`}
-        />
-      </InlineField>
-    </label>
+    <>
+      <label className="inline-row" htmlFor={`${scope}-name`}>
+        <span className="inline-row__label">{TERM.product_name}</span>
+        <InlineField>
+          <input
+            className="inline-field__input"
+            id={`${scope}-name`}
+            name="name"
+            aria-label={TERM.product_name}
+            defaultValue={product?.name ?? ""}
+            placeholder={`${TERM.product_name}...`}
+            required
+            maxLength={200}
+            data-testid={`${scope}-name`}
+          />
+        </InlineField>
+      </label>
+      <label className="inline-row" htmlFor={`${scope}-full-name`}>
+        <span className="inline-row__label">{TERM.product_full_name}</span>
+        <InlineField>
+          <input
+            className="inline-field__input"
+            id={`${scope}-full-name`}
+            name="fullName"
+            aria-label={TERM.product_full_name}
+            defaultValue={product?.fullName ?? ""}
+            placeholder={`${TERM.product_full_name}...`}
+            maxLength={200}
+            data-testid={`${scope}-full-name`}
+          />
+        </InlineField>
+      </label>
+    </>
   );
 }
 

@@ -26,6 +26,7 @@ function makeLine(overrides: Partial<OrderLineView> = {}): OrderLineView {
     productId: "p1",
     productCode: "SP-00001",
     productName: "Túi NGCS đỏ lớn",
+    productFullName: null,
     productGroup: "tui_ngcs",
     printType: "silk_screen",
     route: null,

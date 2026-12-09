@@ -164,6 +164,7 @@ export async function parseQuotePayload(
         quantityMicros,
         specInput: {
           name: existing.name,
+          fullName: existing.fullName,
           ...existing.spec,
           sellingPrice: null,
           silkPrintPrice: null,

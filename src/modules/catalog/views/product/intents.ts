@@ -7,6 +7,7 @@ function numberField(form: FormData, name: string): string {
 function createProductPayload(form: FormData): string {
   return JSON.stringify({
     name: String(form.get("name") ?? ""),
+    fullName: String(form.get("fullName") ?? ""),
     productGroup: String(form.get("productGroup") ?? ""),
     printType: String(form.get("printType") ?? ""),
     pouchStyle: String(form.get("pouchStyle") ?? ""),
@@ -33,6 +34,7 @@ function updateProductPayload(form: FormData): string {
   const updatedAt = form.get("updatedAt");
   return JSON.stringify({
     name: String(form.get("name") ?? ""),
+    fullName: String(form.get("fullName") ?? ""),
     cutPitchMm: numberField(form, "cutPitchMm"),
     webWidthMm: numberField(form, "webWidthMm"),
     finishedWidthMm: numberField(form, "finishedWidthMm"),

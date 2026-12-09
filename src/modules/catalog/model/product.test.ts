@@ -75,6 +75,34 @@ describe("parseProductInput", () => {
     expect("hasTag" in parsed).toBe(false);
   });
 
+  it("keeps the short name with no full name unless one is typed", () => {
+    expect(parseProductInput(stockProduct).fullName).toBe(null);
+    expect(parseProductInput({ ...stockProduct, fullName: "" }).fullName).toBe(
+      null,
+    );
+    expect(
+      parseProductInput({ ...stockProduct, fullName: "   " }).fullName,
+    ).toBe(null);
+  });
+
+  it("stores a natural external full name distinct from the short name", () => {
+    const parsed = parseProductInput({
+      ...stockProduct,
+      name: "Minh Râu Tím 3.2kg",
+      fullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
+    });
+    expect(parsed.name).toBe("Minh Râu Tím 3.2kg");
+    expect(parsed.fullName).toBe("Túi Nước Giặt Minh Râu Tím 3.2kg");
+  });
+
+  it("refuses a full name longer than the name limit", () => {
+    expect(
+      refusal(() =>
+        parseProductInput({ ...stockProduct, fullName: "x".repeat(201) }),
+      ),
+    ).toBe("invalid_name");
+  });
+
   it("refuses a tui_ngcs product without a spout", () => {
     expect(
       refusal(() => parseProductInput({ ...stockProduct, closure: "open" })),
@@ -773,6 +801,21 @@ describe("productChanges", () => {
 
   it("writes nothing when no field changes", () => {
     expect(productChanges(productInput(), productInput())).toEqual([]);
+  });
+
+  it("tracks the external full name as its own history row", () => {
+    const before = productInput();
+    const after: ProductInput = {
+      ...before,
+      fullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
+    };
+    expect(productChanges(before, after)).toEqual([
+      {
+        field: "full_name",
+        before: null,
+        after: "Túi Nước Giặt Minh Râu Tím 3.2kg",
+      },
+    ]);
   });
 });
 

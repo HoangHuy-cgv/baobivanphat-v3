@@ -376,36 +376,6 @@ function fold(text: string): string {
   return text.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-export function nameHasBrand(productName: string, brand: string): boolean {
-  const cleanBrand = fold(brand);
-  if (cleanBrand === "") return false;
-  return fold(productName).includes(cleanBrand);
-}
-
-export function withBrandInName(
-  productName: string,
-  brand: string,
-  isCustom: boolean,
-): string {
-  const name = productName.trim();
-  if (!isCustom || name === "") return name;
-  const cleanBrand = brand.trim();
-  if (cleanBrand === "" || nameHasBrand(name, cleanBrand)) return name;
-  return `${name} - ${cleanBrand}`;
-}
-
-export function shortProductName(
-  productName: string,
-  brand: string | null | undefined,
-): string {
-  const clean = brand?.trim() ?? "";
-  if (clean === "") return productName;
-  const suffix = ` - ${clean}`;
-  return productName.endsWith(suffix)
-    ? productName.slice(0, -suffix.length)
-    : productName;
-}
-
 type QuotationRowView = {
   id: string;
   code: string;
@@ -768,7 +738,6 @@ function serializeSpecLine(
   draft: QuoteDraft,
   productId: string | null = null,
 ): Record<string, unknown> {
-  const isCustom = isCustomQuoteGroup(draft.productGroup);
   let qty: number;
   const rawClean = quantityRaw?.trim() ?? "";
   try {
@@ -785,7 +754,7 @@ function serializeSpecLine(
   if (productId) {
     return { productId, quantity: qty };
   }
-  const finalName = withBrandInName(productName, draft.brand, isCustom);
+  const finalName = productName.trim();
   if (draft.productGroup === "laminated_roll") {
     return {
       productName: finalName,

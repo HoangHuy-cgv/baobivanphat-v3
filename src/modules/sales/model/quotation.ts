@@ -216,6 +216,7 @@ export type QuotationLineView = {
   id: string;
   productId: string | null;
   productName: string;
+  productFullName: string | null;
   quantityMicros: number;
   quantity: number;
   moqMicros: number | null;
