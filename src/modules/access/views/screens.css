@@ -107,8 +107,8 @@
   z-index: 400;
   padding: 10px 16px;
   border-radius: var(--radius-md);
-  background: #ffffff;
-  color: #110f0d;
+  background: var(--primary-fg);
+  color: var(--canvas);
   font-weight: var(--weight-semibold);
   text-decoration: none;
   transform: translateY(-300%);

@@ -417,7 +417,7 @@ export function QuotationPricingPanel({
                     : "—"}
                 </td>
                 <td className="num">
-                  <InlineField size="sm">
+                  <InlineField as="label" size="sm">
                     <input
                       type="text"
                       inputMode="numeric"
@@ -552,15 +552,20 @@ export function QuotationPricingPanel({
       )}
 
       {rejectOpen ? (
-        <input
-          type="text"
-          aria-label={labelFor("field", "rejection_reason")}
-          data-testid="quote-reject-reason"
-          className="field__input quote-danger-input"
-          placeholder="Nhập lý do từ chối..."
-          value={rejectReason}
-          onChange={(event) => onRejectReasonChange(event.target.value)}
-        />
+        <label className="field">
+          <span className="field__label">
+            {labelFor("field", "rejection_reason")}
+          </span>
+          <input
+            type="text"
+            aria-label={labelFor("field", "rejection_reason")}
+            data-testid="quote-reject-reason"
+            className="field__input quote-danger-input"
+            placeholder="Nhập lý do từ chối..."
+            value={rejectReason}
+            onChange={(event) => onRejectReasonChange(event.target.value)}
+          />
+        </label>
       ) : null}
     </Form>
   );

@@ -212,7 +212,7 @@ export function OrderPurchaseTab({
                 </td>
                 <td className="center">
                   {isMissingRoute ? (
-                    <span className="status-pill status-pill--warning">
+                    <span className="pill pill--warning">
                       {labelFor("error", "missing_route")}
                     </span>
                   ) : (
@@ -296,7 +296,7 @@ export function OrderPurchaseTab({
               </td>
               <td className="center">
                 <span
-                  className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}
+                  className={`pill pill--${purchaseOrderTone(order.state)}`}
                 >
                   {labelFor("purchase_order_state", order.state)}
                 </span>

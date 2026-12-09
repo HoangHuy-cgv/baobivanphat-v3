@@ -173,6 +173,9 @@ async function createThroughForm(
   ]);
   expect(response.status()).toBe(201);
   const body = (await response.json()) as { partner: Partner };
+  await expect(page.locator("#create-partner-name")).toBeHidden({
+    timeout: 15_000,
+  });
   return body.partner;
 }
 

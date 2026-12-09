@@ -9,8 +9,10 @@ import {
   ExportCsvButton,
   formatTableMoney,
   InlineField,
+  Modal,
   Pagination,
   PdfPreviewModal,
+  pillClassName,
   SearchField,
   SmartDate,
   usePdfPreview,
@@ -655,7 +657,7 @@ export function SalesFrame({
                 </td>
                 {showStatus ? (
                   <td>
-                    <span className={`order-pill order-pill--${row.face}`}>
+                    <span className={pillClassName(row.face)}>
                       {row.faceLabel}
                     </span>
                   </td>
@@ -744,7 +746,7 @@ export function SalesFrame({
         status={
           activeOrder && placedActive ? (
             <span
-              className={`order-pill order-pill--${placedActive.face}`}
+              className={pillClassName(placedActive.face)}
               data-testid="sales-view-pill"
             >
               {FACE_LABEL[placedActive.face]}
@@ -1049,46 +1051,40 @@ export function SalesFrame({
       </Drawer>
 
       {zoomKey ? (
-        <div
-          className="design-zoom"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Xem tệp thiết kế"
-          onClick={() => setZoomKey(null)}
-        >
-          <div
-            className="design-zoom__frame"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p>{zoomKey}</p>
-            {isDesignPdf(zoomKey) ? (
-              <a
-                className="button"
-                href={designFileUrl(zoomKey)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Mở file
-              </a>
-            ) : (
-              <img
-                src={designFileUrl(zoomKey)}
-                alt="Ảnh thiết kế"
-                className="quote-media-preview-img"
-                onError={(event) => {
-                  event.currentTarget.style.display = "none";
-                }}
-              />
-            )}
+        <Modal
+          title="Xem tệp thiết kế"
+          onClose={() => setZoomKey(null)}
+          actions={
             <button
               type="button"
-              className="button"
+              className="button button--secondary"
               onClick={() => setZoomKey(null)}
             >
               {labelFor("action", "close")}
             </button>
-          </div>
-        </div>
+          }
+        >
+          <p>{zoomKey}</p>
+          {isDesignPdf(zoomKey) ? (
+            <a
+              className="button button--secondary"
+              href={designFileUrl(zoomKey)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Mở file
+            </a>
+          ) : (
+            <img
+              src={designFileUrl(zoomKey)}
+              alt="Ảnh thiết kế"
+              className="quote-media-preview-img"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+            />
+          )}
+        </Modal>
       ) : null}
       <PdfPreviewModal
         state={pdfPreview.state}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { Drawer, SmartDate } from "../../../platform/public.ts";
+import { Drawer, SmartDate, pillClassName } from "../../../platform/public.ts";
 import type { FilmSaleView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { MoneyCommand } from "../commands.ts";
@@ -37,9 +37,7 @@ export function FilmSaleDrawer({
       isOpen
       title={sale.code}
       status={
-        <span
-          className={`money-status ${sale.state === "cancel" ? "money-status--cancel" : "money-status--posted"}`}
-        >
+        <span className={pillClassName(sale.state)}>
           {labelFor("cash_voucher_state", sale.state)}
         </span>
       }

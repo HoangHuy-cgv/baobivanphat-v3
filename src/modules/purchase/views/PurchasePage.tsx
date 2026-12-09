@@ -486,8 +486,8 @@ export default function PurchasePage() {
           >
             <SearchField
               testId="purchase-search-input"
-              searchLabel="Tìm theo tên"
-              placeholder="Tìm theo tên..."
+              searchLabel="Tìm đối tác, sản phẩm, mã"
+              placeholder="Tìm đối tác, sản phẩm, mã..."
               query={query}
               onQuery={stageQuery}
             />

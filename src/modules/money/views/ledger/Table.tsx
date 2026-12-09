@@ -6,6 +6,7 @@ import {
   formatTableMoney,
   useTablePage,
   type CsvColumn,
+  pillClassName,
 } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { LedgerRow, TimeSpan } from "../../../cash/public.ts";
@@ -153,7 +154,7 @@ export function LedgerTable({
               </td>
               <td>{accountLabel(row.account)}</td>
               <td className="center">
-                <span className={`money-status money-status--${row.state}`}>
+                <span className={pillClassName(row.state)}>
                   {stateLabel(row.state)}
                 </span>
               </td>

@@ -7,6 +7,7 @@ import {
   InlineField,
   SmartDate,
   formatSmartDate,
+  pillClassName,
 } from "../../platform/public.ts";
 import { formatAmount } from "./frame.ts";
 import { ACCOUNT_LABEL, ROUTE_LABEL } from "./labels.ts";
@@ -127,38 +128,44 @@ export function OrderWorkspacePanel({
             <input type="hidden" name="intent" value="allocate-pt" />
             <input type="hidden" name="id" value={selected.id} />
             <input type="hidden" name="orderId" value={order.id} />
-            <select
-              className="field__input"
-              aria-label="Phiếu thu còn dư"
-              data-testid="sales-alloc-voucher"
-              value={selected.id}
-              onChange={(event) => {
-                setAllocVoucherId(event.target.value);
-                setAllocAmount("");
-              }}
-            >
-              {unallocatedReceipts.map((receipt) => (
-                <option key={receipt.id} value={receipt.id}>
-                  {formatSmartDate(receipt.createdAt)} ·{" "}
-                  {accountLabel(receipt.account)} — Dư{" "}
-                  {formatAmount(receipt.unallocatedAmount)}
-                </option>
-              ))}
-            </select>
-            <InlineField>
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label="Số tiền phân bổ"
-                placeholder="Số tiền phân bổ (đ)"
-                data-testid="sales-alloc-amount"
-                className="inline-field__input num"
-                value={formatViInt(currentAmount)}
-                onChange={(event) =>
-                  setAllocAmount(parseViInt(event.target.value))
-                }
-              />
-            </InlineField>
+            <label className="field">
+              <span className="field__label">Phiếu thu còn dư</span>
+              <select
+                className="field__input"
+                aria-label="Phiếu thu còn dư"
+                data-testid="sales-alloc-voucher"
+                value={selected.id}
+                onChange={(event) => {
+                  setAllocVoucherId(event.target.value);
+                  setAllocAmount("");
+                }}
+              >
+                {unallocatedReceipts.map((receipt) => (
+                  <option key={receipt.id} value={receipt.id}>
+                    {formatSmartDate(receipt.createdAt)} ·{" "}
+                    {accountLabel(receipt.account)} — Dư{" "}
+                    {formatAmount(receipt.unallocatedAmount)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field__label">Số tiền phân bổ</span>
+              <InlineField>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="Số tiền phân bổ"
+                  placeholder="Số tiền phân bổ (đ)"
+                  data-testid="sales-alloc-amount"
+                  className="inline-field__input num"
+                  value={formatViInt(currentAmount)}
+                  onChange={(event) =>
+                    setAllocAmount(parseViInt(event.target.value))
+                  }
+                />
+              </InlineField>
+            </label>
             <input type="hidden" name="allocatedAmount" value={currentAmount} />
             <div className="drawer-footer">
               <button
@@ -359,20 +366,23 @@ export function OrderWorkspacePanel({
                     </button>
                   ) : null}
                 </div>
-                <InlineField suffix="đ">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    aria-label="Số tiền thu"
-                    data-testid="sales-pt-amount"
-                    className="inline-field__input num"
-                    placeholder="Số tiền thu"
-                    value={formatViInt(amount)}
-                    onChange={(event) =>
-                      setAmount(parseViInt(event.target.value))
-                    }
-                  />
-                </InlineField>
+                <label className="field">
+                  <span className="field__label">Số tiền thu</span>
+                  <InlineField suffix="đ">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      aria-label="Số tiền thu"
+                      data-testid="sales-pt-amount"
+                      className="inline-field__input num"
+                      placeholder="Số tiền thu"
+                      value={formatViInt(amount)}
+                      onChange={(event) =>
+                        setAmount(parseViInt(event.target.value))
+                      }
+                    />
+                  </InlineField>
+                </label>
                 <button
                   type="submit"
                   data-testid="sales-pt-submit"
@@ -452,41 +462,46 @@ export function OrderWorkspacePanel({
                     name="invoiceNumber"
                     value={invoiceDraft.trim()}
                   />
-                  <input
-                    type="text"
-                    className="inline-field__input"
-                    value={invoiceDraft}
-                    onChange={(event) => setInvoiceDraft(event.target.value)}
-                    onBlur={() => {
-                      if (invoiceClosedRef.current) return;
-                      invoiceClosedRef.current = true;
-                      const trimmed = invoiceDraft.trim();
-                      const nextNumber = trimmed === "" ? null : trimmed;
-                      const nextInvoiced = nextNumber !== null;
-                      if (
-                        nextInvoiced === order.invoiced &&
-                        nextNumber === (order.invoiceNumber ?? null)
-                      ) {
-                        setEditingInvoice(false);
-                        return;
-                      }
-                      invoiceFormRef.current?.requestSubmit();
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        event.preventDefault();
-                        event.stopPropagation();
+                  <label className="field">
+                    <span className="field__label">
+                      {labelFor("invoice", "invoice_number")}
+                    </span>
+                    <input
+                      type="text"
+                      className="field__input"
+                      value={invoiceDraft}
+                      onChange={(event) => setInvoiceDraft(event.target.value)}
+                      onBlur={() => {
+                        if (invoiceClosedRef.current) return;
                         invoiceClosedRef.current = true;
-                        setEditingInvoice(false);
-                      }
-                    }}
-                    placeholder={labelFor("invoice", "invoice_number")}
-                    aria-label={labelFor("invoice", "invoice_number")}
-                    data-testid="sales-invoice-number-input"
-                    disabled={pending}
-                    autoFocus
-                    onFocus={(event) => event.currentTarget.select()}
-                  />
+                        const trimmed = invoiceDraft.trim();
+                        const nextNumber = trimmed === "" ? null : trimmed;
+                        const nextInvoiced = nextNumber !== null;
+                        if (
+                          nextInvoiced === order.invoiced &&
+                          nextNumber === (order.invoiceNumber ?? null)
+                        ) {
+                          setEditingInvoice(false);
+                          return;
+                        }
+                        invoiceFormRef.current?.requestSubmit();
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          invoiceClosedRef.current = true;
+                          setEditingInvoice(false);
+                        }
+                      }}
+                      placeholder={labelFor("invoice", "invoice_number")}
+                      aria-label={labelFor("invoice", "invoice_number")}
+                      data-testid="sales-invoice-number-input"
+                      disabled={pending}
+                      autoFocus
+                      onFocus={(event) => event.currentTarget.select()}
+                    />
+                  </label>
                 </Form>
               ) : permissions.canToggleInvoiced ? (
                 <button
@@ -556,9 +571,7 @@ export function OrderWorkspacePanel({
                       {accountLabel(voucher.account)} ·{" "}
                       <SmartDate at={voucher.createdAt} />
                     </button>
-                    <span
-                      className={`order-pill order-pill--pt-${voucher.state}`}
-                    >
+                    <span className={pillClassName(voucher.state)}>
                       {VOUCHER_STATE_LABEL[voucher.state]}
                     </span>
                     <span className="num">
@@ -607,17 +620,20 @@ export function OrderWorkspacePanel({
                         <input type="hidden" name="intent" value="unlink-pt" />
                         <input type="hidden" name="id" value={voucher.lineId} />
                         <input type="hidden" name="orderId" value={order.id} />
-                        <input
-                          type="text"
-                          name="reason"
-                          aria-label="Lý do gỡ phân bổ"
-                          placeholder="Lý do gỡ"
-                          className="field__input"
-                          value={reasonText}
-                          onChange={(event) =>
-                            setReasonText(event.target.value)
-                          }
-                        />
+                        <label className="field">
+                          <span className="field__label">Lý do gỡ phân bổ</span>
+                          <input
+                            type="text"
+                            name="reason"
+                            aria-label="Lý do gỡ phân bổ"
+                            placeholder="Lý do gỡ"
+                            className="field__input"
+                            value={reasonText}
+                            onChange={(event) =>
+                              setReasonText(event.target.value)
+                            }
+                          />
+                        </label>
                         <button
                           type="submit"
                           className="button button--ghost"

@@ -29,12 +29,12 @@ export function purchaseOrderTone(
 
 export function printJobTone(
   state: PrintJobView["state"],
-): "warning" | "success" | "danger" | "muted" | "primary" {
+): "warning" | "success" | "danger" | "muted" | "info" {
   switch (state) {
     case "job_draft":
       return "muted";
     case "sent":
-      return "primary";
+      return "info";
     case "partial":
       return "warning";
     case "closed":

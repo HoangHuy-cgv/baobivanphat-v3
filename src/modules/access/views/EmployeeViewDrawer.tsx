@@ -1,5 +1,6 @@
 import type { EmployeeWithLockout } from "../model/employee.ts";
 import { EMPLOYEE_LABEL, ROLE_LABEL } from "./labels.ts";
+import { pillClassName } from "../../platform/public.ts";
 
 export function EmployeeViewDrawer({
   employee,
@@ -18,7 +19,13 @@ export function EmployeeViewDrawer({
             <dt>{EMPLOYEE_LABEL.status}</dt>
             <dd>
               <span
-                className={`status-badge status-badge--${employee.isLocked ? "locked" : employee.status !== "active" ? "inactive" : "active"}`}
+                className={pillClassName(
+                  employee.isLocked
+                    ? "locked"
+                    : employee.status !== "active"
+                      ? "inactive"
+                      : "active",
+                )}
               >
                 {employee.isLocked
                   ? EMPLOYEE_LABEL.locked

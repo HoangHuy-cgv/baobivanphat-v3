@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Form } from "react-router";
 
 import { labelFor } from "../../../labels/index.ts";
+import { pillClassName } from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
 import type { ToolChargeView } from "../model/tool-charge.ts";
 import { formatAmount } from "./frame.ts";
@@ -49,9 +50,7 @@ export function ToolChargeDrawer({
               <strong>{charge.code}</strong>
               <span>{chargeLabel(charge)}</span>
               <span className="num">{formatAmount(charge.amount)}</span>
-              <span
-                className={`order-pill order-pill--tool-charge-${charge.state}`}
-              >
+              <span className={pillClassName(charge.state)}>
                 {TOOL_CHARGE_STATE_LABEL[charge.state]}
               </span>
               {charge.note ? (

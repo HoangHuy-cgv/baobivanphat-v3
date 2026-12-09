@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { Drawer, SmartDate } from "../../../platform/public.ts";
+import { Drawer, SmartDate, pillClassName } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { ResolvedBlowingFocus } from "../lens.ts";
@@ -34,7 +34,7 @@ export function BlowingDrawer({
       isOpen
       title={title}
       status={
-        <span className={`money-status money-status--${focus.row.state}`}>
+        <span className={pillClassName(focus.row.state)}>
           {stateLabel(focus.row.state)}
         </span>
       }

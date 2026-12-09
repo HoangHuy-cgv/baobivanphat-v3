@@ -289,17 +289,20 @@ export function PurchaseReturnDrawer({
           ) : null}
         </div>
 
-        <input
-          type="text"
-          className="field__input"
-          placeholder="Ghi chú trả hàng..."
-          aria-label="Ghi chú trả hàng"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
+        <label className="field">
+          <span className="field__label">Ghi chú trả hàng</span>
+          <input
+            type="text"
+            className="field__input"
+            placeholder="Ghi chú trả hàng..."
+            aria-label="Ghi chú trả hàng"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
 
         {errorMsg ? (
-          <div className="status-pill status-pill--danger" role="alert">
+          <div className="pill pill--danger" role="alert">
             {errorMsg}
           </div>
         ) : null}

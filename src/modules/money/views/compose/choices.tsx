@@ -83,20 +83,23 @@ export function Picker({
   testId: string;
 }) {
   return (
-    <select
-      className="field__input"
-      aria-label={label}
-      value={value}
-      data-testid={testId}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      {options.length === 0 ? <option value="">{label}</option> : null}
-      {options.map((option) => (
-        <option key={option.id} value={option.id}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <label className="field">
+      <span className="field__label">{label}</span>
+      <select
+        className="field__input"
+        aria-label={label}
+        value={value}
+        data-testid={testId}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {options.length === 0 ? <option value="">{label}</option> : null}
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -140,14 +143,17 @@ export function NoteInput({
   testId?: string;
 }) {
   return (
-    <input
-      className="field__input"
-      aria-label="Ghi chú chứng từ"
-      placeholder="Ghi chú chứng từ"
-      value={value}
-      data-testid={testId}
-      onChange={(event) => onChange(event.target.value)}
-    />
+    <label className="field">
+      <span className="field__label">Ghi chú chứng từ</span>
+      <input
+        className="field__input"
+        aria-label="Ghi chú chứng từ"
+        placeholder="Ghi chú chứng từ"
+        value={value}
+        data-testid={testId}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </label>
   );
 }
 
@@ -222,17 +228,20 @@ export function CancelBar({
       {blocked ? null : (
         <input type="hidden" name="command" value={JSON.stringify(command)} />
       )}
-      <input
-        className="field__input"
-        aria-label="Lý do hủy phiếu"
-        placeholder={
-          required ? "Nhập lý do hủy phiếu..." : "Lý do hủy (tùy chọn)"
-        }
-        value={reason}
-        required={required}
-        autoFocus
-        onChange={(event) => setReason(event.target.value)}
-      />
+      <label className="field money-cancel-bar__field">
+        <span className="field__label">Lý do hủy phiếu</span>
+        <input
+          className="field__input"
+          aria-label="Lý do hủy phiếu"
+          placeholder={
+            required ? "Nhập lý do hủy phiếu..." : "Lý do hủy (tùy chọn)"
+          }
+          value={reason}
+          required={required}
+          autoFocus
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </label>
       <button type="button" className="button button--ghost" onClick={onBack}>
         Quay lại
       </button>

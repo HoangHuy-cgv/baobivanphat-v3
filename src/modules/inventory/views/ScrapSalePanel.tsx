@@ -15,6 +15,7 @@ import {
   tryReadJson,
   useTablePage,
   type CsvColumn,
+  pillClassName,
 } from "../../platform/public.ts";
 import { isOneOf, STOCK_WAREHOUSES } from "../../supply/public.ts";
 import type { ScrapSaleView } from "./shapes.ts";
@@ -298,7 +299,7 @@ export function ScrapSalePanel({
             <td>{row.stockCode}</td>
             <td>{row.voucherCode}</td>
             <td className="center">
-              <span className={`money-status money-status--${row.state}`}>
+              <span className={pillClassName(row.state)}>
                 {labelFor("cash_voucher_state", row.state)}
               </span>
             </td>

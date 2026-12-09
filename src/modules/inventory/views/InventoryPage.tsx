@@ -560,9 +560,7 @@ function StockBalanceTable({
               )}
             </td>
             <td className="center">
-              <span
-                className={`inventory-pill inventory-pill--${statusTone(row.status)}`}
-              >
+              <span className={`pill pill--${statusTone(row.status)}`}>
                 {labelFor("stock_status", row.status)}
               </span>
             </td>

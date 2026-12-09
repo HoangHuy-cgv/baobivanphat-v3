@@ -228,11 +228,11 @@ export default function MoneyPage() {
       <h1 className="page__title sr-only" data-testid="money-title">
         {labelFor("screen", "money")}
       </h1>
-      <div className="money-filter">
-        <div className="money-filter__left">
+      <div className="catalog-toolbar">
+        <div className="catalog-toolbar__actions">
           {showTimeSpan ? (
             <div
-              className="money-span"
+              className="seg-group"
               role="group"
               aria-label="Khoảng thời gian"
             >
@@ -240,7 +240,7 @@ export default function MoneyPage() {
                 <button
                   key={id}
                   type="button"
-                  className="money-span__chip"
+                  className="seg-btn"
                   aria-pressed={span === id}
                   onClick={() => setSpan(id)}
                 >
@@ -265,11 +265,11 @@ export default function MoneyPage() {
             </button>
           ) : null}
         </div>
-        <div className="money-filter__tools">
+        <div className="catalog-toolbar__actions">
           <SearchField
             testId="money-search"
-            searchLabel="Tìm kiếm"
-            placeholder="Tìm kiếm"
+            searchLabel="Tìm đối tác, mã, nội dung"
+            placeholder="Tìm đối tác, mã, nội dung..."
             query={query}
             onQuery={setQuery}
           />

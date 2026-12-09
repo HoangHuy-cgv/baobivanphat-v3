@@ -76,7 +76,7 @@ describe("module filter stacking under 900px", () => {
 
   it("lets the money status seg group wrap instead of spilling over Lap phieu", () => {
     const css = source("src/modules/money/public.css");
-    const block = css.slice(css.indexOf(".money-filter .seg-group"));
+    const block = css.slice(css.indexOf(".catalog-toolbar .seg-group"));
     expect(block).toContain("height: auto");
     expect(block).toContain("min-height: 36px");
     expect(block).toContain("flex-wrap: wrap");

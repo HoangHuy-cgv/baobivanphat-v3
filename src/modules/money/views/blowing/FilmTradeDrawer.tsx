@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { Drawer, SmartDate } from "../../../platform/public.ts";
+import { Drawer, SmartDate, pillClassName } from "../../../platform/public.ts";
 import type { FilmTradeView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { MoneyCommand } from "../commands.ts";
@@ -32,9 +32,7 @@ export function FilmTradeDrawer({
       isOpen
       title={trade.code}
       status={
-        <span
-          className={`money-status ${trade.state === "cancel" ? "money-status--cancel" : "money-status--posted"}`}
-        >
+        <span className={pillClassName(trade.state)}>
           {labelFor("cash_voucher_state", trade.state)}
         </span>
       }

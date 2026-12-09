@@ -261,9 +261,7 @@ export function PurchaseOrderCreateDrawer({
       title={labelFor("action", "create_purchase_order")}
       status={
         origin === "order" && customerName ? (
-          <span className="status-pill status-pill--primary">
-            {customerName}
-          </span>
+          <span className="pill pill--info">{customerName}</span>
         ) : null
       }
       subtitle={
@@ -467,17 +465,20 @@ export function PurchaseOrderCreateDrawer({
           </div>
         )}
 
-        <input
-          type="text"
-          className="field__input"
-          placeholder="Ghi chú đơn mua..."
-          aria-label="Ghi chú đơn mua"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
+        <label className="field">
+          <span className="field__label">Ghi chú đơn mua</span>
+          <input
+            type="text"
+            className="field__input"
+            placeholder="Ghi chú đơn mua..."
+            aria-label="Ghi chú đơn mua"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
 
         {errorMsg ? (
-          <div className="status-pill status-pill--danger" role="alert">
+          <div className="pill pill--danger" role="alert">
             {errorMsg}
           </div>
         ) : null}

@@ -140,11 +140,7 @@ export function StockCardDrawer({
     <Drawer
       isOpen
       title={card.item.name}
-      status={
-        <span className="inventory-pill inventory-pill--unit">
-          {warehouseLabel}
-        </span>
-      }
+      status={<span className="pill pill--muted">{warehouseLabel}</span>}
       onClose={onClose}
     >
       <div className="drawer-view">
