@@ -53,6 +53,7 @@ const NEWEST = [
   "0061_supplier_catalog_cleanup.sql",
   "0062_blowing_film_sale_invoice.sql",
   "0063_stock_nonnegative_trigger.sql",
+  "0064_partner_single_payment_mode.sql",
 ] as const;
 
 const QUERY_0030 =
@@ -61,7 +62,7 @@ const QUERY_0031 = "select count(*) as n from sales_quantity_lock";
 const QUERY_0032 =
   "select code from print_tool where location = 'at_customer' order by code";
 const QUERY_0033 =
-  "select count(*) as n from partner where supplier_kind = 'silk' and supplier_payment_mode = 'postpaid'";
+  "select count(*) as n from partner where supplier_kind = 'silk' and payment_mode <> 'credit'";
 
 interface Query {
   contains: string;

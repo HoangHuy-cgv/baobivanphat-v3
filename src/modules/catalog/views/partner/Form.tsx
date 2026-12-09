@@ -144,16 +144,16 @@ function PartnerRolePicker({
   );
 }
 
-function LockedCredit({ name }: { name: string }) {
+function LockedCredit() {
   return (
     <>
-      <input type="hidden" name={name} value="credit" />
+      <input type="hidden" name="paymentMode" value="credit" />
       <label className="field">
-        <span className="field__label">Hình thức thanh toán NCC</span>
+        <span className="field__label">Điều khoản thanh toán</span>
         <input
           type="text"
           className="field__input"
-          aria-label="Hình thức thanh toán NCC"
+          aria-label="Điều khoản thanh toán"
           value={PAYMENT_LABEL.credit}
           readOnly
           disabled
@@ -205,8 +205,6 @@ function PaymentModeSelect({
 
 function PartnerCustomerFields({
   scope,
-  customerMode,
-  onCustomerMode,
   salespersonId,
   salespeople,
   brands,
@@ -214,8 +212,6 @@ function PartnerCustomerFields({
   isSales,
 }: {
   scope: string;
-  customerMode: PaymentMode;
-  onCustomerMode: (mode: PaymentMode) => void;
   salespersonId: string;
   salespeople: { id: string; name: string }[];
   brands: string[];
@@ -225,15 +221,6 @@ function PartnerCustomerFields({
   return (
     <div data-role="customer" className="choice-stack">
       <div className="catalog-grid-2">
-        <PaymentModeSelect
-          id={`${scope}-customer-payment-mode`}
-          name="customerPaymentMode"
-          testId={`${scope}-customer-payment-mode`}
-          ariaLabel="Hình thức thanh toán KH"
-          value={customerMode}
-          onChange={onCustomerMode}
-        />
-
         {isSales && salespeople[0] ? (
           <>
             <input
@@ -309,13 +296,9 @@ function PartnerCustomerFields({
 
 function PartnerSupplierFields({
   scope,
-  supplierMode,
-  onSupplierMode,
   kindForSave,
 }: {
   scope: string;
-  supplierMode: PaymentMode;
-  onSupplierMode: (mode: PaymentMode) => void;
   kindForSave: SupplierKind;
 }) {
   return (
@@ -338,19 +321,6 @@ function PartnerSupplierFields({
           </option>
         </select>
       </label>
-
-      {kindForSave === "silk" ? (
-        <LockedCredit name="supplierPaymentMode" />
-      ) : (
-        <PaymentModeSelect
-          id={`${scope}-supplier-payment-mode`}
-          name="supplierPaymentMode"
-          testId={`${scope}-supplier-payment-mode`}
-          ariaLabel="Hình thức thanh toán NCC"
-          value={supplierMode}
-          onChange={onSupplierMode}
-        />
-      )}
     </div>
   );
 }
@@ -382,16 +352,14 @@ export function PartnerForm({
     }
     return isSales ? ["customer"] : [];
   });
-  const [customerMode, setCustomerMode] = useState<PaymentMode>(
-    partner?.customer?.paymentMode ?? "prepaid",
-  );
-  const [supplierMode, setSupplierMode] = useState<PaymentMode>(
-    partner?.supplier?.paymentMode ?? "prepaid",
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>(
+    partner?.paymentMode ?? "prepaid",
   );
 
   const creating = partner === null;
   const kindForSave: SupplierKind =
     partner?.supplier?.kind === "silk" ? "silk" : "material";
+  const lockedCredit = roles.includes("supplier") && kindForSave === "silk";
 
   const toggleRole = (role: PartnerRole) => {
     setRoles((current) =>
@@ -422,12 +390,25 @@ export function PartnerForm({
           />
         )}
 
+        {roles.length > 0 ? (
+          lockedCredit ? (
+            <LockedCredit />
+          ) : (
+            <PaymentModeSelect
+              id={`${scope}-payment-mode`}
+              name="paymentMode"
+              testId={`${scope}-payment-mode`}
+              ariaLabel="Điều khoản thanh toán"
+              value={paymentMode}
+              onChange={setPaymentMode}
+            />
+          )
+        ) : null}
+
         {roles.includes("customer") &&
         (canEditCustomer || partner?.customer !== null) ? (
           <PartnerCustomerFields
             scope={scope}
-            customerMode={customerMode}
-            onCustomerMode={setCustomerMode}
             salespersonId={partner?.customer?.salespersonId ?? ""}
             salespeople={salespeople}
             brands={partner?.brands ?? []}
@@ -439,12 +420,7 @@ export function PartnerForm({
         {!isSales &&
         roles.includes("supplier") &&
         (canEditSupplier || partner?.supplier !== null) ? (
-          <PartnerSupplierFields
-            scope={scope}
-            supplierMode={supplierMode}
-            onSupplierMode={setSupplierMode}
-            kindForSave={kindForSave}
-          />
+          <PartnerSupplierFields scope={scope} kindForSave={kindForSave} />
         ) : null}
       </div>
 

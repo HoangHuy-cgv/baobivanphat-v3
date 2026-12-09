@@ -36,8 +36,9 @@ export type PartyWire = {
   id: string;
   code: string;
   name: string;
-  customer: { paymentMode: string; salespersonId: string | null } | null;
-  supplier: { paymentMode: string; kind: string } | null;
+  paymentMode: string;
+  customer: { salespersonId: string | null } | null;
+  supplier: { kind: string } | null;
 };
 
 export function toPartyOptions(partners: readonly PartyWire[]): PartyOption[] {

@@ -27,7 +27,7 @@ it("seeds the print tool baseline without changing existing rows", async () => {
   const { db, env } = freshDatabase("v3-print-tool-baseline-");
   db.exec("pragma foreign_keys = on");
   db.exec(
-    "insert into partner (id, code, name, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values " +
+    "insert into partner (id, code, name, is_customer, payment_mode, is_supplier, status, created_at, updated_at) values " +
       "('partner-35', 'DT-00035', 'An Phat', 1, 'prepaid', 0, 'active', 0, 0), " +
       "('partner-36', 'DT-00036', 'Binh Minh', 1, 'postpaid', 0, 'active', 0, 0)",
   );

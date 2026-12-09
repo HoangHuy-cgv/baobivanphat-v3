@@ -15,12 +15,10 @@ export const SUPPLIER_KINDS = ["material", "silk"] as const;
 export type SupplierKind = (typeof SUPPLIER_KINDS)[number];
 
 export type CustomerRole = {
-  paymentMode: PaymentMode;
   salespersonId: string | null;
 };
 
 export type SupplierRole = {
-  paymentMode: PaymentMode;
   kind: SupplierKind;
 };
 
@@ -32,6 +30,7 @@ export type PartnerInput = {
   contactPhone: string | null;
   shippingAddress: string | null;
   brands: string[];
+  paymentMode: PaymentMode;
   customer: CustomerRole | null;
   supplier: SupplierRole | null;
 };
@@ -44,6 +43,7 @@ export type PartnerSnapshot = {
   contactPhone: string | null;
   shippingAddress: string | null;
   brands: string[];
+  paymentMode: PaymentMode;
   customer: CustomerRole | null;
   supplier: SupplierRole | null;
 };
@@ -256,11 +256,15 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
   const shippingAddress = roles.includes("customer")
     ? optionalText(record.shippingAddress)
     : null;
+  const paymentMode = parsePaymentMode(
+    record.paymentMode ??
+      record.customerPaymentMode ??
+      record.supplierPaymentMode,
+  );
   let customer: CustomerRole | null = null;
   let supplier: SupplierRole | null = null;
   if (roles.includes("customer")) {
     customer = {
-      paymentMode: parsePaymentMode(record.customerPaymentMode),
       salespersonId: parseSalesperson(record.salespersonId),
     };
   }
@@ -272,17 +276,13 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
         "a supplier kind is material or silk",
       );
     }
-    let paymentMode = parsePaymentMode(record.supplierPaymentMode);
-    if (kind === "silk") {
-      if (paymentMode === "prepaid") {
-        throw new PartnerError(
-          "supplier_silk_needs_credit",
-          "a silk supplier is always credit",
-        );
-      }
-      paymentMode = "credit";
+    if (kind === "silk" && paymentMode === "prepaid") {
+      throw new PartnerError(
+        "supplier_silk_needs_credit",
+        "a silk supplier is always credit",
+      );
     }
-    supplier = { kind, paymentMode };
+    supplier = { kind };
   }
   return {
     name,
@@ -292,6 +292,7 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
     contactPhone,
     shippingAddress,
     brands,
+    paymentMode: supplier?.kind === "silk" ? "credit" : paymentMode,
     customer,
     supplier,
   };
@@ -311,28 +312,25 @@ export function resolvePartnerPatchRaw(
     !actions.supplier &&
     before.supplier !== null &&
     !roles.includes("supplier") &&
-    !("supplierKind" in record) &&
-    !("supplierPaymentMode" in record)
+    !("supplierKind" in record)
   ) {
     roles.push("supplier");
     record.supplierKind = before.supplier.kind;
-    record.supplierPaymentMode = before.supplier.paymentMode;
   }
   if (
     !actions.customer &&
     before.customer !== null &&
     !roles.includes("customer") &&
-    !("customerPaymentMode" in record) &&
     !("salespersonId" in record) &&
     !("brands" in record) &&
     !("shippingAddress" in record)
   ) {
     roles.push("customer");
-    record.customerPaymentMode = before.customer.paymentMode;
     record.salespersonId = before.customer.salespersonId;
     record.brands = before.brands;
     record.shippingAddress = before.shippingAddress;
   }
+  if (!("paymentMode" in record)) record.paymentMode = before.paymentMode;
   if (!("contactName" in record)) record.contactName = before.contactName;
   if (!("contactPhone" in record)) record.contactPhone = before.contactPhone;
   if (!("shippingAddress" in record))
@@ -374,18 +372,13 @@ export function holdsEveryRoleAction(
 export function fieldOwner(field: string): FieldOwner {
   if (
     field === "customer" ||
-    field === "customer_payment_mode" ||
     field === "salesperson_id" ||
     field === "brands" ||
     field === "shipping_address"
   ) {
     return "customer";
   }
-  if (
-    field === "supplier" ||
-    field === "supplier_kind" ||
-    field === "supplier_payment_mode"
-  ) {
+  if (field === "supplier" || field === "supplier_kind") {
     return "supplier";
   }
   return "shared";
@@ -471,13 +464,6 @@ export function partnerChanges(
   );
   if (customerChange) changes.push(customerChange);
   if (before.customer !== null && after.customer !== null) {
-    if (before.customer.paymentMode !== after.customer.paymentMode) {
-      changes.push({
-        field: "customer_payment_mode",
-        before: before.customer.paymentMode,
-        after: after.customer.paymentMode,
-      });
-    }
     if (before.customer.salespersonId !== after.customer.salespersonId) {
       changes.push({
         field: "salesperson_id",
@@ -500,13 +486,13 @@ export function partnerChanges(
         after: after.supplier.kind,
       });
     }
-    if (before.supplier.paymentMode !== after.supplier.paymentMode) {
-      changes.push({
-        field: "supplier_payment_mode",
-        before: before.supplier.paymentMode,
-        after: after.supplier.paymentMode,
-      });
-    }
+  }
+  if (before.paymentMode !== after.paymentMode) {
+    changes.push({
+      field: "payment_mode",
+      before: before.paymentMode,
+      after: after.paymentMode,
+    });
   }
   return changes;
 }

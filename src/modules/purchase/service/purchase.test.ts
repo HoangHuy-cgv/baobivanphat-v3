@@ -134,12 +134,12 @@ const PNG = new Uint8Array([
 
 function seed(): void {
   db.exec(
-    `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) values ` +
-      `('${CUSTOMER}', 'DT-00001', 'An Nhien', 'an nhien', 1, 'postpaid', 'employee-sales', 0, null, null, 'active', 1, 1), ` +
-      `('${SUPPLIER}', 'DT-00002', 'NCC Mang', 'ncc mang', 0, null, null, 1, 'material', 'postpaid', 'active', 1, 1), ` +
-      `('${SILK}', 'DT-00003', 'In Thanh Tung', 'in thanh tung', 0, null, null, 1, 'silk', 'credit', 'active', 1, 1), ` +
-      `('${SILK_OTHER}', 'DT-00004', 'Xuong In Lua', 'xuong in lua', 0, null, null, 1, 'silk', 'credit', 'active', 1, 1), ` +
-      `('${SILK_RETIRED}', 'DT-00005', 'In Thanh Tung Cu', 'in thanh tung cu', 0, null, null, 1, 'silk', 'credit', 'inactive', 1, 1)`,
+    `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, supplier_kind, status, created_at, updated_at) values ` +
+      `('${CUSTOMER}', 'DT-00001', 'An Nhien', 'an nhien', 1, 'postpaid', 'employee-sales', 0, null, 'active', 1, 1), ` +
+      `('${SUPPLIER}', 'DT-00002', 'NCC Mang', 'ncc mang', 0, 'postpaid', null, 1, 'material', 'active', 1, 1), ` +
+      `('${SILK}', 'DT-00003', 'In Thanh Tung', 'in thanh tung', 0, 'credit', null, 1, 'silk', 'active', 1, 1), ` +
+      `('${SILK_OTHER}', 'DT-00004', 'Xuong In Lua', 'xuong in lua', 0, 'credit', null, 1, 'silk', 'active', 1, 1), ` +
+      `('${SILK_RETIRED}', 'DT-00005', 'In Thanh Tung Cu', 'in thanh tung cu', 0, 'credit', null, 1, 'silk', 'inactive', 1, 1)`,
   );
   db.exec(
     `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +

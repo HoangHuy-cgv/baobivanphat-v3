@@ -75,7 +75,7 @@ beforeEach(() => {
 
 function seedCustomerAndProduct(): void {
   db.exec(
-    `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+    `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
       `('${CUSTOMER}', 'DT-00001', 'An Nhien Foods', 'an nhien foods', 1, 'postpaid', 'employee-other', 0, 'active', 1, 1)`,
   );
   db.exec(
@@ -90,7 +90,7 @@ function seedCustomerAndProduct(): void {
 
 function seedQuotation(): void {
   db.exec(
-    `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+    `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
       `('${CUSTOMER}', 'DT-00001', 'An Nhien Foods', 'an nhien foods', 1, 'postpaid', 'employee-other', 0, 'active', 1, 1)`,
   );
   db.exec(

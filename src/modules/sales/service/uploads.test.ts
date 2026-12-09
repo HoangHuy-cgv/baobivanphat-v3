@@ -141,7 +141,7 @@ describe("design file R2 upload and read", () => {
       },
     } as unknown as Env;
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
         `('customer-1', 'DT-00001', 'Khach A', 'khach a', 1, 'postpaid', 'employee-sales', 0, 'active', 1, 1)`,
     );
     db.exec(

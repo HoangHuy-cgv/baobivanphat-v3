@@ -61,7 +61,7 @@ const supplier = {
   name: "Xưởng Minh Long",
   roles: ["supplier"],
   supplierKind: "material",
-  supplierPaymentMode: "postpaid",
+  paymentMode: "postpaid",
 };
 
 async function readError(response: Response): Promise<string> {
@@ -84,8 +84,7 @@ describe("partner create spends no DT code on a refusal", () => {
     const both = {
       ...supplier,
       roles: ["customer", "supplier"],
-      customerPaymentMode: "postpaid",
-      supplierPaymentMode: "postpaid",
+      paymentMode: "postpaid",
     };
     for (const role of ["accountant", "sales"] as const) {
       signIn(role);
@@ -134,7 +133,7 @@ describe("partner create spends no DT code on a refusal", () => {
           ...supplier,
           name: "Hai vai kế toán",
           roles: ["customer", "supplier"],
-          customerPaymentMode: "postpaid",
+          paymentMode: "postpaid",
         },
         status: 403,
         error: "no_permission",
@@ -147,7 +146,7 @@ describe("partner create spends no DT code on a refusal", () => {
       },
       {
         role: "accountant",
-        body: { ...supplier, supplierPaymentMode: "net30" },
+        body: { ...supplier, paymentMode: "net30" },
         status: 400,
         error: "invalid_payment_mode",
       },
@@ -156,7 +155,7 @@ describe("partner create spends no DT code on a refusal", () => {
         body: {
           ...supplier,
           supplierKind: "silk",
-          supplierPaymentMode: "prepaid",
+          paymentMode: "prepaid",
         },
         status: 400,
         error: "supplier_silk_needs_credit",
@@ -244,10 +243,9 @@ describe("sales partner scoping and partial PATCH preservation", () => {
         name: "Cong ty Hai Vai",
         brands: ["Thuong hieu A"],
         roles: ["customer", "supplier"],
-        customerPaymentMode: "prepaid",
+        paymentMode: "prepaid",
         salespersonId: "seller-1",
         supplierKind: "material",
-        supplierPaymentMode: "postpaid",
       }),
     );
     expect(createdOwnRes.status).toBe(201);
@@ -260,7 +258,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
       request({
         name: "Khach Seller 2",
         roles: ["customer"],
-        customerPaymentMode: "prepaid",
+        paymentMode: "prepaid",
         salespersonId: "seller-2",
       }),
     );
@@ -281,10 +279,9 @@ describe("sales partner scoping and partial PATCH preservation", () => {
             name: "Cong ty Hai Vai",
             brands: ["Thuong hieu A"],
             roles: ["customer", "supplier"],
-            customerPaymentMode: "prepaid",
+            paymentMode: "postpaid",
             salespersonId: "seller-1",
             supplierKind: "silk",
-            supplierPaymentMode: "postpaid",
           }),
         },
       ),
@@ -320,7 +317,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
             name: "Cong ty Hai Vai Moi",
             brands: ["Thuong hieu A", "Thuong hieu B"],
             roles: ["customer"],
-            customerPaymentMode: "prepaid",
+            paymentMode: "credit",
             salespersonId: "seller-1",
           }),
         },
@@ -340,16 +337,16 @@ describe("sales partner scoping and partial PATCH preservation", () => {
 
     const stored = db
       .prepare(
-        "select is_supplier, supplier_kind, supplier_payment_mode from partner where id = ?",
+        "select is_supplier, supplier_kind, payment_mode from partner where id = ?",
       )
       .get(createdOwn.partner.id) as {
       is_supplier: number;
       supplier_kind: string | null;
-      supplier_payment_mode: string | null;
+      payment_mode: string | null;
     };
     expect(stored.is_supplier).toBe(1);
     expect(stored.supplier_kind).toBe("silk");
-    expect(stored.supplier_payment_mode).toBe("credit");
+    expect(stored.payment_mode).toBe("credit");
 
     const salesHistoryRes = await partnerHistory(
       env,
@@ -388,7 +385,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
           body: JSON.stringify({
             name: "Cong ty Hai Vai Moi",
             roles: ["customer"],
-            customerPaymentMode: "prepaid",
+            paymentMode: "credit",
             salespersonId: "seller-2",
           }),
         },
@@ -463,7 +460,7 @@ describe("optimistic locking on partner edits", () => {
         name: "Xưởng Minh Long Mới",
         roles: ["supplier"],
         supplierKind: "material",
-        supplierPaymentMode: "postpaid",
+        paymentMode: "postpaid",
         updatedAt: fresh,
       }),
       partnerId,
@@ -480,7 +477,7 @@ describe("optimistic locking on partner edits", () => {
         name: "Tên cũ",
         roles: ["supplier"],
         supplierKind: "material",
-        supplierPaymentMode: "postpaid",
+        paymentMode: "postpaid",
         updatedAt: fresh,
       }),
       partnerId,
@@ -494,7 +491,7 @@ describe("optimistic locking on partner edits", () => {
         name: "Tên không token",
         roles: ["supplier"],
         supplierKind: "material",
-        supplierPaymentMode: "postpaid",
+        paymentMode: "postpaid",
       }),
       partnerId,
     );

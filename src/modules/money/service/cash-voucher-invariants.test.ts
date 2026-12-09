@@ -108,11 +108,11 @@ describe("cash voucher invariants under concurrent operations", () => {
     ({ db, env } = freshDatabase("v3-cash-invariants-"));
     db.exec("pragma foreign_keys = on");
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
         `('${CUSTOMER}', 'DT-00001', 'Khach A', 'khach a', 1, 'prepaid', '${SELLER}', 0, 'active', 1, 1)`,
     );
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, payment_mode, status, created_at, updated_at) values ` +
         `('${SUPPLIER}', 'DT-00002', 'NCC Mang', 'ncc mang', 0, 1, 'material', 'postpaid', 'active', 1, 1)`,
     );
     db.exec(

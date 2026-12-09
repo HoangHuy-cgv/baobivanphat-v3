@@ -78,7 +78,10 @@ function materialColumns(db: DatabaseSync): Set<string> {
   return new Set(rows.map((row) => row.name));
 }
 
-function assertMaterialStructureMigrations(db: DatabaseSync) {
+function assertMaterialStructureMigrations(
+  db: DatabaseSync,
+  mode: "fresh" | "from0031",
+): void {
   expect(
     scalar(
       db,
@@ -88,7 +91,9 @@ function assertMaterialStructureMigrations(db: DatabaseSync) {
   expect(
     scalar(
       db,
-      "select count(*) as n from partner where supplier_kind = 'silk' and supplier_payment_mode = 'postpaid'",
+      mode === "fresh"
+        ? "select count(*) as n from partner where supplier_kind = 'silk' and payment_mode <> 'credit'"
+        : "select count(*) as n from partner where supplier_kind = 'silk' and supplier_payment_mode = 'postpaid'",
     ),
   ).toBe(0);
   const columns = materialColumns(db);
@@ -445,7 +450,7 @@ describe("d1 migration structure 0032 through 0034 on sqlite", () => {
           record.run(file);
         }
       }
-      assertMaterialStructureMigrations(db);
+      assertMaterialStructureMigrations(db, mode);
       db.close();
     }
   });

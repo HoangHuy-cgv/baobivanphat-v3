@@ -60,7 +60,7 @@ let db: DatabaseSync;
 
 function seedOrder(): void {
   db.exec(
-    `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+    `insert into partner (id, code, name, name_key, is_customer, payment_mode, is_supplier, status, created_at, updated_at) values ` +
       `('${CUSTOMER}', 'DT-00001', 'An Nhien', 'an nhien', 1, 'postpaid', 0, 'active', 1, 1)`,
   );
   db.exec(

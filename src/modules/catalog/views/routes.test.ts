@@ -66,7 +66,8 @@ describe("catalog route data functions", () => {
       shippingAddress: null,
       brands: [],
       status: "active",
-      customer: { paymentMode: "prepaid", salespersonId: null },
+      paymentMode: "prepaid",
+      customer: { salespersonId: null },
       supplier: null,
     };
     stubFetch((request) => {
@@ -116,7 +117,7 @@ describe("catalog route data functions", () => {
     vi.unstubAllGlobals();
   });
 
-  it("sends both roles and both payment modes for a partner create", async () => {
+  it("sends both roles and one shared payment mode for a partner create", async () => {
     const calls = stubFetch((request) =>
       new URL(request.url).pathname === "/api/catalog/partners"
         ? json(
@@ -130,10 +131,9 @@ describe("catalog route data functions", () => {
     form.set("name", "An Phát");
     form.append("roles", "customer");
     form.append("roles", "supplier");
-    form.set("customerPaymentMode", "prepaid");
+    form.set("paymentMode", "prepaid");
     form.set("salespersonId", "");
     form.set("supplierKind", "silk");
-    form.set("supplierPaymentMode", "postpaid");
     const result = await catalogAction({
       request: new Request("http://localhost:5173/catalog", {
         method: "POST",
@@ -148,10 +148,9 @@ describe("catalog route data functions", () => {
       name: "An Phát",
       taxCode: "",
       roles: ["customer", "supplier"],
-      customerPaymentMode: "prepaid",
+      paymentMode: "prepaid",
       salespersonId: "",
       supplierKind: "silk",
-      supplierPaymentMode: "postpaid",
     });
     expect(result).toEqual({
       status: 201,
@@ -176,7 +175,7 @@ describe("catalog route data functions", () => {
     form.set("name", "An Phát");
     form.set("taxCode", "0312345678");
     form.append("roles", "customer");
-    form.set("customerPaymentMode", "prepaid");
+    form.set("paymentMode", "prepaid");
     form.set("salespersonId", "");
     form.set("supplierKind", "silk");
     form.set("supplierPaymentMode", "postpaid");
@@ -192,7 +191,7 @@ describe("catalog route data functions", () => {
       name: "An Phát",
       taxCode: "0312345678",
       roles: ["customer"],
-      customerPaymentMode: "prepaid",
+      paymentMode: "prepaid",
       salespersonId: "",
     });
     vi.unstubAllGlobals();

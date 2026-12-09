@@ -73,7 +73,7 @@ function pay(amount: number, allocations: unknown[], partnerId = SUPPLIER) {
 beforeEach(() => {
   ({ db, env } = freshDatabase("v3-payables-"));
   db.exec(
-    `insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) values ` +
+    `insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, payment_mode, status, created_at, updated_at) values ` +
       `('${SUPPLIER}', 'DT-00001', 'NCC Mang', 'ncc mang', 0, 1, 'material', 'postpaid', 'active', 1, 1), ` +
       `('${OTHER}', 'DT-00002', 'NCC Khac', 'ncc khac', 0, 1, 'material', 'prepaid', 'active', 1, 1), ` +
       `('${SILK}', 'DT-00003', 'Xuong In', 'xuong in', 0, 1, 'silk', 'credit', 'active', 1, 1)`,

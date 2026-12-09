@@ -116,7 +116,7 @@ describe("blowing payouts", () => {
     ({ db, env } = freshDatabase("v3-money-payout-"));
     db.exec("pragma foreign_keys = on");
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
         `('${TUE_NHI}', 'DT-00326', 'Tuệ Nhi', 'tuệ nhi', 1, 'prepaid', null, 0, 'active', 1, 1)`,
     );
     db.exec(

@@ -80,7 +80,7 @@ describe("film trade documents", () => {
         `('${FILM}', 'NVL-00090', 'Mang thoi PE', 'mang thoi pe', 'film', 'kg', 'active', 1, 1)`,
     );
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, is_supplier, status, created_at, updated_at) values ` +
         `('${PARTNER}', 'DT-00326', 'Tuệ Nhi', 'tuệ nhi', 1, 'prepaid', 0, 'active', 1, 1), ` +
         `('${CUSTOMER}', 'DT-00327', 'Khach le', 'khach le', 1, 'prepaid', 0, 'active', 1, 1)`,
     );
@@ -334,7 +334,7 @@ describe("film trade documents", () => {
 
   it("creates a blowing receivable for a credit partner sale and clears it with a film sale receipt", async () => {
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, is_supplier, status, created_at, updated_at) values ` +
         `('partner-credit', 'DT-00328', 'Cong no', 'cong no', 1, 'credit', 0, 'active', 1, 1)`,
     );
     const created = await answered(
@@ -586,7 +586,7 @@ describe("film trade documents", () => {
 
   it("routes two-tier debts: seller owes May thoi, credit customer owes seller", async () => {
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, is_supplier, status, created_at, updated_at) values ` +
         `('partner-credit', 'DT-00328', 'Cong no', 'cong no', 1, 'credit', 0, 'active', 1, 1)`,
     );
     const internal = await answered(
@@ -652,7 +652,7 @@ describe("film trade documents", () => {
 
   it("scopes tier-1 internal debts to the selected month only", async () => {
     db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, is_supplier, status, created_at, updated_at) values ` +
         `('partner-credit', 'DT-00328', 'Cong no', 'cong no', 1, 'credit', 0, 'active', 1, 1)`,
     );
     const sept = await answered(

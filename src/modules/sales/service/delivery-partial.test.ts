@@ -32,7 +32,7 @@ const media = new Set<string>();
 
 function seed(): void {
   db.exec(
-    `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+    `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
       `('${CUSTOMER_CREDIT}', 'DT-00010', 'Cong ty Tra Cham', 'cong ty tra cham', 1, 'credit', null, 0, 'active', 1, 1), ` +
       `('${CUSTOMER_PREPAID}', 'DT-00011', 'Cong ty Tra Truoc', 'cong ty tra truoc', 1, 'prepaid', null, 0, 'active', 1, 1)`,
   );
