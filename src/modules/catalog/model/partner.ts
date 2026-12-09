@@ -330,7 +330,12 @@ export function resolvePartnerPatchRaw(
     record.brands = before.brands;
     record.shippingAddress = before.shippingAddress;
   }
-  if (!("paymentMode" in record)) record.paymentMode = before.paymentMode;
+  if (
+    !("paymentMode" in record) &&
+    !("customerPaymentMode" in record) &&
+    !("supplierPaymentMode" in record)
+  )
+    record.paymentMode = before.paymentMode;
   if (!("contactName" in record)) record.contactName = before.contactName;
   if (!("contactPhone" in record)) record.contactPhone = before.contactPhone;
   if (!("shippingAddress" in record))

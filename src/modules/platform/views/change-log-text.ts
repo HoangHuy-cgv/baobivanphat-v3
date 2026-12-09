@@ -20,6 +20,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   customer: labelFor("entity", "customer"),
   customer_id: labelFor("entity", "customer"),
   customer_payment_mode: labelFor("field", "payment_mode"),
+  cut_pitch_mm: labelFor("field", "cut_pitch_mm"),
   cylinder_quantity: labelFor("field", "cylinder_quantity"),
   cylinder_unit_price: labelFor("field", "print_tool_price"),
   damaged: labelFor("return_reason", "damaged"),
