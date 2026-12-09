@@ -10,7 +10,7 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 - `sales-cylinder-gate` hold a rotogravure order until its cylinder money posts ([flow.md §2.2](../../../docs/business/flow.md)).
 - `sales-tool-charge` charge a post-sale cylinder cost approved by a second person on an open order ([money.md §3.1](../../../docs/business/money.md)): listed and approved in the drawer body, with no `Tạo phí trục` button in the drawer footer. Proved by `tests/e2e/tool-charge.spec.ts` (`@S10`).
 - `sales-csv-export` download every currently filtered row (all pages, not just the visible page) as a UTF-8 BOM `.csv` that opens cleanly in Excel, with RFC 4180 escaping and spreadsheet formula-injection neutralization ([glossary.md §28](../../../docs/business/glossary.md), `action/export_csv`). Proved by `tests/e2e/table-csv-export.spec.ts` (`@CSV1`).
-- `sales-invoice-note` record an optional invoice number note (`Số hóa đơn`) alongside the `invoiced` flag on a confirmed order: the `Hóa đơn GTGT` row is a click-to-edit pill (view → click → save/cancel, saving empty un-marks and clears the note), the trimmed note persists with the flag, and both re-read after reload ([glossary.md §10](../../../docs/business/glossary.md)). Proved by `tests/e2e/sales.spec.ts` (`@S3` accountant click-to-edit plus reload re-read).
+- `sales-invoice-note` record an optional invoice number note (`Số hóa đơn`) alongside the `invoiced` flag on a confirmed order: the `Hóa đơn GTGT` row is a click-to-edit pill (view → click → edit in place; the edit commits on blur/`Enter`, `Escape` cancels, saving empty un-marks and clears the note), the trimmed note persists with the flag, and both re-read after reload ([glossary.md §10](../../../docs/business/glossary.md)). Proved by `tests/e2e/sales.spec.ts` (`@S3` accountant click-to-edit plus reload re-read).
 - `sales-concurrent-edit` when two people save the same order, the newer save stays and the older screen shows a Vietnamese reload notice instead of overwriting it.
 - `sales-print` pick one of three customer-facing sheets (Đơn đặt hàng, Hợp đồng mua bán, Thông báo thanh toán) from the order drawer: the header print icon (`drawer-print-preview`) opens the Đơn đặt hàng sheet directly, and the footer buttons `Xuất hợp đồng` (`sales-print-contract`) and `Thông báo công nợ` (`sales-print-payment-request`) open the other two — no Mẫu in picker. Contract prints on any non-cancelled order; the payment request only on a confirmed order with an outstanding receivable. Each opens the preview modal with one appendix page per pictured product on Đơn đặt hàng and Hợp đồng mua bán, `Tải PDF` (`<code>-<slug>.pdf`), and `In` ([print.md](../../../docs/business/print.md)). Proved by `tests/e2e/print-sheets.spec.ts` and `tests/e2e/pdf-download.spec.ts`.
 
@@ -18,7 +18,7 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 
 - Sign in as director, sales, or accountant; open the Đơn hàng sidebar entry; the list of drafts and sales appears.
 - Open `/sales` directly; the same list loads.
-- The workshop manager opens the same screen read-only with the Tuyến switch; create, edit, confirm, and cancel stay unavailable.
+- The workshop manager opens the same screen read-only (create, edit, confirm, and cancel stay unavailable); confirmed `laminated_pouch` orders expose the Tuyến route-button group (`Chọn tuyến`) only while sale, routeless, and child-free.
 
 ## Driving it with control-v3
 
