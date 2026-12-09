@@ -38,6 +38,7 @@ export type CatalogProduct = {
   id: string;
   code: string;
   name: string;
+  fullName: string | null;
   productGroup: ProductGroup;
   printType: PrintType;
   sellingPrice: number | null;
@@ -71,6 +72,7 @@ type ProductRow = {
   id: string;
   code: string;
   name: string;
+  full_name: string | null;
   product_group: ProductGroup;
   print_type: PrintType;
   pouch_style: PouchStyle | null;
@@ -101,7 +103,7 @@ const PARTNER_COLUMNS =
   "salesperson_id, brands_json, status";
 
 const PRODUCT_COLUMNS =
-  "id, code, name, product_group, print_type, pouch_style, seal_type, closure, " +
+  "id, code, name, full_name, product_group, print_type, pouch_style, seal_type, closure, " +
   "features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, " +
   "width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, material_spec, " +
   "selling_price, silk_print_price, customer_id, pending_plate_fee, status";
@@ -186,6 +188,10 @@ function toProduct(
     id: row.id,
     code: row.code,
     name: row.name,
+    fullName:
+      row.full_name === null || row.full_name.trim() === ""
+        ? null
+        : row.full_name,
     productGroup: row.product_group,
     printType: row.print_type,
     sellingPrice: row.selling_price,

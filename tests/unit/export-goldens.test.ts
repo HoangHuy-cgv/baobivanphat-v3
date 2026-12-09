@@ -140,6 +140,7 @@ const QUOTE: QuotationView = {
       id: "ql-golden",
       productId: null,
       productName: "Túi màng ghép kiểm thử",
+      productFullName: null,
       quantityMicros: 2000000000,
       quantity: 2000,
       moqMicros: 2000000000,
@@ -189,6 +190,7 @@ function goldenOrder(): OrderView {
         productId: "p-golden",
         productCode: "SP-00001",
         productName: "Túi màng ghép kiểm thử",
+        productFullName: null,
         productGroup: "laminated_pouch" as ProductGroup,
         printType: "rotogravure",
         route: "in_house",
@@ -245,6 +247,7 @@ const GOLDEN_NOTE: DeliveryNoteView = {
   lines: [
     {
       productName: "Túi màng ghép kiểm thử",
+      productFullName: null,
       unit: "piece",
       quantity: "2.100",
       unitPrice: 13500,

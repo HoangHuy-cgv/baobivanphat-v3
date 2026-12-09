@@ -83,6 +83,7 @@ export type DeliveryCandidateLine = {
   lineId: string;
   productId: string;
   productName: string;
+  productFullName: string | null;
   productCode: string;
   source: DeliverySource;
   unit: DeliveryUnit;
@@ -103,6 +104,7 @@ export type DeliveryCandidate = {
 
 export type DeliveryNoteLine = {
   productName: string;
+  productFullName: string | null;
   unit: DeliveryUnit;
   quantity: string;
   unitPrice: number;
@@ -1200,6 +1202,7 @@ async function readDeliveryNotes(env: Env): Promise<DeliveryNoteView[]> {
     const lines = linesByDelivery.get(row.deliveryId) ?? [];
     lines.push({
       productName: product.name,
+      productFullName: product.fullName,
       unit: bomUnits(product.productGroup).per,
       quantity: formatMicrosQuantity(Number(row.quantityMicros)),
       unitPrice: Number(row.unitPrice),
@@ -1275,6 +1278,7 @@ export async function readDeliveryBoard(env: Env): Promise<DeliveryBoard> {
         lineId: line.id,
         productId: line.productId,
         productName: product?.name ?? line.productName,
+        productFullName: product?.fullName ?? null,
         productCode: product?.code ?? line.productCode,
         source: facts.source,
         unit: bomUnits(productGroup).per,

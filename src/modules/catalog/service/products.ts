@@ -137,6 +137,7 @@ function failed(error: ProductError | InputError): Response {
 function inputOf(row: typeof product.$inferSelect): ProductInput {
   return {
     name: row.name,
+    fullName: row.fullName ?? null,
     productGroup: row.productGroup,
     printType: row.printType,
     pouchStyle: row.pouchStyle,
@@ -183,6 +184,7 @@ function toRow(
 function toValues(input: ProductInput) {
   return {
     name: input.name,
+    fullName: input.fullName,
     nameKey: nameKey(input.name),
     productGroup: input.productGroup,
     printType: input.printType,

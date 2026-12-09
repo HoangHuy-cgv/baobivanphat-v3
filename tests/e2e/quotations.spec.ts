@@ -159,13 +159,15 @@ test(
       );
     });
 
-    await test.step('Variant 1: Bún Bò (3000) -> auto-appends brand "Hương Việt"', async () => {
-      await sales.getByTestId("quote-new-name").fill(`Túi Bún Bò ${stamp}`);
+    await test.step("Variant 1: Bún Bò (3000) -> brand typed naturally in the name", async () => {
+      await sales
+        .getByTestId("quote-new-name")
+        .fill(`Túi Bún Bò Hương Việt ${stamp}`);
       await sales.getByTestId("quote-new-qty").fill("3000");
       await expect(sales.getByTestId("quote-new-qty")).toHaveValue("3.000");
       await sales.getByTestId("quote-add-new-btn").click();
       await expect(sales.getByTestId("quote-line-item-0")).toContainText(
-        `Túi Bún Bò ${stamp} - Hương Việt`,
+        `Túi Bún Bò Hương Việt ${stamp}`,
       );
       await expect(
         sales.getByTestId("quote-group-laminated_roll"),
@@ -173,12 +175,14 @@ test(
     });
 
     await test.step("Variant 2: Hủ Tiếu (2000) sharing exact identical physical spec", async () => {
-      await sales.getByTestId("quote-new-name").fill(`Túi Hủ Tiếu ${stamp}`);
+      await sales
+        .getByTestId("quote-new-name")
+        .fill(`Túi Hủ Tiếu Hương Việt ${stamp}`);
       await sales.getByTestId("quote-new-qty").fill("2000");
       await expect(sales.getByTestId("quote-new-qty")).toHaveValue("2.000");
       await sales.getByTestId("quote-add-new-btn").click();
       await expect(sales.getByTestId("quote-line-item-1")).toContainText(
-        `Túi Hủ Tiếu ${stamp} - Hương Việt`,
+        `Túi Hủ Tiếu Hương Việt ${stamp}`,
       );
       await sales
         .getByTestId("quote-design-input")
@@ -362,7 +366,9 @@ test(
 
       await director.goto("/catalog");
       await director.getByTestId("catalog-tab-product").click();
-      await director.getByTestId("catalog-search").fill(`Túi Bún Bò ${stamp}`);
+      await director
+        .getByTestId("catalog-search")
+        .fill(`Túi Bún Bò Hương Việt ${stamp}`);
       await director.locator('[data-testid="product-row"]').first().click();
       const drawerView = director.locator(".drawer-view");
       await expect(drawerView).toContainText("Chất liệu");

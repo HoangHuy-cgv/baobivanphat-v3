@@ -135,6 +135,7 @@ export const TERM = {
   contact_phone: labelFor("field", "contact_phone"),
   shipping_address: labelFor("field", "shipping_address"),
   material_full_name: labelFor("field", "material_full_name"),
+  product_full_name: labelFor("field", "product_full_name"),
   material_group: labelFor("field", "material_group"),
   material_kind: labelFor("field", "material_kind"),
   material_spec: labelFor("field", "material_spec"),

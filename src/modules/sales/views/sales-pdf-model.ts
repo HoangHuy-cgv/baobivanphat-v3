@@ -20,6 +20,7 @@ import {
   type PdfSheetSpec,
 } from "../../platform/public.ts";
 import type { OrderView, ProductGroup } from "../model/order.ts";
+import { externalProductName } from "../model/order.ts";
 import type { DeliveryNoteView } from "../public.ts";
 import { lineGoodsFromMicros } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
@@ -69,7 +70,7 @@ export const quotationPrintModel = (
 } => {
   const readyMade = isReadyMadeGroup(quote.productGroup);
   const goodsLines: GoodsLine[] = quote.lines.map((l) => ({
-    name: l.productName,
+    name: externalProductName(l),
     specs: quotationSpecLines(l.spec, quote.productGroup),
     unit: unitFor(quote.productGroup),
     qty: l.quantity,
@@ -92,7 +93,7 @@ export const quotationPrintModel = (
   }
   if (quote.plateFee > 0) {
     toolLines.push({
-      name: "Phí chế bản in",
+      name: "Phí khuôn in",
       specs: [],
       unit: "lần",
       qty: 1,
@@ -135,7 +136,7 @@ export const toolRowsFor = (
   }
   if (order.tool.plateFee > 0) {
     rows.push({
-      name: "Phí chế bản in",
+      name: "Phí khuôn in",
       specs: [],
       unit: "lần",
       qty: 1,
@@ -158,7 +159,7 @@ export const toolRowsFor = (
 
 const bookedGoodsLines = (order: OrderView): GoodsLine[] =>
   order.lines.map((l) => ({
-    name: l.productName,
+    name: externalProductName(l),
     specs: [],
     unit: unitFor(l.productGroup),
     qty: l.quantity,
@@ -187,7 +188,7 @@ const settledLines = (order: OrderView): GoodsLine[] =>
   order.lines.map((l) => {
     const qty = l.ledger.settled > 0 ? l.ledger.settled : l.quantity;
     return {
-      name: l.productName,
+      name: externalProductName(l),
       specs: [],
       unit: unitFor(l.productGroup),
       qty,
@@ -324,7 +325,7 @@ function orderProductAppendices(
       (line) => line.designFileKey !== null && line.designFileKey.trim() !== "",
     )
     .map((line) => ({
-      name: line.productName,
+      name: externalProductName(line),
       code: line.productCode ?? undefined,
       detail: `${fmtVND(line.quantity)} ${unitFor(line.productGroup)} • Đơn giá ${fmtVND(line.unitPrice ?? 0)}`,
       imageUrl: designFileUrl((line.designFileKey as string).trim()),
@@ -508,7 +509,7 @@ export const deliveryNotePdfSpec = (note: DeliveryNoteView): PdfSheetSpec => {
       headerFill: "#f0f4f8",
       rows: note.lines.map((line, index) => [
         String(index + 1),
-        { title: line.productName },
+        { title: externalProductName(line) },
         labelFor("unit", line.unit),
         line.quantity,
       ]),

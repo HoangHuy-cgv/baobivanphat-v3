@@ -42,7 +42,6 @@ import {
   emptyQuoteDraft,
   projectQuotations,
   quoteDraftFromView,
-  shortProductName,
   type QuoteDraft,
   type QuotationTab,
 } from "./quotation-frame.ts";
@@ -254,13 +253,10 @@ export function QuotationFrame({
 
   const isBulkQuote = activeQuote?.productGroup === "single_film_pouch";
   const leadProductName = activeQuote?.lines[0]?.productName ?? "";
-  const cleanTitle = activeQuote
-    ? shortProductName(leadProductName, activeQuote.brand)
-    : "";
   const viewTitle = activeQuote
     ? convertOpen
       ? "Chuyển thành đơn hàng"
-      : cleanTitle || activeQuote.customer.name
+      : leadProductName || activeQuote.customer.name
     : "";
 
   return (
@@ -417,7 +413,7 @@ export function QuotationFrame({
         isOpen={drawer.kind === "edit" && activeQuote !== null}
         title={
           activeQuote
-            ? `Sửa · ${cleanTitle || activeQuote.customer.name}`
+            ? `Sửa · ${leadProductName || activeQuote.customer.name}`
             : "Sửa xin giá"
         }
         onClose={() => {

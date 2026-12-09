@@ -31,15 +31,12 @@ import {
   defaultsForStyleClosure,
   emptyQuoteLine,
   isCustomQuoteGroup,
-  nameHasBrand,
   needsBottomGusset,
   needsSideGusset,
   parseLayerChips,
   quoteQtyLabel,
-  shortProductName,
   toggleLaminatedMaterial,
   uiClosureOf,
-  withBrandInName,
   type ExceptionChip,
   type QuoteDraft,
   type QuoteDraftLine,
@@ -174,14 +171,9 @@ export function QuotationFormDrawer({
 
   function addSpecLine() {
     if (draft.primaryName.trim() === "") return;
-    const finalName = withBrandInName(
-      draft.primaryName,
-      draft.brand,
-      isCustomGroup,
-    );
     const line: QuoteDraftLine = {
       ...emptyQuoteLine(draft.productGroup),
-      productName: finalName,
+      productName: draft.primaryName.trim(),
       quantity: draft.primaryQty.trim() || defaultQtyFor(draft.productGroup),
       ...draft.spec,
     };
@@ -209,13 +201,6 @@ export function QuotationFormDrawer({
   const needsBottom = needsBottomGusset(spec.pouchStyle);
   const needsSide = needsSideGusset(spec.pouchStyle);
   const layerChips = parseLayerChips(spec.materialSpec);
-  const resolvedPreviewName =
-    isCustomGroup &&
-    draft.primaryName.trim() !== "" &&
-    draft.brand.trim() !== "" &&
-    !nameHasBrand(draft.primaryName, draft.brand)
-      ? withBrandInName(draft.primaryName, draft.brand, true)
-      : null;
   const canSubmit =
     !pending &&
     draft.customerId !== "" &&
@@ -631,11 +616,6 @@ export function QuotationFormDrawer({
               + Thêm dòng
             </button>
           </div>
-          {resolvedPreviewName ? (
-            <div className="sales-hint quote-name-preview">
-              Tên SP sẽ lưu: {resolvedPreviewName}
-            </div>
-          ) : null}
         </div>
 
         {unpricedMatches.length > 0 ? (
@@ -722,17 +702,10 @@ export function QuotationFormDrawer({
             </thead>
             <tbody>
               {draft.lines.map((line, index) => {
-                const shortName = shortProductName(
-                  line.productName,
-                  draft.brand,
-                );
                 return (
                   <tr key={line.key} data-testid={`quote-line-item-${index}`}>
                     <td className="order-line__name">
-                      <strong>{shortName}</strong>
-                      <span className="quote-line-brand-hidden">
-                        {line.productName}
-                      </span>
+                      <strong>{line.productName}</strong>
                     </td>
                     <td className="num">
                       {Number(line.quantity) > 0

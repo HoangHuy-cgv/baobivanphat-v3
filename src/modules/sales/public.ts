@@ -1,5 +1,6 @@
 export {
   orderSummary,
+  externalProductName,
   SalesError,
   type OrderLineView,
   type OrderView,

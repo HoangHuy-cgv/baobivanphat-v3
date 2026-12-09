@@ -215,6 +215,7 @@ describe("catalog route data functions", () => {
     const form = new FormData();
     form.set("intent", "create_product");
     form.set("name", "Túi NGCS đỏ lớn");
+    form.set("fullName", "NGCS Đỏ Lớn 3.5kg");
     form.set("productGroup", "tui_ngcs");
     form.set("printType", "silk_screen");
     form.set("pouchStyle", "stand_up_pouch");
@@ -245,6 +246,7 @@ describe("catalog route data functions", () => {
     expect(calls[0]?.method).toBe("POST");
     expect(await calls[0]?.clone().json()).toEqual({
       name: "Túi NGCS đỏ lớn",
+      fullName: "NGCS Đỏ Lớn 3.5kg",
       productGroup: "tui_ngcs",
       printType: "silk_screen",
       pouchStyle: "stand_up_pouch",

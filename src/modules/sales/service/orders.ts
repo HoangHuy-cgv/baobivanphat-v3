@@ -194,9 +194,11 @@ export async function viewOf(
     people.find((person) => person.id === customer?.salespersonId)?.name ??
     null;
   const codes = new Map<string, string>();
+  const productFullNames = new Map<string, string | null>();
   let hasPendingPlateFee = false;
   for (const [id, product] of products) {
     codes.set(id, product.code);
+    productFullNames.set(id, product.fullName);
     if (product.pendingPlateFee > 0) hasPendingPlateFee = true;
   }
   const quoteCodes = bundle.order.quotationId
@@ -225,6 +227,7 @@ export async function viewOf(
       production,
       delivered,
       toolCharges,
+      productFullNames,
     },
   );
 }
@@ -583,7 +586,11 @@ export async function listOrderViews(
     linesByOrder.set(row.orderId, list);
   }
   const productCodes = new Map<string, string>();
-  for (const [id, product] of allProducts) productCodes.set(id, product.code);
+  const productFullNames = new Map<string, string | null>();
+  for (const [id, product] of allProducts) {
+    productCodes.set(id, product.code);
+    productFullNames.set(id, product.fullName);
+  }
   const chargesByOrder = await readChargesForOrders(env, orderIds);
 
   const out: OrderView[] = visible.map((row) => {
@@ -618,6 +625,7 @@ export async function listOrderViews(
         production,
         delivered,
         toolCharges: chargesByOrder.get(order.id) ?? [],
+        productFullNames,
       },
     );
   });

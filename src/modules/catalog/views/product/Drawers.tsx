@@ -57,6 +57,14 @@ export function ProductViewDrawer({
           <hr className="catalog-spec-divider" />
 
           <dl className="catalog-spec-grid">
+            <dt>{TERM.product_name}</dt>
+            <dd>{product.name}</dd>
+            {product.fullName ? (
+              <>
+                <dt>{TERM.product_full_name}</dt>
+                <dd>{product.fullName}</dd>
+              </>
+            ) : null}
             <dt>{TERM.print_type}</dt>
             <dd>{PRINT_TYPE_LABEL[product.printType]}</dd>
             <dt>{TERM.pouch_style}</dt>

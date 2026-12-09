@@ -646,6 +646,7 @@ export type OrderLineView = {
   productId: string;
   productCode: string;
   productName: string;
+  productFullName: string | null;
   productGroup: ProductGroup;
   printType: PrintType;
   route: Route | null;
@@ -722,6 +723,15 @@ export type OrderView = {
   full: boolean;
   completed: boolean;
 };
+
+/** External (printout/export) product name: full name when present, else the short name. */
+export function externalProductName(line: {
+  productName: string;
+  productFullName?: string | null | undefined;
+}): string {
+  const full = line.productFullName?.trim() ?? "";
+  return full === "" ? line.productName : full;
+}
 
 export function orderSummary(
   order: Pick<OrderView, "brand" | "needsBrand" | "lines">,

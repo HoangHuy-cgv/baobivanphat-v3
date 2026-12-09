@@ -1,7 +1,11 @@
 import { eq } from "drizzle-orm";
 
 import { listSalespeople } from "../../access/public.ts";
-import { listCustomers, type CatalogPartner } from "../../catalog/public.ts";
+import {
+  listCustomers,
+  readProducts,
+  type CatalogPartner,
+} from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import { microsToQuantity, toolTotal } from "../model/order.ts";
@@ -101,18 +105,36 @@ export async function buildQuotationView(
   const effectiveState = isQuotationExpired(state, row.expiresAt)
     ? "expired"
     : state;
-  const lineViews: QuotationLineView[] = lines.map((line) => ({
-    id: line.id,
-    productId: line.productId,
-    productName: line.productName,
-    quantityMicros: line.quantityMicros,
-    quantity: microsToQuantity(line.quantityMicros),
-    moqMicros: line.moqMicros,
-    moq: line.moqMicros === null ? null : microsToQuantity(line.moqMicros),
-    unitPrice: line.unitPrice,
-    spec: parseJsonSpec(line.specJson),
-    convertedProductId: line.convertedProductId,
-  }));
+  const lineViews: QuotationLineView[] = [];
+  const linkedProductIds = [
+    ...new Set(
+      lines
+        .map((line) => line.productId)
+        .filter((id): id is string => id !== null),
+    ),
+  ];
+  const linkedProducts =
+    linkedProductIds.length === 0
+      ? new Map<string, { fullName: string | null }>()
+      : await readProducts(env, linkedProductIds);
+  for (const line of lines) {
+    const linked =
+      line.productId === null ? undefined : linkedProducts.get(line.productId);
+    const linkedFull = linked?.fullName?.trim() ?? "";
+    lineViews.push({
+      id: line.id,
+      productId: line.productId,
+      productName: line.productName,
+      productFullName: linkedFull === "" ? null : linkedFull,
+      quantityMicros: line.quantityMicros,
+      quantity: microsToQuantity(line.quantityMicros),
+      moqMicros: line.moqMicros,
+      moq: line.moqMicros === null ? null : microsToQuantity(line.moqMicros),
+      unitPrice: line.unitPrice,
+      spec: parseJsonSpec(line.specJson),
+      convertedProductId: line.convertedProductId,
+    });
+  }
   const toolAmount = toolTotal(row);
   return {
     id: row.id,

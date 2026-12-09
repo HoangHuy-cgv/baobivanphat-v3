@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   allowedClosuresForStyle,
+  buildQuotePayload,
   defaultsForStyleClosure,
   defaultUiClosureForStyle,
+  emptyQuoteDraft,
   exceptionChipsFor,
   QUOTE_POUCH_OPTIONS_BY_GROUP,
-  shortProductName,
   uiClosureOf,
 } from "./quotation-frame.ts";
 
@@ -151,14 +152,18 @@ describe("option A pouch matrix", () => {
     expect(tag.on).toMatchObject({ toggleFeature: "tag" });
   });
 
-  it("strips the brand suffix for display titles", () => {
-    expect(shortProductName("Túi Bún Bò - Hương Việt", "Hương Việt")).toBe(
-      "Túi Bún Bò",
-    );
-    expect(shortProductName("Túi Bún Bò", "Hương Việt")).toBe("Túi Bún Bò");
-    expect(shortProductName("Túi Bún Bò - Hương Việt", null)).toBe(
-      "Túi Bún Bò - Hương Việt",
-    );
-    expect(shortProductName("Túi Bún Bò", "")).toBe("Túi Bún Bò");
+  it("keeps the typed product name as-is on the payload", () => {
+    const draft = {
+      ...emptyQuoteDraft(),
+      customerId: "c1",
+      brand: "Hương Việt",
+      primaryName: "Túi Bún Bò Hương Việt",
+      primaryQty: "1000",
+    };
+    const payload = JSON.parse(buildQuotePayload(draft)) as {
+      lines: { productName: string }[];
+    };
+    expect(payload.lines).toHaveLength(1);
+    expect(payload.lines[0]?.productName).toBe("Túi Bún Bò Hương Việt");
   });
 });

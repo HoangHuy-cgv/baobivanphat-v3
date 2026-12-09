@@ -18,6 +18,9 @@ describe("history field labels", () => {
   it("keeps entity-specific names apart", () => {
     expect(changeFieldLabel("full_name", "material")).toBe("Tên đầy đủ");
     expect(changeFieldLabel("full_name", "partner")).toBe("Tên pháp lý đầy đủ");
+    expect(changeFieldLabel("full_name", "product")).toBe(
+      "Tên đầy đủ (chứng từ)",
+    );
   });
 
   it("names line, allocation, and file fields", () => {
