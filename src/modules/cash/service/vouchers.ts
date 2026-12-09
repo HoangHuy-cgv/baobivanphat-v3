@@ -232,6 +232,119 @@ export async function updateVoucherStateRow(
     .where(eq(cashVoucher.id, voucherId));
 }
 
+/**
+ * Compare-and-swap a voucher state in one atomic statement. The write lands
+ * only when the row still carries one of the expected states, the allocation
+ * lines still match the fingerprint read before, and a blowing voucher is
+ * not dated in a closed month. Returns whether the row moved.
+ */
+export async function transitionVoucherState(
+  env: Env,
+  voucherId: string,
+  expected: readonly VoucherState[],
+  patch: {
+    state: VoucherState;
+    postedBy?: string | null;
+    postedAt?: Date | null;
+    lineCount?: number;
+    lineSum?: number;
+  },
+  now: Date = new Date(),
+): Promise<boolean> {
+  const sets = ["state = ?"];
+  const values: unknown[] = [patch.state];
+  if (patch.postedBy !== undefined) {
+    sets.push("posted_by = ?");
+    values.push(patch.postedBy);
+  }
+  if (patch.postedAt !== undefined) {
+    sets.push("posted_at = ?");
+    values.push(
+      patch.postedAt === null
+        ? null
+        : Math.floor(patch.postedAt.getTime() / 1000),
+    );
+  }
+  sets.push("updated_at = ?");
+  values.push(Math.floor(now.getTime() / 1000));
+  let sql =
+    `update cash_voucher set ${sets.join(", ")} where id = ? and state in (${expected.map(() => "?").join(",")}) ` +
+    `and (unit <> 'blowing_machine' or not exists (select 1 from blowing_month_close ` +
+    `where month = strftime('%Y-%m', datetime(created_at, 'unixepoch', '+7 hours'))))`;
+  values.push(voucherId, ...expected);
+  if (patch.lineCount !== undefined && patch.lineSum !== undefined) {
+    sql +=
+      ` and (select count(*) from cash_voucher_line where cash_voucher_id = ?) = ?` +
+      ` and (select coalesce(sum(allocated_amount), 0) from cash_voucher_line where cash_voucher_id = ?) = ?`;
+    values.push(voucherId, patch.lineCount, voucherId, patch.lineSum);
+  }
+  const result = (await env.DB.prepare(sql)
+    .bind(...values)
+    .run()) as unknown as { meta?: { changes?: number } };
+  return Number(result?.meta?.changes ?? 0) > 0;
+}
+
+/**
+ * Insert one allocation line only when the voucher amount still covers it.
+ * Returns the line id, or null when a concurrent write consumed the amount.
+ */
+export async function insertVoucherLineGuarded(
+  env: Env,
+  voucherId: string,
+  line: VoucherLineInput,
+  now: Date = new Date(),
+): Promise<string | null> {
+  const lineId = crypto.randomUUID();
+  const at = Math.floor(now.getTime() / 1000);
+  const result = (await env.DB.prepare(
+    "insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) " +
+      "select ?, ?, ?, ?, ?, ?, ? where (select amount from cash_voucher where id = ?) >= " +
+      "(select coalesce(sum(allocated_amount), 0) from cash_voucher_line where cash_voucher_id = ?) + ?",
+  )
+    .bind(
+      lineId,
+      voucherId,
+      line.referenceType,
+      line.referenceId,
+      line.allocatedAmount,
+      at,
+      at,
+      voucherId,
+      voucherId,
+      line.allocatedAmount,
+    )
+    .run()) as unknown as { meta?: { changes?: number } };
+  return Number(result?.meta?.changes ?? 0) > 0 ? lineId : null;
+}
+
+/** Delete one allocation line. Returns whether a row was removed. */
+export async function deleteVoucherLineChecked(
+  env: Env,
+  lineId: string,
+): Promise<boolean> {
+  const result = (await env.DB.prepare(
+    "delete from cash_voucher_line where id = ?",
+  )
+    .bind(lineId)
+    .run()) as unknown as { meta?: { changes?: number } };
+  return Number(result?.meta?.changes ?? 0) > 0;
+}
+
+/** Remove a voucher and its allocation lines (compensation for a failed post-check). */
+export async function deleteVoucherRecord(
+  env: Env,
+  voucherId: string,
+): Promise<void> {
+  await env.DB.prepare(
+    "delete from cash_voucher_line where cash_voucher_id = ?",
+  )
+    .bind(voucherId)
+    .run();
+  await env.DB.prepare("delete from cash_voucher where id = ?")
+    .bind(voucherId)
+    .run();
+}
+
 export async function refundedAgainst(
   env: Env,
   referenceType: VoucherRefType,

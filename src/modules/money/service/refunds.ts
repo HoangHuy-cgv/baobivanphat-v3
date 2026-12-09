@@ -2,6 +2,7 @@ import { readCustomer } from "../../catalog/public.ts";
 import {
   assertBlowingMonthOpen,
   createVoucherRecord,
+  deleteVoucherRecord,
   initialVoucherState,
   listUnallocatedCustomerReceipts,
   MoneyError,
@@ -185,6 +186,19 @@ export async function createCashRefund(
       },
       now,
     );
+    const settled = await remainingRefundCredit(
+      env,
+      customer.id,
+      target,
+      stored.id,
+    );
+    if (amount > settled) {
+      await deleteVoucherRecord(env, stored.id);
+      throw new MoneyError(
+        "over_refund_exceeds_credit",
+        `refunding ${amount} exceeds the ${settled} this customer may still be refunded`,
+      );
+    }
     return json({ voucher: await buildVoucherView(env, stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);

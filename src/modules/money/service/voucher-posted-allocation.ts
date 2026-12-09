@@ -1,10 +1,12 @@
 import {
   assertBlowingMonthOpen,
-  deleteVoucherLineById,
-  insertVoucherLine,
+  deleteVoucherLineChecked,
+  insertVoucherLineGuarded,
+  listVoucherLines,
   MoneyError,
   parseAccountingUnit,
   parseVoucherAmount,
+  parseVoucherRefType,
   readVoucherLine,
   readVoucherRow,
   type VoucherLineInput,
@@ -125,7 +127,41 @@ export async function allocateVoucherToOrder(
     else
       await assertSupplierTargetsValid(env, current.partnerId, [target], null);
 
-    await insertVoucherLine(env, current.id, target);
+    const lineId = await insertVoucherLineGuarded(env, current.id, target);
+    if (lineId === null) {
+      throw new MoneyError(
+        "allocation_exceeds_amount",
+        `requested ${allocatedAmount} exceeds the remaining unallocated amount`,
+      );
+    }
+    try {
+      const fresh = (await listVoucherLines(env, current.id)).map((line) => ({
+        referenceType: parseVoucherRefType(line.referenceType),
+        referenceId: line.referenceId,
+        allocatedAmount: line.allocatedAmount,
+      }));
+      if (filmReceipt)
+        await assertFilmSaleTargetsValid(
+          env,
+          current.partnerId,
+          fresh.filter((line) => line.referenceType === "film_sale"),
+          current.id,
+        );
+      else if (!customerReceipt)
+        await assertSupplierTargetsValid(
+          env,
+          current.partnerId,
+          fresh.filter(
+            (line) =>
+              line.referenceType === "purchase_order" ||
+              line.referenceType === "print_job",
+          ),
+          current.id,
+        );
+    } catch (error) {
+      await deleteVoucherLineChecked(env, lineId);
+      throw error;
+    }
     await recordChange(env, session.actor, {
       entity: "cash_voucher",
       entityId: current.id,
@@ -195,7 +231,13 @@ export async function unlinkVoucherLine(
       );
     }
 
-    await deleteVoucherLineById(env, line.id);
+    const removed = await deleteVoucherLineChecked(env, line.id);
+    if (!removed) {
+      throw new MoneyError(
+        "voucher_not_found",
+        `${lineId} allocation line not found`,
+      );
+    }
     await recordChange(env, session.actor, {
       entity: "cash_voucher",
       entityId: voucher.id,

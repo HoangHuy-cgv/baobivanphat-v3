@@ -4,8 +4,9 @@ import {
   MoneyError,
   parseAccountingUnit,
   parseVoucherRefType,
+  parseVoucherState,
   readVoucherRow,
-  updateVoucherStateRow,
+  transitionVoucherState,
 } from "../../cash/public.ts";
 import { readCustomer, readPartner } from "../../catalog/public.ts";
 import {
@@ -91,8 +92,13 @@ export async function approveVoucher(
       parseAccountingUnit(current.unit),
       current.createdAt,
     );
+    const storedLines = await listVoucherLines(env, current.id);
+    const lines = storedLines.map((line) => ({
+      referenceType: parseVoucherRefType(line.referenceType),
+      referenceId: line.referenceId,
+      allocatedAmount: line.allocatedAmount,
+    }));
     if (current.category === "customer_refund") {
-      const lines = await listVoucherLines(env, current.id);
       const line = lines[0];
       if (!line)
         throw new MoneyError(
@@ -120,11 +126,6 @@ export async function approveVoucher(
           `${current.partnerId} is no active partner`,
         );
       }
-      const lines = (await listVoucherLines(env, current.id)).map((line) => ({
-        referenceType: parseVoucherRefType(line.referenceType),
-        referenceId: line.referenceId,
-        allocatedAmount: line.allocatedAmount,
-      }));
       await assertOrderTargetsValid(env, current.partnerId, lines);
       await assertSupplierTargetsValid(
         env,
@@ -139,12 +140,23 @@ export async function approveVoucher(
         current.id,
       );
     }
-    await updateVoucherStateRow(
+    const moved = await transitionVoucherState(
       env,
       current.id,
-      { state: "posted", postedBy: session.employeeId, postedAt: now },
+      [current.state],
+      {
+        state: "posted",
+        postedBy: session.employeeId,
+        postedAt: now,
+        lineCount: storedLines.length,
+        lineSum: storedLines.reduce(
+          (sum, line) => sum + line.allocatedAmount,
+          0,
+        ),
+      },
       now,
     );
+    if (!moved) return json({ error: "concurrent_edit" }, 409);
     await recordChange(env, session.actor, {
       entity: "cash_voucher",
       entityId: current.id,
@@ -247,7 +259,14 @@ export async function cancelVoucher(
       }
     }
 
-    await updateVoucherStateRow(env, current.id, { state: "cancel" }, now);
+    const moved = await transitionVoucherState(
+      env,
+      current.id,
+      [parseVoucherState(current.state)],
+      { state: "cancel" },
+      now,
+    );
+    if (!moved) return json({ error: "concurrent_edit" }, 409);
     await recordChange(env, session.actor, {
       entity: "cash_voucher",
       entityId: current.id,

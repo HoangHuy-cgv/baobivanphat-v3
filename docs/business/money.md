@@ -111,7 +111,7 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
          │
          ├───> Accountant creates PT ─────────────────> posted (Immediate ledger posting)
          │
-         ├───> Accountant creates any PC ─────────────> unapproved (today: posted)
+         ├───> Accountant creates any PC ─────────────> unapproved (Director posts it)
          │
          └───> Director creates any PT / PC ──────────> posted (Immediate ledger posting)
 ```
@@ -176,7 +176,7 @@ With the approval gate live, every `PC` an accountant records leaves the safe an
 When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) or short output/customer return creates overpayment (`order_paid > amount_to_collect`, `Cần hoàn khách`):
 
 1. **Unlink / Re-allocate (`Accountant` / `Director`)**: `cash_voucher_line` references can be unlinked/re-allocated (on cancel or by `PT` line unlink/cancellation), leaving freed amounts on `unallocated_amount` to offset another order from that customer. Sales never unlinks a posted `PT`: a salesperson cancelling a draft that already carries one asks the accountant or the Director to release the money first, and the order screen shows that hand-off instead of an unlink action.
-2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`unapproved -> posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`. A `draft` refund already counts against the overpaid balance, so the guard cannot be passed twice; `order_paid` drops only when the Director posts it.
+2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`draft`/`unapproved` -> `posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`. A `draft` refund already counts against the overpaid balance, so the guard cannot be passed twice; `order_paid` drops only when the Director posts it.
 
 ---
 
