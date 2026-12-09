@@ -282,6 +282,38 @@ describe("stage running output", () => {
     expect(stock.total).toBe(800_000_000);
   });
 
+  it("refuses a downward correction past the available finished-goods stock", async () => {
+    const id = seedOrder();
+    seedStage(id, "cut", 2);
+    await addStageOutput(env, request({ quantity: "900" }), id, "cut");
+    db.prepare(
+      "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, " +
+        "reference_type, reference_id, reference_line_id, created_by, created_at) values " +
+        "('consume-1', 'delivery', null, 'product-1', 'van_phat', 'piece', ?, 'delivery', 'dl-1', null, 'employee-director', 20)",
+    ).run(-850_000_000);
+    const refused = await answered(
+      await correctStageOutput(env, request({ quantity: "800" }), id, "cut"),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("negative_stock");
+    const stage = db
+      .prepare(
+        "select output_micros from work_order_stage where work_order_id = ? and stage = 'cut'",
+      )
+      .get(id) as { output_micros: number };
+    expect(stage.output_micros).toBe(900_000_000);
+    const stock = db
+      .prepare(
+        "select coalesce(sum(quantity_micros), 0) as total from stock_ledger_entry where product_id = 'product-1'",
+      )
+      .get() as { total: number };
+    expect(stock.total).toBe(50_000_000);
+    const allowed = await answered(
+      await correctStageOutput(env, request({ quantity: "850" }), id, "cut"),
+    );
+    expect(allowed.status).toBe(200);
+  });
+
   it("refuses lowering the cut total below the reported accessories", async () => {
     const id = seedOrder();
     seedStage(id, "cut", 2);

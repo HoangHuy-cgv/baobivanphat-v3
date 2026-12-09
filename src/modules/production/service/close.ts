@@ -76,11 +76,16 @@ export async function closeOrderPlan(
   guard: { sql: string; params: readonly unknown[] };
 }> {
   const returns = returnLines(context, input.producedMicros);
+  const guard = {
+    sql: `exists (select 1 from work_order where ${input.precondition.sql})`,
+    params: input.precondition.params,
+  };
   const ledger = lineLedgerStatements(
     env,
     context.order,
     { kind: "close" },
     input.seconds,
+    guard,
   );
   const movements = returns.map((line) =>
     workOrderMovement({
@@ -94,10 +99,6 @@ export async function closeOrderPlan(
       lineId: line.lineId,
     }),
   );
-  const guard = {
-    sql: `exists (select 1 from work_order where ${input.precondition.sql})`,
-    params: input.precondition.params,
-  };
   const statements: D1PreparedStatement[] = [
     ...returns.map((line) =>
       guardedIssueStatement(
@@ -115,6 +116,7 @@ export async function closeOrderPlan(
         guard,
       ),
     ),
+    ...ledger,
   ];
   if (input.state === "done") {
     statements.push(
@@ -129,8 +131,12 @@ export async function closeOrderPlan(
       ).bind(input.seconds, ...input.precondition.params),
     );
   }
-  statements.push(...ledger);
-  return { movements, statements, claimIndex: returns.length, guard };
+  return {
+    movements,
+    statements,
+    claimIndex: returns.length + ledger.length,
+    guard,
+  };
 }
 
 export function closeProducedMicros(context: ProductionContext): number {

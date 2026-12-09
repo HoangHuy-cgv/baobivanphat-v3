@@ -3,6 +3,8 @@ import { prepareChangeStatement } from "../../platform/public.ts";
 import { listMaterials } from "../../catalog/public.ts";
 import {
   guardedStockLedgerStatement,
+  isLedgerGuardAbort,
+  stockBalanceMicros,
   stockLedgerStatement,
 } from "../../supply/public.ts";
 import {
@@ -247,6 +249,20 @@ export function correctStageOutput(
       const seconds = Math.floor(Date.now() / 1000);
       const terminal = terminalOf(context.order.productGroup);
       const delta = next - stage.outputMicros;
+      if (stage.stage === terminal && delta < 0) {
+        const finishedStock = await stockBalanceMicros(
+          env,
+          "van_phat",
+          null,
+          context.order.productId,
+        );
+        if (finishedStock + delta < 0) {
+          throw new ProductionError(
+            "negative_stock",
+            "the stock balance cannot cover the downward correction",
+          );
+        }
+      }
       const ledger =
         stage.stage === terminal && delta !== 0
           ? await lineLedgerStatements(
@@ -256,31 +272,41 @@ export function correctStageOutput(
               seconds,
             )
           : [];
-      await env.DB.batch([
-        env.DB.prepare(
-          "update work_order_stage set output_micros = ?, updated_at = ? where id = ?",
-        ).bind(next, seconds, stage.id),
-        ...ledger,
-        ...(stage.stage === terminal && delta !== 0
-          ? [
-              stockLedgerStatement(
-                env,
-                session.employeeId,
-                workOrderMovement({
-                  move: "production_in",
-                  materialId: null,
-                  productId: context.order.productId,
-                  warehouse: "van_phat",
-                  unit,
-                  quantityMicros: delta,
-                  workOrderId: id,
-                  lineId: stage.id,
-                }),
-                new Date(),
-              ),
-            ]
-          : []),
-      ]);
+      try {
+        await env.DB.batch([
+          env.DB.prepare(
+            "update work_order_stage set output_micros = ?, updated_at = ? where id = ?",
+          ).bind(next, seconds, stage.id),
+          ...ledger,
+          ...(stage.stage === terminal && delta !== 0
+            ? [
+                stockLedgerStatement(
+                  env,
+                  session.employeeId,
+                  workOrderMovement({
+                    move: "production_in",
+                    materialId: null,
+                    productId: context.order.productId,
+                    warehouse: "van_phat",
+                    unit,
+                    quantityMicros: delta,
+                    workOrderId: id,
+                    lineId: stage.id,
+                  }),
+                  new Date(),
+                ),
+              ]
+            : []),
+        ]);
+      } catch (error) {
+        if (isLedgerGuardAbort(error)) {
+          throw new ProductionError(
+            "negative_stock",
+            "the stock balance cannot cover the downward correction",
+          );
+        }
+        throw error;
+      }
       return json(
         {
           order: await viewOf(
