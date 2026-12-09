@@ -364,7 +364,18 @@ export default [
       "no-restricted-imports": [
         "error",
         {
-          patterns: ["*baobivanphat-v1*", "@/app/**"],
+          patterns: [
+            {
+              group: ["*baobivanphat-v1*"],
+              message:
+                "Do not import baobivanphat-v1 in tests. Import the module under test from its src/ or api/ path instead.",
+            },
+            {
+              group: ["@/app/**"],
+              message:
+                "Do not import '@/app/*' aliases in tests. Import the module under test from its src/ or api/ path instead.",
+            },
+          ],
         },
       ],
     },
@@ -384,7 +395,18 @@ export default [
                 "Import test, expect, and Playwright types from './fixture.ts' so runtime/5xx guards run automatically.",
             },
           ],
-          patterns: ["*baobivanphat-v1*", "@/app/**"],
+          patterns: [
+            {
+              group: ["*baobivanphat-v1*"],
+              message:
+                "Do not import baobivanphat-v1 in e2e specs. Drive the app over HTTP through './fixture.ts' instead.",
+            },
+            {
+              group: ["@/app/**"],
+              message:
+                "Do not import '@/app/*' aliases in e2e specs. Drive the app over HTTP through './fixture.ts' instead.",
+            },
+          ],
         },
       ],
     },

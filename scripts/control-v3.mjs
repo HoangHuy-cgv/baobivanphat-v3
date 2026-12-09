@@ -1,4 +1,5 @@
 import path from "node:path";
+import { rmSync } from "node:fs";
 
 import {
   ControlError,
@@ -53,8 +54,42 @@ import {
 
 const root = path.resolve(import.meta.dirname, "..");
 const runDir = path.join(root, DEFAULT_OUT);
-const CONTROL_STATE_DIR = ".cloudflare/state-control";
+// Per-run isolated D1 state: every --isolated boot gets its own
+// `.cloudflare/state-control-<runId>` directory so two parallel runs never
+// share (or wipe) each other's database. The run id comes from
+// CONTROL_RUN_ID / RUN_ID when set (CI), otherwise a per-process id.
+const CONTROL_STATE_BASE = ".cloudflare/state-control";
 const SIGNAL_EXIT_CODE = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
+
+function resolveControlRunId() {
+  const fromEnv = (
+    process.env.CONTROL_RUN_ID ??
+    process.env.RUN_ID ??
+    ""
+  ).trim();
+  const clean = fromEnv
+    .replace(/[^A-Za-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  if (clean !== "") return clean;
+  return `${process.pid.toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+// Remove only a per-run state-control-<runId> directory. The basename and
+// parent checks make it impossible to touch `.cloudflare/state` (real data),
+// `.cloudflare/state-e2e`, or anything outside `.cloudflare/`.
+function removePerRunStateDir(resolved) {
+  try {
+    if (path.basename(resolved).startsWith("state-control-") === false)
+      return false;
+    if (path.dirname(resolved) !== path.resolve(root, ".cloudflare"))
+      return false;
+    rmSync(resolved, { recursive: true, force: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function withTargetServer(options, fn) {
   const explicitEnvUrl =
@@ -110,6 +145,9 @@ async function withTargetServer(options, fn) {
   }
 
   let server = null;
+  const runId = resolveControlRunId();
+  const stateDir = `${CONTROL_STATE_BASE}-${runId}`;
+  const resolvedStateDir = path.resolve(root, stateDir);
   try {
     const tagStderr = (chunk) => {
       for (const line of String(chunk).split("\n")) {
@@ -121,7 +159,7 @@ async function withTargetServer(options, fn) {
       root,
       startPort:
         Number.isInteger(startPort) && startPort > 0 ? startPort : 5175,
-      stateDir: CONTROL_STATE_DIR,
+      stateDir: stateDir,
       databaseName: resolveDatabaseName(),
       fresh: options.fresh,
       trackChild,
@@ -144,6 +182,10 @@ async function withTargetServer(options, fn) {
     try {
       await cleanup();
     } finally {
+      // The per-run state dir is disposable: remove it on every exit path so
+      // parallel runs leave no stale D1 state behind. Evidence already lives
+      // under .audit/ and survives this cleanup.
+      removePerRunStateDir(resolvedStateDir);
       server?.child?.unref?.();
       for (const [signal, listener] of signalListeners) {
         process.off(signal, listener);

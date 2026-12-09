@@ -27,7 +27,7 @@ const ALLOWED_REASONS = [
     test: isJsDocOnExport,
   },
   {
-    name: "prettier-ignore or a lint/type suppression with a reason",
+    name: "prettier-ignore or a lint/type suppression with a reason and an expiry date (until YYYY-MM-DD)",
     test: isJustifiedSuppression,
   },
   {
@@ -49,10 +49,41 @@ const JUSTIFIED_ESLINT =
 const JUSTIFIED_TYPESCRIPT =
   /^@ts-expect-error\b[\s\S]*?(?:--|:)\s+\S[\s\S]{9,}/;
 
+// Suppressions rot: every new eslint-disable* / @ts-expect-error carries an
+// expiry date (`until YYYY-MM-DD`). An expired suppression fails the same way
+// a missing one does — remove it or renew it with a fresh reason and date.
+function parseExpiry(body) {
+  const match = /\buntil\s+(\d{4})-(\d{2})-(\d{2})\b/.exec(body);
+  if (!match) return { ok: false, why: "no expiry date (until YYYY-MM-DD)" };
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    month < 1 ||
+    month > 12 ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  )
+    return { ok: false, why: "a malformed expiry date" };
+  const now = new Date();
+  const today = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  if (date.getTime() < today) return { ok: false, why: "an expired date" };
+  return { ok: true };
+}
+
 function isJustifiedSuppression(comment) {
   const body = comment.value.trim();
   if (body === "prettier-ignore") return true;
-  return JUSTIFIED_ESLINT.test(body) || JUSTIFIED_TYPESCRIPT.test(body);
+  const justified =
+    JUSTIFIED_ESLINT.test(body) || JUSTIFIED_TYPESCRIPT.test(body);
+  if (!justified) return false;
+  return parseExpiry(body).ok;
 }
 
 function isJsDocOnExport(comment, source) {

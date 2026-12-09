@@ -55,6 +55,48 @@ const README_HEADS = [
 // Implementation internals that must never leak into the user-POV map.
 const FORBIDDEN = ["/api/", "src/", "change_log", "ACTIVE_"];
 
+// User-perspective language gate: machine codes and field dumps that must
+// never appear in prose. Exact runnable identifiers inside backticks (real
+// data-testids named by the app) are exempt — a Driving bullet must run as
+// written — so prose around them stays user words while the command keeps the
+// exact testid. A code span carrying one of these tokens without an
+// allowlisted runnable identifier fails the same way.
+const PROSE_INTERNALS = [
+  {
+    name: "action/export_csv",
+    test: (text) => text.includes("action/export_csv"),
+  },
+  { name: "laminated_pouch", test: (text) => text.includes("laminated_pouch") },
+  { name: "tui_ngcs", test: (text) => text.includes("tui_ngcs") },
+  { name: "stand_up_pouch", test: (text) => text.includes("stand_up_pouch") },
+  { name: "invoiced", test: (text) => /\binvoiced\b/i.test(text) },
+  {
+    name: "must_change_password",
+    test: (text) => text.includes("must_change_password"),
+  },
+  { name: "quantity: <n>", test: (text) => /\bquantity\s*:\s*\d+/i.test(text) },
+  { name: "received: <n>", test: (text) => /\breceived\s*:\s*\d+/i.test(text) },
+];
+
+// Exact runnable identifiers the app names: a backticked span containing one
+// of these is a command that must match the app, not prose.
+const CODE_TOKEN_ALLOWLIST = new Set([
+  "sales-group-tui_ngcs",
+  "quote-group-laminated_pouch",
+  "quote-style-stand_up_pouch",
+  "po-invoiced-row",
+]);
+
+function proseOf(source) {
+  return source.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "``");
+}
+
+function codeSpansOf(source) {
+  const spans = [];
+  for (const match of source.matchAll(/`([^`\n]*)`/g)) spans.push(match[1]);
+  return spans;
+}
+
 function sectionLines(source, head) {
   const lines = source.split(/\r?\n/);
   const start = lines.findIndex((line) => line === `## ${head}`);
@@ -189,6 +231,22 @@ if (!existsSync(dir)) {
         failures.push(
           `${file} leaks an implementation internal ("${token.trim()}"); keep it out of the map`,
         );
+    }
+    const prose = proseOf(source);
+    for (const entry of PROSE_INTERNALS) {
+      if (entry.test(prose))
+        failures.push(
+          `${file} uses "${entry.name}" in prose; say it the way the screen says it (Túi NGCS, túi màng ghép, ordered/received counts, the invoice checkbox) instead`,
+        );
+    }
+    for (const span of codeSpansOf(source)) {
+      if ([...CODE_TOKEN_ALLOWLIST].some((id) => span.includes(id))) continue;
+      for (const entry of PROSE_INTERNALS) {
+        if (entry.test(span))
+          failures.push(
+            `${file} uses "${entry.name}" inside a code span; keep runnable identifiers exact, but prose user-facing`,
+          );
+      }
     }
     if (/\bsleep\b/i.test(source))
       failures.push(`${file} names a fixed sleep; wait for observable state`);

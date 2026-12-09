@@ -30,9 +30,9 @@ const ALLOWED = `// SPDX-License-Identifier: MIT
 export const answer = 1;
 // prettier-ignore
 const spacing = [1,  2];
-// eslint-disable-next-line no-console -- the deploy CLI prints one line
+// eslint-disable-next-line no-console -- the deploy CLI prints one line -- until 2027-06-01
 console.log("deploy");
-// @ts-expect-error -- the upstream type omits the field the worker reads
+// @ts-expect-error -- the upstream type omits the field the worker reads -- until 2027-06-01
 const field = ({} as { field: number }).field;
 // https://github.com/HoangHuy-cgv/baobivanphat-v3/issues/42 the request body stream reads once
 `;
@@ -72,6 +72,28 @@ describe("check-comments", () => {
     ]) {
       expect(result.stderr).toContain(text);
     }
+  });
+
+  it("refuses a suppression with no expiry date", () => {
+    const result = run({
+      "src/no-expiry.ts":
+        "// eslint-disable-next-line no-console -- the deploy CLI prints one line\nconsole.log(1);\n",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("1 comment(s) with no allowed reason");
+  });
+
+  it("refuses a suppression with a malformed or expired date", () => {
+    const malformed = run({
+      "src/malformed.ts":
+        "// eslint-disable-next-line no-console -- the deploy CLI prints one line -- until 2027-13-99\nconsole.log(1);\n",
+    });
+    expect(malformed.status).toBe(1);
+    const expired = run({
+      "src/expired.ts":
+        "// @ts-expect-error -- the upstream type omits the field the worker reads -- until 2020-01-01\nconst field = 1;\n",
+    });
+    expect(expired.status).toBe(1);
   });
 
   it("names every allowed reason when it refuses", () => {
