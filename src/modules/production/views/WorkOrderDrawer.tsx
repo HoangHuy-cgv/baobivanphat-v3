@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { labelFor, labelMap } from "../../../labels/index.ts";
+import { labelFor } from "../../../labels/index.ts";
 import {
+  changeFieldLabel,
+  changeValueText,
   Drawer,
   formatGroupedInput,
   InlineField,
@@ -24,24 +26,12 @@ function stateTone(state: WorkOrderView["state"]): PillTone {
 }
 
 function historyLabel(field: string): string {
-  if (field === "priority") return labelFor("production_badge", "priority");
-  if (field === "pause") return labelFor("job_card_state", "paused");
-  if (field === "claim") return labelFor("job_card_state", "claimed");
-  return field;
+  return changeFieldLabel(field, "work_order");
 }
 
 function historyValue(entry: WorkOrderHistoryView): string {
   if (entry.reason !== null && entry.reason !== "") return entry.reason;
-  if (entry.field === "priority") {
-    return entry.after === "1"
-      ? labelFor("production_badge", "on")
-      : labelFor("production_badge", "off");
-  }
-  if (entry.field === "claim" && entry.after !== null) {
-    const table: Readonly<Record<string, string>> = labelMap("work_step");
-    return table[entry.after] ?? entry.after;
-  }
-  return entry.after ?? "—";
+  return changeValueText(entry.field, entry.after, "work_order");
 }
 
 export function WorkOrderDrawer({

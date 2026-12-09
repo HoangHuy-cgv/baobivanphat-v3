@@ -137,13 +137,13 @@ test(
       .selectOption("trang_tin");
     await page.getByTestId("save-print-tool").click();
     await expect(page.getByTestId("change-log-row").first()).toContainText(
-      "location",
+      "Vị trí",
     );
     await expect(page.getByTestId("change-log-row").first()).toContainText(
-      "vanphat",
+      "Vạn Phát",
     );
     await expect(page.getByTestId("change-log-row").first()).toContainText(
-      "trang_tin",
+      "Trang Tín",
     );
     const moved = page.locator(
       `[data-testid="print-tool-row"][data-print-tool-code="${toolCode}"]`,
@@ -193,7 +193,7 @@ test(
       .fill("Z9999999");
     await page.getByTestId("save-print-tool").click();
     const codeLog = page.getByTestId("change-log-row").first();
-    await expect(codeLog).toContainText("code");
+    await expect(codeLog).toContainText("Mã trục");
     await expect(codeLog).toContainText("Z9999999");
     await expect(
       page.locator(

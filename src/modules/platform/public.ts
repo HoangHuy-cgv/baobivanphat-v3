@@ -83,6 +83,7 @@ export {
 } from "./views/csv.ts";
 export { ExportCsvButton } from "./views/ExportCsvButton.tsx";
 export { ChangeLog } from "./views/ChangeLog.tsx";
+export { changeFieldLabel, changeValueText } from "./views/change-log-text.ts";
 export { Drawer, DrawerFooter } from "./views/Drawer.tsx";
 export { Modal } from "./views/Modal.tsx";
 export { LoadingHint } from "./views/LoadingHint.tsx";
