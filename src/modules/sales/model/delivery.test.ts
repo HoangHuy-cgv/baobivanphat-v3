@@ -9,6 +9,7 @@ import {
   deliveryQuantityRefusal,
   deliveryStateRefusal,
   deliveryWaitingForAccessories,
+  deliveryWorkOrderRefusal,
   silkDeliveryRefusal,
   type DeliveryLineQuantity,
 } from "./delivery.ts";
@@ -90,6 +91,21 @@ describe("delivery readiness", () => {
         accessoryDone: false,
       }),
     ).toBe(false);
+  });
+
+  it("holds prepaid and postpaid delivery until every work order on the line is done", () => {
+    expect(
+      deliveryWorkOrderRefusal({ paymentMode: "prepaid", openWorkOrders: 1 }),
+    ).toBe("invalid_voucher_state");
+    expect(
+      deliveryWorkOrderRefusal({ paymentMode: "postpaid", openWorkOrders: 2 }),
+    ).toBe("invalid_voucher_state");
+    expect(
+      deliveryWorkOrderRefusal({ paymentMode: "prepaid", openWorkOrders: 0 }),
+    ).toBeNull();
+    expect(
+      deliveryWorkOrderRefusal({ paymentMode: "credit", openWorkOrders: 3 }),
+    ).toBeNull();
   });
 });
 

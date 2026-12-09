@@ -24,9 +24,16 @@ Business rules come only from `docs/business/flow.md` (§2 orders, §3 work orde
 | `cancelConfirmed`                                       | `src/modules/sales/service/cancel.ts`      |
 | ledger writes                                           | `src/modules/supply/service/stock.ts`      |
 
-Out of scope by design: payment and Gate-2 math (pure functions with unit tests;
-the model assumes paid-up), the silk-screen returned-good path, stock/purchase
-delivery sources, and stage corrections racing close (operator-serialized in the UI).
+Out of scope by design: the silk-screen returned-good path and the
+stock/purchase delivery sources (only the workshop production source is
+modelled). Payment, settlement (`settled_qty` stays ordered while a work
+order is open), and Gate-2 math stay pure functions with unit tests; the
+model assumes paid-up and covers the payment-mode delivery gate through
+`pMode` (`credit` delivers partial output while running, `prepaid` holds
+every delivery until the work order is `done`). Stage corrections racing
+close stay operator-serialized in the UI; a downward `correct_step_report`
+below the delivered quantity is allowed by `flow.md` §3.4 and needs no
+invariant here.
 
 ## Invariants (each maps to a business rule)
 
@@ -52,16 +59,21 @@ bash scripts/run-tlc.sh v2-<Invariant>  # same class re-verified on the fix
 `FIXED = FALSE` selects the current discrete steps (split batches, unconditional
 claims, read-then-write checks); `FIXED = TRUE` selects the hardened design (one
 atomic batch per operation, claims and guards re-evaluated inside the batch,
-atomic increments, no-negative-stock enforcement). TLC must report
-`Model checking completed. No error has been found.` with `0 states left on queue`.
+atomic increments, no-negative-stock enforcement). `pMode` branches both designs:
+`credit` delivers partial output while the work order runs, `prepaid` holds every
+delivery until the work order is `done`. TLC must report
+`Model checking completed. No error has been found.` with `0 states left on queue`
+and zero warnings.
 
 ## Proof layout
 
-- `model/OrderProductionDelivery.tla` — the spec, both designs behind `FIXED`.
+- `model/OrderProductionDelivery.tla` — the spec, both designs behind `FIXED`,
+  both payment modes behind `pMode`.
 - `model/v1-*.cfg` — current design: 8/8 invariants violated (counterexamples).
 - `model/v2-*.cfg` — hardened design: green.
 - `proof/v1/`, `proof/v2/` — TLC transcripts. Reference run (2026-12-09):
-  v2-fixed explores 49,738 states to depth 16 with no error.
+  v2-fixed explores 129,591 states (2 initial states, one per `pMode`) to
+  depth 16 with no error and zero warnings.
 
 ## Changing the lifecycle
 

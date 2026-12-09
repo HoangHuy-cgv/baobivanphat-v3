@@ -1,6 +1,6 @@
 ---
 name: cash-voucher-invariants
-description: " guard the cash-voucher (Phieu thu / Phieu chi) lifecycle of Bao Bi Van Phat v3 with TLA+ models and concurrency tests: approve, cancel, allocate/unlink, refund, and month-close under interleavings, partial failures, and retries. Use when touching voucher lifecycle code, before prod hardening, or to re-verify the guards."
+description: "Guard the cash-voucher (Phieu thu / Phieu chi) lifecycle of Bao Bi Van Phat v3 with TLA+ models and concurrency tests: approve, cancel, allocate/unlink, refund, and month-close under interleavings, partial failures, and retries. Use when touching voucher lifecycle code, before prod hardening, or to re-verify the guards."
 ---
 
 # Cash Voucher Invariants
@@ -13,7 +13,7 @@ operators act at once.
 
 ## What is modeled
 
-Three TLA+ specs in this directory, each mirroring the real discrete steps
+Four TLA+ specs in this directory, each mirroring the real discrete steps
 (one TLA+ action per SQL statement, so every interleaving is explorable):
 
 | Spec                      | Code path                                                                                         | Invariants                                                                                                                                                                |

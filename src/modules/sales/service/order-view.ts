@@ -77,14 +77,19 @@ function viewLine(
   deliveredMicros: number,
 ): OrderLineView {
   const ordered = microsToQuantity(line.quantityMicros);
-  const ledger = lineLedger(ordered, {
-    received: [],
-    produced: [microsToQuantity(production.producedMicros)],
-    delivered: [microsToQuantity(deliveredMicros)],
-  });
+  const ledger = lineLedger(
+    ordered,
+    {
+      received: [],
+      produced: [microsToQuantity(production.producedMicros)],
+      delivered: [microsToQuantity(deliveredMicros)],
+    },
+    production.openWorkOrders,
+  );
   const settledMicros = settledQuantityMicros(
     line.quantityMicros,
     production.producedMicros,
+    production.openWorkOrders,
   );
   const lineAmount =
     line.unitPrice === null
@@ -159,9 +164,11 @@ export function buildOrderView(
     })),
   );
   const settledLines = priced.map((line) => {
+    const production = productionOf(line.id);
     const quantityMicros = settledQuantityMicros(
       line.quantityMicros,
-      productionOf(line.id).producedMicros,
+      production.producedMicros,
+      production.openWorkOrders,
     );
     return {
       quantity: microsToQuantity(quantityMicros),

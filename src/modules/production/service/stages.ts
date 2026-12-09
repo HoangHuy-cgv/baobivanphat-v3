@@ -5,7 +5,6 @@ import {
   guardedStockLedgerStatement,
   isLedgerGuardAbort,
   stockBalanceMicros,
-  stockLedgerStatement,
 } from "../../supply/public.ts";
 import {
   isStage,
@@ -249,6 +248,7 @@ export function correctStageOutput(
       const seconds = Math.floor(Date.now() / 1000);
       const terminal = terminalOf(context.order.productGroup);
       const delta = next - stage.outputMicros;
+      const prior = stage.outputMicros;
       if (stage.stage === terminal && delta < 0) {
         const finishedStock = await stockBalanceMicros(
           env,
@@ -270,42 +270,70 @@ export function correctStageOutput(
               context.order,
               { kind: "output", deltaMicros: delta },
               seconds,
+              {
+                sql: "exists (select 1 from work_order_stage where id = ? and output_micros = ?) " +
+                  "and exists (select 1 from work_order where id = ? and state <> 'cancel')",
+                params: [stage.id, prior, id],
+              },
             )
           : [];
-      try {
-        await env.DB.batch([
-          env.DB.prepare(
-            "update work_order_stage set output_micros = ?, updated_at = ? where id = ?",
-          ).bind(next, seconds, stage.id),
-          ...ledger,
-          ...(stage.stage === terminal && delta !== 0
-            ? [
-                stockLedgerStatement(
-                  env,
-                  session.employeeId,
-                  workOrderMovement({
-                    move: "production_in",
-                    materialId: null,
-                    productId: context.order.productId,
-                    warehouse: "van_phat",
-                    unit,
-                    quantityMicros: delta,
-                    workOrderId: id,
-                    lineId: stage.id,
-                  }),
-                  new Date(),
-                ),
-              ]
-            : []),
-        ]);
-      } catch (error) {
-        if (isLedgerGuardAbort(error)) {
+      const raceGuard = {
+        sql:
+          "exists (select 1 from work_order_stage where id = ? and output_micros = ?) " +
+          "and exists (select 1 from work_order where id = ? and state <> 'cancel')",
+        params: [stage.id, prior, id] as readonly unknown[],
+      };
+      const corrected = await (async () => {
+        try {
+          return (await env.DB.batch([
+            ...ledger,
+            ...(stage.stage === terminal && delta !== 0
+              ? [
+                  guardedStockLedgerStatement(
+                    env,
+                    session.employeeId,
+                    workOrderMovement({
+                      move: "production_in",
+                      materialId: null,
+                      productId: context.order.productId,
+                      warehouse: "van_phat",
+                      unit,
+                      quantityMicros: delta,
+                      workOrderId: id,
+                      lineId: stage.id,
+                    }),
+                    new Date(),
+                    raceGuard.sql,
+                    ...raceGuard.params,
+                  ),
+                ]
+              : []),
+            env.DB.prepare(
+              "update work_order_stage set output_micros = ?, updated_at = ? where id = ? and output_micros = ? " +
+                "and exists (select 1 from work_order where id = ? and state <> 'cancel')",
+            ).bind(next, seconds, stage.id, prior, id),
+          ])) as readonly { meta?: { changes?: unknown } }[];
+        } catch (error) {
+          if (isLedgerGuardAbort(error)) {
+            throw new ProductionError(
+              "negative_stock",
+              "the stock balance cannot cover the downward correction",
+            );
+          }
+          throw error;
+        }
+      })();
+      if (
+        Number(corrected?.[corrected.length - 1]?.meta?.changes ?? 0) !== 1
+      ) {
+        const fresh = await loadContext(env, id);
+        if (fresh.order.state === "cancel") {
           throw new ProductionError(
-            "negative_stock",
-            "the stock balance cannot cover the downward correction",
+            "invalid_work_order_state",
+            "a cancelled work order corrects no stage",
           );
         }
-        throw error;
+        return json({ error: "concurrent_edit" }, 409);
       }
       return json(
         {

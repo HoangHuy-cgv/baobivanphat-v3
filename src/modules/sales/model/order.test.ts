@@ -268,19 +268,28 @@ describe("sales routes, brands & tooling", () => {
 
 describe("line ledger", () => {
   it("keeps settled quantity safely above partial runs while openWorkOrders > 0 and settles at produced once done", () => {
-    const midRun = lineLedger(40_000, {
-      received: [20_000],
-      produced: [12_000],
-      delivered: [],
-    });
-    expect(midRun.settled).toBe(12_000);
-    expect(midRun.remaining).toBe(12_000);
+    const midRun = lineLedger(
+      40_000,
+      {
+        received: [20_000],
+        produced: [12_000],
+        delivered: [],
+      },
+      1,
+    );
+    expect(midRun.settled).toBe(40_000);
+    expect(midRun.remaining).toBe(40_000);
+    expect(isLineFull(midRun)).toBe(false);
 
-    const finished = lineLedger(40_000, {
-      received: [20_000, 20_000],
-      produced: [40_400],
-      delivered: [25_000, 15_400],
-    });
+    const finished = lineLedger(
+      40_000,
+      {
+        received: [20_000, 20_000],
+        produced: [40_400],
+        delivered: [25_000, 15_400],
+      },
+      0,
+    );
     expect(finished).toEqual({
       ordered: 40_000,
       received: 40_000,
@@ -288,16 +297,23 @@ describe("line ledger", () => {
       delivered: 40_400,
       settled: 40_400,
       remaining: 0,
+      openWorkOrders: 0,
     });
     expect(isLineFull(finished)).toBe(true);
   });
 
-  it("settles at the produced quantity as soon as output exists, and keeps ordered while none does", () => {
-    expect(settledQuantityMicros(1_000_000_000, 900_000_000)).toBe(900_000_000);
-    expect(settledQuantityMicros(1_000_000_000, 1_050_000_000)).toBe(
+  it("settles at the produced quantity once production closes, and keeps ordered while any work order stays open", () => {
+    expect(settledQuantityMicros(1_000_000_000, 900_000_000, 0)).toBe(
+      900_000_000,
+    );
+    expect(settledQuantityMicros(1_000_000_000, 1_050_000_000, 0)).toBe(
       1_050_000_000,
     );
-    expect(settledQuantityMicros(1_000_000_000, 0)).toBe(1_000_000_000);
+    expect(settledQuantityMicros(1_000_000_000, 0, 0)).toBe(1_000_000_000);
+    expect(settledQuantityMicros(1_000_000_000, 900_000_000, 1)).toBe(
+      1_000_000_000,
+    );
+    expect(settledQuantityMicros(1_000_000_000, 900_000_000)).toBe(900_000_000);
   });
 
   it("completes only when full and nothing is left to collect", () => {

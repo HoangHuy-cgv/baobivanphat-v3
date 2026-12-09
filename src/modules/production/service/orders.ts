@@ -13,7 +13,6 @@ import { toQuantity } from "../../supply/public.ts";
 import {
   guardedStockLedgerStatement,
   isLedgerGuardAbort,
-  stockLedgerStatement,
 } from "../../supply/public.ts";
 import {
   allStagesDone,
@@ -651,24 +650,39 @@ export function issueMaterial(
         workOrderId: id,
         lineId: null,
       });
+      const guard = workOrderStateGuard(id, ["ready", "in_progress"]);
+      const seconds = Math.floor(now.getTime() / 1000);
       try {
-        await env.DB.batch([
-          stockLedgerStatement(env, session.employeeId, movement, now),
-          env.DB.prepare(
-            "insert into work_order_issue (id, work_order_id, kind, material_id, product_id, unit, quantity_micros, note, created_by, created_at) " +
-              "values (?, ?, 'issue', ?, ?, ?, ?, ?, ?, ?)",
-          ).bind(
-            crypto.randomUUID(),
-            id,
-            materialId,
-            productId,
-            unit,
-            quantityMicros,
-            optionalText(body.note),
+        const issued = (await env.DB.batch([
+          guardedStockLedgerStatement(
+            env,
             session.employeeId,
-            Math.floor(now.getTime() / 1000),
+            movement,
+            now,
+            guard.sql,
+            ...guard.params,
           ),
-        ]);
+          guardedIssueStatement(
+            env,
+            {
+              workOrderId: id,
+              kind: "issue",
+              materialId,
+              productId,
+              unit,
+              quantityMicros,
+              createdBy: session.employeeId,
+              seconds,
+            },
+            guard,
+          ),
+        ])) as readonly { meta?: { changes?: unknown } }[];
+        if (batchChanges(issued, 1) !== 1) {
+          throw new ProductionError(
+            "invalid_work_order_state",
+            "a supplementary issue posts on a ready or running order",
+          );
+        }
       } catch (error) {
         if (isLedgerGuardAbort(error)) {
           throw new ProductionError(

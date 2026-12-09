@@ -47,6 +47,19 @@ export function deliveryWaitingForAccessories(input: {
   return input.paymentMode !== "credit" && !input.accessoryDone;
 }
 
+/**
+ * A `prepaid` or `postpaid` production line delivers only after every work
+ * order on the line is `done`. A `credit` line may partially deliver while
+ * work orders are still running, up to produced minus delivered.
+ */
+export function deliveryWorkOrderRefusal(input: {
+  paymentMode: PaymentMode;
+  openWorkOrders: number;
+}): "invalid_voucher_state" | null {
+  if (input.paymentMode === "credit") return null;
+  return input.openWorkOrders > 0 ? "invalid_voucher_state" : null;
+}
+
 export type DeliveryLineQuantity = {
   source: DeliverySource;
   orderedMicros: number;

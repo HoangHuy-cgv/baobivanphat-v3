@@ -120,7 +120,7 @@ Tracked directly on child lines (`sent_qty`, `returned_qty`, `damaged_qty`, matc
    - Recorded as factory manufacturing write-off (`print_writeoff`) in the stock ledger.
    - Thanh Tung is not back-charged for raw pouch costs.
 3. **Delivery Lock & Finished Output**:
-   - Delivery note (`PX`) is refused while any silk print job line for that sales order remains unreturned ($\text{sent\_qty} - \text{returned\_qty} - \text{damaged\_qty} > 0$), AND `Chờ giao` requires actual good output returned (`in_returned_good_qty > delivered_qty`) so delivery never bypasses an unstarted `IN` job. The `PX` confirm throws `400 silk_job_pending` while any such line is unreturned.
+   - Delivery note (`PX`) is refused while any silk print job line for that sales order remains unreturned ($\text{sent\_qty} - \text{returned\_qty} - \text{damaged\_qty} > 0$). The lock is order-wide by design: Cơ sở in Thanh Tùng always returns all lines/designs of an order together, so one unreturned line blocks every `PX` of that order. `Chờ giao` also requires actual good output returned (`in_returned_good_qty > delivered_qty`) so delivery never bypasses an unstarted `IN` job. The `PX` confirm throws `400 silk_job_pending` while any such line is unreturned.
 
 ---
 
