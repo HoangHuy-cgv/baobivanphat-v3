@@ -48,7 +48,7 @@ function MaterialAttrNumber({
       <InlineField>
         <input type="hidden" name={name} value={raw} />
         <input
-          className="inline-field__input"
+          className="inline-field__input num"
           type="text"
           inputMode="numeric"
           id={`${scope}-${field}`}

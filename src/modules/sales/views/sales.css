@@ -517,6 +517,11 @@
   align-items: center;
 }
 
+.sales-inline-form .inline-field {
+  flex: 1 1 160px;
+  min-width: 140px;
+}
+
 .sales-hint {
   color: var(--text-muted);
 }
