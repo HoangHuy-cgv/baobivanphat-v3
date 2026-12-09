@@ -538,68 +538,72 @@ export default function ProductionPage() {
             <p data-testid="production-report-recorded">
               {`${labelFor("field", "stage_total")}: ${formatQuantity(report.order.stages.find((stage) => stage.stage === report.order.currentStage)?.outputQuantity ?? 0, report.order.currentStage === "laminate" ? "meter" : "piece")}`}
             </p>
-            <label className="field">
-              <span className="field__label">
-                {labelFor("field", "stage_output")}
-              </span>
-              <InlineField>
-                <input
-                  className="inline-field__input num"
-                  data-testid="production-report-qty"
-                  inputMode="decimal"
-                  value={formatGroupedInput(report.quantity, true)}
-                  onChange={(event) =>
-                    setReport({
-                      ...report,
-                      quantity: parseGroupedInput(event.target.value, true),
-                    })
-                  }
-                />
-              </InlineField>
-            </label>
-            <label className="field">
-              <span className="field__label">
-                {labelFor("field", "scrap_kg")}
-              </span>
-              <InlineField>
-                <input
-                  className="inline-field__input num"
-                  data-testid="production-report-scrap"
-                  inputMode="decimal"
-                  value={formatGroupedInput(report.scrapQuantity, true)}
-                  onChange={(event) =>
-                    setReport({
-                      ...report,
-                      scrapQuantity: parseGroupedInput(
-                        event.target.value,
-                        true,
-                      ),
-                    })
-                  }
-                />
-              </InlineField>
-            </label>
-            <label className="field">
-              <span className="field__label">
-                {labelFor("scrap_kind", "laminated_film")}
-              </span>
-              <select
-                className="field__input"
-                data-testid="production-report-scrap-kind"
-                value={report.scrapKind}
-                onChange={(event) =>
-                  setReport({ ...report, scrapKind: event.target.value })
-                }
-              >
-                {(
-                  ["laminated_film", "mono_film", "blown_plastic"] as const
-                ).map((kind) => (
-                  <option key={kind} value={kind}>
-                    {labelFor("scrap_kind", kind)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="inline-form">
+              <label className="inline-row">
+                <span className="inline-row__label">
+                  {labelFor("field", "stage_output")}
+                </span>
+                <InlineField>
+                  <input
+                    className="inline-field__input num"
+                    data-testid="production-report-qty"
+                    inputMode="decimal"
+                    value={formatGroupedInput(report.quantity, true)}
+                    onChange={(event) =>
+                      setReport({
+                        ...report,
+                        quantity: parseGroupedInput(event.target.value, true),
+                      })
+                    }
+                  />
+                </InlineField>
+              </label>
+              <label className="inline-row">
+                <span className="inline-row__label">
+                  {labelFor("field", "scrap_kg")}
+                </span>
+                <InlineField>
+                  <input
+                    className="inline-field__input num"
+                    data-testid="production-report-scrap"
+                    inputMode="decimal"
+                    value={formatGroupedInput(report.scrapQuantity, true)}
+                    onChange={(event) =>
+                      setReport({
+                        ...report,
+                        scrapQuantity: parseGroupedInput(
+                          event.target.value,
+                          true,
+                        ),
+                      })
+                    }
+                  />
+                </InlineField>
+              </label>
+              <label className="inline-row">
+                <span className="inline-row__label">
+                  {labelFor("scrap_kind", "laminated_film")}
+                </span>
+                <InlineField>
+                  <select
+                    className="inline-field__select"
+                    data-testid="production-report-scrap-kind"
+                    value={report.scrapKind}
+                    onChange={(event) =>
+                      setReport({ ...report, scrapKind: event.target.value })
+                    }
+                  >
+                    {(
+                      ["laminated_film", "mono_film", "blown_plastic"] as const
+                    ).map((kind) => (
+                      <option key={kind} value={kind}>
+                        {labelFor("scrap_kind", kind)}
+                      </option>
+                    ))}
+                  </select>
+                </InlineField>
+              </label>
+            </div>
             {report.error === "" ? null : (
               <p
                 role="alert"
@@ -647,18 +651,20 @@ export default function ProductionPage() {
               void submitPause();
             }}
           >
-            <label className="field">
-              <span className="field__label">
+            <label className="inline-row">
+              <span className="inline-row__label">
                 {labelFor("field", "pause_reason")}
               </span>
-              <input
-                className="field__input"
-                data-testid="production-pause-reason"
-                value={pause.reason}
-                onChange={(event) =>
-                  setPause({ ...pause, reason: event.target.value })
-                }
-              />
+              <InlineField>
+                <input
+                  className="inline-field__input"
+                  data-testid="production-pause-reason"
+                  value={pause.reason}
+                  onChange={(event) =>
+                    setPause({ ...pause, reason: event.target.value })
+                  }
+                />
+              </InlineField>
             </label>
           </form>
         </Modal>

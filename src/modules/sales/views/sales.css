@@ -517,6 +517,11 @@
   align-items: center;
 }
 
+.sales-inline-form .inline-field {
+  flex: 1 1 160px;
+  min-width: 140px;
+}
+
 .sales-hint {
   color: var(--text-muted);
 }
@@ -861,20 +866,26 @@
 .sales-invoice-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0;
+  justify-content: flex-end;
+  height: 28px;
+  padding: 0 2px;
+  box-sizing: border-box;
   border: 0;
+  border-bottom: 1px solid transparent;
   border-radius: 0;
   background: transparent;
   font-size: var(--text-compact);
+  line-height: 26px;
   font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
   color: var(--primary-text);
   font-family: inherit;
   cursor: pointer;
+  transition: border-color 120ms ease;
 }
 
 .sales-invoice-pill:hover:not(:disabled) {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  border-bottom-color: rgba(96, 165, 250, 0.55);
 }
 
 .sales-invoice-pill:focus-visible {
@@ -887,6 +898,10 @@
   color: var(--success);
 }
 
+.sales-invoice-pill.is-issued:hover:not(:disabled) {
+  border-bottom-color: rgba(52, 211, 153, 0.55);
+}
+
 .sales-invoice-pill:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -895,16 +910,24 @@
 .sales-invoice-edit {
   display: inline-flex;
   align-items: center;
-  margin-left: 6px;
-  vertical-align: middle;
+  justify-content: flex-end;
 }
 
 .sales-invoice-edit.inline-field {
-  width: 100px;
+  width: 148px;
   flex: none;
-  height: auto;
-  min-height: 30px;
-  padding-bottom: 2px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 2px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--primary);
+}
+
+.sales-invoice-edit .inline-field__input {
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
+  line-height: 26px;
+  text-align: right;
 }
 
 .sales-voucher-list {

@@ -346,39 +346,46 @@ export function OrderFormBody({
           </div>
         ) : null}
 
-        <div className="order-pair">
+        <div className="inline-form">
           {lockCustomer ? (
-            <div
-              className="sales-customer-locked"
-              data-testid="sales-customer-locked"
-            >
-              {selectedCustomer ? selectedCustomer.name : draft.customerId}
-            </div>
-          ) : (
-            <label className="field">
-              <span className="field__label">
+            <div className="inline-row">
+              <span className="inline-row__label">
                 {labelFor("entity", "customer")}
               </span>
-              <select
-                className="field__input"
-                aria-label={labelFor("entity", "customer")}
-                data-testid="sales-customer-select"
-                value={draft.customerId}
-                onChange={(event) => updateCustomer(event.target.value)}
+              <div
+                className="sales-customer-locked"
+                data-testid="sales-customer-locked"
               >
-                <option value="">Chọn khách hàng…</option>
-                {customers.map((customer) => (
-                  <option key={customer.id} value={customer.id}>
-                    {customer.name}
-                  </option>
-                ))}
-              </select>
+                {selectedCustomer ? selectedCustomer.name : draft.customerId}
+              </div>
+            </div>
+          ) : (
+            <label className="inline-row">
+              <span className="inline-row__label">
+                {labelFor("entity", "customer")}
+              </span>
+              <InlineField>
+                <select
+                  className="inline-field__select"
+                  aria-label={labelFor("entity", "customer")}
+                  data-testid="sales-customer-select"
+                  value={draft.customerId}
+                  onChange={(event) => updateCustomer(event.target.value)}
+                >
+                  <option value="">Chọn khách hàng…</option>
+                  {customers.map((customer) => (
+                    <option key={customer.id} value={customer.id}>
+                      {customer.name}
+                    </option>
+                  ))}
+                </select>
+              </InlineField>
             </label>
           )}
 
           {showBulkBrand ? (
-            <label className="field">
-              <span className="field__label">
+            <label className="inline-row">
+              <span className="inline-row__label">
                 {labelFor("entity", "brand")}
               </span>
               <InlineField>
@@ -403,9 +410,7 @@ export function OrderFormBody({
                 </datalist>
               ) : null}
             </label>
-          ) : (
-            <div />
-          )}
+          ) : null}
         </div>
 
         <div
@@ -462,10 +467,9 @@ export function OrderFormBody({
 
         <div className="order-sheet">
           <div className="order-add">
-            <label className="field">
-              <span className="field__label">Chọn sản phẩm có giá</span>
+            <InlineField>
               <select
-                className="field__input"
+                className="inline-field__select"
                 aria-label="Chọn sản phẩm có giá"
                 data-testid="sales-product-picker"
                 value={resolvedAddProduct?.id ?? ""}
@@ -482,64 +486,59 @@ export function OrderFormBody({
                   ))
                 )}
               </select>
-            </label>
-            <label className="field">
-              <span className="field__label">Số lượng thêm</span>
-              <InlineField
-                suffix={
-                  GROUP_UNIT[
+            </InlineField>
+            <InlineField
+              suffix={
+                GROUP_UNIT[
+                  resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs"
+                ]
+              }
+            >
+              <input
+                type="text"
+                inputMode={
+                  allowsDecimalQuantity(
                     resolvedAddProduct?.productGroup ??
                       activeGroup ??
-                      "tui_ngcs"
-                  ]
+                      "tui_ngcs",
+                  )
+                    ? "decimal"
+                    : "numeric"
                 }
-              >
-                <input
-                  type="text"
-                  inputMode={
-                    allowsDecimalQuantity(
-                      resolvedAddProduct?.productGroup ??
-                        activeGroup ??
-                        "tui_ngcs",
-                    )
-                      ? "decimal"
-                      : "numeric"
-                  }
-                  className="inline-field__input num"
-                  aria-label="Số lượng thêm"
-                  data-testid="sales-add-qty"
-                  placeholder={
-                    allowsDecimalQuantity(
-                      resolvedAddProduct?.productGroup ??
-                        activeGroup ??
-                        "tui_ngcs",
-                    )
-                      ? "10,5"
-                      : "1.000"
-                  }
-                  value={formatFormattedNumber(
-                    addQty,
-                    allowsDecimalQuantity(
-                      resolvedAddProduct?.productGroup ??
-                        activeGroup ??
-                        "tui_ngcs",
-                    ),
-                  )}
-                  onChange={(event) =>
-                    setAddQty(
-                      parseFormattedNumber(
-                        event.target.value,
-                        allowsDecimalQuantity(
-                          resolvedAddProduct?.productGroup ??
-                            activeGroup ??
-                            "tui_ngcs",
-                        ),
+                className="inline-field__input num"
+                aria-label="Số lượng thêm"
+                data-testid="sales-add-qty"
+                placeholder={
+                  allowsDecimalQuantity(
+                    resolvedAddProduct?.productGroup ??
+                      activeGroup ??
+                      "tui_ngcs",
+                  )
+                    ? "10,5"
+                    : "1.000"
+                }
+                value={formatFormattedNumber(
+                  addQty,
+                  allowsDecimalQuantity(
+                    resolvedAddProduct?.productGroup ??
+                      activeGroup ??
+                      "tui_ngcs",
+                  ),
+                )}
+                onChange={(event) =>
+                  setAddQty(
+                    parseFormattedNumber(
+                      event.target.value,
+                      allowsDecimalQuantity(
+                        resolvedAddProduct?.productGroup ??
+                          activeGroup ??
+                          "tui_ngcs",
                       ),
-                    )
-                  }
-                />
-              </InlineField>
-            </label>
+                    ),
+                  )
+                }
+              />
+            </InlineField>
             <button
               type="button"
               data-testid="sales-add-line"
@@ -689,9 +688,9 @@ export function OrderFormBody({
         </div>
 
         {showRotoTool ? (
-          <div className="order-pair" data-testid="sales-roto-tool-inputs">
-            <label className="field">
-              <span className="field__label">Số trục</span>
+          <div className="inline-form" data-testid="sales-roto-tool-inputs">
+            <label className="inline-row">
+              <span className="inline-row__label">Số trục</span>
               <InlineField>
                 <input
                   type="text"
@@ -714,11 +713,11 @@ export function OrderFormBody({
                 />
               </InlineField>
             </label>
-            <label className="field">
-              <span className="field__label">
+            <label className="inline-row">
+              <span className="inline-row__label">
                 {labelFor("field", "print_tool_price")}
               </span>
-              <InlineField>
+              <InlineField suffix="đ">
                 <input
                   type="text"
                   inputMode="numeric"
@@ -744,12 +743,12 @@ export function OrderFormBody({
         ) : null}
 
         {showOffsetPlate ? (
-          <div className="order-pair" data-testid="sales-offset-plate-inputs">
-            <label className="field">
-              <span className="field__label">
+          <div className="inline-form" data-testid="sales-offset-plate-inputs">
+            <label className="inline-row">
+              <span className="inline-row__label">
                 {labelFor("field", "plate_fee")}
               </span>
-              <InlineField>
+              <InlineField suffix="đ">
                 <input
                   type="text"
                   inputMode="numeric"
@@ -768,7 +767,6 @@ export function OrderFormBody({
                 />
               </InlineField>
             </label>
-            <div />
           </div>
         ) : null}
 
@@ -784,39 +782,45 @@ export function OrderFormBody({
           onDesignUpload={(file) => handleDesignUpload(file)}
         />
 
-        <label className="field">
-          <span className="field__label">Ghi chú</span>
-          <input
-            type="text"
-            className="field__input"
-            aria-label="Ghi chú"
-            data-testid="sales-note-input"
-            placeholder="Ghi chú đơn hàng (không bắt buộc)..."
-            value={draft.note}
-            onChange={(event) =>
-              onDraft({ ...draft, note: event.target.value })
-            }
-          />
-        </label>
-
-        {needsReason ? (
-          <label className="field">
-            <span className="field__label">Lý do sửa</span>
-            <input
-              type="text"
-              name="reason"
-              aria-label="Lý do sửa"
-              data-testid="sales-edit-reason"
-              placeholder="Nhập lý do sửa đơn đã chốt (bắt buộc)..."
-              className="field__input order-reason"
-              value={editDraft?.reason ?? ""}
-              onChange={(event) =>
-                editDraft &&
-                onDraft({ ...editDraft, reason: event.target.value })
-              }
-            />
+        <div className="inline-form">
+          <label className="inline-row">
+            <span className="inline-row__label">Ghi chú</span>
+            <InlineField>
+              <input
+                type="text"
+                className="inline-field__input"
+                aria-label="Ghi chú"
+                data-testid="sales-note-input"
+                placeholder="Ghi chú đơn hàng (không bắt buộc)..."
+                value={draft.note}
+                onChange={(event) =>
+                  onDraft({ ...draft, note: event.target.value })
+                }
+              />
+            </InlineField>
           </label>
-        ) : null}
+
+          {needsReason ? (
+            <label className="inline-row">
+              <span className="inline-row__label">Lý do sửa</span>
+              <InlineField>
+                <input
+                  type="text"
+                  name="reason"
+                  aria-label="Lý do sửa"
+                  data-testid="sales-edit-reason"
+                  placeholder="Nhập lý do sửa đơn đã chốt (bắt buộc)..."
+                  className="inline-field__input"
+                  value={editDraft?.reason ?? ""}
+                  onChange={(event) =>
+                    editDraft &&
+                    onDraft({ ...editDraft, reason: event.target.value })
+                  }
+                />
+              </InlineField>
+            </label>
+          ) : null}
+        </div>
       </div>
 
       <div className="drawer-footer">

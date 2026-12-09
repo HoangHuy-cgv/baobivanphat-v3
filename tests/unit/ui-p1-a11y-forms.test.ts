@@ -123,8 +123,8 @@ describe("UI LBL-01: drawer forms expose persistent visible labels", () => {
   for (const file of forms) {
     it(`${file} wraps every field in a visible label`, () => {
       const tsx = source(file);
-      expect(tsx).toContain('<label className="field">');
-      expect(tsx).toContain('<span className="field__label">');
+      expect(tsx).toMatch(/<label[^>]*className="inline-row/);
+      expect(tsx).toContain("inline-row__label");
     });
 
     it(`${file} keeps aria-labels, ids, names, placeholders and testids intact`, () => {
@@ -137,7 +137,7 @@ describe("UI LBL-01: drawer forms expose persistent visible labels", () => {
 
   it("material number boxes bind their visible prefix to the input", () => {
     const tsx = source("src/modules/catalog/views/material/Drawers.tsx");
-    expect(tsx).toContain("catalog-unit-box__prefix");
+    expect(tsx).toContain("inline-row__label");
     expect(tsx).toMatch(/<label[^>]*htmlFor/);
   });
 

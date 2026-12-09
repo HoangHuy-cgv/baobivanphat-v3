@@ -199,6 +199,7 @@ function AllocateStrip({
         <input type="hidden" name="command" value={JSON.stringify(command)} />
       )}
       <Picker
+        bare
         label={labelFor("entity", "sales_order")}
         testId="money-allocate-order"
         value={selectedOrderId}

@@ -351,7 +351,7 @@ test(
       await expect(sales.getByTestId("sales-pt-submit")).toBeVisible();
     });
 
-    await test.step('Converted quote product shows "Chất liệu (tham khảo)" pre-BOM, then hides it once BOM is saved', async () => {
+    await test.step('Converted quote product shows "Chất liệu" pre-BOM, then hides it once BOM is saved', async () => {
       const filmRes = await api(director, "POST", "/api/catalog/materials", {
         name: `Màng PET ${stamp}`,
         group: "film",
@@ -365,7 +365,7 @@ test(
       await director.getByTestId("catalog-search").fill(`Túi Bún Bò ${stamp}`);
       await director.locator('[data-testid="product-row"]').first().click();
       const drawerView = director.locator(".drawer-view");
-      await expect(drawerView).toContainText("Chất liệu (tham khảo)");
+      await expect(drawerView).toContainText("Chất liệu");
       await expect(drawerView).toContainText("PET / MPET / PE Sữa");
       await expect(director.getByTestId("bom-empty")).toBeVisible();
       await captureInto(director, "q5-converted-product-pre-bom");
@@ -385,7 +385,7 @@ test(
       expect(bomRes.status()).toBe(200);
       await expect(director.getByTestId("bom-line")).toHaveCount(1);
       await expect(director.getByTestId("bom-lines")).toContainText(film.code);
-      await expect(drawerView).not.toContainText("Chất liệu (tham khảo)");
+      await expect(drawerView).not.toContainText("Chất liệu");
 
       await director.context().close();
       await sales.context().close();

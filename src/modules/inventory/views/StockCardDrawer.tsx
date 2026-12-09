@@ -179,29 +179,43 @@ export function StockCardDrawer({
                   </dd>
                 </div>
               </dl>
-              <InlineField suffix={unitLabel}>
-                <input
-                  type="text"
-                  className="inline-field__input num"
-                  inputMode="decimal"
-                  value={formatGroupedInput(actual, true)}
-                  placeholder={labelFor("field", "actual_quantity")}
-                  aria-label={labelFor("field", "actual_quantity")}
-                  data-testid="inventory-adjust-input"
-                  onChange={(event) =>
-                    setActual(parseGroupedInput(event.target.value, true))
-                  }
-                />
-              </InlineField>
-              <input
-                type="text"
-                className="field__input"
-                value={note}
-                placeholder={labelFor("field", "note")}
-                aria-label={labelFor("field", "note")}
-                data-testid="inventory-adjust-note"
-                onChange={(event) => setNote(event.target.value)}
-              />
+              <div className="inline-form">
+                <label className="inline-row">
+                  <span className="inline-row__label">
+                    {labelFor("field", "actual_quantity")}
+                  </span>
+                  <InlineField suffix={unitLabel}>
+                    <input
+                      type="text"
+                      className="inline-field__input num"
+                      inputMode="decimal"
+                      value={formatGroupedInput(actual, true)}
+                      placeholder={labelFor("field", "actual_quantity")}
+                      aria-label={labelFor("field", "actual_quantity")}
+                      data-testid="inventory-adjust-input"
+                      onChange={(event) =>
+                        setActual(parseGroupedInput(event.target.value, true))
+                      }
+                    />
+                  </InlineField>
+                </label>
+                <label className="inline-row">
+                  <span className="inline-row__label">
+                    {labelFor("field", "note")}
+                  </span>
+                  <InlineField>
+                    <input
+                      type="text"
+                      className="inline-field__input"
+                      value={note}
+                      placeholder={labelFor("field", "note")}
+                      aria-label={labelFor("field", "note")}
+                      data-testid="inventory-adjust-note"
+                      onChange={(event) => setNote(event.target.value)}
+                    />
+                  </InlineField>
+                </label>
+              </div>
             </>
           ) : null}
           <table

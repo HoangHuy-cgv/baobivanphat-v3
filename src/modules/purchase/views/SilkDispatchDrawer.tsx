@@ -158,14 +158,19 @@ export function SilkDispatchDrawer({
           </tbody>
         </table>
 
-        <input
-          type="text"
-          className="field__input"
-          placeholder="Ghi chú phiếu in..."
-          aria-label="Ghi chú phiếu in"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
+        <label className="inline-row">
+          <span className="inline-row__label">Ghi chú</span>
+          <InlineField>
+            <input
+              type="text"
+              className="inline-field__input"
+              placeholder="Ghi chú phiếu in..."
+              aria-label="Ghi chú phiếu in"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </InlineField>
+        </label>
 
         {errorMsg ? (
           <div className="pill pill--danger" role="alert">

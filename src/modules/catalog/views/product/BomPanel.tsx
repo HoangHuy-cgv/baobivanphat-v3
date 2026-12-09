@@ -85,23 +85,25 @@ function BomEditor({
       <input type="hidden" name="bom" value={JSON.stringify(stored)} />
       {lines.map((line, index) => (
         <div className="bom-editor__row" key={index}>
-          <select
-            className="field__input"
-            name={`material-${index}`}
-            value={line.materialId}
-            aria-label={LABEL.material}
-            onChange={(event) =>
-              update(index, { materialId: event.target.value })
-            }
-            data-testid={`bom-material-${index}`}
-          >
-            <option value="">Chọn vật tư…</option>
-            {materials.map((material) => (
-              <option key={material.id} value={material.id}>
-                {material.name}
-              </option>
-            ))}
-          </select>
+          <InlineField size="sm">
+            <select
+              className="inline-field__select"
+              name={`material-${index}`}
+              value={line.materialId}
+              aria-label={LABEL.material}
+              onChange={(event) =>
+                update(index, { materialId: event.target.value })
+              }
+              data-testid={`bom-material-${index}`}
+            >
+              <option value="">Chọn vật tư…</option>
+              {materials.map((material) => (
+                <option key={material.id} value={material.id}>
+                  {material.name}
+                </option>
+              ))}
+            </select>
+          </InlineField>
           <InlineField size="sm" suffix={unit}>
             <input
               className="inline-field__input num"

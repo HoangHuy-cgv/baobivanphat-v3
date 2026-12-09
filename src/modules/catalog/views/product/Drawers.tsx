@@ -31,22 +31,8 @@ export function ProductViewDrawer({
   return (
     <div className="drawer-view">
       <div className="drawer-view__body">
-        <dl className="catalog-spec-grid">
-          <div className="catalog-spec-item">
-            <dt>{TERM.product_group}</dt>
-            <dd>{PRODUCT_GROUP_LABEL[product.productGroup]}</dd>
-          </div>
-          <div className="catalog-spec-item">
-            <dt>{TERM.print_type}</dt>
-            <dd>{PRINT_TYPE_LABEL[product.printType]}</dd>
-          </div>
-          <div className="catalog-spec-item">
-            <dt>{TERM.pouch_style}</dt>
-            <dd>
-              {product.pouchStyle ? POUCH_STYLE_LABEL[product.pouchStyle] : "—"}
-            </dd>
-          </div>
-          <div className="catalog-spec-item">
+        <div className="catalog-spec-tiers">
+          <dl className="catalog-spec-grid">
             <dt>{TERM.selling_price}</dt>
             <dd className="num">
               {product.sellingPrice !== null &&
@@ -54,51 +40,64 @@ export function ProductViewDrawer({
                 ? `${product.sellingPrice.toLocaleString("vi-VN")} đ`
                 : "—"}
             </dd>
-          </div>
-          {product.customerId ? (
-            <div className="catalog-spec-item">
-              <dt>{LABEL.customer}</dt>
-              <dd>{owner ? owner.name : product.customerId}</dd>
-            </div>
-          ) : null}
-          {product.lanes !== null && product.lanes !== undefined ? (
-            <div className="catalog-spec-item">
-              <dt>{labelFor("field", "lanes")}</dt>
-              <dd className="num">{product.lanes}</dd>
-            </div>
-          ) : null}
-          {product.webWidthMm !== null || product.finishedWidthMm !== null ? (
-            <div className="catalog-spec-item">
-              <dt>Khổ màng / TP</dt>
-              <dd className="num">
-                {product.webWidthMm ?? "—"} / {product.finishedWidthMm ?? "—"}{" "}
-                mm
-              </dd>
-            </div>
-          ) : null}
-          {product.accessorySteps.length > 0 ? (
-            <div className="catalog-spec-item catalog-spec-item--full">
-              <dt>Bước phụ kiện</dt>
-              <dd>
-                {product.accessorySteps
-                  .map((step) => ACCESSORY_STEP_LABEL[step])
-                  .join(", ")}
-              </dd>
-            </div>
-          ) : null}
-          {product.materialSpec && product.bom.length === 0 ? (
-            <div className="catalog-spec-item catalog-spec-item--full">
-              <dt>{TERM.material_spec_product_ref}</dt>
-              <dd>{product.materialSpec}</dd>
-            </div>
-          ) : null}
-          {product.pendingPlateFee > 0 ? (
-            <div className="catalog-spec-item catalog-spec-item--full">
-              <dt>Phí khuôn in chờ thu</dt>
-              <dd className="num">{`${product.pendingPlateFee.toLocaleString("vi-VN")} đ`}</dd>
-            </div>
-          ) : null}
-        </dl>
+            {product.customerId ? (
+              <>
+                <dt>{LABEL.customer}</dt>
+                <dd>{owner ? owner.name : product.customerId}</dd>
+              </>
+            ) : null}
+            {product.pendingPlateFee > 0 ? (
+              <>
+                <dt>Phí khuôn</dt>
+                <dd className="num">{`${product.pendingPlateFee.toLocaleString("vi-VN")} đ`}</dd>
+              </>
+            ) : null}
+          </dl>
+
+          <hr className="catalog-spec-divider" />
+
+          <dl className="catalog-spec-grid">
+            <dt>{TERM.print_type}</dt>
+            <dd>{PRINT_TYPE_LABEL[product.printType]}</dd>
+            <dt>{TERM.pouch_style}</dt>
+            <dd>
+              {product.pouchStyle ? POUCH_STYLE_LABEL[product.pouchStyle] : "—"}
+            </dd>
+            {product.materialSpec && product.bom.length === 0 ? (
+              <>
+                <dt>{TERM.material_spec_product_ref}</dt>
+                <dd>{product.materialSpec}</dd>
+              </>
+            ) : null}
+            {product.webWidthMm !== null || product.finishedWidthMm !== null ? (
+              <>
+                <dt>Khổ màng / TP</dt>
+                <dd className="num">
+                  {product.webWidthMm ?? "—"} / {product.finishedWidthMm ?? "—"}{" "}
+                  mm
+                </dd>
+              </>
+            ) : null}
+            {product.lanes !== null && product.lanes !== undefined ? (
+              <>
+                <dt>{labelFor("field", "lanes")}</dt>
+                <dd className="num">{product.lanes}</dd>
+              </>
+            ) : null}
+            {product.accessorySteps.length > 0 ? (
+              <>
+                <dt>Bước phụ kiện</dt>
+                <dd>
+                  {product.accessorySteps
+                    .map((step) => ACCESSORY_STEP_LABEL[step])
+                    .join(", ")}
+                </dd>
+              </>
+            ) : null}
+            <dt>{TERM.product_group}</dt>
+            <dd>{PRODUCT_GROUP_LABEL[product.productGroup]}</dd>
+          </dl>
+        </div>
 
         <BomPanel
           product={product}

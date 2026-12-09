@@ -548,10 +548,8 @@ export function QuotationFrame({
 
                   {isBulkQuote ? (
                     <div className="quote-line-input-row">
-                      <label className="field">
-                        <span className="field__label">
-                          Thương hiệu đơn hàng
-                        </span>
+                      <label className="inline-row">
+                        <span className="inline-row__label">Thương hiệu</span>
                         <InlineField>
                           <input
                             type="text"
@@ -683,21 +681,23 @@ export function QuotationFrame({
                   ) : null}
 
                   {rejectOpen && activeQuote.effectiveState === "priced" ? (
-                    <label className="field">
-                      <span className="field__label">
+                    <label className="inline-row">
+                      <span className="inline-row__label">
                         {labelFor("field", "rejection_reason")}
                       </span>
-                      <input
-                        type="text"
-                        aria-label={labelFor("field", "rejection_reason")}
-                        data-testid="quote-reject-reason"
-                        className="field__input quote-danger-input"
-                        placeholder="Nhập lý do khách từ chối..."
-                        value={rejectReason}
-                        onChange={(event) =>
-                          setRejectReason(event.target.value)
-                        }
-                      />
+                      <InlineField invalid>
+                        <input
+                          type="text"
+                          aria-label={labelFor("field", "rejection_reason")}
+                          data-testid="quote-reject-reason"
+                          className="inline-field__input"
+                          placeholder="Nhập lý do khách từ chối..."
+                          value={rejectReason}
+                          onChange={(event) =>
+                            setRejectReason(event.target.value)
+                          }
+                        />
+                      </InlineField>
                     </label>
                   ) : null}
 

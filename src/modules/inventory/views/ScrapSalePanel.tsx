@@ -341,112 +341,126 @@ export function ScrapSalePanel({
                 className="drawer-form__body"
                 data-testid="inventory-scrap-form"
               >
-                <label className="field">
-                  <span className="field__label">
-                    {labelFor("field", "warehouse")}
-                  </span>
-                  <select
-                    className="field__input"
-                    data-testid="inventory-scrap-warehouse"
-                    value={warehouse}
-                    onChange={(event) => {
-                      const next = event.target.value;
-                      setWarehouse(
-                        isOneOf(STOCK_WAREHOUSES, next) ? next : "van_phat",
-                      );
-                    }}
-                    disabled={pending}
-                  >
-                    <option value="van_phat">
-                      {labelFor("accounting_unit", "van_phat")}
-                    </option>
-                    <option value="blowing_machine">
-                      {labelFor("accounting_unit", "blowing_machine")}
-                    </option>
-                  </select>
-                </label>
-                <label className="field">
-                  <span className="field__label">
-                    {labelFor("field", "stock_item")}
-                  </span>
-                  <select
-                    className="field__input"
-                    data-testid="inventory-scrap-material"
-                    value={materialId}
-                    onChange={(event) => setMaterialId(event.target.value)}
-                    disabled={pending}
-                  >
-                    {materials.map((material) => (
-                      <option key={material.id} value={material.id}>
-                        {material.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  <span className="field__label">
-                    {labelFor("field", "quantity")} (kg)
-                  </span>
-                  <InlineField>
-                    <input
-                      className="inline-field__input num"
-                      inputMode="decimal"
-                      data-testid="inventory-scrap-quantity"
-                      value={formatGroupedInput(quantity, true)}
-                      onChange={(event) =>
-                        setQuantity(parseGroupedInput(event.target.value, true))
-                      }
-                      disabled={pending}
-                    />
-                  </InlineField>
-                </label>
-                <label className="field">
-                  <span className="field__label">
-                    {labelFor("field", "amount")} (đ)
-                  </span>
-                  <InlineField>
-                    <input
-                      className="inline-field__input num"
-                      inputMode="numeric"
-                      data-testid="inventory-scrap-amount"
-                      value={formatGroupedInput(amount, false)}
-                      onChange={(event) =>
-                        setAmount(parseGroupedInput(event.target.value, false))
-                      }
-                      disabled={pending}
-                    />
-                  </InlineField>
-                </label>
-                <label className="field">
-                  <span className="field__label">
-                    {labelFor("field", "account")}
-                  </span>
-                  <select
-                    className="field__input"
-                    data-testid="inventory-scrap-account"
-                    value={account}
-                    onChange={(event) => setAccount(event.target.value)}
-                    disabled={pending}
-                  >
-                    {ACCOUNTS.map((item) => (
-                      <option key={item} value={item}>
-                        {labelFor("account", item)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  <span className="field__label">
-                    {labelFor("field", "note")}
-                  </span>
-                  <input
-                    className="field__input"
-                    data-testid="inventory-scrap-note"
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                    disabled={pending}
-                  />
-                </label>
+                <div className="inline-form">
+                  <label className="inline-row">
+                    <span className="inline-row__label">
+                      {labelFor("field", "warehouse")}
+                    </span>
+                    <InlineField>
+                      <select
+                        className="inline-field__select"
+                        data-testid="inventory-scrap-warehouse"
+                        value={warehouse}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          setWarehouse(
+                            isOneOf(STOCK_WAREHOUSES, next) ? next : "van_phat",
+                          );
+                        }}
+                        disabled={pending}
+                      >
+                        <option value="van_phat">
+                          {labelFor("accounting_unit", "van_phat")}
+                        </option>
+                        <option value="blowing_machine">
+                          {labelFor("accounting_unit", "blowing_machine")}
+                        </option>
+                      </select>
+                    </InlineField>
+                  </label>
+                  <label className="inline-row">
+                    <span className="inline-row__label">
+                      {labelFor("field", "stock_item")}
+                    </span>
+                    <InlineField>
+                      <select
+                        className="inline-field__select"
+                        data-testid="inventory-scrap-material"
+                        value={materialId}
+                        onChange={(event) => setMaterialId(event.target.value)}
+                        disabled={pending}
+                      >
+                        {materials.map((material) => (
+                          <option key={material.id} value={material.id}>
+                            {material.name}
+                          </option>
+                        ))}
+                      </select>
+                    </InlineField>
+                  </label>
+                  <label className="inline-row">
+                    <span className="inline-row__label">
+                      {labelFor("field", "quantity")}
+                    </span>
+                    <InlineField suffix="kg">
+                      <input
+                        className="inline-field__input num"
+                        inputMode="decimal"
+                        data-testid="inventory-scrap-quantity"
+                        value={formatGroupedInput(quantity, true)}
+                        onChange={(event) =>
+                          setQuantity(
+                            parseGroupedInput(event.target.value, true),
+                          )
+                        }
+                        disabled={pending}
+                      />
+                    </InlineField>
+                  </label>
+                  <label className="inline-row">
+                    <span className="inline-row__label">
+                      {labelFor("field", "amount")}
+                    </span>
+                    <InlineField suffix="đ">
+                      <input
+                        className="inline-field__input num"
+                        inputMode="numeric"
+                        data-testid="inventory-scrap-amount"
+                        value={formatGroupedInput(amount, false)}
+                        onChange={(event) =>
+                          setAmount(
+                            parseGroupedInput(event.target.value, false),
+                          )
+                        }
+                        disabled={pending}
+                      />
+                    </InlineField>
+                  </label>
+                  <label className="inline-row">
+                    <span className="inline-row__label">
+                      {labelFor("field", "account")}
+                    </span>
+                    <InlineField>
+                      <select
+                        className="inline-field__select"
+                        data-testid="inventory-scrap-account"
+                        value={account}
+                        onChange={(event) => setAccount(event.target.value)}
+                        disabled={pending}
+                      >
+                        {ACCOUNTS.map((item) => (
+                          <option key={item} value={item}>
+                            {labelFor("account", item)}
+                          </option>
+                        ))}
+                      </select>
+                    </InlineField>
+                  </label>
+                  <label className="inline-row">
+                    <span className="inline-row__label">
+                      {labelFor("field", "note")}
+                    </span>
+                    <InlineField>
+                      <input
+                        className="inline-field__input"
+                        data-testid="inventory-scrap-note"
+                        value={note}
+                        onChange={(event) => setNote(event.target.value)}
+                        disabled={pending}
+                      />
+                    </InlineField>
+                  </label>
+                </div>
                 <div className="drawer-footer">
                   <button
                     type="button"
@@ -501,17 +515,19 @@ export function ScrapSalePanel({
                 {view.state === "posted" ? (
                   confirmingCancel ? (
                     <div className="drawer-form__body">
-                      <label className="field">
-                        <span className="field__label">
+                      <label className="inline-row">
+                        <span className="inline-row__label">
                           {labelFor("field", "cancel_reason")}
                         </span>
-                        <input
-                          className="field__input"
-                          data-testid="inventory-scrap-cancel-reason"
-                          value={reason}
-                          onChange={(event) => setReason(event.target.value)}
-                          disabled={pending}
-                        />
+                        <InlineField>
+                          <input
+                            className="inline-field__input"
+                            data-testid="inventory-scrap-cancel-reason"
+                            value={reason}
+                            onChange={(event) => setReason(event.target.value)}
+                            disabled={pending}
+                          />
+                        </InlineField>
                       </label>
                       <div className="drawer-footer">
                         <button

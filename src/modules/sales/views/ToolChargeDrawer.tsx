@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Form } from "react-router";
 
 import { labelFor } from "../../../labels/index.ts";
-import { pillClassName } from "../../platform/public.ts";
+import { InlineField, pillClassName } from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
 import type { ToolChargeView } from "../model/tool-charge.ts";
 import { formatAmount } from "./frame.ts";
@@ -89,14 +89,16 @@ export function ToolChargeDrawer({
                     />
                     <input type="hidden" name="id" value={charge.id} />
                     <input type="hidden" name="orderId" value={order.id} />
-                    <input
-                      type="text"
-                      name="reason"
-                      required
-                      aria-label="Lý do hủy phí trục"
-                      placeholder="Lý do hủy"
-                      className="field__input"
-                    />
+                    <InlineField>
+                      <input
+                        type="text"
+                        name="reason"
+                        required
+                        aria-label="Lý do hủy phí trục"
+                        placeholder="Lý do hủy"
+                        className="inline-field__input"
+                      />
+                    </InlineField>
                     <button
                       type="submit"
                       className="button button--danger"

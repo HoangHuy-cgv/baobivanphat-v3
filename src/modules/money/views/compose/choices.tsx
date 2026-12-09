@@ -75,18 +75,19 @@ export function Picker({
   options,
   onChange,
   testId,
+  bare = false,
 }: {
   label: string;
   value: string;
   options: readonly { id: string; label: string }[];
   onChange: (id: string) => void;
   testId: string;
+  bare?: boolean;
 }) {
-  return (
-    <label className="field">
-      <span className="field__label">{label}</span>
+  const select = (
+    <InlineField>
       <select
-        className="field__input"
+        className="inline-field__select"
         aria-label={label}
         value={value}
         data-testid={testId}
@@ -99,6 +100,13 @@ export function Picker({
           </option>
         ))}
       </select>
+    </InlineField>
+  );
+  if (bare) return select;
+  return (
+    <label className="inline-row">
+      <span className="inline-row__label">{label}</span>
+      {select}
     </label>
   );
 }
@@ -143,16 +151,18 @@ export function NoteInput({
   testId?: string;
 }) {
   return (
-    <label className="field">
-      <span className="field__label">Ghi chú chứng từ</span>
-      <input
-        className="field__input"
-        aria-label="Ghi chú chứng từ"
-        placeholder="Ghi chú chứng từ"
-        value={value}
-        data-testid={testId}
-        onChange={(event) => onChange(event.target.value)}
-      />
+    <label className="inline-row">
+      <span className="inline-row__label">Ghi chú</span>
+      <InlineField>
+        <input
+          className="inline-field__input"
+          aria-label="Ghi chú chứng từ"
+          placeholder="Ghi chú chứng từ"
+          value={value}
+          data-testid={testId}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </InlineField>
     </label>
   );
 }
@@ -228,10 +238,9 @@ export function CancelBar({
       {blocked ? null : (
         <input type="hidden" name="command" value={JSON.stringify(command)} />
       )}
-      <label className="field money-cancel-bar__field">
-        <span className="field__label">Lý do hủy phiếu</span>
+      <InlineField className="money-cancel-bar__field">
         <input
-          className="field__input"
+          className="inline-field__input"
           aria-label="Lý do hủy phiếu"
           placeholder={
             required ? "Nhập lý do hủy phiếu..." : "Lý do hủy (tùy chọn)"
@@ -241,7 +250,7 @@ export function CancelBar({
           autoFocus
           onChange={(event) => setReason(event.target.value)}
         />
-      </label>
+      </InlineField>
       <button type="button" className="button button--ghost" onClick={onBack}>
         Quay lại
       </button>

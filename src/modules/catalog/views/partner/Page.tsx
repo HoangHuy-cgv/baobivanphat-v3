@@ -1,7 +1,13 @@
 import { useState } from "react";
 
 import type { PartnerRow } from "../../model/partner.ts";
-import { Drawer, Pagination, useTablePage } from "../../../platform/public.ts";
+import {
+  Drawer,
+  Pagination,
+  pillClassName,
+  useTablePage,
+} from "../../../platform/public.ts";
+import { STATUS_LABEL } from "../labels.ts";
 import { PartnerViewDrawer } from "./Drawers.tsx";
 import { PartnerForm } from "./Form.tsx";
 import { filterPartners } from "./list.ts";
@@ -69,6 +75,13 @@ export function PartnerPage({
       <Drawer
         isOpen={current !== null}
         title={current === null ? "" : current.name}
+        status={
+          current !== null && drawer?.mode === "view" ? (
+            <span className={pillClassName(current.status)}>
+              {STATUS_LABEL[current.status]}
+            </span>
+          ) : undefined
+        }
         onClose={() => setDrawer(null)}
       >
         {current !== null && drawer?.mode === "edit" ? (

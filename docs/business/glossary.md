@@ -1224,7 +1224,7 @@ The product, print tool, and BOM forms. Field order follows the drawer.
 | `field/side_gusset_mm`            | Hông (mm)                                                   | Side gusset in millimetres.                                                                           |
 | `field/size_class`                | Cỡ                                                          | The bulk pouch size class, one of the three values below.                                             |
 | `field/colour`                    | Màu                                                         | The stocked colour, one of the eight §3 values.                                                       |
-| `field/material_spec_product_ref` | Chất liệu (tham khảo)                                       | The read-only structure copied from the quotation until BOM rows exist.                               |
+| `field/material_spec_product_ref` | Chất liệu                                                   | The read-only structure copied from the quotation until BOM rows exist.                               |
 | `field/selling_price`             | Giá bán                                                     | The product's catalogue price.                                                                        |
 | `field/quantity`                  | Số lượng                                                    | A quantity: the material quantity per unit on a BOM row, or the quantity on an order line.            |
 | `field/partner_class`             | Phân loại                                                   | The partner's classification column, distinct from the voucher category that also prints `Phân loại`. |

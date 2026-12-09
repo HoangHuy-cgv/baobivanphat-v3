@@ -362,7 +362,7 @@ export function viewActions(
     cancelConfirmed:
       order.state === "sale" &&
       !order.hasLiveChildren &&
-      actions.includes("cancel_confirmed_order_before_child_documents"),
+      actions.includes("cancel_confirmed_order"),
     design:
       order.state !== "cancel" &&
       !(order.state === "sale" && order.hasLiveChildren) &&

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import {
+  EMPLOYEE_LABEL,
   EmployeePanel,
   type EmployeeWithLockout,
 } from "../../../access/public.ts";
@@ -8,6 +9,7 @@ import {
   Drawer,
   Pagination,
   matchesQuery,
+  pillClassName,
   useTablePage,
 } from "../../../platform/public.ts";
 import { EmployeeManageDrawer, EmployeeRoleForm } from "./Drawers.tsx";
@@ -74,6 +76,25 @@ export function EmployeePage({
       <Drawer
         isOpen={drawer !== null}
         title={drawer === null ? "" : drawer.employee.name}
+        status={
+          drawer?.mode === "view" ? (
+            <span
+              className={pillClassName(
+                drawer.employee.isLocked
+                  ? "locked"
+                  : drawer.employee.status !== "active"
+                    ? "inactive"
+                    : "active",
+              )}
+            >
+              {drawer.employee.isLocked
+                ? EMPLOYEE_LABEL.locked
+                : drawer.employee.status !== "active"
+                  ? EMPLOYEE_LABEL.inactive
+                  : EMPLOYEE_LABEL.active}
+            </span>
+          ) : undefined
+        }
         onClose={() => setDrawer(null)}
       >
         {drawer?.mode === "edit" && view ? (

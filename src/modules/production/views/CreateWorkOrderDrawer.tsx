@@ -168,76 +168,110 @@ export function CreateWorkOrderDrawer({
             </div>
           )}
           <div className="production-group">
-            <div className="production-stack">
+            <div className="inline-form">
               {isRework ? null : origin === "sales" ? (
-                <select
-                  data-testid="production-line-select"
-                  aria-label={labelFor("entity", "sales_order_line")}
-                  value={lineId}
-                  onChange={(event) => pickLine(event.target.value)}
-                >
-                  <option value="">
-                    {labelFor("action", "pick_sales_line")}
-                  </option>
-                  {lines.map((entry) => (
-                    <option key={entry.line.id} value={entry.line.id}>
-                      {`${entry.order.customerName} · ${entry.line.productName} · ${formatQuantity(entry.line.quantity, entry.line.unit)}`}
-                    </option>
-                  ))}
-                </select>
+                <label className="inline-row">
+                  <span className="inline-row__label">
+                    {labelFor("entity", "sales_order_line")}
+                  </span>
+                  <InlineField>
+                    <select
+                      className="inline-field__select"
+                      data-testid="production-line-select"
+                      aria-label={labelFor("entity", "sales_order_line")}
+                      value={lineId}
+                      onChange={(event) => pickLine(event.target.value)}
+                    >
+                      <option value="">
+                        {labelFor("action", "pick_sales_line")}
+                      </option>
+                      {lines.map((entry) => (
+                        <option key={entry.line.id} value={entry.line.id}>
+                          {`${entry.order.customerName} · ${entry.line.productName} · ${formatQuantity(entry.line.quantity, entry.line.unit)}`}
+                        </option>
+                      ))}
+                    </select>
+                  </InlineField>
+                </label>
               ) : (
-                <select
-                  data-testid="production-product-select"
-                  aria-label={labelFor("entity", "product")}
-                  value={productId}
-                  onChange={(event) => setProductId(event.target.value)}
-                >
-                  <option value="">{labelFor("action", "pick_product")}</option>
-                  {options.stockProducts.map((product) => (
-                    <option key={product.id} value={product.id}>
-                      {product.name}
-                    </option>
-                  ))}
-                </select>
+                <label className="inline-row">
+                  <span className="inline-row__label">
+                    {labelFor("entity", "product")}
+                  </span>
+                  <InlineField>
+                    <select
+                      className="inline-field__select"
+                      data-testid="production-product-select"
+                      aria-label={labelFor("entity", "product")}
+                      value={productId}
+                      onChange={(event) => setProductId(event.target.value)}
+                    >
+                      <option value="">
+                        {labelFor("action", "pick_product")}
+                      </option>
+                      {options.stockProducts.map((product) => (
+                        <option key={product.id} value={product.id}>
+                          {product.name}
+                        </option>
+                      ))}
+                    </select>
+                  </InlineField>
+                </label>
               )}
-              <InlineField>
-                <input
-                  className="inline-field__input num"
-                  data-testid="production-quantity"
-                  aria-label={labelFor("field", "quantity")}
-                  placeholder={labelFor("field", "quantity")}
-                  inputMode="decimal"
-                  value={formatGroupedInput(quantity, true)}
-                  onChange={(event) =>
-                    setQuantity(parseGroupedInput(event.target.value, true))
-                  }
-                />
-              </InlineField>
-              {showLaminate ? (
+              <label className="inline-row">
+                <span className="inline-row__label">
+                  {labelFor("field", "quantity")}
+                </span>
                 <InlineField>
                   <input
                     className="inline-field__input num"
-                    data-testid="production-create-laminate"
-                    aria-label={labelFor("field", "laminate_target")}
-                    placeholder={labelFor("field", "laminate_target")}
+                    data-testid="production-quantity"
+                    aria-label={labelFor("field", "quantity")}
+                    placeholder={labelFor("field", "quantity")}
                     inputMode="decimal"
-                    value={formatGroupedInput(laminateTarget, true)}
+                    value={formatGroupedInput(quantity, true)}
                     onChange={(event) =>
-                      setLaminateTarget(
-                        parseGroupedInput(event.target.value, true),
-                      )
+                      setQuantity(parseGroupedInput(event.target.value, true))
                     }
                   />
                 </InlineField>
+              </label>
+              {showLaminate ? (
+                <label className="inline-row">
+                  <span className="inline-row__label">
+                    {labelFor("field", "laminate_target")}
+                  </span>
+                  <InlineField>
+                    <input
+                      className="inline-field__input num"
+                      data-testid="production-create-laminate"
+                      aria-label={labelFor("field", "laminate_target")}
+                      placeholder={labelFor("field", "laminate_target")}
+                      inputMode="decimal"
+                      value={formatGroupedInput(laminateTarget, true)}
+                      onChange={(event) =>
+                        setLaminateTarget(
+                          parseGroupedInput(event.target.value, true),
+                        )
+                      }
+                    />
+                  </InlineField>
+                </label>
               ) : null}
-              <textarea
-                data-testid="production-note"
-                aria-label={noteLabel}
-                placeholder={noteLabel}
-                rows={2}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-              />
+              <label className="inline-row inline-row--top">
+                <span className="inline-row__label">{noteLabel}</span>
+                <InlineField className="inline-field--multiline">
+                  <textarea
+                    className="inline-field__textarea"
+                    data-testid="production-note"
+                    aria-label={noteLabel}
+                    placeholder={noteLabel}
+                    rows={2}
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                  />
+                </InlineField>
+              </label>
             </div>
             {error === "" ? null : (
               <p

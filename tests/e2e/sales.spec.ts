@@ -714,10 +714,10 @@ test(
     await test.step("Accountant sets the invoice number with click-to-edit", async () => {
       accountant = await newPage(browser, ACCOUNTANT_PHONE);
       await accountant.goto(`/sales?open=${rotoId}`);
-      await accountant
-        .getByTestId("sales-linked-docs")
-        .locator("summary")
-        .click();
+      await expect(accountant.getByTestId("sales-linked-docs")).toHaveAttribute(
+        "open",
+        "",
+      );
       await expect(accountant.getByTestId("sales-invoice-pill")).toContainText(
         "Nhập hóa đơn",
       );
@@ -747,10 +747,10 @@ test(
 
     await test.step("Invoice number note survives reload", async () => {
       await accountant.goto(`/sales?open=${rotoId}`);
-      await accountant
-        .getByTestId("sales-linked-docs")
-        .locator("summary")
-        .click();
+      await expect(accountant.getByTestId("sales-linked-docs")).toHaveAttribute(
+        "open",
+        "",
+      );
       await expect(accountant.getByTestId("sales-invoiced-row")).toContainText(
         "0001234",
       );
@@ -802,10 +802,10 @@ test(
         accountant.getByTestId("sales-invoiced-row"),
       ).not.toContainText("0001234");
       await accountant.goto(`/sales?open=${rotoId}`);
-      await accountant
-        .getByTestId("sales-linked-docs")
-        .locator("summary")
-        .click();
+      await expect(accountant.getByTestId("sales-linked-docs")).toHaveAttribute(
+        "open",
+        "",
+      );
       await expect(accountant.getByTestId("sales-invoice-pill")).toContainText(
         "Nhập hóa đơn",
       );

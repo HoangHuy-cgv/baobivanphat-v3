@@ -270,10 +270,7 @@ describe("sales frame projection and role gates", () => {
     expect(viewActions(sale, accountantActions).edit).toBe(true);
     expect(viewActions(startedSale, accountantActions).edit).toBe(false);
 
-    const directorActions = [
-      ...accountantActions,
-      "cancel_confirmed_order_before_child_documents",
-    ];
+    const directorActions = [...accountantActions, "cancel_confirmed_order"];
     expect(viewActions(sale, directorActions).cancelConfirmed).toBe(true);
     expect(viewActions(startedSale, directorActions).cancelConfirmed).toBe(
       false,
