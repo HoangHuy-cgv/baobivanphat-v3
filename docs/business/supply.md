@@ -58,7 +58,7 @@ Factory operates one append-only inventory ledger (`stock_ledger_entry`). Each r
 - A manual adjustment is one signed `adjustment` row whose reference resolves to the `KK-YYMM-NNN` code, and it never moves a price.
 - **Non-Negative Balance Invariant**:
   $$\text{Current Balance} \ge 0$$
-  Any transaction resulting in negative stock is refused (`400 negative_stock`).
+  Any transaction resulting in negative stock is refused (`400 negative_stock`). Concurrent postings against the same balance resolve atomically: the balance check runs again with the write, so the loser of a race is refused with the operation's normal refusal instead of driving the balance below zero.
 
 ### Stock count
 

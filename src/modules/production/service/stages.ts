@@ -2,6 +2,10 @@ import type { Env } from "../../platform/public.ts";
 import { prepareChangeStatement } from "../../platform/public.ts";
 import { listMaterials } from "../../catalog/public.ts";
 import {
+  guardedStockLedgerStatement,
+  stockLedgerStatement,
+} from "../../supply/public.ts";
+import {
   isStage,
   parseQuantityMicros,
   productUnit,
@@ -13,8 +17,8 @@ import {
 } from "../model/production.ts";
 import { isOneOf } from "../model/record.ts";
 import {
+  batchChanges,
   loadContext,
-  postMovements,
   workOrderMovement,
   type ProductionContext,
 } from "./context.ts";
@@ -126,6 +130,10 @@ export function addStageOutput(
       if (stage.stage === "accessories") accessoryCheck(context, sales, next);
       const seconds = Math.floor(Date.now() / 1000);
       const terminal = terminalOf(context.order.productGroup);
+      const stageGuard = {
+        sql: "exists (select 1 from work_order_stage where id = ? and done_at is null)",
+        params: [stage.id] as readonly unknown[],
+      };
       const ledger =
         stage.stage === terminal
           ? await lineLedgerStatements(
@@ -133,36 +141,46 @@ export function addStageOutput(
               context.order,
               { kind: "output", deltaMicros: quantityMicros },
               seconds,
+              stageGuard,
             )
           : [];
-      if (stage.stage === terminal) {
-        await postMovements(
-          env,
-          session.employeeId,
-          [
-            workOrderMovement({
-              move: "production_in",
-              materialId: null,
-              productId: context.order.productId,
-              warehouse: "van_phat",
-              unit,
-              quantityMicros,
-              workOrderId: id,
-              lineId: stage.id,
-            }),
-          ],
-          new Date(),
-        );
-      }
-      await env.DB.batch([
+      const now = new Date();
+      const results = (await env.DB.batch([
         env.DB.prepare(
-          "update work_order_stage set output_micros = ?, updated_at = ? where id = ?",
-        ).bind(next, seconds, stage.id),
+          "update work_order_stage set output_micros = output_micros + ?, updated_at = ? where id = ? and done_at is null",
+        ).bind(quantityMicros, seconds, stage.id),
         env.DB.prepare(
           "update work_order set state = 'in_progress', updated_at = ? where id = ? and state = 'ready'",
         ).bind(seconds, id),
         ...ledger,
-      ]);
+        ...(stage.stage === terminal
+          ? [
+              guardedStockLedgerStatement(
+                env,
+                session.employeeId,
+                workOrderMovement({
+                  move: "production_in",
+                  materialId: null,
+                  productId: context.order.productId,
+                  warehouse: "van_phat",
+                  unit,
+                  quantityMicros,
+                  workOrderId: id,
+                  lineId: stage.id,
+                }),
+                now,
+                stageGuard.sql,
+                ...stageGuard.params,
+              ),
+            ]
+          : []),
+      ])) as readonly { meta?: { changes?: unknown } }[];
+      if (batchChanges(results, 0) !== 1) {
+        throw new ProductionError(
+          "stage_done",
+          "a closed stage is not reported again",
+        );
+      }
       return json(
         { order: await viewOf(env, await loadContext(env, id), sales) },
         200,
@@ -238,30 +256,30 @@ export function correctStageOutput(
               seconds,
             )
           : [];
-      if (stage.stage === terminal && delta !== 0) {
-        await postMovements(
-          env,
-          session.employeeId,
-          [
-            workOrderMovement({
-              move: "production_in",
-              materialId: null,
-              productId: context.order.productId,
-              warehouse: "van_phat",
-              unit,
-              quantityMicros: delta,
-              workOrderId: id,
-              lineId: stage.id,
-            }),
-          ],
-          new Date(),
-        );
-      }
       await env.DB.batch([
         env.DB.prepare(
           "update work_order_stage set output_micros = ?, updated_at = ? where id = ?",
         ).bind(next, seconds, stage.id),
         ...ledger,
+        ...(stage.stage === terminal && delta !== 0
+          ? [
+              stockLedgerStatement(
+                env,
+                session.employeeId,
+                workOrderMovement({
+                  move: "production_in",
+                  materialId: null,
+                  productId: context.order.productId,
+                  warehouse: "van_phat",
+                  unit,
+                  quantityMicros: delta,
+                  workOrderId: id,
+                  lineId: stage.id,
+                }),
+                new Date(),
+              ),
+            ]
+          : []),
       ]);
       return json(
         {
@@ -345,12 +363,13 @@ export function completeStage(
       }
       const now = new Date();
       const seconds = Math.floor(now.getTime() / 1000);
+      const statements: D1PreparedStatement[] = [];
       if (scrap.quantityMicros > 0) {
         const materialId = await scrapMaterialFor(env, scrap.kind);
-        await postMovements(
-          env,
-          session.employeeId,
-          [
+        statements.push(
+          guardedStockLedgerStatement(
+            env,
+            session.employeeId,
             workOrderMovement({
               move: "scrap_in",
               materialId,
@@ -361,11 +380,13 @@ export function completeStage(
               workOrderId: id,
               lineId: stage.id,
             }),
-          ],
-          now,
+            now,
+            "exists (select 1 from work_order_stage where id = ? and done_at is null)",
+            stage.id,
+          ),
         );
       }
-      await env.DB.batch([
+      statements.push(
         env.DB.prepare(
           "update work_order_stage set done_at = ?, scrap_kind = ?, scrap_micros = ?, reported_by = ?, " +
             "updated_at = ? where id = ? and done_at is null",
@@ -380,7 +401,16 @@ export function completeStage(
         env.DB.prepare(
           "update work_order set state = 'in_progress', updated_at = ? where id = ? and state = 'ready'",
         ).bind(seconds, id),
-      ]);
+      );
+      const completed = (await env.DB.batch(statements)) as readonly {
+        meta?: { changes?: unknown };
+      }[];
+      if (batchChanges(completed, scrap.quantityMicros > 0 ? 1 : 0) !== 1) {
+        throw new ProductionError(
+          "stage_done",
+          "a closed stage is not reported again",
+        );
+      }
       return json(
         { order: await viewOf(env, await loadContext(env, id), sales) },
         200,

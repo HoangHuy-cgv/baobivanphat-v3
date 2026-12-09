@@ -1,0 +1,221 @@
+TLC2 Version 2026.12.06.053005 (rev: ee917f6)
+Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 90 and seed 8738680406528803995 with 4 workers on 4 cores with 1986MB heap and 64MB offheap memory [pid: 473756] (Linux 6.8.0-149-generic amd64, Ubuntu 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/huy/dev/worktrees/baobivanphat-v3-order-sx-px/.agents/skills/order-production-delivery-invariants/model/OrderProductionDelivery.tla
+Parsing file /tmp/tlc-2315497822053848811/Naturals.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-2315497822053848811/Integers.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file /tmp/tlc-2315497822053848811/TLC.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-2315497822053848811/_TLCTrace.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-2315497822053848811/Sequences.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-2315497822053848811/FiniteSets.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-2315497822053848811/TLCExt.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module OrderProductionDelivery
+*** Warnings: 1
+
+line 61, col 5 to line 61, col 11 of module OrderProductionDelivery
+
+Multiple declarations or definitions for symbol cutDone.  
+This duplicates the one at line 60, col 17 to line 60, col 23 of module OrderProductionDelivery.
+
+
+
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module OrderProductionDelivery
+Starting... (2026-12-09 02:55:37)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-09 02:55:37.
+Error: Invariant Inv is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ liveAtCheck = FALSE
+/\ stock = 4
+/\ deliv = [d1 |-> "none", d2 |-> "none"]
+/\ stageOut = 0
+/\ woCancelled = FALSE
+/\ delivered = 0
+/\ stagesDone = FALSE
+/\ openWOs = 1
+/\ pc = [ ap1 |-> "start",
+  ap2 |-> "start",
+  r1 |-> "start",
+  r2 |-> "start",
+  closer |-> "start",
+  wcancel |-> "start",
+  d1 |-> "start",
+  d2 |-> "start",
+  xcancel |-> "start" ]
+/\ finished = 0
+/\ issued = 0
+/\ cutDone = FALSE
+/\ returned = 0
+/\ ledger = 0
+/\ wo = "draft"
+/\ orderState = "sale"
+/\ cache = [ ap1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  ap2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  r1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  r2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  closer |-> [out |-> 0, led |-> 0, iss |-> 0],
+  wcancel |-> [out |-> 0, led |-> 0, iss |-> 0],
+  d1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  d2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  xcancel |-> [out |-> 0, led |-> 0, iss |-> 0] ]
+/\ frozenDeliv = 0
+
+State 2: <ApproveCheck("ap1") line 96, col 5 to line 117, col 86 of module OrderProductionDelivery>
+/\ liveAtCheck = FALSE
+/\ stock = 4
+/\ deliv = [d1 |-> "none", d2 |-> "none"]
+/\ stageOut = 0
+/\ woCancelled = FALSE
+/\ delivered = 0
+/\ stagesDone = FALSE
+/\ openWOs = 1
+/\ pc = [ ap1 |-> "issued",
+  ap2 |-> "start",
+  r1 |-> "start",
+  r2 |-> "start",
+  closer |-> "start",
+  wcancel |-> "start",
+  d1 |-> "start",
+  d2 |-> "start",
+  xcancel |-> "start" ]
+/\ finished = 0
+/\ issued = 0
+/\ cutDone = FALSE
+/\ returned = 0
+/\ ledger = 0
+/\ wo = "draft"
+/\ orderState = "sale"
+/\ cache = [ ap1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  ap2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  r1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  r2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  closer |-> [out |-> 0, led |-> 0, iss |-> 0],
+  wcancel |-> [out |-> 0, led |-> 0, iss |-> 0],
+  d1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  d2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  xcancel |-> [out |-> 0, led |-> 0, iss |-> 0] ]
+/\ frozenDeliv = 0
+
+State 3: <ApproveCheck("ap2") line 96, col 5 to line 117, col 86 of module OrderProductionDelivery>
+/\ liveAtCheck = FALSE
+/\ stock = 4
+/\ deliv = [d1 |-> "none", d2 |-> "none"]
+/\ stageOut = 0
+/\ woCancelled = FALSE
+/\ delivered = 0
+/\ stagesDone = FALSE
+/\ openWOs = 1
+/\ pc = [ ap1 |-> "issued",
+  ap2 |-> "issued",
+  r1 |-> "start",
+  r2 |-> "start",
+  closer |-> "start",
+  wcancel |-> "start",
+  d1 |-> "start",
+  d2 |-> "start",
+  xcancel |-> "start" ]
+/\ finished = 0
+/\ issued = 0
+/\ cutDone = FALSE
+/\ returned = 0
+/\ ledger = 0
+/\ wo = "draft"
+/\ orderState = "sale"
+/\ cache = [ ap1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  ap2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  r1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  r2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  closer |-> [out |-> 0, led |-> 0, iss |-> 0],
+  wcancel |-> [out |-> 0, led |-> 0, iss |-> 0],
+  d1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  d2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  xcancel |-> [out |-> 0, led |-> 0, iss |-> 0] ]
+/\ frozenDeliv = 0
+
+State 4: <ApproveIssue("ap1") line 120, col 5 to line 127, col 60 of module OrderProductionDelivery>
+/\ liveAtCheck = FALSE
+/\ stock = 1
+/\ deliv = [d1 |-> "none", d2 |-> "none"]
+/\ stageOut = 0
+/\ woCancelled = FALSE
+/\ delivered = 0
+/\ stagesDone = FALSE
+/\ openWOs = 1
+/\ pc = [ ap1 |-> "claimed",
+  ap2 |-> "issued",
+  r1 |-> "start",
+  r2 |-> "start",
+  closer |-> "start",
+  wcancel |-> "start",
+  d1 |-> "start",
+  d2 |-> "start",
+  xcancel |-> "start" ]
+/\ finished = 0
+/\ issued = 3
+/\ cutDone = FALSE
+/\ returned = 0
+/\ ledger = 0
+/\ wo = "draft"
+/\ orderState = "sale"
+/\ cache = [ ap1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  ap2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  r1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  r2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  closer |-> [out |-> 0, led |-> 0, iss |-> 0],
+  wcancel |-> [out |-> 0, led |-> 0, iss |-> 0],
+  d1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  d2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  xcancel |-> [out |-> 0, led |-> 0, iss |-> 0] ]
+/\ frozenDeliv = 0
+
+State 5: <ApproveIssue("ap2") line 120, col 5 to line 127, col 60 of module OrderProductionDelivery>
+/\ liveAtCheck = FALSE
+/\ stock = -2
+/\ deliv = [d1 |-> "none", d2 |-> "none"]
+/\ stageOut = 0
+/\ woCancelled = FALSE
+/\ delivered = 0
+/\ stagesDone = FALSE
+/\ openWOs = 1
+/\ pc = [ ap1 |-> "claimed",
+  ap2 |-> "claimed",
+  r1 |-> "start",
+  r2 |-> "start",
+  closer |-> "start",
+  wcancel |-> "start",
+  d1 |-> "start",
+  d2 |-> "start",
+  xcancel |-> "start" ]
+/\ finished = 0
+/\ issued = 6
+/\ cutDone = FALSE
+/\ returned = 0
+/\ ledger = 0
+/\ wo = "draft"
+/\ orderState = "sale"
+/\ cache = [ ap1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  ap2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  r1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  r2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  closer |-> [out |-> 0, led |-> 0, iss |-> 0],
+  wcancel |-> [out |-> 0, led |-> 0, iss |-> 0],
+  d1 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  d2 |-> [out |-> 0, led |-> 0, iss |-> 0],
+  xcancel |-> [out |-> 0, led |-> 0, iss |-> 0] ]
+/\ frozenDeliv = 0
+
+683 states generated, 321 distinct states found, 234 states left on queue.
+The depth of the complete state graph search is 5.
+Finished in 00s at (2026-12-09 02:55:37)
+Trace exploration spec path: model/OrderProductionDelivery_TTrace_1796784937.tla

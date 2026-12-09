@@ -159,19 +159,33 @@ export async function confirmOrder(
     if (gate) return fail(new SalesError(gate, gate));
 
     const now = new Date();
+    const at = Math.floor(now.getTime() / 1000);
     const resolvedDesign =
       bundle.order.designFileKey === null && lockFileKey !== null
         ? { designFileKey: lockFileKey, designFileAt: now }
         : {};
-    await dbFor(env)
-      .update(salesOrder)
-      .set({
-        ...resolvedDesign,
-        paymentMode: customer.paymentMode,
-        state: "sale",
-        updatedAt: now,
-      })
-      .where(eq(salesOrder.id, bundle.order.id));
+    const confirmed = (await env.DB.prepare(
+      "update sales_order set state = 'sale', payment_mode = ?, updated_at = ? where id = ? and state = 'draft'",
+    )
+      .bind(customer.paymentMode, at, bundle.order.id)
+      .run()) as unknown as { meta?: { changes?: unknown } };
+    if (Number(confirmed?.meta?.changes ?? 0) !== 1) {
+      return fail(
+        new SalesError(
+          "invalid_order_state",
+          "only a draft confirms straight to sale",
+        ),
+      );
+    }
+    if (resolvedDesign.designFileKey !== undefined) {
+      await dbFor(env)
+        .update(salesOrder)
+        .set({
+          designFileKey: resolvedDesign.designFileKey,
+          designFileAt: resolvedDesign.designFileAt,
+        })
+        .where(eq(salesOrder.id, bundle.order.id));
+    }
     const changes: {
       field: string;
       before: string | null;
