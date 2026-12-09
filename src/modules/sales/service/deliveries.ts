@@ -9,14 +9,16 @@ import {
 } from "../../platform/public.ts";
 import {
   assertStockCovers,
+  guardedStockLedgerStatement,
+  isLedgerGuardAbort,
   printOutstandingMicros,
-  stockLedgerStatement,
   type StockMovement,
 } from "../../supply/public.ts";
 import {
   deliveryLineFacts,
   deliveryLineRefusal,
   deliveryPaymentRefusal,
+  deliverySource,
   deliveryStateRefusal,
   deliveryWaitingForAccessories,
   deliverableMicros,
@@ -522,6 +524,72 @@ function buildDeliveryMovements(
   }));
 }
 
+/**
+ * Re-evaluates one line's deliverability inside the posting batch, so two
+ * notes racing the same produced output resolve to a single winner.
+ * `selfDeliveryId` excludes the note being posted from the delivered sums.
+ */
+export function deliverableGuardSql(input: {
+  source: DeliverySource;
+  silk: boolean;
+  orderId: string;
+  lineId: string;
+  orderedMicros: number;
+  quantityMicros: number;
+  selfDeliveryId: string;
+}): { sql: string; params: readonly unknown[] } {
+  const deliveredSum =
+    "coalesce((select sum(dl.quantity_micros) from delivery_line dl join delivery d " +
+    "on d.id = dl.delivery_id where d.state = 'delivery_done' and d.is_return = 0 " +
+    "and dl.sales_order_line_id = ? and dl.delivery_id <> ?), 0)";
+  if (input.silk) {
+    return {
+      sql:
+        "(coalesce((select sum(pl.returned_micros) from print_job_line pl join print_job pj " +
+        "on pj.id = pl.print_job_id where pj.state <> 'cancel' and pl.sales_order_id = ? " +
+        "and pl.sales_order_line_id = ?), 0) - " +
+        deliveredSum +
+        " >= ? and not exists (select 1 from print_job_line pl join print_job pj " +
+        "on pj.id = pl.print_job_id where pj.state <> 'cancel' and pl.sales_order_id = ? " +
+        "and (pl.sent_micros - pl.returned_micros - pl.damaged_micros) > 0))",
+      params: [
+        input.orderId,
+        input.lineId,
+        input.lineId,
+        input.selfDeliveryId,
+        input.quantityMicros,
+        input.orderId,
+      ],
+    };
+  }
+  if (input.source === "production") {
+    return {
+      sql:
+        "(coalesce((select produced_micros from sales_line_ledger where sales_order_line_id = ?), 0) - " +
+        deliveredSum +
+        " >= ?)",
+      params: [
+        input.lineId,
+        input.lineId,
+        input.selfDeliveryId,
+        input.quantityMicros,
+      ],
+    };
+  }
+  return {
+    sql:
+      "(? = ? and coalesce((select sum(dl.quantity_micros) from delivery_line dl join delivery d " +
+      "on d.id = dl.delivery_id where d.state = 'delivery_done' and d.is_return = 0 " +
+      "and dl.sales_order_line_id = ? and dl.delivery_id <> ?), 0) = 0)",
+    params: [
+      input.quantityMicros,
+      input.orderedMicros,
+      input.lineId,
+      input.selfDeliveryId,
+    ],
+  };
+}
+
 export async function createDeliveryDraft(
   env: Env,
   employeeId: string,
@@ -633,10 +701,29 @@ export async function createAndConfirmDelivery(
     at: now,
   });
   const at = Math.floor(now.getTime() / 1000);
+  const lineGuards = parsed.map((entry) =>
+    deliverableGuardSql({
+      source: deliverySource(entry.line),
+      silk: entry.line.printType === "silk_screen",
+      orderId: bundle.order.id,
+      lineId: entry.line.id,
+      orderedMicros: entry.line.quantityMicros,
+      quantityMicros: entry.quantityMicros,
+      selfDeliveryId: id,
+    }),
+  );
+  const postingGuard =
+    "exists (select 1 from sales_order where id = ? and state = 'sale')" +
+    lineGuards.map((guard) => ` and (${guard.sql})`).join("");
+  const postingParams: unknown[] = [
+    bundle.order.id,
+    ...lineGuards.flatMap((guard) => guard.params),
+  ];
   const deliveryStmt = env.DB.prepare(
     "insert into delivery (id, code, sales_order_id, state, is_return, return_against, return_reason, " +
       "photo_key, photo_uploaded_by, posted_by, posted_at, created_by, created_at, updated_at) " +
-      "values (?, ?, ?, 'delivery_draft', 0, null, null, ?, ?, null, null, ?, ?, ?)",
+      "select ?, ?, ?, 'delivery_draft', 0, null, null, ?, ?, null, null, ?, ?, ? where " +
+      postingGuard,
   ).bind(
     id,
     allocated.code,
@@ -646,11 +733,13 @@ export async function createAndConfirmDelivery(
     employeeId,
     at,
     at,
+    ...postingParams,
   );
   const lineStmts = deliveryLines.map((line) =>
     env.DB.prepare(
       "insert into delivery_line (id, delivery_id, sales_order_line_id, product_id, quantity_micros, unit_price, created_at) " +
-        "values (?, ?, ?, ?, ?, ?, ?)",
+        "select ?, ?, ?, ?, ?, ?, ? where " +
+        postingGuard,
     ).bind(
       line.id,
       id,
@@ -659,16 +748,42 @@ export async function createAndConfirmDelivery(
       line.quantityMicros,
       line.unitPrice,
       at,
+      ...postingParams,
     ),
   );
   const postStmt = env.DB.prepare(
     "update delivery set state = 'delivery_done', posted_by = ?, posted_at = ?, updated_at = ? " +
-      "where id = ? and state = 'delivery_draft'",
-  ).bind(employeeId, at, at, id);
+      "where id = ? and state = 'delivery_draft' and " +
+      postingGuard,
+  ).bind(employeeId, at, at, id, ...postingParams);
   const movementStmts = movements.map((movement) =>
-    stockLedgerStatement(env, employeeId, movement, now),
+    guardedStockLedgerStatement(
+      env,
+      employeeId,
+      movement,
+      now,
+      postingGuard,
+      ...postingParams,
+    ),
   );
-  await env.DB.batch([deliveryStmt, ...lineStmts, postStmt, ...movementStmts]);
+  let posted: readonly { meta?: { changes?: unknown } }[] | undefined;
+  try {
+    posted = (await env.DB.batch([
+      deliveryStmt,
+      ...lineStmts,
+      postStmt,
+      ...movementStmts,
+    ])) as readonly { meta?: { changes?: unknown } }[];
+  } catch (error) {
+    if (!isLedgerGuardAbort(error)) throw error;
+  }
+  if (Number(posted?.[0]?.meta?.changes ?? 0) !== 1) {
+    await validateDraftLines(env, bundle.order.id, input.lines);
+    throw new SalesError(
+      "invalid_quantity",
+      "a concurrent note consumed the deliverable quantity",
+    );
+  }
   return readDeliveryRecord(env, id);
 }
 
@@ -811,23 +926,86 @@ export async function confirmDelivery(
   await assertStockCovers(env, movements);
 
   const at = Math.floor(now.getTime() / 1000);
-  const claim = (await env.DB.prepare(
-    "update delivery set state = 'delivery_done', posted_by = ?, posted_at = ?, updated_at = ? " +
-      "where id = ? and state = 'delivery_draft'",
-  )
-    .bind(employeeId, at, at, current.id)
-    .run()) as unknown as { meta?: { changes?: unknown } };
-  if (Number(claim?.meta?.changes ?? 0) !== 1) {
+  const lineGuards = current.lines.map((line) => {
+    const sold = orderLines.get(line.salesOrderLineId);
+    if (sold === undefined) {
+      throw new SalesError(
+        "line_not_found",
+        `${line.salesOrderLineId} is not a line of the order`,
+      );
+    }
+    return deliverableGuardSql({
+      source: deliverySource(sold),
+      silk: sold.printType === "silk_screen",
+      orderId: current.salesOrderId,
+      lineId: line.salesOrderLineId,
+      orderedMicros: sold.quantityMicros,
+      quantityMicros: line.quantityMicros,
+      selfDeliveryId: current.id,
+    });
+  });
+  const postingGuard =
+    "exists (select 1 from delivery where id = ? and state = 'delivery_draft')" +
+    " and exists (select 1 from sales_order where id = ? and state = 'sale')" +
+    lineGuards.map((guard) => ` and (${guard.sql})`).join("");
+  const postingParams: unknown[] = [
+    current.id,
+    current.salesOrderId,
+    ...lineGuards.flatMap((guard) => guard.params),
+  ];
+  let posted: readonly { meta?: { changes?: unknown } }[] | undefined;
+  try {
+    posted = (await env.DB.batch([
+      ...movements.map((movement) =>
+        guardedStockLedgerStatement(
+          env,
+          employeeId,
+          movement,
+          now,
+          postingGuard,
+          ...postingParams,
+        ),
+      ),
+      env.DB.prepare(
+        "update delivery set state = 'delivery_done', posted_by = ?, posted_at = ?, updated_at = ? " +
+          "where id = ? and state = 'delivery_draft' and " +
+          postingGuard,
+      ).bind(employeeId, at, at, current.id, ...postingParams),
+    ])) as readonly { meta?: { changes?: unknown } }[];
+  } catch (error) {
+    if (!isLedgerGuardAbort(error)) throw error;
+  }
+  if (Number(posted?.[movements.length]?.meta?.changes ?? 0) !== 1) {
+    const reread = await readDeliveryRecord(env, current.id);
+    if (reread.state === "delivery_done") {
+      throw new SalesError(
+        "invalid_voucher_state",
+        `${current.code} is already posted`,
+      );
+    }
+    if (reread.state !== "delivery_draft") {
+      throw new SalesError(
+        "invalid_voucher_state",
+        `${current.code} is no longer postable`,
+      );
+    }
+    const fresh = await loadBundle(env, current.salesOrderId);
+    if (fresh === null || fresh.order.state !== "sale") {
+      throw new SalesError(
+        "invalid_order_state",
+        "a delivery posts only against a sale order",
+      );
+    }
+    await assertDeliveryAllowed(
+      env,
+      current.salesOrderId,
+      current.lines.map((line) => line.salesOrderLineId),
+    );
     throw new SalesError(
-      "invalid_voucher_state",
-      `${current.code} is already posted`,
+      "invalid_quantity",
+      "a concurrent note consumed the deliverable quantity",
     );
   }
-  await env.DB.batch(
-    movements.map((movement) =>
-      stockLedgerStatement(env, employeeId, movement, now),
-    ),
-  );
   return readDeliveryRecord(env, current.id);
 }
 
@@ -845,10 +1023,18 @@ export async function cancelDeliveryDraft(
   if (refusal !== null) {
     throw new SalesError(refusal, "only a draft delivery cancels");
   }
-  await dbFor(env)
-    .update(delivery)
-    .set({ state: "cancel", updatedAt: now })
-    .where(eq(delivery.id, deliveryId));
+  const at = Math.floor(now.getTime() / 1000);
+  const cancelled = (await env.DB.prepare(
+    "update delivery set state = 'cancel', updated_at = ? where id = ? and state = 'delivery_draft'",
+  )
+    .bind(at, deliveryId)
+    .run()) as unknown as { meta?: { changes?: unknown } };
+  if (Number(cancelled?.meta?.changes ?? 0) !== 1) {
+    throw new SalesError(
+      "invalid_voucher_state",
+      "only a draft delivery cancels",
+    );
+  }
   return readDeliveryRecord(env, deliveryId);
 }
 

@@ -1,14 +1,11 @@
-import { eq } from "drizzle-orm";
-
 import { labelFor } from "../../../labels/index.ts";
 import {
   readPaidAmountsForOrders,
   unlinkDraftOrderAllocations,
 } from "../../cash/public.ts";
 import { isInputError, recordFields, type Env } from "../../platform/public.ts";
-import { salesOrder } from "../schema.ts";
 import { SalesError } from "../model/order.ts";
-import { dbFor, fail, reloadOrder, scopedBundle } from "./orders.ts";
+import { fail, reloadOrder, scopedBundle } from "./orders.ts";
 import {
   allowed,
   forbidden,
@@ -54,16 +51,22 @@ export async function cancelDraft(
         ),
       );
     }
+    const closed = (await env.DB.prepare(
+      "update sales_order set state = 'cancel', updated_at = ? where id = ? and state = 'draft'",
+    )
+      .bind(Math.floor(Date.now() / 1000), bundle.order.id)
+      .run()) as unknown as { meta?: { changes?: unknown } };
+    if (Number(closed?.meta?.changes ?? 0) !== 1) {
+      return fail(
+        new SalesError("invalid_order_state", "only a draft closes this way"),
+      );
+    }
     await unlinkDraftOrderAllocations(
       env,
       session.actor,
       bundle.order.id,
       bundle.order.code,
     );
-    await dbFor(env)
-      .update(salesOrder)
-      .set({ state: "cancel", updatedAt: new Date() })
-      .where(eq(salesOrder.id, bundle.order.id));
     await recordFields(env, session.actor, "sales_order", bundle.order.id, [
       { field: "state", before: "draft", after: "cancel" },
     ]);
@@ -109,10 +112,38 @@ export async function cancelConfirmed(
       raw !== null && typeof raw.reason === "string" && raw.reason.trim() !== ""
         ? raw.reason.trim()
         : null;
-    await dbFor(env)
-      .update(salesOrder)
-      .set({ state: "cancel", updatedAt: new Date() })
-      .where(eq(salesOrder.id, bundle.order.id));
+    const cancelled = (await env.DB.prepare(
+      "update sales_order set state = 'cancel', updated_at = ? where id = ? and state = 'sale' " +
+        "and not exists (select 1 from work_order where sales_order_id = ? and state in ('draft', 'ready', 'in_progress')) " +
+        "and not exists (select 1 from delivery where sales_order_id = ? and state in ('delivery_draft', 'delivery_done')) " +
+        "and not exists (select 1 from purchase_order where sales_order_id = ? and cancelled_at is null) " +
+        "and not exists (select 1 from print_job_line where sales_order_id = ? and print_job_id in " +
+        "(select id from print_job where state <> 'cancel'))",
+    )
+      .bind(
+        Math.floor(Date.now() / 1000),
+        bundle.order.id,
+        bundle.order.id,
+        bundle.order.id,
+        bundle.order.id,
+        bundle.order.id,
+      )
+      .run()) as unknown as { meta?: { changes?: unknown } };
+    if (Number(cancelled?.meta?.changes ?? 0) !== 1) {
+      const reread = await scopedBundle(env, session, orderId);
+      if (reread.kind !== "missing" && reread.kind !== "outside") {
+        const live = reread.bundle.order.liveChildren;
+        if (live.length > 0) {
+          return json({ error: "live_children", children: live }, 409);
+        }
+      }
+      return fail(
+        new SalesError(
+          "invalid_order_state",
+          "only a confirmed order without live children cancels",
+        ),
+      );
+    }
     await recordFields(
       env,
       session.actor,

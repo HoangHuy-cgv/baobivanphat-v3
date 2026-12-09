@@ -50,6 +50,7 @@ export {
 } from "./service/orders.ts";
 export {
   readLineProduction,
+  recordLineProductionDeltaStatement,
   recordLineProductionStatement,
 } from "./service/line-ledger.ts";
 export {

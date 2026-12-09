@@ -21,3 +21,6 @@ scratch/
 
 # Local lint/format caches from `pnpm lint` and prettier --check --cache.
 .eslintcache
+
+# TLA+ scratch state dumps from TLC runs (per-skill output, never tracked).
+.agents/skills/*/states/

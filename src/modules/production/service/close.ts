@@ -2,7 +2,11 @@ import type { Env } from "../../platform/public.ts";
 import type { StockUnit } from "../../supply/public.ts";
 import { proratedRequirement, unusedMicros } from "../model/production.ts";
 import { producedMicrosOf } from "./board.ts";
-import { workOrderMovement, type ProductionContext } from "./context.ts";
+import {
+  guardedIssueStatement,
+  workOrderMovement,
+  type ProductionContext,
+} from "./context.ts";
 import { lineLedgerStatements } from "./ledger.ts";
 
 type ReturnLine = {
@@ -55,28 +59,6 @@ function returnLines(
   return lines;
 }
 
-function returnStatement(
-  env: Env,
-  id: string,
-  line: ReturnLine,
-  createdBy: string,
-  seconds: number,
-) {
-  return env.DB.prepare(
-    "insert into work_order_issue (id, work_order_id, kind, material_id, product_id, unit, quantity_micros, note, created_by, created_at) " +
-      "values (?, ?, 'issue_return', ?, ?, ?, ?, null, ?, ?)",
-  ).bind(
-    crypto.randomUUID(),
-    id,
-    line.materialId,
-    line.productId,
-    line.unit,
-    -line.quantityMicros,
-    createdBy,
-    seconds,
-  );
-}
-
 export async function closeOrderPlan(
   env: Env,
   context: ProductionContext,
@@ -85,17 +67,25 @@ export async function closeOrderPlan(
     producedMicros: number;
     createdBy: string;
     seconds: number;
+    precondition: { sql: string; params: readonly unknown[] };
   },
 ): Promise<{
   movements: ReturnType<typeof workOrderMovement>[];
   statements: D1PreparedStatement[];
+  claimIndex: number;
+  guard: { sql: string; params: readonly unknown[] };
 }> {
   const returns = returnLines(context, input.producedMicros);
-  const ledger = await lineLedgerStatements(
+  const guard = {
+    sql: `exists (select 1 from work_order where ${input.precondition.sql})`,
+    params: input.precondition.params,
+  };
+  const ledger = lineLedgerStatements(
     env,
     context.order,
     { kind: "close" },
     input.seconds,
+    guard,
   );
   const movements = returns.map((line) =>
     workOrderMovement({
@@ -111,30 +101,42 @@ export async function closeOrderPlan(
   );
   const statements: D1PreparedStatement[] = [
     ...returns.map((line) =>
-      returnStatement(
+      guardedIssueStatement(
         env,
-        context.order.id,
-        line,
-        input.createdBy,
-        input.seconds,
+        {
+          workOrderId: context.order.id,
+          kind: "issue_return",
+          materialId: line.materialId,
+          productId: line.productId,
+          unit: line.unit,
+          quantityMicros: -line.quantityMicros,
+          createdBy: input.createdBy,
+          seconds: input.seconds,
+        },
+        guard,
       ),
     ),
+    ...ledger,
   ];
   if (input.state === "done") {
     statements.push(
       env.DB.prepare(
-        "update work_order set state = 'done', done_at = ?, updated_at = ? where id = ?",
-      ).bind(input.seconds, input.seconds, context.order.id),
+        `update work_order set state = 'done', done_at = ?, updated_at = ? where ${input.precondition.sql}`,
+      ).bind(input.seconds, input.seconds, ...input.precondition.params),
     );
   } else {
     statements.push(
       env.DB.prepare(
-        "update work_order set state = 'cancel', updated_at = ? where id = ?",
-      ).bind(input.seconds, context.order.id),
+        `update work_order set state = 'cancel', updated_at = ? where ${input.precondition.sql}`,
+      ).bind(input.seconds, ...input.precondition.params),
     );
   }
-  statements.push(...ledger);
-  return { movements, statements };
+  return {
+    movements,
+    statements,
+    claimIndex: returns.length + ledger.length,
+    guard,
+  };
 }
 
 export function closeProducedMicros(context: ProductionContext): number {

@@ -11,6 +11,11 @@ import {
 import type { StockUnit } from "../../supply/public.ts";
 import { toQuantity } from "../../supply/public.ts";
 import {
+  guardedStockLedgerStatement,
+  isLedgerGuardAbort,
+  stockLedgerStatement,
+} from "../../supply/public.ts";
+import {
   allStagesDone,
   parseQuantityMicros,
   productUnit,
@@ -32,9 +37,11 @@ import {
 import { closeOrderPlan, closeProducedMicros } from "./close.ts";
 import {
   assertIssueCovered,
+  batchChanges,
+  guardedIssueStatement,
   loadContext,
-  postMovements,
   workOrderMovement,
+  workOrderStateGuard,
   type ProductionContext,
 } from "./context.ts";
 import { lineLedgerStatements } from "./ledger.ts";
@@ -506,43 +513,69 @@ export function approveWorkOrder(
       );
       const now = new Date();
       const seconds = Math.floor(now.getTime() / 1000);
-      await postMovements(
-        env,
-        session.employeeId,
-        context.materials.map((line) =>
-          workOrderMovement({
-            move: "issue",
-            materialId: line.materialId,
-            productId: line.productId,
-            warehouse: "van_phat",
-            unit: line.unit,
-            quantityMicros: -line.quantityMicros,
-            workOrderId: id,
-            lineId: line.id,
-          }),
-        ),
-        now,
+      const guard = workOrderStateGuard(id, ["draft"]);
+      const movements = context.materials.map((line) =>
+        workOrderMovement({
+          move: "issue",
+          materialId: line.materialId,
+          productId: line.productId,
+          warehouse: "van_phat",
+          unit: line.unit,
+          quantityMicros: -line.quantityMicros,
+          workOrderId: id,
+          lineId: line.id,
+        }),
       );
-      await env.DB.batch([
-        ...context.materials.map((line) =>
-          env.DB.prepare(
-            "insert into work_order_issue (id, work_order_id, kind, material_id, product_id, unit, quantity_micros, note, created_by, created_at) " +
-              "values (?, ?, 'issue', ?, ?, ?, ?, null, ?, ?)",
-          ).bind(
-            crypto.randomUUID(),
-            id,
-            line.materialId,
-            line.productId,
-            line.unit,
-            line.quantityMicros,
-            session.employeeId,
-            seconds,
+      let results: readonly { meta?: { changes?: unknown } }[] | undefined;
+      try {
+        results = (await env.DB.batch([
+          ...movements.map((movement) =>
+            guardedStockLedgerStatement(
+              env,
+              session.employeeId,
+              movement,
+              now,
+              guard.sql,
+              ...guard.params,
+            ),
           ),
-        ),
-        env.DB.prepare(
-          "update work_order set state = 'ready', approved_at = ?, updated_at = ? where id = ?",
-        ).bind(seconds, seconds, id),
-      ]);
+          ...context.materials.map((line) =>
+            guardedIssueStatement(
+              env,
+              {
+                workOrderId: id,
+                kind: "issue",
+                materialId: line.materialId,
+                productId: line.productId,
+                unit: line.unit,
+                quantityMicros: line.quantityMicros,
+                createdBy: session.employeeId,
+                seconds,
+              },
+              guard,
+            ),
+          ),
+          env.DB.prepare(
+            "update work_order set state = 'ready', approved_at = ?, updated_at = ? where id = ? and state = 'draft'",
+          ).bind(seconds, seconds, id),
+        ])) as readonly { meta?: { changes?: unknown } }[];
+      } catch (error) {
+        if (isLedgerGuardAbort(error)) {
+          throw new ProductionError(
+            "insufficient_raw_material",
+            "the stock balance cannot cover the material issue",
+          );
+        }
+        throw error;
+      }
+      if (
+        batchChanges(results, movements.length + context.materials.length) !== 1
+      ) {
+        throw new ProductionError(
+          "invalid_work_order_state",
+          "only a draft work order is approved",
+        );
+      }
       return json(
         {
           order: await viewOf(
@@ -608,39 +641,43 @@ export function issueMaterial(
         ],
         "negative_stock",
       );
-      await postMovements(
-        env,
-        session.employeeId,
-        [
-          workOrderMovement({
-            move: "issue",
+      const movement = workOrderMovement({
+        move: "issue",
+        materialId,
+        productId,
+        warehouse: "van_phat",
+        unit,
+        quantityMicros: -quantityMicros,
+        workOrderId: id,
+        lineId: null,
+      });
+      try {
+        await env.DB.batch([
+          stockLedgerStatement(env, session.employeeId, movement, now),
+          env.DB.prepare(
+            "insert into work_order_issue (id, work_order_id, kind, material_id, product_id, unit, quantity_micros, note, created_by, created_at) " +
+              "values (?, ?, 'issue', ?, ?, ?, ?, ?, ?, ?)",
+          ).bind(
+            crypto.randomUUID(),
+            id,
             materialId,
             productId,
-            warehouse: "van_phat",
             unit,
-            quantityMicros: -quantityMicros,
-            workOrderId: id,
-            lineId: null,
-          }),
-        ],
-        now,
-      );
-      await env.DB.prepare(
-        "insert into work_order_issue (id, work_order_id, kind, material_id, product_id, unit, quantity_micros, note, created_by, created_at) " +
-          "values (?, ?, 'issue', ?, ?, ?, ?, ?, ?, ?)",
-      )
-        .bind(
-          crypto.randomUUID(),
-          id,
-          materialId,
-          productId,
-          unit,
-          quantityMicros,
-          optionalText(body.note),
-          session.employeeId,
-          Math.floor(now.getTime() / 1000),
-        )
-        .run();
+            quantityMicros,
+            optionalText(body.note),
+            session.employeeId,
+            Math.floor(now.getTime() / 1000),
+          ),
+        ]);
+      } catch (error) {
+        if (isLedgerGuardAbort(error)) {
+          throw new ProductionError(
+            "negative_stock",
+            "the movement would drive the stock balance below zero",
+          );
+        }
+        throw error;
+      }
       return json(
         {
           order: await viewOf(
@@ -688,9 +725,32 @@ export function closeWorkOrder(
         producedMicros: closeProducedMicros(context),
         createdBy: session.employeeId,
         seconds,
+        precondition: {
+          sql: "id = ? and state in ('ready', 'in_progress')",
+          params: [id],
+        },
       });
-      await postMovements(env, session.employeeId, plan.movements, now);
-      await env.DB.batch(plan.statements);
+      const results = (await env.DB.batch([
+        ...plan.movements.map((movement) =>
+          guardedStockLedgerStatement(
+            env,
+            session.employeeId,
+            movement,
+            now,
+            plan.guard.sql,
+            ...plan.guard.params,
+          ),
+        ),
+        ...plan.statements,
+      ])) as readonly { meta?: { changes?: unknown } }[];
+      if (
+        batchChanges(results, plan.movements.length + plan.claimIndex) !== 1
+      ) {
+        throw new ProductionError(
+          "invalid_work_order_state",
+          "only a running work order closes",
+        );
+      }
       return json(
         {
           order: await viewOf(
@@ -734,9 +794,35 @@ export function cancelWorkOrder(
         producedMicros: 0,
         createdBy: session.employeeId,
         seconds,
+        precondition: {
+          sql:
+            "id = ? and (state = 'draft' or (state = 'ready' and not exists " +
+            "(select 1 from work_order_stage where work_order_id = ? and " +
+            "(output_micros <> 0 or done_at is not null))))",
+          params: [id, id],
+        },
       });
-      await postMovements(env, session.employeeId, plan.movements, now);
-      await env.DB.batch(plan.statements);
+      const cancelled = (await env.DB.batch([
+        ...plan.movements.map((movement) =>
+          guardedStockLedgerStatement(
+            env,
+            session.employeeId,
+            movement,
+            now,
+            plan.guard.sql,
+            ...plan.guard.params,
+          ),
+        ),
+        ...plan.statements,
+      ])) as readonly { meta?: { changes?: unknown } }[];
+      if (
+        batchChanges(cancelled, plan.movements.length + plan.claimIndex) !== 1
+      ) {
+        throw new ProductionError(
+          "work_order_has_output",
+          "a work order cancels in draft, or in ready before any stage reports output",
+        );
+      }
       return json(
         {
           order: await viewOf(

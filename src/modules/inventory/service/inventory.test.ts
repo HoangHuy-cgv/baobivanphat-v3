@@ -147,6 +147,18 @@ function ledger(input: {
   );
 }
 
+function seedLegacyNegativeLedger(input: {
+  materialId?: string | null;
+  productId?: string | null;
+  warehouse?: string;
+  unit: string;
+  micros: number;
+  move?: string;
+}): void {
+  db.exec("DROP TRIGGER IF EXISTS stock_ledger_entry_nonnegative");
+  ledger({ ...input, referenceType: "receipt", referenceId: "legacy" });
+}
+
 function purchaseOrder(input: {
   id: string;
   unit: string;
@@ -924,7 +936,7 @@ describe("direct adjustment", () => {
 
   it("refuses a count on a negative ledger balance", async () => {
     material("m-1", "Mang PET", "meter");
-    ledger({
+    seedLegacyNegativeLedger({
       materialId: "m-1",
       unit: "meter",
       micros: -5_000_000,

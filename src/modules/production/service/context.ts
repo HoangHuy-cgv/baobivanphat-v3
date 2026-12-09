@@ -6,7 +6,6 @@ import {
   type CatalogProduct,
 } from "../../catalog/public.ts";
 import {
-  appendStockMovements,
   stockBalanceMicros,
   type StockMovement,
   type StockUnit,
@@ -150,12 +149,64 @@ export function workOrderMovement(input: {
   };
 }
 
-export async function postMovements(
+/**
+ * Matches the work order only while it still sits in one of the given
+ * states. Conditional writes carrying this guard land for exactly one
+ * racing claim, so the loser's batch changes nothing.
+ */
+export function workOrderStateGuard(
+  id: string,
+  states: readonly [string, ...string[]],
+): { sql: string; params: readonly unknown[] } {
+  return {
+    sql: `exists (select 1 from work_order where id = ? and state in (${states.map(() => "?").join(", ")}))`,
+    params: [id, ...states],
+  };
+}
+
+/**
+ * Builds a `work_order_issue` insert that lands only while the guard still
+ * holds inside the same batch.
+ */
+export function guardedIssueStatement(
   env: Env,
-  createdBy: string,
-  movements: readonly StockMovement[],
-  at: Date,
-): Promise<void> {
-  if (movements.length === 0) return;
-  await appendStockMovements(env, createdBy, movements, at);
+  row: {
+    workOrderId: string;
+    kind: "issue" | "issue_return";
+    materialId: string;
+    productId: string | null;
+    unit: StockUnit;
+    quantityMicros: number;
+    createdBy: string;
+    seconds: number;
+  },
+  guard: { sql: string; params: readonly unknown[] },
+): D1PreparedStatement {
+  return env.DB.prepare(
+    "insert into work_order_issue (id, work_order_id, kind, material_id, product_id, unit, quantity_micros, note, created_by, created_at) " +
+      "select ?, ?, ?, ?, ?, ?, ?, null, ?, ? where " +
+      guard.sql,
+  ).bind(
+    crypto.randomUUID(),
+    row.workOrderId,
+    row.kind,
+    row.materialId,
+    row.productId,
+    row.unit,
+    row.quantityMicros,
+    row.createdBy,
+    row.seconds,
+    ...guard.params,
+  );
+}
+
+/**
+ * Reports how many rows the Nth statement of a batch changed, so a lost
+ * conditional claim surfaces as a refusal instead of a silent overwrite.
+ */
+export function batchChanges(
+  results: readonly { meta?: { changes?: unknown } }[] | undefined,
+  index: number,
+): number {
+  return Number(results?.[index]?.meta?.changes ?? 0);
 }

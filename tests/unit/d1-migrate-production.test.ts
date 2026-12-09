@@ -52,6 +52,7 @@ const NEWEST = [
   "0060_invoice_number_note.sql",
   "0061_supplier_catalog_cleanup.sql",
   "0062_blowing_film_sale_invoice.sql",
+  "0063_stock_nonnegative_trigger.sql",
 ] as const;
 
 const QUERY_0030 =

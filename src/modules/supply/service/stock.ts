@@ -81,6 +81,14 @@ function keyOf(
   return `${movement.materialId ?? ""}|${movement.productId ?? ""}|${movement.warehouse}`;
 }
 
+/**
+ * Reports whether a write failure came from the `stock_ledger_entry_nonnegative`
+ * guard, meaning a concurrent movement consumed the balance first.
+ */
+export function isLedgerGuardAbort(error: unknown): boolean {
+  return error instanceof Error && error.message.includes("stock_nonnegative");
+}
+
 export async function assertStockCovers(
   env: Env,
   movements: readonly StockMovement[],
@@ -130,7 +138,33 @@ export function stockLedgerStatement(
 ) {
   return env.DB.prepare(
     "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-  ).bind(
+  ).bind(...ledgerInsertParams(createdBy, movement, now));
+}
+
+/**
+ * Builds a ledger insert that lands only while the caller-supplied guard
+ * still holds inside the same batch, so a concurrent claim wins cleanly.
+ */
+export function guardedStockLedgerStatement(
+  env: Env,
+  createdBy: string,
+  movement: StockMovement,
+  now: Date,
+  guardSql: string,
+  ...guardParams: unknown[]
+) {
+  return env.DB.prepare(
+    "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) select ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? where " +
+      guardSql,
+  ).bind(...ledgerInsertParams(createdBy, movement, now), ...guardParams);
+}
+
+function ledgerInsertParams(
+  createdBy: string,
+  movement: StockMovement,
+  now: Date,
+): unknown[] {
+  return [
     crypto.randomUUID(),
     movement.move,
     movement.materialId,
@@ -143,7 +177,7 @@ export function stockLedgerStatement(
     movement.referenceLineId,
     createdBy,
     Math.floor(now.getTime() / 1000),
-  );
+  ];
 }
 
 export async function appendStockMovements(

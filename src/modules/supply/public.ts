@@ -84,6 +84,8 @@ export {
 export {
   appendStockMovements,
   assertStockCovers,
+  guardedStockLedgerStatement,
+  isLedgerGuardAbort,
   readStockAverageCosts,
   readStockLatestUnit,
   readStockLedgerRows,

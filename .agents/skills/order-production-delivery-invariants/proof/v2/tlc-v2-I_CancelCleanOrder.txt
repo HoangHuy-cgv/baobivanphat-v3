@@ -1,0 +1,43 @@
+TLC2 Version 2026.12.06.053005 (rev: ee917f6)
+Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 124 and seed 648859082049966644 with 4 workers on 4 cores with 1986MB heap and 64MB offheap memory [pid: 475472] (Linux 6.8.0-149-generic amd64, Ubuntu 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/huy/dev/worktrees/baobivanphat-v3-order-sx-px/.agents/skills/order-production-delivery-invariants/model/OrderProductionDelivery.tla
+Parsing file /tmp/tlc-17304892383349485197/Naturals.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-17304892383349485197/Integers.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file /tmp/tlc-17304892383349485197/TLC.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-17304892383349485197/_TLCTrace.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-17304892383349485197/Sequences.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-17304892383349485197/FiniteSets.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-17304892383349485197/TLCExt.tla (jar:file:/home/huy/dev/artifacts/tla/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module OrderProductionDelivery
+*** Warnings: 1
+
+line 61, col 5 to line 61, col 11 of module OrderProductionDelivery
+
+Multiple declarations or definitions for symbol cutDone.  
+This duplicates the one at line 60, col 17 to line 60, col 23 of module OrderProductionDelivery.
+
+
+
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module OrderProductionDelivery
+Starting... (2026-12-09 02:57:12)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-09 02:57:12.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 2.5E-11
+49738 states generated, 12066 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 16.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 9 and the 95th percentile is 3).
+Finished in 01s at (2026-12-09 02:57:13)
