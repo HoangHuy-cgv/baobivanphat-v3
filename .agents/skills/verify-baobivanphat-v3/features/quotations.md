@@ -8,13 +8,13 @@ The pricing queue for items with no catalog price: sales or accounting requests,
 - `quote-concurrent-edit` when two people save the same pricing request, the newer save stays and the older screen shows a Vietnamese reload notice instead of overwriting it.
 - `quote-price` price each line with quantity as workshop or director, or reject it ([flow.md §1](../../../docs/business/flow.md)).
 - `quote-convert` convert an accepted quote to a product plus a draft sales order ([flow.md §1.2](../../../docs/business/flow.md)).
-- `quote-print` click `Xuất / In PDF` (`Ctrl+P`) on a priced or converted request to open the preview modal for the Báo giá sheet with the request's own lines, tool and 8% VAT plus the single approved artwork appendix when the request carries a design file, `Tải PDF` (`<code>-bao-gia.pdf`), and `In` via isolated iframe ([print.md](../../../docs/business/print.md)). Proved by `tests/e2e/print-sheets.spec.ts` and `tests/e2e/pdf-download.spec.ts`.
+- `quote-print` open the preview modal for the Báo giá sheet (header print icon `drawer-print-preview`, title `Xuất / In PDF (Ctrl+P)`, or press `Ctrl+P`) on a priced or converted request with the request's own lines, tool and 8% VAT plus the single approved artwork appendix when the request carries a design file, `Tải PDF` (`<code>-bao-gia.pdf`), and `In` via isolated iframe ([print.md](../../../docs/business/print.md)). Proved by `tests/e2e/print-sheets.spec.ts` and `tests/e2e/pdf-download.spec.ts`.
 
 ## How to get to it (user POV)
 
 - Sign in as sales, accountant, or director; open the Xin giá sidebar entry; the pending-price queue opens fitted to the viewport with pagination when rows exceed one screen.
 - Open `/quotations` directly; the same queue loads.
-- From a saved request, `Xuất / In PDF` (`Ctrl+P`) opens the Báo giá preview sheet once the request is priced or converted.
+- From a saved request, the header print icon (or `Ctrl+P`) opens the Báo giá preview sheet once the request is priced or converted.
 
 ## Driving it with control-v3
 
