@@ -77,8 +77,12 @@ and zero warnings.
 
 ## Synced revisions
 
-Verification ran against `1dbd51e`. Every covered file below is at that
-commit; re-run this skill after touching any of them.
+Verification ran against `1dbd51e`; `deliveries.ts` was hardened after
+that (`4165d80`: credit per-line accessories unified across board, draft,
+and confirm, cancelled-photo message, replace-vs-cancel race test) with the
+TLA model untouched, and the unit suites re-verified green. Every other
+covered file below is at `1dbd51e`; re-run this skill after touching any of
+them.
 
 | File                                               | Commit    |
 | :------------------------------------------------- | :-------- |
@@ -86,7 +90,7 @@ commit; re-run this skill after touching any of them.
 | `model/v1-*.cfg`, `model/v2-*.cfg`                 | `1dbd51e` |
 | `src/modules/sales/model/order.ts`                 | `1dbd51e` |
 | `src/modules/sales/model/delivery.ts`              | `1dbd51e` |
-| `src/modules/sales/service/deliveries.ts`          | `1dbd51e` |
+| `src/modules/sales/service/deliveries.ts`          | `4165d80` |
 | `src/modules/sales/service/order-view.ts`          | `1dbd51e` |
 | `src/modules/sales/service/cancel.ts`              | `1dbd51e` |
 | `src/modules/production/service/orders.ts`         | `1dbd51e` |
