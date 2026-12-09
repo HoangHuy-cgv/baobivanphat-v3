@@ -74,3 +74,40 @@ export async function refundCreditFor(
     `${referenceType} cannot be refunded`,
   );
 }
+
+/**
+ * Order credit for the post-insert recheck of an immediately-posted
+ * (Director) refund, computed as if the voucher itself were absent.
+ * A posted refund already shrinks `refundDue` through `orderPaid`, so the
+ * floored exclude-own credit still carries the voucher's own amount and
+ * would cap a direct refund at half the credit. Adding the own amount back
+ * to the unfloored remainder removes exactly the self effect (ERPNext
+ * Payment Entry validates the amount against the outstanding as if the
+ * entry itself were absent): `amount` fits this credit exactly when the
+ * gross overpayment covers every live refund line, own included, so two
+ * racing direct refunds still cannot over-refund past the credit.
+ */
+export async function postedOrderRefundCredit(
+  env: Env,
+  referenceId: string,
+  excludeVoucherId: string,
+  ownAmount: number,
+): Promise<number> {
+  const order = await loadOrderView(env, referenceId);
+  if (!order)
+    throw new MoneyError(
+      "order_not_found",
+      `${referenceId} names no sales order`,
+    );
+  return (
+    order.orderPaid -
+    order.settlementTotal -
+    (await refundedPendingAgainst(
+      env,
+      "sales_order",
+      referenceId,
+      excludeVoucherId,
+    )) +
+    ownAmount
+  );
+}

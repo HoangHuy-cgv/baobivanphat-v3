@@ -635,4 +635,137 @@ describe("cash voucher invariants under concurrent operations", () => {
       expect(row?.month).toBe(hoChiMinhMonth(new Date(sec * 1000)));
     }
   });
+
+  async function overpayOrderOneForDirector(): Promise<void> {
+    signIn("accountant");
+    const receipt = await answered(
+      createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 10_000_000,
+        }),
+      ),
+    );
+    expect(receipt.status).toBe(201);
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+  }
+
+  function directorRefund(amount: number, target = { orderId: ORDER_1 }) {
+    signIn("director");
+    return answered(
+      createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, account: "cash", amount, ...target }),
+      ),
+    );
+  }
+
+  it("lets a director directly refund more than half the credit in one posting", async () => {
+    await overpayOrderOneForDirector();
+    const refund = await directorRefund(7_000_000);
+    expect(refund.status).toBe(201);
+    expect(refund.voucher?.state).toBe("posted");
+    expect(await nonCancelRefundTotal(env)).toBe(7_000_000);
+  });
+
+  it("lets a director directly refund the full credit in one posting", async () => {
+    await overpayOrderOneForDirector();
+    const refund = await directorRefund(10_000_000);
+    expect(refund.status).toBe(201);
+    expect(refund.voucher?.state).toBe("posted");
+    expect(await nonCancelRefundTotal(env)).toBe(10_000_000);
+  });
+
+  it("lets a director refund in tranches that sum to the credit, then refuses the next dong", async () => {
+    await overpayOrderOneForDirector();
+    const first = await directorRefund(7_000_000);
+    expect(first.status).toBe(201);
+    const second = await directorRefund(3_000_000);
+    expect(second.status).toBe(201);
+    expect(await nonCancelRefundTotal(env)).toBe(10_000_000);
+    const over = await directorRefund(1);
+    expect(over.status).toBe(400);
+    expect(over.error).toBe("over_refund_exceeds_credit");
+  });
+
+  it("refuses a director direct refund past the credit and leaves no voucher behind", async () => {
+    await overpayOrderOneForDirector();
+    const before = db
+      .prepare("select count(*) as n from cash_voucher")
+      .get() as { n: number };
+    const over = await directorRefund(10_000_001);
+    expect(over.status).toBe(400);
+    expect(over.error).toBe("over_refund_exceeds_credit");
+    const after = db
+      .prepare("select count(*) as n from cash_voucher")
+      .get() as { n: number };
+    expect(Number(after.n)).toBe(Number(before.n));
+  });
+
+  it("lets a director directly refund a whole unallocated receipt", async () => {
+    signIn("accountant");
+    const receipt = await answered(
+      createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, account: "cash", amount: 10_000_000 }),
+      ),
+    );
+    expect(receipt.status).toBe(201);
+    const id = receipt.voucher!.id;
+    signIn("director");
+    const refund = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          voucherId: id,
+          account: "cash",
+          amount: 10_000_000,
+        }),
+      ),
+    );
+    expect(refund.status).toBe(201);
+    expect(refund.voucher?.state).toBe("posted");
+  });
+
+  it("keeps two concurrent director direct refunds within the credit", async () => {
+    await overpayOrderOneForDirector();
+    const [first, second] = await Promise.all([
+      directorRefund(7_000_000),
+      directorRefund(7_000_000),
+    ]);
+    expect(
+      [first, second].filter((r) => r.status === 201).length,
+    ).toBeLessThanOrEqual(1);
+    const loser = [first, second].find((r) => r.status !== 201);
+    if (loser) expect(loser.error).toBe("over_refund_exceeds_credit");
+    expect(await nonCancelRefundTotal(env)).toBeLessThanOrEqual(10_000_000);
+  });
+
+  it("keeps a director direct refund racing a staff draft within the credit", async () => {
+    await overpayOrderOneForDirector();
+    signIn("accountant");
+    const staffDraft = answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 7_000_000,
+        }),
+      ),
+    );
+    const [director, staff] = await Promise.all([
+      directorRefund(7_000_000),
+      staffDraft,
+    ]);
+    expect(
+      [director, staff].filter((r) => r.status === 201).length,
+    ).toBeLessThanOrEqual(1);
+    expect(await nonCancelRefundTotal(env)).toBeLessThanOrEqual(10_000_000);
+  });
 });
