@@ -534,10 +534,10 @@ test(
     );
     await expect(director.locator(".strip--success")).toContainText("Đã ngưng");
     await expect(director.locator('[data-testid="change-log"]')).toContainText(
-      "status",
+      "Trạng thái",
     );
     await expect(director.locator('[data-testid="change-log"]')).toContainText(
-      "inactive",
+      "Đã ngưng",
     );
     console.log(
       `deactivate: director ${deactivated.status()}, row gone, strip ${await director.locator(".strip--success").innerText()}, status logged`,
