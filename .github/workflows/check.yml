@@ -127,7 +127,10 @@ jobs:
             # shellcheck disable=SC2086
             pnpm test:e2e -- $BROWSER_SPECS
           else
-            pnpm test:e2e -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+            # Pinned per-shard spec lists (measured ~120s of test time each)
+            # instead of Playwright's --shard=i/4 file-order striping, which
+            # landed at 102s/199s/66s/102s on PR #434. See scripts/e2e-shards.mjs.
+            pnpm test:e2e -- $(node scripts/e2e-shards.mjs ${{ matrix.shardIndex }})
           fi
       - name: Upload screenshots of failing browser tests
         if: always() && github.event_name == 'pull_request'
