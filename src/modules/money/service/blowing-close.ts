@@ -1,8 +1,9 @@
 import type { Env } from "../../platform/public.ts";
 import { InputError, isInputError, readBody } from "../../platform/public.ts";
 import {
-  createBlowingCloseRecord,
+  deleteBlowingCloseRow,
   hoChiMinhMonth,
+  insertBlowingCloseAtomic,
   listDraftBlowingCreatedAts,
   listFilmSaleRecords,
   listPostedBlowingRows,
@@ -83,6 +84,34 @@ export async function closeBlowingMonthRecord(
     }
   }
 
+  const outcome = await insertBlowingCloseAtomic(env, { month, closedBy }, now);
+  if (outcome === "closed") {
+    throw new MoneyError(
+      "already_settled",
+      `blowing month ${month} is already closed`,
+    );
+  }
+  if (outcome === "blocked") {
+    throw new MoneyError(
+      "draft_voucher_exists",
+      `a draft or unapproved blowing voucher is still open in ${month}`,
+    );
+  }
+  const stored = await readCloseRow(env, month);
+  if (!stored)
+    throw new MoneyError(
+      "already_settled",
+      `blowing month ${month} is already closed`,
+    );
+  await crossCheckClose(env, month, stored);
+  return stored;
+}
+
+async function crossCheckClose(
+  env: Env,
+  month: string,
+  stored: BlowingCloseRow,
+): Promise<void> {
   const [sales, vouchers] = await Promise.all([
     listFilmSaleRecords(env),
     listPostedBlowingRows(env),
@@ -106,19 +135,18 @@ export async function closeBlowingMonthRecord(
   const cost = totals?.expense ?? 0;
   const result = revenue - cost;
   const vpShare = Math.sign(result) * Math.ceil(Math.abs(result) / 2);
-  return createBlowingCloseRecord(
-    env,
-    {
-      month,
-      revenue,
-      cost,
-      result,
-      vpShare,
-      tnShare: result - vpShare,
-      closedBy,
-    },
-    now,
-  );
+  if (
+    stored.revenue !== revenue ||
+    stored.cost !== cost ||
+    stored.result !== result ||
+    stored.vpShare !== vpShare ||
+    stored.tnShare !== result - vpShare
+  ) {
+    await deleteBlowingCloseRow(env, month);
+    throw new Error(
+      `blowing close ${month} disagrees with the ledger read; close rolled back`,
+    );
+  }
 }
 
 export async function closeBlowingMonth(

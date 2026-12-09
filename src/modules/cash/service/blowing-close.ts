@@ -58,36 +58,62 @@ export async function assertBlowingMonthOpen(
   }
 }
 
-export async function createBlowingCloseRecord(
+export type BlowingCloseInsert = "ok" | "closed" | "blocked";
+
+/**
+ * Close a blowing month in one atomic statement: revenue and cost are
+ * recomputed from the tables at insert time, and the row lands only when no
+ * close row exists yet and no draft or unapproved blowing voucher is dated
+ * in the month. Returns why the insert did not land when it did not.
+ */
+export async function insertBlowingCloseAtomic(
   env: Env,
   input: {
     month: string;
-    revenue: number;
-    cost: number;
-    result: number;
-    vpShare: number;
-    tnShare: number;
     closedBy: string;
   },
   now: Date = new Date(),
-): Promise<BlowingCloseRow> {
-  const inserted = await dbFor(env)
-    .insert(blowingMonthClose)
-    .values({ ...input, closedAt: now })
-    .onConflictDoNothing();
-  if (inserted.meta.changes === 0) {
-    throw new MoneyError(
-      "already_settled",
-      `blowing month ${input.month} is already closed`,
-    );
-  }
-  const stored = await readCloseRow(env, input.month);
-  if (!stored)
-    throw new MoneyError(
-      "already_settled",
-      `blowing month ${input.month} is already closed`,
-    );
-  return stored;
+): Promise<BlowingCloseInsert> {
+  const at = Math.floor(now.getTime() / 1000);
+  const result = (await env.DB.prepare(
+    "insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) " +
+      "select ?, rev, cst, rev - cst, " +
+      "case when rev - cst >= 0 then cast(((rev - cst) + 1) / 2 as integer) " +
+      "else -cast((abs(rev - cst) + 1) / 2 as integer) end, " +
+      "(rev - cst) - (case when rev - cst >= 0 then cast(((rev - cst) + 1) / 2 as integer) " +
+      "else -cast((abs(rev - cst) + 1) / 2 as integer) end), ?, ? " +
+      "from (select " +
+      "(select coalesce(sum(subtotal), 0) from blowing_film_sale where state = 'posted' and " +
+      "strftime('%Y-%m', datetime(created_at, 'unixepoch', '+7 hours')) = ?) as rev, " +
+      "(select coalesce(sum(amount), 0) from cash_voucher where unit = 'blowing_machine' and state = 'posted' and " +
+      "kind = 'pay' and settlement_month is null and " +
+      "strftime('%Y-%m', datetime(created_at, 'unixepoch', '+7 hours')) = ?) as cst) " +
+      "where not exists (select 1 from blowing_month_close where month = ?) " +
+      "and not exists (select 1 from cash_voucher where unit = 'blowing_machine' and state in ('draft', 'unapproved') and " +
+      "strftime('%Y-%m', datetime(created_at, 'unixepoch', '+7 hours')) = ?)",
+  )
+    .bind(
+      input.month,
+      input.closedBy,
+      at,
+      input.month,
+      input.month,
+      input.month,
+      input.month,
+    )
+    .run()) as unknown as { meta?: { changes?: number } };
+  if (Number(result?.meta?.changes ?? 0) > 0) return "ok";
+  return (await readCloseRow(env, input.month)) === null ? "blocked" : "closed";
+}
+
+/** Remove a close row (compensation when the post-insert cross-check disagrees). */
+export async function deleteBlowingCloseRow(
+  env: Env,
+  month: string,
+): Promise<void> {
+  await env.DB.prepare("delete from blowing_month_close where month = ?")
+    .bind(month)
+    .run();
 }
 
 export async function listPostedBlowingRows(
