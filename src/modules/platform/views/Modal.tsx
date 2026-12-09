@@ -5,18 +5,22 @@ import { labelFor } from "../../../labels/index.ts";
 const MODAL_FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const openModals: Array<() => void> = [];
+
 export function Modal({
   title,
   onClose,
   actions,
   children,
   wide,
+  dismissOnBackdrop = true,
 }: {
   title: string;
   onClose: () => void;
   actions?: ReactNode | undefined;
   children: ReactNode;
   wide?: boolean | undefined;
+  dismissOnBackdrop?: boolean | undefined;
 }) {
   const titleId = useId();
   const close = useRef(onClose);
@@ -41,8 +45,12 @@ export function Modal({
           ? document.activeElement
           : null;
       node.focus();
+      openModals.push(handleClose);
       const onKey = (event: KeyboardEvent) => {
         if (event.key === "Escape" && !event.defaultPrevented) {
+          if (openModals[openModals.length - 1] !== handleClose) return;
+          event.preventDefault();
+          event.stopPropagation();
           handleClose();
           return;
         }
@@ -68,9 +76,11 @@ export function Modal({
           first.focus();
         }
       };
-      document.addEventListener("keydown", onKey);
+      document.addEventListener("keydown", onKey, true);
       return () => {
-        document.removeEventListener("keydown", onKey);
+        document.removeEventListener("keydown", onKey, true);
+        const at = openModals.indexOf(handleClose);
+        if (at !== -1) openModals.splice(at, 1);
         if (node.contains(document.activeElement)) restoreOpener();
       };
     },
@@ -78,7 +88,10 @@ export function Modal({
   );
 
   return (
-    <div className="modal-backdrop" onClick={handleClose}>
+    <div
+      className="modal-backdrop"
+      onClick={dismissOnBackdrop ? handleClose : undefined}
+    >
       <div
         className={wide ? "modal-panel modal-panel--wide" : "modal-panel"}
         role="dialog"

@@ -46,17 +46,6 @@ export default function MoneyPage() {
   const invoiceFetcher = useFetcher();
 
   const [query, setQuery] = useState("");
-  const [queryDraft, setQueryDraft] = useState<string | null>(null);
-  const visibleQuery = queryDraft ?? query;
-  function commitSearch(): void {
-    if (queryDraft !== null) {
-      setQuery(queryDraft);
-      setQueryDraft(null);
-    }
-  }
-  function commitSearchOnEnter(event: { key: string }): void {
-    if (event.key === "Enter") commitSearch();
-  }
   const [span, setSpan] = useState<TimeSpan>("all");
   const [pendingOnly, setPendingOnly] = useState(false);
   const [openPartnerId, setOpenPartnerId] = useState<string | null>(null);
@@ -277,19 +266,13 @@ export default function MoneyPage() {
           ) : null}
         </div>
         <div className="catalog-toolbar__actions">
-          <div
-            onBlur={commitSearch}
-            onKeyDown={commitSearchOnEnter}
-            style={{ display: "contents" }}
-          >
-            <SearchField
-              testId="money-search"
-              searchLabel="Tìm đối tác, mã, nội dung"
-              placeholder="Tìm đối tác, mã, nội dung..."
-              query={visibleQuery}
-              onQuery={setQueryDraft}
-            />
-          </div>
+          <SearchField
+            testId="money-search"
+            searchLabel="Tìm đối tác, mã, nội dung"
+            placeholder="Tìm đối tác, mã, nội dung..."
+            query={query}
+            onQuery={setQuery}
+          />
           {resolved.surface === "cashbook" ? (
             <LedgerExport rows={cashbookRows} />
           ) : null}

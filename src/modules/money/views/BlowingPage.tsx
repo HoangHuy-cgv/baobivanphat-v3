@@ -94,17 +94,6 @@ export default function BlowingPage({
   const navigation = useNavigation();
   const invoiceFetcher = useFetcher<typeof blowingAction>();
   const [query, setQuery] = useState("");
-  const [queryDraft, setQueryDraft] = useState<string | null>(null);
-  const visibleQuery = queryDraft ?? query;
-  function commitSearch(): void {
-    if (queryDraft !== null) {
-      setQuery(queryDraft);
-      setQueryDraft(null);
-    }
-  }
-  function commitSearchOnEnter(event: { key: string }): void {
-    if (event.key === "Enter") commitSearch();
-  }
   const [docTab, setDocTab] = useState<BlowingDocTab>("all");
   const [sellerFilter, setSellerFilter] = useState<
     "van_phat" | "tue_nhi" | null
@@ -347,19 +336,13 @@ export default function BlowingPage({
                 ))}
               </select>
             </div>
-            <div
-              onBlur={commitSearch}
-              onKeyDown={commitSearchOnEnter}
-              style={{ display: "contents" }}
-            >
-              <SearchField
-                testId="blowing-search"
-                searchLabel="Tìm đối tác, mã, nội dung"
-                placeholder="Tìm đối tác, mã, nội dung..."
-                query={visibleQuery}
-                onQuery={setQueryDraft}
-              />
-            </div>
+            <SearchField
+              testId="blowing-search"
+              searchLabel="Tìm đối tác, mã, nội dung"
+              placeholder="Tìm đối tác, mã, nội dung..."
+              query={query}
+              onQuery={setQuery}
+            />
             <button
               type="button"
               className="button button--primary"
@@ -412,19 +395,13 @@ export default function BlowingPage({
                 ))}
               </select>
             </div>
-            <div
-              onBlur={commitSearch}
-              onKeyDown={commitSearchOnEnter}
-              style={{ display: "contents" }}
-            >
-              <SearchField
-                testId="blowing-search"
-                searchLabel="Tìm đối tác, mã, nội dung"
-                placeholder="Tìm đối tác, mã, nội dung..."
-                query={visibleQuery}
-                onQuery={setQueryDraft}
-              />
-            </div>
+            <SearchField
+              testId="blowing-search"
+              searchLabel="Tìm đối tác, mã, nội dung"
+              placeholder="Tìm đối tác, mã, nội dung..."
+              query={query}
+              onQuery={setQuery}
+            />
             <div
               className="seg-group"
               role="group"

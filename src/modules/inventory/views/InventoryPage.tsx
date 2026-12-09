@@ -174,17 +174,6 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
     rawView === "scrap" && !canSell ? "stock" : rawView;
   const group = resolveGroup(params, scope, view);
   const search = params.get("search") ?? "";
-  const [searchDraft, setSearchDraft] = useState<string | null>(null);
-  const visibleSearch = searchDraft ?? search;
-  function commitSearch(): void {
-    if (searchDraft !== null) {
-      setView({ search: searchDraft });
-      setSearchDraft(null);
-    }
-  }
-  function commitSearchOnEnter(event: { key: string }): void {
-    if (event.key === "Enter") commitSearch();
-  }
   const balance = data.allowed ? data.balance : null;
   const rows = balance?.rows ?? [];
   const scopedScrapSales = data.allowed
@@ -349,19 +338,13 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
                     </button>
                   ))}
                 </div>
-                <div
-                  onBlur={commitSearch}
-                  onKeyDown={commitSearchOnEnter}
-                  style={{ display: "contents" }}
-                >
-                  <SearchField
-                    testId="inventory-search"
-                    searchLabel={labelFor("field", "stock_search")}
-                    placeholder={labelFor("field", "stock_search")}
-                    query={visibleSearch}
-                    onQuery={setSearchDraft}
-                  />
-                </div>
+                <SearchField
+                  testId="inventory-search"
+                  searchLabel={labelFor("field", "stock_search")}
+                  placeholder={labelFor("field", "stock_search")}
+                  query={search}
+                  onQuery={(value) => setView({ search: value })}
+                />
               </>
             ) : null}
             {showsTable ? <StockBalanceExport rows={rows} /> : null}

@@ -468,7 +468,7 @@ export function OrderWorkspacePanel({
                     </span>
                     <input
                       type="text"
-                      className="inline-field__input"
+                      className="field__input"
                       value={invoiceDraft}
                       onChange={(event) => setInvoiceDraft(event.target.value)}
                       onBlur={() => {

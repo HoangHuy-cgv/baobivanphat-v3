@@ -124,17 +124,6 @@ export default function ProductionPage() {
   const [createKey, setCreateKey] = useState(0);
   const [filter, setFilter] = useState<FilterKey>("all");
   const [query, setQuery] = useState("");
-  const [queryDraft, setQueryDraft] = useState<string | null>(null);
-  const visibleQuery = queryDraft ?? query;
-  function commitSearch(): void {
-    if (queryDraft !== null) {
-      setQuery(queryDraft);
-      setQueryDraft(null);
-    }
-  }
-  function commitSearchOnEnter(event: { key: string }): void {
-    if (event.key === "Enter") commitSearch();
-  }
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [report, setReport] = useState<ReportModal | null>(null);
@@ -400,19 +389,13 @@ export default function ProductionPage() {
           ))}
         </div>
         <div className="catalog-toolbar__actions">
-          <div
-            onBlur={commitSearch}
-            onKeyDown={commitSearchOnEnter}
-            style={{ display: "contents" }}
-          >
-            <SearchField
-              testId="production-search"
-              searchLabel={labelFor("field", "work_order_search")}
-              placeholder={labelFor("field", "work_order_search")}
-              query={visibleQuery}
-              onQuery={setQueryDraft}
-            />
-          </div>
+          <SearchField
+            testId="production-search"
+            searchLabel={labelFor("field", "work_order_search")}
+            placeholder={labelFor("field", "work_order_search")}
+            query={query}
+            onQuery={setQuery}
+          />
           {rights.create ? (
             <button
               type="button"
@@ -507,6 +490,7 @@ export default function ProductionPage() {
         <Modal
           title={`${labelFor("action", "report_stage_output")} — ${report.order.code}`}
           onClose={() => setReport(null)}
+          dismissOnBackdrop={false}
           actions={
             <>
               <button
@@ -632,6 +616,7 @@ export default function ProductionPage() {
         <Modal
           title={`${labelFor("action", "pause_stage")} ${pause.code}`}
           onClose={() => setPause(null)}
+          dismissOnBackdrop={false}
           actions={
             <>
               <button
