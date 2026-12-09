@@ -788,6 +788,29 @@ A code is issued by `allocateCode` in the `platform` module immediately before t
 
 `change_log` records intentional human edits: one append-only row per changed field (`entity`, `entity_id`, `field`, `before`, `after`, optional `reason`, `actor_id`, `time`). Automatic or derived changes write no row, and a save where `before === after` writes no row.
 
+`Lịch sử thao tác` renders the stored row display-only: the field code becomes its `field/` label below and each stored value becomes the matching namespace label (`sales_order_state`, `role`, `payment_mode`, …). Stored keys never change; old and new rows share the same rendering.
+
+| Code                      | Label                | Meaning                                                         | Status  |
+| :------------------------ | :------------------- | :-------------------------------------------------------------- | :------ |
+| `field/state`             | Trạng thái           | The lifecycle state of the logged document or line.             | settled |
+| `field/order_type`        | Loại đơn             | New print, reprint, or reprint with edits.                      | settled |
+| `field/route`             | Tuyến hàng           | In-house, combined, or trading fulfilment route.                | settled |
+| `field/name`              | Tên                  | Short display name of a master, partner, or purchase line.      | settled |
+| `field/history_note`      | Ghi chú              | Free note shown on a history row (orders, vouchers, purchases). | settled |
+| `field/cylinder_quantity` | Số trục              | Cylinder count for the order line tool charge.                  | settled |
+| `field/delivery_date`     | Ngày giao            | Promised delivery date of the order line.                       | settled |
+| `field/design_file_key`   | Tệp thiết kế         | Artwork file attached to the order line.                        | settled |
+| `field/allocation`        | Phân bổ              | Voucher amount allocated to a document.                         | settled |
+| `field/allocation_unlink` | Gỡ phân bổ           | A removed voucher allocation.                                   | settled |
+| `field/added`             | Thêm dòng            | A purchase line added during an edit.                           | settled |
+| `field/removed`           | Gỡ dòng              | A purchase line removed during an edit.                         | settled |
+| `field/edit`              | Sửa dòng             | Marker that the document lines were edited.                     | settled |
+| `field/spec_lines`        | Dòng quy cách        | Count of spec lines on the quotation.                           | settled |
+| `field/moq_micros`        | MOQ                  | Minimum order quantity priced for the quotation line.           | settled |
+| `field/spout_mm`          | Vòi (mm)             | Spout size in millimetres.                                      | settled |
+| `field/lockout`           | Khóa tài khoản       | Sign-in lock placed on or lifted from an employee.              | settled |
+| `field/pending_plate_fee` | Phí khuôn in chờ thu | Plate fee on the product awaiting collection.                   | settled |
+
 ## 16. Banned
 
 These words never appear in v3 code, docs, or UI:

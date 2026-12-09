@@ -132,7 +132,7 @@ test(
     ).toHaveCount(1);
     const firstLog = director.locator('[data-testid="change-log-row"]').first();
     await expect(firstLog).toContainText(DIRECTOR_NAME);
-    await expect(firstLog.locator("code")).toHaveText("name");
+    await expect(firstLog.locator("code")).toHaveText("Tên");
     await expect(firstLog).toContainText(customerName);
     await expect(firstLog).toContainText(editName);
     console.log(
@@ -164,7 +164,7 @@ test(
     const fields = await director
       .locator('[data-testid="change-log-row"] code')
       .allInnerTexts();
-    expect(fields.sort()).toEqual(["name", "salesperson_id"]);
+    expect(fields.sort()).toEqual(["Nhân viên phụ trách", "Tên"]);
     await expect(
       secondForm.getByTestId("edit-partner-salesperson"),
     ).toHaveValue(salespersonId ?? "");
@@ -198,12 +198,12 @@ test(
     const paymentRows = director
       .locator('[data-testid="change-log-row"]')
       .filter({
-        hasText: "customer_payment_mode",
+        hasText: "Hình thức trả",
       });
     await expect(paymentRows).toHaveCount(2);
     const directions = (await paymentRows.allInnerTexts()).map((text) => {
-      const prepaidAt = text.indexOf("prepaid");
-      const postpaidAt = text.indexOf("postpaid");
+      const prepaidAt = text.indexOf("Trả trước");
+      const postpaidAt = text.indexOf("Trả sau");
       expect(prepaidAt).toBeGreaterThanOrEqual(0);
       expect(postpaidAt).toBeGreaterThanOrEqual(0);
       return prepaidAt < postpaidAt ? "prepaid->postpaid" : "postpaid->prepaid";
@@ -368,7 +368,7 @@ test(
     );
     const taxLog = director.locator('[data-testid="change-log-row"]');
     await expect(taxLog).toHaveCount(1);
-    await expect(taxLog.locator("code")).toHaveText("tax_code");
+    await expect(taxLog.locator("code")).toHaveText("Mã số thuế");
     console.log(
       `tax code: ${taxCode} on create, ${nextTaxCode} on edit; the unticked supplier role stored nothing`,
     );

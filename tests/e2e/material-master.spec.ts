@@ -76,7 +76,7 @@ test(
     await expect(materialLog.locator("span").first()).toHaveText(
       ACCOUNTANT_NAME,
     );
-    await expect(materialLog.locator("code")).toHaveText("name");
+    await expect(materialLog.locator("code")).toHaveText("Tên");
     await expect(materialLog).toContainText(materialName);
     await expect(materialLog).toContainText(editedName);
     console.log(

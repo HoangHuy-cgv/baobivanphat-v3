@@ -247,7 +247,7 @@ test(
       await expect(page.locator(".drawer-panel")).toBeVisible();
       await page.locator('summary:has-text("Lịch sử sửa")').click();
       const changeRows = page.getByTestId("change-log-row");
-      const quantityRow = changeRows.filter({ hasText: "quantity" }).first();
+      const quantityRow = changeRows.filter({ hasText: "Số lượng" }).first();
       await expect(quantityRow).toContainText("Bảo");
       await expect(quantityRow).toContainText("1000");
       await expect(quantityRow).toContainText("1100");

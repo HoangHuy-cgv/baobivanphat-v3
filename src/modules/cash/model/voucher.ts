@@ -351,6 +351,7 @@ type VoucherLineView = VoucherLineInput & {
 export type VoucherHistoryEntry = {
   actorId: string;
   actorName: string | null;
+  entity: string;
   field: string;
   before: string | null;
   after: string | null;

@@ -105,6 +105,7 @@ export async function buildVoucherView(
   ).map((entry) => ({
     actorId: entry.actorId,
     actorName: entry.actorName,
+    entity: entry.entity,
     field: entry.field,
     before: entry.before,
     after: entry.after,
