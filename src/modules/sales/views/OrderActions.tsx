@@ -3,6 +3,7 @@ import { Form } from "react-router";
 
 import type { OrderView } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
+import { InlineField } from "../../platform/public.ts";
 import { viewActions } from "./frame.ts";
 
 export function OrderActions({
@@ -97,15 +98,17 @@ export function OrderActions({
             <input type="hidden" name="intent" value="cancel" />
             <input type="hidden" name="id" value={order.id} />
             <input type="hidden" name="orderId" value={order.id} />
-            <input
-              type="text"
-              name="reason"
-              aria-label="Lý do hủy đơn"
-              placeholder="Lý do hủy đơn"
-              className="field__input"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
+            <InlineField>
+              <input
+                type="text"
+                name="reason"
+                aria-label="Lý do hủy đơn"
+                placeholder="Lý do hủy đơn"
+                className="inline-field__input"
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </InlineField>
             <button
               type="submit"
               data-testid="sales-cancel-confirm"

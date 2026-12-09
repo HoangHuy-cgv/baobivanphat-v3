@@ -362,21 +362,23 @@ export function PurchaseOrderCreateDrawer({
                             labelFor("entity", "sales_order_line"))}
                       </span>
                     ) : (
-                      <select
-                        className="purchase-select"
-                        value={line.materialId}
-                        onChange={(e) =>
-                          handleLineChange(idx, "materialId", e.target.value)
-                        }
-                        aria-label={labelFor("entity", "material")}
-                        data-testid={`po-line-material-${idx}`}
-                      >
-                        {scopedMaterials.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.name}
-                          </option>
-                        ))}
-                      </select>
+                      <InlineField size="sm">
+                        <select
+                          className="inline-field__select"
+                          value={line.materialId}
+                          onChange={(e) =>
+                            handleLineChange(idx, "materialId", e.target.value)
+                          }
+                          aria-label={labelFor("entity", "material")}
+                          data-testid={`po-line-material-${idx}`}
+                        >
+                          {scopedMaterials.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
+                        </select>
+                      </InlineField>
                     )}
                   </td>
                   <td className="num purchase-cell--input-sm">
@@ -465,16 +467,18 @@ export function PurchaseOrderCreateDrawer({
           </div>
         )}
 
-        <label className="field">
-          <span className="field__label">Ghi chú đơn mua</span>
-          <input
-            type="text"
-            className="field__input"
-            placeholder="Ghi chú đơn mua..."
-            aria-label="Ghi chú đơn mua"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
+        <label className="inline-row">
+          <span className="inline-row__label">Ghi chú</span>
+          <InlineField>
+            <input
+              type="text"
+              className="inline-field__input"
+              placeholder="Ghi chú đơn mua..."
+              aria-label="Ghi chú đơn mua"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </InlineField>
         </label>
 
         {errorMsg ? (

@@ -6,7 +6,7 @@ import {
   PRINT_TOOL_PRODUCT_LIMIT,
   type PrintToolRow,
 } from "../../model/print-tool.ts";
-import { DrawerFooter } from "../../../platform/public.ts";
+import { DrawerFooter, InlineField } from "../../../platform/public.ts";
 import { LABEL, PRINT_TOOL_LOCATION_LABEL, TERM } from "../labels.ts";
 
 export function printToolCustomers(
@@ -35,24 +35,16 @@ export function PrintToolViewDrawer({
     <div className="drawer-view">
       <div className="drawer-view__body">
         <dl className="catalog-spec-grid">
-          <div className="catalog-spec-item">
-            <dt>{TERM.print_tool_code}</dt>
-            <dd>
-              <code className="code">{tool.code}</code>
-            </dd>
-          </div>
-          <div className="catalog-spec-item">
-            <dt>{TERM.print_tool_location}</dt>
-            <dd>{PRINT_TOOL_LOCATION_LABEL[tool.location]}</dd>
-          </div>
-          <div className="catalog-spec-item">
-            <dt>{TERM.product_name}</dt>
-            <dd>{tool.product}</dd>
-          </div>
-          <div className="catalog-spec-item">
-            <dt>{LABEL.customer}</dt>
-            <dd>{customer ? customer.name : "—"}</dd>
-          </div>
+          <dt>{TERM.print_tool_location}</dt>
+          <dd>{PRINT_TOOL_LOCATION_LABEL[tool.location]}</dd>
+          <dt>{TERM.product_name}</dt>
+          <dd>{tool.product}</dd>
+          <dt>{LABEL.customer}</dt>
+          <dd>{customer ? customer.name : "—"}</dd>
+          <dt>{TERM.print_tool_code}</dt>
+          <dd>
+            <code className="code">{tool.code}</code>
+          </dd>
         </dl>
       </div>
 
@@ -96,80 +88,88 @@ export function PrintToolForm({
         <input type="hidden" name="updatedAt" value={tool.updatedAt} />
       )}
       <div className="drawer-form__body">
-        <div className="catalog-grid-2">
-          <label className="field">
-            <span className="field__label">{TERM.print_tool_code}</span>
-            <input
-              className="field__input"
-              type="text"
-              id={`${scope}-code`}
-              name="code"
-              required
-              pattern="[A-Za-z0-9_\-]{1,32}"
-              maxLength={32}
-              defaultValue={tool?.code ?? ""}
-              placeholder={`${TERM.print_tool_code} (vd: G401-0806)...`}
-              aria-label={TERM.print_tool_code}
-              data-testid={`${scope}-code`}
-            />
+        <div className="inline-form">
+          <label className="inline-row" htmlFor={`${scope}-code`}>
+            <span className="inline-row__label">{TERM.print_tool_code}</span>
+            <InlineField>
+              <input
+                className="inline-field__input"
+                type="text"
+                id={`${scope}-code`}
+                name="code"
+                required
+                pattern="[A-Za-z0-9_\-]{1,32}"
+                maxLength={32}
+                defaultValue={tool?.code ?? ""}
+                placeholder={`${TERM.print_tool_code} (vd: G401-0806)...`}
+                aria-label={TERM.print_tool_code}
+                data-testid={`${scope}-code`}
+              />
+            </InlineField>
           </label>
 
-          <label className="field">
-            <span className="field__label">{TERM.product_name}</span>
-            <input
-              className="field__input"
-              type="text"
-              id={`${scope}-product`}
-              name="product"
-              required
-              maxLength={PRINT_TOOL_PRODUCT_LIMIT}
-              defaultValue={tool?.product ?? ""}
-              placeholder={`${TERM.product_name}...`}
-              aria-label={TERM.product_name}
-              data-testid={`${scope}-product`}
-            />
-          </label>
-        </div>
-
-        <div className="catalog-grid-2">
-          <label className="field">
-            <span className="field__label">{LABEL.customer}</span>
-            <select
-              className="field__input"
-              id={`${scope}-customer`}
-              name="partnerId"
-              defaultValue={tool?.partnerId ?? ""}
-              required={customerRequired}
-              aria-label={LABEL.customer}
-              data-testid={`${scope}-customer`}
-            >
-              <option value="">{LABEL.customer}…</option>
-              {customers.map((partner) => (
-                <option key={partner.id} value={partner.id}>
-                  {partner.name}
-                </option>
-              ))}
-            </select>
+          <label className="inline-row" htmlFor={`${scope}-product`}>
+            <span className="inline-row__label">{TERM.product_name}</span>
+            <InlineField>
+              <input
+                className="inline-field__input"
+                type="text"
+                id={`${scope}-product`}
+                name="product"
+                required
+                maxLength={PRINT_TOOL_PRODUCT_LIMIT}
+                defaultValue={tool?.product ?? ""}
+                placeholder={`${TERM.product_name}...`}
+                aria-label={TERM.product_name}
+                data-testid={`${scope}-product`}
+              />
+            </InlineField>
           </label>
 
-          <label className="field">
-            <span className="field__label">{TERM.print_tool_location}</span>
-            <select
-              className="field__input"
-              id={`${scope}-location`}
-              name="location"
-              defaultValue={tool?.location ?? ""}
-              required
-              aria-label={TERM.print_tool_location}
-              data-testid={`${scope}-location`}
-            >
-              <option value="">{TERM.print_tool_location}…</option>
-              {PRINT_TOOL_LOCATIONS.map((code) => (
-                <option key={code} value={code}>
-                  {PRINT_TOOL_LOCATION_LABEL[code]}
-                </option>
-              ))}
-            </select>
+          <label className="inline-row" htmlFor={`${scope}-customer`}>
+            <span className="inline-row__label">{LABEL.customer}</span>
+            <InlineField>
+              <select
+                className="inline-field__select"
+                id={`${scope}-customer`}
+                name="partnerId"
+                defaultValue={tool?.partnerId ?? ""}
+                required={customerRequired}
+                aria-label={LABEL.customer}
+                data-testid={`${scope}-customer`}
+              >
+                <option value="">{LABEL.customer}…</option>
+                {customers.map((partner) => (
+                  <option key={partner.id} value={partner.id}>
+                    {partner.name}
+                  </option>
+                ))}
+              </select>
+            </InlineField>
+          </label>
+
+          <label className="inline-row" htmlFor={`${scope}-location`}>
+            <span className="inline-row__label">
+              {TERM.print_tool_location}
+            </span>
+            <InlineField>
+              <select
+                className="inline-field__select"
+                id={`${scope}-location`}
+                name="location"
+                defaultValue={tool?.location ?? ""}
+                required
+                aria-label={TERM.print_tool_location}
+                data-testid={`${scope}-location`}
+              >
+                <option value="">{TERM.print_tool_location}…</option>
+                {PRINT_TOOL_LOCATIONS.map((code) => (
+                  <option key={code} value={code}>
+                    {PRINT_TOOL_LOCATION_LABEL[code]}
+                  </option>
+                ))}
+              </select>
+            </InlineField>
           </label>
         </div>
       </div>

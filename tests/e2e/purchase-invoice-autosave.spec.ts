@@ -67,7 +67,6 @@ test(
     await poRow.click();
     await expect(page.locator(".drawer-panel")).toBeVisible();
     const docs = page.getByTestId("po-view-docs");
-    await docs.locator("summary").click();
     await expect(docs).toHaveAttribute("open", "");
     await expect(docs.getByTestId("po-toggle-invoiced")).toContainText(
       "Nhập hóa đơn",
@@ -150,7 +149,6 @@ test(
       await expect(reread).toBeVisible();
       await reread.click();
       const redocs = page.getByTestId("po-view-docs");
-      await redocs.locator("summary").click();
       await expect(redocs).toHaveAttribute("open", "");
       await expect(redocs.getByTestId("po-invoiced-row")).toContainText(
         "0004242",

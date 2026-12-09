@@ -11,7 +11,7 @@ import {
   type SupplierKind,
 } from "../../model/partner.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { DrawerFooter } from "../../../platform/public.ts";
+import { DrawerFooter, InlineField } from "../../../platform/public.ts";
 import { LABEL, PAYMENT_LABEL, SUPPLIER_KIND_LABEL, TERM } from "../labels.ts";
 
 function PartnerIdentityFields({
@@ -22,29 +22,31 @@ function PartnerIdentityFields({
   partner: PartnerRow | null;
 }) {
   return (
-    <>
-      <label className="field">
-        <span className="field__label">
+    <div className="inline-form">
+      <label className="inline-row" htmlFor={`${scope}-name`}>
+        <span className="inline-row__label">
           {labelFor("field", "partner_name")}
         </span>
-        <input
-          className="field__input"
-          id={`${scope}-name`}
-          name="name"
-          aria-label={labelFor("field", "partner_name")}
-          defaultValue={partner?.name ?? ""}
-          placeholder="Tên đối tác ngắn gọn (vd: An Nhiên)..."
-          required
-          maxLength={200}
-          data-testid={`${scope}-name`}
-        />
+        <InlineField>
+          <input
+            className="inline-field__input"
+            id={`${scope}-name`}
+            name="name"
+            aria-label={labelFor("field", "partner_name")}
+            defaultValue={partner?.name ?? ""}
+            placeholder="Tên đối tác ngắn gọn (vd: An Nhiên)..."
+            required
+            maxLength={200}
+            data-testid={`${scope}-name`}
+          />
+        </InlineField>
       </label>
 
-      <div className="catalog-grid-wide-narrow">
-        <label className="field">
-          <span className="field__label">Tên pháp lý</span>
+      <label className="inline-row" htmlFor={`${scope}-full-name`}>
+        <span className="inline-row__label">Tên pháp lý</span>
+        <InlineField>
           <input
-            className="field__input"
+            className="inline-field__input"
             id={`${scope}-full-name`}
             name="fullName"
             aria-label="Tên pháp lý"
@@ -53,11 +55,16 @@ function PartnerIdentityFields({
             maxLength={200}
             data-testid={`${scope}-full-name`}
           />
-        </label>
-        <label className="field">
-          <span className="field__label">{labelFor("field", "tax_code")}</span>
+        </InlineField>
+      </label>
+
+      <label className="inline-row" htmlFor={`${scope}-tax-code`}>
+        <span className="inline-row__label">
+          {labelFor("field", "tax_code")}
+        </span>
+        <InlineField>
           <input
-            className="field__input"
+            className="inline-field__input"
             id={`${scope}-tax-code`}
             name="taxCode"
             aria-label={labelFor("field", "tax_code")}
@@ -65,13 +72,14 @@ function PartnerIdentityFields({
             placeholder={`${labelFor("field", "tax_code")}...`}
             data-testid={`${scope}-tax-code`}
           />
-        </label>
-      </div>
-      <div className="catalog-grid-2">
-        <label className="field">
-          <span className="field__label">{TERM.contact_name}</span>
+        </InlineField>
+      </label>
+
+      <label className="inline-row" htmlFor={`${scope}-contact-name`}>
+        <span className="inline-row__label">{TERM.contact_name}</span>
+        <InlineField>
           <input
-            className="field__input"
+            className="inline-field__input"
             id={`${scope}-contact-name`}
             name="contactName"
             aria-label={TERM.contact_name}
@@ -80,11 +88,14 @@ function PartnerIdentityFields({
             maxLength={200}
             data-testid={`${scope}-contact-name`}
           />
-        </label>
-        <label className="field">
-          <span className="field__label">{TERM.contact_phone}</span>
+        </InlineField>
+      </label>
+
+      <label className="inline-row" htmlFor={`${scope}-contact-phone`}>
+        <span className="inline-row__label">Điện thoại</span>
+        <InlineField>
           <input
-            className="field__input"
+            className="inline-field__input"
             id={`${scope}-contact-phone`}
             name="contactPhone"
             aria-label={TERM.contact_phone}
@@ -93,9 +104,9 @@ function PartnerIdentityFields({
             maxLength={40}
             data-testid={`${scope}-contact-phone`}
           />
-        </label>
-      </div>
-    </>
+        </InlineField>
+      </label>
+    </div>
   );
 }
 
@@ -148,16 +159,18 @@ function LockedCredit() {
   return (
     <>
       <input type="hidden" name="paymentMode" value="credit" />
-      <label className="field">
-        <span className="field__label">Điều khoản thanh toán</span>
-        <input
-          type="text"
-          className="field__input"
-          aria-label="Điều khoản thanh toán"
-          value={PAYMENT_LABEL.credit}
-          readOnly
-          disabled
-        />
+      <label className="inline-row">
+        <span className="inline-row__label">Điều khoản</span>
+        <InlineField>
+          <input
+            type="text"
+            className="inline-field__input"
+            aria-label="Điều khoản thanh toán"
+            value={PAYMENT_LABEL.credit}
+            readOnly
+            disabled
+          />
+        </InlineField>
       </label>
     </>
   );
@@ -179,26 +192,28 @@ function PaymentModeSelect({
   onChange: (mode: PaymentMode) => void;
 }) {
   return (
-    <label className="field">
-      <span className="field__label">{ariaLabel}</span>
-      <select
-        id={id}
-        name={name}
-        aria-label={ariaLabel}
-        className="field__input"
-        value={value}
-        onChange={(event) => {
-          const next = event.target.value;
-          if (isPaymentMode(next)) onChange(next);
-        }}
-        data-testid={testId}
-      >
-        {PAYMENT_MODES.map((mode) => (
-          <option key={mode} value={mode}>
-            {PAYMENT_LABEL[mode]}
-          </option>
-        ))}
-      </select>
+    <label className="inline-row" htmlFor={id}>
+      <span className="inline-row__label">Điều khoản</span>
+      <InlineField>
+        <select
+          id={id}
+          name={name}
+          aria-label={ariaLabel}
+          className="inline-field__select"
+          value={value}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (isPaymentMode(next)) onChange(next);
+          }}
+          data-testid={testId}
+        >
+          {PAYMENT_MODES.map((mode) => (
+            <option key={mode} value={mode}>
+              {PAYMENT_LABEL[mode]}
+            </option>
+          ))}
+        </select>
+      </InlineField>
     </label>
   );
 }
@@ -219,34 +234,36 @@ function PartnerCustomerFields({
   isSales: boolean;
 }) {
   return (
-    <div data-role="customer" className="choice-stack">
-      <div className="catalog-grid-2">
-        {isSales && salespeople[0] ? (
-          <>
-            <input
-              type="hidden"
-              name="salespersonId"
-              value={salespersonId || salespeople[0].id}
-            />
-            <label className="field">
-              <span className="field__label">Phụ trách</span>
+    <div data-role="customer" className="inline-form">
+      {isSales && salespeople[0] ? (
+        <>
+          <input
+            type="hidden"
+            name="salespersonId"
+            value={salespersonId || salespeople[0].id}
+          />
+          <label className="inline-row" htmlFor={`${scope}-salesperson`}>
+            <span className="inline-row__label">Phụ trách</span>
+            <InlineField>
               <input
                 id={`${scope}-salesperson`}
                 type="text"
-                className="field__input"
+                className="inline-field__input"
                 aria-label="Phụ trách"
                 value={salespeople[0].name}
                 readOnly
                 disabled
                 data-testid={`${scope}-salesperson`}
               />
-            </label>
-          </>
-        ) : (
-          <label className="field">
-            <span className="field__label">Phụ trách</span>
+            </InlineField>
+          </label>
+        </>
+      ) : (
+        <label className="inline-row" htmlFor={`${scope}-salesperson`}>
+          <span className="inline-row__label">Phụ trách</span>
+          <InlineField>
             <select
-              className="field__input"
+              className="inline-field__select"
               id={`${scope}-salesperson`}
               name="salespersonId"
               defaultValue={salespersonId}
@@ -260,35 +277,39 @@ function PartnerCustomerFields({
                 </option>
               ))}
             </select>
-          </label>
-        )}
-      </div>
+          </InlineField>
+        </label>
+      )}
 
-      <label className="field">
-        <span className="field__label">Thương hiệu gợi ý</span>
-        <input
-          id={`${scope}-brands`}
-          name="brands"
-          aria-label="Thương hiệu gợi ý"
-          className="field__input"
-          defaultValue={brands.join(", ")}
-          placeholder="Thương hiệu gợi ý (cách nhau dấu phẩy)..."
-          data-testid={`${scope}-brands`}
-        />
+      <label className="inline-row" htmlFor={`${scope}-brands`}>
+        <span className="inline-row__label">Thương hiệu</span>
+        <InlineField>
+          <input
+            id={`${scope}-brands`}
+            name="brands"
+            aria-label="Thương hiệu gợi ý"
+            className="inline-field__input"
+            defaultValue={brands.join(", ")}
+            placeholder="Thương hiệu gợi ý (cách nhau dấu phẩy)..."
+            data-testid={`${scope}-brands`}
+          />
+        </InlineField>
       </label>
 
-      <label className="field">
-        <span className="field__label">{TERM.shipping_address}</span>
-        <input
-          className="field__input"
-          id={`${scope}-shipping-address`}
-          name="shippingAddress"
-          aria-label={TERM.shipping_address}
-          defaultValue={shippingAddress}
-          placeholder={`${TERM.shipping_address}...`}
-          maxLength={400}
-          data-testid={`${scope}-shipping-address`}
-        />
+      <label className="inline-row" htmlFor={`${scope}-shipping-address`}>
+        <span className="inline-row__label">Địa chỉ giao</span>
+        <InlineField>
+          <input
+            className="inline-field__input"
+            id={`${scope}-shipping-address`}
+            name="shippingAddress"
+            aria-label={TERM.shipping_address}
+            defaultValue={shippingAddress}
+            placeholder={`${TERM.shipping_address}...`}
+            maxLength={400}
+            data-testid={`${scope}-shipping-address`}
+          />
+        </InlineField>
       </label>
     </div>
   );
@@ -302,24 +323,26 @@ function PartnerSupplierFields({
   kindForSave: SupplierKind;
 }) {
   return (
-    <div data-role="supplier" className="catalog-grid-2">
-      <label className="field">
-        <span className="field__label">
+    <div data-role="supplier" className="inline-form">
+      <label className="inline-row" htmlFor={`${scope}-supplier-kind`}>
+        <span className="inline-row__label">
           {labelFor("field", "partner_kind")}
         </span>
-        <select
-          id={`${scope}-supplier-kind`}
-          name="supplierKind"
-          aria-label={labelFor("field", "partner_kind")}
-          className="field__input"
-          value={kindForSave}
-          onChange={() => {}}
-          data-testid={`${scope}-supplier-kind`}
-        >
-          <option value={kindForSave}>
-            {SUPPLIER_KIND_LABEL[kindForSave]}
-          </option>
-        </select>
+        <InlineField>
+          <select
+            id={`${scope}-supplier-kind`}
+            name="supplierKind"
+            aria-label={labelFor("field", "partner_kind")}
+            className="inline-field__select"
+            value={kindForSave}
+            onChange={() => {}}
+            data-testid={`${scope}-supplier-kind`}
+          >
+            <option value={kindForSave}>
+              {SUPPLIER_KIND_LABEL[kindForSave]}
+            </option>
+          </select>
+        </InlineField>
       </label>
     </div>
   );

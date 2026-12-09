@@ -177,19 +177,24 @@ export function PurchaseReturnDrawer({
         ) : null}
 
         {availableReceipts.length > 1 ? (
-          <select
-            className="purchase-select"
-            value={activeReceipt?.id ?? ""}
-            onChange={(e) => handleReceiptChange(e.target.value)}
-            aria-label={labelFor("entity", "receipt")}
-            data-testid="return-receipt-select"
-          >
-            {availableReceipts.map((r, idx) => (
-              <option key={r.id} value={r.id}>
-                Đợt nhận {idx + 1} ({formatSmartDate(r.createdAt)})
-              </option>
-            ))}
-          </select>
+          <label className="inline-row">
+            <span className="inline-row__label">Đợt nhận</span>
+            <InlineField>
+              <select
+                className="inline-field__select"
+                value={activeReceipt?.id ?? ""}
+                onChange={(e) => handleReceiptChange(e.target.value)}
+                aria-label={labelFor("entity", "receipt")}
+                data-testid="return-receipt-select"
+              >
+                {availableReceipts.map((r, idx) => (
+                  <option key={r.id} value={r.id}>
+                    Đợt nhận {idx + 1} ({formatSmartDate(r.createdAt)})
+                  </option>
+                ))}
+              </select>
+            </InlineField>
+          </label>
         ) : null}
 
         <div
@@ -289,16 +294,18 @@ export function PurchaseReturnDrawer({
           ) : null}
         </div>
 
-        <label className="field">
-          <span className="field__label">Ghi chú trả hàng</span>
-          <input
-            type="text"
-            className="field__input"
-            placeholder="Ghi chú trả hàng..."
-            aria-label="Ghi chú trả hàng"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
+        <label className="inline-row">
+          <span className="inline-row__label">Ghi chú</span>
+          <InlineField>
+            <input
+              type="text"
+              className="inline-field__input"
+              placeholder="Ghi chú trả hàng..."
+              aria-label="Ghi chú trả hàng"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </InlineField>
         </label>
 
         {errorMsg ? (

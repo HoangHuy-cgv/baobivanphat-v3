@@ -304,20 +304,26 @@
 .po-invoice-trigger {
   display: inline-flex;
   align-items: center;
-  padding: 0;
+  justify-content: flex-end;
+  height: 28px;
+  padding: 0 2px;
+  box-sizing: border-box;
   border: 0;
+  border-bottom: 1px solid transparent;
   border-radius: 0;
   background: transparent;
   font-family: inherit;
   font-size: var(--text-compact);
+  line-height: 26px;
   font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
   color: var(--primary-text);
   cursor: pointer;
+  transition: border-color 120ms ease;
 }
 
 .po-invoice-trigger:hover:not(:disabled) {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  border-bottom-color: rgba(96, 165, 250, 0.55);
 }
 
 .po-invoice-trigger:focus-visible {
@@ -330,6 +336,10 @@
   color: var(--success);
 }
 
+.po-invoice-trigger.is-issued:hover:not(:disabled) {
+  border-bottom-color: rgba(52, 211, 153, 0.55);
+}
+
 .po-invoice-trigger:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -338,15 +348,25 @@
 .po-invoice-edit {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
 }
 
 .po-invoice-edit.inline-field {
-  width: 100px;
+  width: 148px;
   flex: none;
-  height: auto;
-  min-height: 30px;
-  padding-bottom: 2px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 2px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--primary);
+}
+
+.po-invoice-edit .inline-field__input {
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
+  line-height: 26px;
+  text-align: right;
 }
 
 .purchase-chips {

@@ -456,7 +456,15 @@ export function PurchaseOrderViewDrawer({
             </div>
           ) : null}
 
-          <details className="sales-details" data-testid="po-view-docs">
+          <details
+            key={order.id}
+            className="sales-details"
+            open={
+              order.state !== "cancel" ||
+              (isOrderOrigin && Boolean(order.salesOrderCode))
+            }
+            data-testid="po-view-docs"
+          >
             <summary className="sales-details__title">
               Chứng từ liên quan ({docCount})
             </summary>
@@ -554,17 +562,19 @@ export function PurchaseOrderViewDrawer({
 
           {cancelling ? (
             <div className="purchase-cancel-box">
-              <label className="field">
-                <span className="field__label">Lý do hủy đơn</span>
-                <input
-                  type="text"
-                  className="field__input"
-                  placeholder="Lý do hủy đơn..."
-                  aria-label="Lý do hủy đơn"
-                  value={cancelReason}
-                  onChange={(e) => setCancelReason(e.target.value)}
-                  data-testid="po-cancel-reason-input"
-                />
+              <label className="inline-row">
+                <span className="inline-row__label">Lý do hủy</span>
+                <InlineField>
+                  <input
+                    type="text"
+                    className="inline-field__input"
+                    placeholder="Lý do hủy đơn..."
+                    aria-label="Lý do hủy đơn"
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    data-testid="po-cancel-reason-input"
+                  />
+                </InlineField>
               </label>
               <div className="purchase-cancel-actions">
                 <button

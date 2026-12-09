@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { Drawer, SmartDate, pillClassName } from "../../../platform/public.ts";
+import {
+  Drawer,
+  InlineField,
+  SmartDate,
+  pillClassName,
+} from "../../../platform/public.ts";
 import type { FilmTradeView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { MoneyCommand } from "../commands.ts";
@@ -105,15 +110,17 @@ export function FilmTradeDrawer({
                     value={JSON.stringify(command)}
                   />
                 )}
-                <input
-                  className="field__input"
-                  aria-label="Lý do hủy chứng từ màng"
-                  placeholder="Nhập lý do hủy chứng từ màng..."
-                  value={reason}
-                  required
-                  autoFocus
-                  onChange={(event) => setReason(event.target.value)}
-                />
+                <InlineField className="money-cancel-bar__field">
+                  <input
+                    className="inline-field__input"
+                    aria-label="Lý do hủy chứng từ màng"
+                    placeholder="Nhập lý do hủy chứng từ màng..."
+                    value={reason}
+                    required
+                    autoFocus
+                    onChange={(event) => setReason(event.target.value)}
+                  />
+                </InlineField>
                 <button
                   type="button"
                   className="button button--ghost"

@@ -40,19 +40,21 @@ function ProductNameField({
   product: ProductRow | null;
 }) {
   return (
-    <label className="field">
-      <span className="field__label">{TERM.product_name}</span>
-      <input
-        className="field__input"
-        id={`${scope}-name`}
-        name="name"
-        aria-label={TERM.product_name}
-        defaultValue={product?.name ?? ""}
-        placeholder={`${TERM.product_name}...`}
-        required
-        maxLength={200}
-        data-testid={`${scope}-name`}
-      />
+    <label className="inline-row" htmlFor={`${scope}-name`}>
+      <span className="inline-row__label">{TERM.product_name}</span>
+      <InlineField>
+        <input
+          className="inline-field__input"
+          id={`${scope}-name`}
+          name="name"
+          aria-label={TERM.product_name}
+          defaultValue={product?.name ?? ""}
+          placeholder={`${TERM.product_name}...`}
+          required
+          maxLength={200}
+          data-testid={`${scope}-name`}
+        />
+      </InlineField>
     </label>
   );
 }
@@ -71,17 +73,20 @@ function FieldSelect({
   children: ReactNode;
 }) {
   return (
-    <label className="field">
-      <span className="field__label">{label}</span>
-      <select
-        className="field__input"
-        name={name}
-        aria-label={label}
-        defaultValue={value}
-        data-testid={testId}
-      >
-        {children}
-      </select>
+    <label className="inline-row" htmlFor={testId}>
+      <span className="inline-row__label">{label}</span>
+      <InlineField>
+        <select
+          className="inline-field__select"
+          id={testId}
+          name={name}
+          aria-label={label}
+          defaultValue={value}
+          data-testid={testId}
+        >
+          {children}
+        </select>
+      </InlineField>
     </label>
   );
 }
@@ -94,6 +99,7 @@ function SizeNumber({
   unit,
   value,
   grouped = false,
+  asRow = false,
 }: {
   scope: string;
   field: string;
@@ -102,39 +108,50 @@ function SizeNumber({
   unit: string;
   value: string | number;
   grouped?: boolean;
+  asRow?: boolean;
 }) {
   const [raw, setRaw] = useState(value === "" ? "" : String(value));
-  if (!grouped) {
-    return (
-      <InlineField prefix={label} suffix={unit}>
-        <input
-          className="inline-field__input num"
-          type="number"
-          name={name}
-          aria-label={label}
-          placeholder="0"
-          defaultValue={value}
-          data-testid={`${scope}-${field}`}
-        />
-      </InlineField>
-    );
-  }
-  return (
-    <InlineField prefix={label} suffix={unit}>
+  const inputId = `${scope}-${field}`;
+  const inputNode = !grouped ? (
+    <InlineField prefix={asRow ? undefined : label} suffix={unit}>
+      <input
+        className={asRow ? "inline-field__input" : "inline-field__input num"}
+        type="number"
+        id={asRow ? inputId : undefined}
+        name={name}
+        aria-label={label}
+        placeholder="0"
+        defaultValue={value}
+        data-testid={inputId}
+      />
+    </InlineField>
+  ) : (
+    <InlineField prefix={asRow ? undefined : label} suffix={unit}>
       <input type="hidden" name={name} value={raw} />
       <input
-        className="inline-field__input num"
+        className={asRow ? "inline-field__input" : "inline-field__input num"}
         type="text"
         inputMode="numeric"
+        id={asRow ? inputId : undefined}
         aria-label={label}
         placeholder="0"
         value={formatGroupedInput(raw, false)}
         onChange={(event) =>
           setRaw(parseGroupedInput(event.target.value, false))
         }
-        data-testid={`${scope}-${field}`}
+        data-testid={inputId}
       />
     </InlineField>
+  );
+
+  if (!asRow) return inputNode;
+  return (
+    <div className="inline-row">
+      <label className="inline-row__label" htmlFor={inputId}>
+        {label}
+      </label>
+      {inputNode}
+    </div>
   );
 }
 
@@ -217,7 +234,7 @@ function ProductSpecFields({
   product: ProductRow | null;
 }) {
   return (
-    <div className="catalog-grid-2">
+    <div className="inline-form">
       {SPEC_SELECTS.map((field) => (
         <FieldSelect
           key={field.field}
@@ -344,54 +361,59 @@ function ProductSizeFields({
   product: ProductRow | null;
 }) {
   return (
-    <div className="catalog-grid-2">
-      {SIZE_NUMBERS.map((field) => (
+    <>
+      <div className="catalog-grid-2">
+        {SIZE_NUMBERS.map((field) => (
+          <SizeNumber
+            key={field.field}
+            scope={scope}
+            field={field.field}
+            label={field.label}
+            name={field.name}
+            unit={field.unit}
+            value={field.value(product)}
+          />
+        ))}
+      </div>
+      <div className="inline-form">
+        <FieldSelect
+          testId={`${scope}-size-class`}
+          label={TERM.size_class}
+          name="sizeClass"
+          value={product?.sizeClass ?? ""}
+        >
+          <option value="">{TERM.size_class}…</option>
+          {SIZE_CLASSES.map((sizeClass) => (
+            <option key={sizeClass} value={sizeClass}>
+              {SIZE_CLASS_LABEL[sizeClass]}
+            </option>
+          ))}
+        </FieldSelect>
+        <FieldSelect
+          testId={`${scope}-colour`}
+          label={TERM.colour}
+          name="colour"
+          value={product?.colour ?? ""}
+        >
+          <option value="">{TERM.colour}…</option>
+          {COLOURS.map((colour) => (
+            <option key={colour} value={colour}>
+              {COLOUR_LABEL[colour]}
+            </option>
+          ))}
+        </FieldSelect>
         <SizeNumber
-          key={field.field}
           scope={scope}
-          field={field.field}
-          label={field.label}
-          name={field.name}
-          unit={field.unit}
-          value={field.value(product)}
+          field="selling-price"
+          label={TERM.selling_price}
+          name="sellingPrice"
+          unit="đ"
+          value={product?.sellingPrice ?? ""}
+          grouped
+          asRow
         />
-      ))}
-      <FieldSelect
-        testId={`${scope}-size-class`}
-        label={TERM.size_class}
-        name="sizeClass"
-        value={product?.sizeClass ?? ""}
-      >
-        <option value="">{TERM.size_class}…</option>
-        {SIZE_CLASSES.map((sizeClass) => (
-          <option key={sizeClass} value={sizeClass}>
-            {SIZE_CLASS_LABEL[sizeClass]}
-          </option>
-        ))}
-      </FieldSelect>
-      <FieldSelect
-        testId={`${scope}-colour`}
-        label={TERM.colour}
-        name="colour"
-        value={product?.colour ?? ""}
-      >
-        <option value="">{TERM.colour}…</option>
-        {COLOURS.map((colour) => (
-          <option key={colour} value={colour}>
-            {COLOUR_LABEL[colour]}
-          </option>
-        ))}
-      </FieldSelect>
-      <SizeNumber
-        scope={scope}
-        field="selling-price"
-        label={TERM.selling_price}
-        name="sellingPrice"
-        unit="đ"
-        value={product?.sellingPrice ?? ""}
-        grouped
-      />
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -489,7 +511,7 @@ export function ProductFields({
           {customers.length > 0 ? (
             <FieldSelect
               testId={`${scope}-customer`}
-              label="Khách hàng sở hữu"
+              label={LABEL.customer}
               name="customerId"
               value=""
             >

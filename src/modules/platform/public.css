@@ -813,7 +813,9 @@ td.center {
   border-bottom-color: var(--danger);
 }
 
-.inline-field:has(> input:disabled) {
+.inline-field:has(> input:disabled),
+.inline-field:has(> select:disabled),
+.inline-field:has(> textarea:disabled) {
   opacity: 0.6;
 }
 
@@ -822,7 +824,8 @@ td.center {
 }
 
 .inline-field--sm .inline-field__input,
-.inline-field--sm > input {
+.inline-field--sm > input,
+.inline-field--sm > select {
   font-size: var(--text-compact);
 }
 
@@ -836,8 +839,19 @@ td.center {
   font-weight: var(--weight-bold);
 }
 
+.inline-field--multiline {
+  height: auto;
+  min-height: 36px;
+  align-items: flex-start;
+  padding: 6px 2px;
+}
+
 .inline-field__input,
-.inline-field > input {
+.inline-field > input,
+.inline-field__select,
+.inline-field > select,
+.inline-field__textarea,
+.inline-field > textarea {
   flex: 1;
   width: 0;
   min-width: 0;
@@ -851,8 +865,38 @@ td.center {
   font-variant-numeric: tabular-nums;
 }
 
+.inline-field__select,
+.inline-field > select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%238c8c8c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+}
+
+.inline-field__select option,
+.inline-field > select option {
+  background: var(--card);
+  color: var(--text);
+}
+
+.inline-field > input[type="date"] {
+  color-scheme: dark;
+}
+
+.inline-field__textarea,
+.inline-field > textarea {
+  resize: vertical;
+  min-height: 24px;
+  line-height: 1.45;
+}
+
 .inline-field__input::placeholder,
-.inline-field > input::placeholder {
+.inline-field > input::placeholder,
+.inline-field__textarea::placeholder,
+.inline-field > textarea::placeholder {
   color: var(--text-faint);
 }
 
@@ -862,13 +906,19 @@ td.center {
 }
 
 .inline-field__input:disabled,
-.inline-field > input:disabled {
+.inline-field > input:disabled,
+.inline-field__select:disabled,
+.inline-field > select:disabled,
+.inline-field__textarea:disabled,
+.inline-field > textarea:disabled {
   color: var(--text-faint);
   cursor: not-allowed;
 }
 
 .inline-field__input[readonly],
-.inline-field > input[readonly] {
+.inline-field > input[readonly],
+.inline-field__textarea[readonly],
+.inline-field > textarea[readonly] {
   color: var(--text-muted);
   cursor: default;
 }
@@ -880,6 +930,61 @@ td.center {
   white-space: nowrap;
   flex-shrink: 0;
   user-select: none;
+}
+
+.inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inline-row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.inline-row--top {
+  align-items: start;
+}
+
+.inline-row--top .inline-row__label {
+  padding-top: 8px;
+}
+
+.inline-row__label {
+  color: var(--text-faint);
+  font-size: var(--text-compact);
+  font-weight: var(--weight-regular, 400);
+  line-height: 1.4;
+  text-align: left;
+  user-select: none;
+}
+
+.inline-row .inline-field {
+  height: 34px;
+}
+
+.inline-row .inline-field--multiline {
+  height: auto;
+}
+
+.inline-row .inline-field__input,
+.inline-row .inline-field > input,
+.inline-row .inline-field__select,
+.inline-row .inline-field > select,
+.inline-row .inline-field__textarea,
+.inline-row .inline-field > textarea {
+  font-size: var(--text-compact);
+}
+
+@media (max-width: 480px) {
+  .inline-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }
 
 .table-action-btn {

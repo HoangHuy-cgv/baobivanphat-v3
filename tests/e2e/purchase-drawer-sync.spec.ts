@@ -256,8 +256,6 @@ test(
       );
 
       const docs = page.getByTestId("po-view-docs");
-      await expect(docs).not.toHaveAttribute("open", "");
-      await docs.locator("summary").click();
       await expect(docs).toHaveAttribute("open", "");
       await expect(docs.getByTestId("purchase-docs-code")).toContainText(
         salesOrder.code,
@@ -390,7 +388,6 @@ test(
       );
 
       const docs = page.getByTestId("po-view-docs");
-      await docs.locator("summary").click();
       await expect(docs).toHaveAttribute("open", "");
       await expect(docs.getByTestId("purchase-docs-code")).toHaveCount(0);
       await expect(docs.getByTestId("po-toggle-invoiced")).toBeVisible();

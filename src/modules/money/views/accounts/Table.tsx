@@ -416,15 +416,17 @@ function OpeningBalanceForm({
       </label>
       <label>
         {labelFor("field", "cancel_reason")}
-        <input
-          type="text"
-          className="field__input"
-          data-testid={`money-opening-reason-${account}`}
-          value={reason}
-          placeholder={labelFor("field", "cancel_reason")}
-          onChange={(event) => setReason(event.target.value)}
-          onClick={(event) => event.stopPropagation()}
-        />
+        <InlineField size="sm" className="opening-form__reason">
+          <input
+            type="text"
+            className="inline-field__input"
+            data-testid={`money-opening-reason-${account}`}
+            value={reason}
+            placeholder={labelFor("field", "cancel_reason")}
+            onChange={(event) => setReason(event.target.value)}
+            onClick={(event) => event.stopPropagation()}
+          />
+        </InlineField>
       </label>
       <button
         type="button"

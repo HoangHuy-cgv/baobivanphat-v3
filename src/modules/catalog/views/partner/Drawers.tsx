@@ -2,8 +2,7 @@ import { Form } from "react-router";
 
 import type { PartnerRow } from "../../model/partner.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { pillClassName } from "../../../platform/public.ts";
-import { SUPPLIER_KIND_LABEL, STATUS_LABEL, TERM } from "../labels.ts";
+import { SUPPLIER_KIND_LABEL, TERM } from "../labels.ts";
 import {
   PARTNER_LIST_LABEL,
   partnerListClass,
@@ -33,89 +32,69 @@ export function PartnerViewDrawer({
   return (
     <div className="drawer-view">
       <div className="drawer-view__body">
-        <dl className="catalog-spec-grid">
-          <div className="catalog-spec-item">
+        <div className="catalog-spec-tiers">
+          <dl className="catalog-spec-grid">
+            {partner.contactName ? (
+              <>
+                <dt>{TERM.contact_name}</dt>
+                <dd>{partner.contactName}</dd>
+              </>
+            ) : null}
+            {partner.contactPhone ? (
+              <>
+                <dt>Điện thoại</dt>
+                <dd className="num">{partner.contactPhone}</dd>
+              </>
+            ) : null}
+            <dt>Điều khoản</dt>
+            <dd>{partnerTermsLabel(partner)}</dd>
+            {partner.customer ? (
+              <>
+                <dt>Phụ trách</dt>
+                <dd>{salesperson ? salesperson.name : "—"}</dd>
+              </>
+            ) : null}
+            {partner.shippingAddress ? (
+              <>
+                <dt>Địa chỉ giao</dt>
+                <dd>{partner.shippingAddress}</dd>
+              </>
+            ) : null}
+            {partner.customer && partner.brands.length > 0 ? (
+              <>
+                <dt>{labelFor("entity", "brand")}</dt>
+                <dd>{partner.brands.join(", ")}</dd>
+              </>
+            ) : null}
+          </dl>
+
+          <hr className="catalog-spec-divider" />
+
+          <dl className="catalog-spec-grid">
+            {partner.taxCode ? (
+              <>
+                <dt>{labelFor("field", "tax_code")}</dt>
+                <dd className="num">{partner.taxCode}</dd>
+              </>
+            ) : null}
+            {partner.fullName ? (
+              <>
+                <dt>Tên pháp lý</dt>
+                <dd>{partner.fullName}</dd>
+              </>
+            ) : null}
             <dt>{labelFor("field", "partner_class")}</dt>
             <dd>
               {listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}
             </dd>
-          </div>
-          <div className="catalog-spec-item">
-            <dt>{labelFor("field", "status")}</dt>
-            <dd>
-              <span className={pillClassName(partner.status)}>
-                {STATUS_LABEL[partner.status]}
-              </span>
-            </dd>
-          </div>
-
-          <div className="catalog-spec-item">
-            <dt>Điều khoản</dt>
-            <dd>{partnerTermsLabel(partner)}</dd>
-          </div>
-
-          {partner.customer ? (
-            <div className="catalog-spec-item">
-              <dt>Phụ trách</dt>
-              <dd>{salesperson ? salesperson.name : "—"}</dd>
-            </div>
-          ) : null}
-
-          {!redactSupplier && partner.supplier ? (
-            <div className="catalog-spec-item">
-              <dt>{labelFor("field", "partner_kind")}</dt>
-              <dd>{SUPPLIER_KIND_LABEL[partner.supplier.kind]}</dd>
-            </div>
-          ) : null}
-
-          {partner.contactName ? (
-            <div className="catalog-spec-item">
-              <dt>{TERM.contact_name}</dt>
-              <dd>{partner.contactName}</dd>
-            </div>
-          ) : null}
-
-          {partner.contactPhone ? (
-            <div className="catalog-spec-item">
-              <dt>{TERM.contact_phone}</dt>
-              <dd className="num">{partner.contactPhone}</dd>
-            </div>
-          ) : null}
-
-          {partner.shippingAddress ? (
-            <div className="catalog-spec-item catalog-spec-item--full">
-              <dt>{TERM.shipping_address}</dt>
-              <dd>{partner.shippingAddress}</dd>
-            </div>
-          ) : null}
-
-          {partner.customer && partner.brands.length > 0 ? (
-            <div className="catalog-spec-item catalog-spec-item--full">
-              <dt>{labelFor("entity", "brand")}</dt>
-              <dd>{partner.brands.join(", ")}</dd>
-            </div>
-          ) : null}
-        </dl>
-
-        {partner.fullName || partner.taxCode ? (
-          <details className="catalog-details">
-            <summary>Thông tin pháp lý</summary>
-            <dl className="catalog-spec-grid">
-              {partner.fullName ? (
-                <div className="catalog-spec-item catalog-spec-item--full">
-                  <dt>Tên pháp lý</dt>
-                  <dd>{partner.fullName}</dd>
-                </div>
-              ) : null}
-              {partner.taxCode ? (
-                <div className="catalog-spec-item catalog-spec-item--full">
-                  <dt>{labelFor("field", "tax_code")}</dt>
-                  <dd>{partner.taxCode}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </details>
-        ) : null}
+            {!redactSupplier && partner.supplier ? (
+              <>
+                <dt>{labelFor("field", "partner_kind")}</dt>
+                <dd>{SUPPLIER_KIND_LABEL[partner.supplier.kind]}</dd>
+              </>
+            ) : null}
+          </dl>
+        </div>
       </div>
 
       {(canDeactivate && partner.status === "active") || canEdit ? (

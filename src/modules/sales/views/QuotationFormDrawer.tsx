@@ -269,57 +269,57 @@ export function QuotationFormDrawer({
           </div>
         ) : null}
 
-        <div className="quote-customer-brand-row">
-          <label className="field">
-            <span className="field__label">Khách hàng xin giá</span>
-            <select
-              className="field__input"
-              aria-label="Khách hàng xin giá"
-              data-testid="quote-customer-select"
-              value={draft.customerId}
-              onChange={(event) =>
-                onDraft({ ...draft, customerId: event.target.value })
-              }
-            >
-              <option value="">Chọn khách hàng…</option>
-              {customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.name}
-                </option>
-              ))}
-            </select>
+        <div className="inline-form">
+          <label className="inline-row">
+            <span className="inline-row__label">Khách hàng</span>
+            <InlineField>
+              <select
+                className="inline-field__select"
+                aria-label="Khách hàng xin giá"
+                data-testid="quote-customer-select"
+                value={draft.customerId}
+                onChange={(event) =>
+                  onDraft({ ...draft, customerId: event.target.value })
+                }
+              >
+                <option value="">Chọn khách hàng…</option>
+                {customers.map((customer) => (
+                  <option key={customer.id} value={customer.id}>
+                    {customer.name}
+                  </option>
+                ))}
+              </select>
+            </InlineField>
           </label>
 
-          <div className="quote-brand-cell">
-            <label className="field">
-              <span className="field__label">Thương hiệu xin giá</span>
-              <InlineField>
-                <input
-                  type="text"
-                  aria-label="Thương hiệu xin giá"
-                  data-testid="quote-brand-input"
-                  className="inline-field__input"
-                  list={customerBrands.length > 0 ? brandListId : undefined}
-                  placeholder={
-                    isCustomGroup
-                      ? "Thương hiệu (bắt buộc)..."
-                      : `${labelFor("entity", "brand")}...`
-                  }
-                  value={draft.brand}
-                  onChange={(event) =>
-                    onDraft({ ...draft, brand: event.target.value })
-                  }
-                />
-              </InlineField>
-              {customerBrands.length > 0 ? (
-                <datalist id={brandListId}>
-                  {customerBrands.map((brand) => (
-                    <option key={brand} value={brand} />
-                  ))}
-                </datalist>
-              ) : null}
-            </label>
-          </div>
+          <label className="inline-row">
+            <span className="inline-row__label">Thương hiệu</span>
+            <InlineField>
+              <input
+                type="text"
+                aria-label="Thương hiệu xin giá"
+                data-testid="quote-brand-input"
+                className="inline-field__input"
+                list={customerBrands.length > 0 ? brandListId : undefined}
+                placeholder={
+                  isCustomGroup
+                    ? "Thương hiệu (bắt buộc)..."
+                    : `${labelFor("entity", "brand")}...`
+                }
+                value={draft.brand}
+                onChange={(event) =>
+                  onDraft({ ...draft, brand: event.target.value })
+                }
+              />
+            </InlineField>
+            {customerBrands.length > 0 ? (
+              <datalist id={brandListId}>
+                {customerBrands.map((brand) => (
+                  <option key={brand} value={brand} />
+                ))}
+              </datalist>
+            ) : null}
+          </label>
         </div>
 
         <div
@@ -403,8 +403,8 @@ export function QuotationFormDrawer({
               </QuoteChipButton>
             </div>
             {!draft.hasCylinder ? (
-              <label className="field">
-                <span className="field__label">Số màu</span>
+              <label className="inline-row">
+                <span className="inline-row__label">Số màu</span>
                 <InlineField
                   className="quote-color-count-row"
                   suffix={labelFor("field", "colour_count_suffix")}
@@ -574,58 +574,52 @@ export function QuotationFormDrawer({
 
         <div className="quote-spec-detail-block">
           <div className="quote-new-line-row">
-            <label className="field">
-              <span className="field__label">Mô tả hoặc tên sản phẩm</span>
+            <input
+              type="text"
+              aria-label="Mô tả hoặc tên sản phẩm"
+              data-testid="quote-new-name"
+              className="quote-title-input quote-new-name-input"
+              placeholder={
+                draft.lines.length > 0
+                  ? "Tên mẫu in tiếp theo (vd: Túi hủ tiếu)..."
+                  : "Mô tả sản phẩm / dùng để làm gì (vd: Túi bún bò khô, thực phẩm sấy)..."
+              }
+              value={draft.primaryName}
+              onChange={(event) =>
+                onDraft({ ...draft, primaryName: event.target.value })
+              }
+            />
+
+            <InlineField
+              className="quote-new-qty-box"
+              suffix={GROUP_UNIT[draft.productGroup]}
+            >
               <input
                 type="text"
-                aria-label="Mô tả hoặc tên sản phẩm"
-                data-testid="quote-new-name"
-                className="quote-title-input quote-new-name-input"
-                placeholder={
-                  draft.lines.length > 0
-                    ? "Tên mẫu in tiếp theo (vd: Túi hủ tiếu)..."
-                    : "Mô tả sản phẩm / dùng để làm gì (vd: Túi bún bò khô, thực phẩm sấy)..."
+                inputMode={
+                  allowsDecimalQuantity(draft.productGroup)
+                    ? "decimal"
+                    : "numeric"
                 }
-                value={draft.primaryName}
+                aria-label="Số lượng dự kiến"
+                data-testid="quote-new-qty"
+                className="inline-field__input num"
+                placeholder={defaultQtyFor(draft.productGroup)}
+                value={formatGroupedInput(
+                  draft.primaryQty,
+                  allowsDecimalQuantity(draft.productGroup),
+                )}
                 onChange={(event) =>
-                  onDraft({ ...draft, primaryName: event.target.value })
+                  onDraft({
+                    ...draft,
+                    primaryQty: parseGroupedInput(
+                      event.target.value,
+                      allowsDecimalQuantity(draft.productGroup),
+                    ),
+                  })
                 }
               />
-            </label>
-
-            <label className="field">
-              <span className="field__label">Số lượng dự kiến</span>
-              <InlineField
-                className="quote-new-qty-box"
-                suffix={GROUP_UNIT[draft.productGroup]}
-              >
-                <input
-                  type="text"
-                  inputMode={
-                    allowsDecimalQuantity(draft.productGroup)
-                      ? "decimal"
-                      : "numeric"
-                  }
-                  aria-label="Số lượng dự kiến"
-                  data-testid="quote-new-qty"
-                  className="inline-field__input num"
-                  placeholder={defaultQtyFor(draft.productGroup)}
-                  value={formatGroupedInput(
-                    draft.primaryQty,
-                    allowsDecimalQuantity(draft.productGroup),
-                  )}
-                  onChange={(event) =>
-                    onDraft({
-                      ...draft,
-                      primaryQty: parseGroupedInput(
-                        event.target.value,
-                        allowsDecimalQuantity(draft.productGroup),
-                      ),
-                    })
-                  }
-                />
-              </InlineField>
-            </label>
+            </InlineField>
 
             <button
               type="button"
@@ -658,12 +652,9 @@ export function QuotationFormDrawer({
             </button>
             {pickExistingOpen ? (
               <div className="order-add">
-                <label className="field">
-                  <span className="field__label">
-                    Chọn sản phẩm chưa có giá
-                  </span>
+                <InlineField>
                   <select
-                    className="field__input"
+                    className="inline-field__select"
                     aria-label="Chọn sản phẩm chưa có giá"
                     data-testid="quote-existing-select"
                     value={pickedExisting?.id ?? ""}
@@ -675,35 +666,32 @@ export function QuotationFormDrawer({
                       </option>
                     ))}
                   </select>
-                </label>
-                <label className="field">
-                  <span className="field__label">Số lượng dòng có sẵn</span>
-                  <InlineField>
-                    <input
-                      type="text"
-                      inputMode={
-                        allowsDecimalQuantity(draft.productGroup)
-                          ? "decimal"
-                          : "numeric"
-                      }
-                      aria-label="Số lượng dòng có sẵn"
-                      data-testid="quote-existing-qty"
-                      className="inline-field__input num"
-                      value={formatGroupedInput(
-                        existingQty,
-                        allowsDecimalQuantity(draft.productGroup),
-                      )}
-                      onChange={(event) =>
-                        setExistingQty(
-                          parseGroupedInput(
-                            event.target.value,
-                            allowsDecimalQuantity(draft.productGroup),
-                          ),
-                        )
-                      }
-                    />
-                  </InlineField>
-                </label>
+                </InlineField>
+                <InlineField>
+                  <input
+                    type="text"
+                    inputMode={
+                      allowsDecimalQuantity(draft.productGroup)
+                        ? "decimal"
+                        : "numeric"
+                    }
+                    aria-label="Số lượng dòng có sẵn"
+                    data-testid="quote-existing-qty"
+                    className="inline-field__input num"
+                    value={formatGroupedInput(
+                      existingQty,
+                      allowsDecimalQuantity(draft.productGroup),
+                    )}
+                    onChange={(event) =>
+                      setExistingQty(
+                        parseGroupedInput(
+                          event.target.value,
+                          allowsDecimalQuantity(draft.productGroup),
+                        ),
+                      )
+                    }
+                  />
+                </InlineField>
                 <button
                   type="button"
                   data-testid="quote-add-existing-btn"

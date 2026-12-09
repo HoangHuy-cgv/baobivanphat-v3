@@ -190,10 +190,8 @@
   flex: none;
 }
 
-.opening-form .field__input {
+.opening-form .inline-field.opening-form__reason {
   width: 180px;
-  flex: none;
-  height: 36px;
 }
 
 .child-date {
@@ -219,22 +217,28 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 120px;
   max-width: 100%;
-  padding: 0;
+  height: 28px;
+  padding: 0 4px;
+  box-sizing: border-box;
   border: 0;
+  border-bottom: 1px solid transparent;
   border-radius: 0;
   background: transparent;
   color: var(--primary-text);
   font-family: var(--font);
   font-size: var(--text-compact);
+  line-height: 26px;
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
+  vertical-align: middle;
   cursor: pointer;
+  transition: border-color 120ms ease;
 }
 
 .invoice-chip:hover:not(:disabled) {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  border-bottom-color: rgba(96, 165, 250, 0.55);
 }
 
 .invoice-chip:focus-visible {
@@ -245,6 +249,10 @@
 
 .invoice-chip--filled {
   color: var(--success);
+}
+
+.invoice-chip--filled:hover:not(:disabled) {
+  border-bottom-color: rgba(52, 211, 153, 0.55);
 }
 
 .invoice-chip:disabled {
@@ -262,14 +270,42 @@
 .invoice-edit-form {
   display: inline-flex;
   align-items: center;
-  width: 100%;
-  max-width: 104px;
+  justify-content: center;
+  width: 120px;
+  max-width: 100%;
+  vertical-align: middle;
 }
 
 .invoice-edit-form.inline-field {
-  height: auto;
-  min-height: 30px;
-  padding-bottom: 2px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--primary);
+}
+
+.invoice-edit-form .inline-field__input {
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
+  line-height: 26px;
+  text-align: center;
+}
+
+.money-spec-item dd .invoice-chip {
+  width: auto;
+  min-width: 120px;
+  justify-content: flex-end;
+  padding: 0 2px;
+}
+
+.money-spec-item dd .invoice-edit-form.inline-field {
+  width: 140px;
+  justify-content: flex-end;
+  padding: 0 2px;
+}
+
+.money-spec-item dd .invoice-edit-form .inline-field__input {
+  text-align: right;
 }
 
 .catalog-table tbody td.tone-primary,
@@ -684,12 +720,18 @@
   }
 
   .invoice-chip,
-  .invoice-edit-form.inline-field,
+  .invoice-edit-form.inline-field {
+    height: 36px;
+    min-height: 36px;
+    line-height: 34px;
+  }
+
   .money-pending-pill {
     min-height: 36px;
   }
 
   .invoice-edit-form .inline-field__input {
     font-size: 16px;
+    line-height: 34px;
   }
 }

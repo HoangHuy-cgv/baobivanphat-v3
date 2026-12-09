@@ -128,44 +128,48 @@ export function OrderWorkspacePanel({
             <input type="hidden" name="intent" value="allocate-pt" />
             <input type="hidden" name="id" value={selected.id} />
             <input type="hidden" name="orderId" value={order.id} />
-            <label className="field">
-              <span className="field__label">Phiếu thu còn dư</span>
-              <select
-                className="field__input"
-                aria-label="Phiếu thu còn dư"
-                data-testid="sales-alloc-voucher"
-                value={selected.id}
-                onChange={(event) => {
-                  setAllocVoucherId(event.target.value);
-                  setAllocAmount("");
-                }}
-              >
-                {unallocatedReceipts.map((receipt) => (
-                  <option key={receipt.id} value={receipt.id}>
-                    {formatSmartDate(receipt.createdAt)} ·{" "}
-                    {accountLabel(receipt.account)} — Dư{" "}
-                    {formatAmount(receipt.unallocatedAmount)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span className="field__label">Số tiền phân bổ</span>
-              <InlineField>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  aria-label="Số tiền phân bổ"
-                  placeholder="Số tiền phân bổ (đ)"
-                  data-testid="sales-alloc-amount"
-                  className="inline-field__input num"
-                  value={formatViInt(currentAmount)}
-                  onChange={(event) =>
-                    setAllocAmount(parseViInt(event.target.value))
-                  }
-                />
-              </InlineField>
-            </label>
+            <div className="inline-form">
+              <label className="inline-row">
+                <span className="inline-row__label">Phiếu thu</span>
+                <InlineField>
+                  <select
+                    className="inline-field__select"
+                    aria-label="Phiếu thu còn dư"
+                    data-testid="sales-alloc-voucher"
+                    value={selected.id}
+                    onChange={(event) => {
+                      setAllocVoucherId(event.target.value);
+                      setAllocAmount("");
+                    }}
+                  >
+                    {unallocatedReceipts.map((receipt) => (
+                      <option key={receipt.id} value={receipt.id}>
+                        {formatSmartDate(receipt.createdAt)} ·{" "}
+                        {accountLabel(receipt.account)} — Dư{" "}
+                        {formatAmount(receipt.unallocatedAmount)}
+                      </option>
+                    ))}
+                  </select>
+                </InlineField>
+              </label>
+              <label className="inline-row">
+                <span className="inline-row__label">Số tiền phân bổ</span>
+                <InlineField suffix="đ">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label="Số tiền phân bổ"
+                    placeholder="Số tiền phân bổ (đ)"
+                    data-testid="sales-alloc-amount"
+                    className="inline-field__input num"
+                    value={formatViInt(currentAmount)}
+                    onChange={(event) =>
+                      setAllocAmount(parseViInt(event.target.value))
+                    }
+                  />
+                </InlineField>
+              </label>
+            </div>
             <input type="hidden" name="allocatedAmount" value={currentAmount} />
             <div className="drawer-footer">
               <button
@@ -266,9 +270,6 @@ export function OrderWorkspacePanel({
     order.requiredDeposit !== null && order.orderPaid < order.requiredDeposit
       ? Math.max(0, order.requiredDeposit - order.orderPaid)
       : Math.round(remainingFull / 2);
-  const pendingDraftVouchers = vouchers.filter(
-    (entry) => entry.state === "draft",
-  );
 
   return (
     <>
@@ -366,23 +367,20 @@ export function OrderWorkspacePanel({
                     </button>
                   ) : null}
                 </div>
-                <label className="field">
-                  <span className="field__label">Số tiền thu</span>
-                  <InlineField suffix="đ">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      aria-label="Số tiền thu"
-                      data-testid="sales-pt-amount"
-                      className="inline-field__input num"
-                      placeholder="Số tiền thu"
-                      value={formatViInt(amount)}
-                      onChange={(event) =>
-                        setAmount(parseViInt(event.target.value))
-                      }
-                    />
-                  </InlineField>
-                </label>
+                <InlineField suffix="đ">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label="Số tiền thu"
+                    data-testid="sales-pt-amount"
+                    className="inline-field__input num"
+                    placeholder="Số tiền thu"
+                    value={formatViInt(amount)}
+                    onChange={(event) =>
+                      setAmount(parseViInt(event.target.value))
+                    }
+                  />
+                </InlineField>
                 <button
                   type="submit"
                   data-testid="sales-pt-submit"
@@ -409,8 +407,13 @@ export function OrderWorkspacePanel({
       ) : null}
 
       <details
+        key={order.id}
         className="sales-details"
-        open={pendingDraftVouchers.length > 0}
+        open={
+          order.state === "sale" ||
+          vouchers.length > 0 ||
+          Boolean(order.quotationId)
+        }
         data-testid="sales-linked-docs"
       >
         <summary className="sales-details__title">
@@ -428,14 +431,46 @@ export function OrderWorkspacePanel({
 
         {order.state === "sale" ? (
           <div className="sales-doc-row" data-testid="sales-invoiced-row">
-            <span>
-              Hóa đơn GTGT:{" "}
-              {editingInvoice && permissions.canToggleInvoiced ? (
-                <Form
-                  ref={invoiceFormRef}
-                  method="post"
-                  className="sales-invoice-edit inline-field"
-                  onSubmit={(event) => {
+            <span>Hóa đơn GTGT</span>
+            {editingInvoice && permissions.canToggleInvoiced ? (
+              <Form
+                ref={invoiceFormRef}
+                method="post"
+                className="sales-invoice-edit inline-field"
+                onSubmit={(event) => {
+                  invoiceClosedRef.current = true;
+                  const trimmed = invoiceDraft.trim();
+                  const nextNumber = trimmed === "" ? null : trimmed;
+                  const nextInvoiced = nextNumber !== null;
+                  if (
+                    nextInvoiced === order.invoiced &&
+                    nextNumber === (order.invoiceNumber ?? null)
+                  ) {
+                    event.preventDefault();
+                  }
+                  setEditingInvoice(false);
+                }}
+              >
+                <input type="hidden" name="intent" value="invoiced" />
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="orderId" value={order.id} />
+                <input
+                  type="hidden"
+                  name="invoiced"
+                  value={invoiceDraft.trim() === "" ? "false" : "true"}
+                />
+                <input
+                  type="hidden"
+                  name="invoiceNumber"
+                  value={invoiceDraft.trim()}
+                />
+                <input
+                  type="text"
+                  className="inline-field__input"
+                  value={invoiceDraft}
+                  onChange={(event) => setInvoiceDraft(event.target.value)}
+                  onBlur={() => {
+                    if (invoiceClosedRef.current) return;
                     invoiceClosedRef.current = true;
                     const trimmed = invoiceDraft.trim();
                     const nextNumber = trimmed === "" ? null : trimmed;
@@ -444,100 +479,59 @@ export function OrderWorkspacePanel({
                       nextInvoiced === order.invoiced &&
                       nextNumber === (order.invoiceNumber ?? null)
                     ) {
-                      event.preventDefault();
+                      setEditingInvoice(false);
+                      return;
                     }
-                    setEditingInvoice(false);
+                    invoiceFormRef.current?.requestSubmit();
                   }}
-                >
-                  <input type="hidden" name="intent" value="invoiced" />
-                  <input type="hidden" name="id" value={order.id} />
-                  <input type="hidden" name="orderId" value={order.id} />
-                  <input
-                    type="hidden"
-                    name="invoiced"
-                    value={invoiceDraft.trim() === "" ? "false" : "true"}
-                  />
-                  <input
-                    type="hidden"
-                    name="invoiceNumber"
-                    value={invoiceDraft.trim()}
-                  />
-                  <label className="field">
-                    <span className="field__label">
-                      {labelFor("invoice", "invoice_number")}
-                    </span>
-                    <input
-                      type="text"
-                      className="field__input"
-                      value={invoiceDraft}
-                      onChange={(event) => setInvoiceDraft(event.target.value)}
-                      onBlur={() => {
-                        if (invoiceClosedRef.current) return;
-                        invoiceClosedRef.current = true;
-                        const trimmed = invoiceDraft.trim();
-                        const nextNumber = trimmed === "" ? null : trimmed;
-                        const nextInvoiced = nextNumber !== null;
-                        if (
-                          nextInvoiced === order.invoiced &&
-                          nextNumber === (order.invoiceNumber ?? null)
-                        ) {
-                          setEditingInvoice(false);
-                          return;
-                        }
-                        invoiceFormRef.current?.requestSubmit();
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          invoiceClosedRef.current = true;
-                          setEditingInvoice(false);
-                        }
-                      }}
-                      placeholder={labelFor("invoice", "invoice_number")}
-                      aria-label={labelFor("invoice", "invoice_number")}
-                      data-testid="sales-invoice-number-input"
-                      disabled={pending}
-                      autoFocus
-                      onFocus={(event) => event.currentTarget.select()}
-                    />
-                  </label>
-                </Form>
-              ) : permissions.canToggleInvoiced ? (
-                <button
-                  type="button"
-                  className={
-                    order.invoiced || order.invoiceNumber
-                      ? "sales-invoice-pill is-issued"
-                      : "sales-invoice-pill"
-                  }
-                  data-testid="sales-invoice-pill"
-                  onClick={() => {
-                    invoiceClosedRef.current = false;
-                    setInvoiceDraft(order.invoiceNumber ?? "");
-                    setEditingInvoice(true);
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      invoiceClosedRef.current = true;
+                      setEditingInvoice(false);
+                    }
                   }}
+                  placeholder={labelFor("invoice", "invoice_number")}
+                  aria-label={labelFor("invoice", "invoice_number")}
+                  data-testid="sales-invoice-number-input"
                   disabled={pending}
-                >
-                  {order.invoiceNumber
-                    ? `Đã xuất · ${order.invoiceNumber}`
-                    : order.invoiced
-                      ? labelFor("money", "invoiced")
-                      : "Nhập hóa đơn"}
-                </button>
-              ) : (
+                  autoFocus
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              </Form>
+            ) : permissions.canToggleInvoiced ? (
+              <button
+                type="button"
+                className={
+                  order.invoiced || order.invoiceNumber
+                    ? "sales-invoice-pill is-issued"
+                    : "sales-invoice-pill"
+                }
+                data-testid="sales-invoice-pill"
+                onClick={() => {
+                  invoiceClosedRef.current = false;
+                  setInvoiceDraft(order.invoiceNumber ?? "");
+                  setEditingInvoice(true);
+                }}
+                disabled={pending}
+              >
+                {order.invoiceNumber
+                  ? `Đã xuất · ${order.invoiceNumber}`
+                  : order.invoiced
+                    ? labelFor("money", "invoiced")
+                    : "Nhập hóa đơn"}
+              </button>
+            ) : (
+              <span>
                 <strong>
                   {order.invoiced
                     ? labelFor("money", "invoiced")
                     : labelFor("invoice", "not_issued")}
                 </strong>
-              )}
-              {!editingInvoice &&
-              order.invoiceNumber &&
-              !permissions.canToggleInvoiced
-                ? ` · ${order.invoiceNumber}`
-                : null}
-            </span>
+                {order.invoiceNumber ? ` · ${order.invoiceNumber}` : null}
+              </span>
+            )}
           </div>
         ) : null}
 
@@ -620,20 +614,19 @@ export function OrderWorkspacePanel({
                         <input type="hidden" name="intent" value="unlink-pt" />
                         <input type="hidden" name="id" value={voucher.lineId} />
                         <input type="hidden" name="orderId" value={order.id} />
-                        <label className="field">
-                          <span className="field__label">Lý do gỡ phân bổ</span>
+                        <InlineField>
                           <input
                             type="text"
                             name="reason"
                             aria-label="Lý do gỡ phân bổ"
                             placeholder="Lý do gỡ"
-                            className="field__input"
+                            className="inline-field__input"
                             value={reasonText}
                             onChange={(event) =>
                               setReasonText(event.target.value)
                             }
                           />
-                        </label>
+                        </InlineField>
                         <button
                           type="submit"
                           className="button button--ghost"

@@ -452,7 +452,7 @@ export const LABELS = {
     material_length_mm: "Dài (mm)",
     material_name: "Tên vật tư",
     material_spec: "Quy cách",
-    material_spec_product_ref: "Chất liệu (tham khảo)",
+    material_spec_product_ref: "Chất liệu",
     material_thickness_mic: "Độ dày (mic)",
     material_width_mm: "Khổ (mm)",
     mix_note: "Tỷ lệ / ghi chú",
