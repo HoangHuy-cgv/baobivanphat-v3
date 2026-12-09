@@ -445,20 +445,57 @@ async function validateDraftLines(
   });
 
   const lineIds = parsed.map((entry) => entry.line.id);
+  const allLineIds = bundle.lines.map((line) => line.id);
   const delivered = await readDeliveredMicros(env, lineIds);
   const production = await readLineProduction(env, lineIds);
+  const productionAll =
+    bundle.order.paymentMode === "credit"
+      ? production
+      : await readLineProduction(env, allLineIds);
   const silkReturned = await readSilkReturnedGood(env, bundle.order.id);
-  for (const entry of parsed) {
-    const openWorkOrders = production.get(entry.line.id)?.openWorkOrders ?? 0;
+  if (bundle.order.paymentMode === "credit") {
+    for (const entry of parsed) {
+      const openWorkOrders = production.get(entry.line.id)?.openWorkOrders ?? 0;
+      if (
+        deliveryWorkOrderRefusal({
+          paymentMode: bundle.order.paymentMode,
+          openWorkOrders,
+        }) !== null
+      ) {
+        throw new SalesError(
+          "invalid_voucher_state",
+          `a work order on ${entry.line.id} is not done`,
+        );
+      }
+    }
+    const doneByLine = await readAccessoryDoneBatch(env, lineIds);
+    for (const entry of parsed) {
+      if (doneByLine.get(entry.line.id) === false) {
+        throw new SalesError(
+          "invalid_voucher_state",
+          `an accessory step on ${entry.line.id} is not done`,
+        );
+      }
+    }
+  } else {
+    const openEntry = allLineIds.find(
+      (id) => (productionAll.get(id)?.openWorkOrders ?? 0) > 0,
+    );
+    if (openEntry !== undefined) {
+      throw new SalesError(
+        "invalid_voucher_state",
+        `a work order on ${openEntry} is not done`,
+      );
+    }
     if (
-      deliveryWorkOrderRefusal({
+      deliveryWaitingForAccessories({
         paymentMode: bundle.order.paymentMode,
-        openWorkOrders,
-      }) !== null
+        accessoryDone: await accessoriesDone(env, allLineIds),
+      })
     ) {
       throw new SalesError(
         "invalid_voucher_state",
-        `a work order on ${entry.line.id} is not done`,
+        "an accessory step on the line is not done",
       );
     }
   }
@@ -846,6 +883,12 @@ export async function replaceDeliveryPhoto(
   now: Date = new Date(),
 ): Promise<DeliveryRecord> {
   const current = await readDeliveryRecord(env, deliveryId);
+  if (current.state === "cancel") {
+    throw new SalesError(
+      "invalid_voucher_state",
+      "a cancelled delivery photo is never replaced",
+    );
+  }
   if (current.state !== "delivery_draft") {
     throw new SalesError(
       "invalid_voucher_state",
@@ -870,9 +913,12 @@ export async function replaceDeliveryPhoto(
     .bind(photoKey, employeeId, at, deliveryId)
     .run()) as unknown as { meta?: { changes?: unknown } };
   if (Number(replaced?.meta?.changes ?? 0) !== 1) {
+    const reread = await readDeliveryRecord(env, deliveryId);
     throw new SalesError(
       "invalid_voucher_state",
-      "a posted delivery photo is never replaced",
+      reread.state === "cancel"
+        ? "a cancelled delivery photo is never replaced"
+        : "a posted delivery photo is never replaced",
     );
   }
   return readDeliveryRecord(env, deliveryId);
@@ -1239,19 +1285,24 @@ export async function readDeliveryBoard(env: Env): Promise<DeliveryBoard> {
       });
     }
     if (lines.length === 0) continue;
+    const blocked = blockerForSaleView(
+      view,
+      lines,
+      silkOutstandingByOrder,
+      accessoryDoneByLine,
+      productionByLine,
+    );
+    const visible =
+      view.paymentMode === "credit"
+        ? lines.filter((line) => accessoryDoneByLine.get(line.lineId) !== false)
+        : lines;
     candidates.push({
       orderId: view.id,
       orderCode: view.code,
       customerName: view.customer.name,
       paymentMode: view.paymentMode,
-      blocked: blockerForSaleView(
-        view,
-        lines,
-        silkOutstandingByOrder,
-        accessoryDoneByLine,
-        productionByLine,
-      ),
-      lines,
+      blocked,
+      lines: visible.length > 0 ? visible : lines,
     });
   }
   return { candidates, notes: await readDeliveryNotes(env) };

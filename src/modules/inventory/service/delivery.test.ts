@@ -504,12 +504,7 @@ describe("delivery confirmation", () => {
     seedAccessoryStage(order, line, product);
     seedPhoto(PHOTO_A);
     signIn("warehouse");
-    const created = deliveryOf(await draft(order, line, 600, PHOTO_A));
-
-    signIn("accountant");
-    expect(
-      await answered(await confirmDelivery(env, req(), created.id)),
-    ).toEqual({
+    expect(await draft(order, line, 600, PHOTO_A)).toMatchObject({
       status: 400,
       error: "invalid_voucher_state",
     });
@@ -517,6 +512,8 @@ describe("delivery confirmation", () => {
     db.exec(
       "update work_order_stage set done_at = 2, scrap_micros = 0 where id = 'wos-1'",
     );
+    const created = deliveryOf(await draft(order, line, 600, PHOTO_A));
+    signIn("accountant");
     const answer = await answered(
       await confirmDelivery(env, req(), created.id),
     );

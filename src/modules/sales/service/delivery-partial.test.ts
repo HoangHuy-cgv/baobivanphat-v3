@@ -7,6 +7,7 @@ import type { Env } from "../../platform/public.ts";
 import {
   createAndConfirmDelivery,
   createDeliveryDraft,
+  cancelDeliveryDraft,
   confirmDelivery,
   readDeliveryBoard,
   replaceDeliveryPhoto,
@@ -243,5 +244,112 @@ describe("partial delivery while production runs", () => {
     );
     const results = await Promise.all([first, second]);
     expect(results.sort()).toEqual(["invalid_quantity", "ok"]);
+  });
+
+  it("blocks a credit draft on the accessory-pending line at draft time", async () => {
+    await expect(
+      createDeliveryDraft(env, "employee-director", {
+        salesOrderId: CREDIT_ORDER,
+        lines: [{ lineId: CREDIT_LINE_B, quantity: 100 }],
+        photoKey: null,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_voucher_state" });
+
+    const draft = await createDeliveryDraft(env, "employee-director", {
+      salesOrderId: CREDIT_ORDER,
+      lines: [{ lineId: CREDIT_LINE_A, quantity: 100 }],
+      photoKey: null,
+    });
+    expect(draft.state).toBe("delivery_draft");
+  });
+
+  it("hides the accessory-pending credit line from the board while the finished sibling stays deliverable", async () => {
+    const board = await readDeliveryBoard(env);
+    const credit = board.candidates.find(
+      (entry) => entry.orderId === CREDIT_ORDER,
+    );
+    expect(credit?.blocked).toBeNull();
+    expect(
+      credit?.lines.find((line) => line.lineId === CREDIT_LINE_A)?.deliverable,
+    ).toBe("400");
+    expect(credit?.lines.some((line) => line.lineId === CREDIT_LINE_B)).toBe(
+      false,
+    );
+  });
+
+  it("refuses a prepaid draft when another line still has an open work order", async () => {
+    db.exec(
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+        `('line-prepaid-b', '${PREPAID_ORDER}', '${PRODUCT}', 'Tui ghep A', 'laminated_pouch', 'rotogravure', 'in_house', 1000, ${1000 * PIECE}, 5000, '{}', 1, 1)`,
+    );
+    db.exec(
+      `insert into sales_line_ledger (sales_order_line_id, produced_micros, open_work_orders, updated_at) values ('line-prepaid-b', ${400 * PIECE}, 1, 1)`,
+    );
+    db.exec(
+      `insert into work_order (id, code, origin, sales_order_id, sales_order_line_id, product_id, product_name, product_group, print_type, route, quantity_micros, state, created_by, created_at, approved_at, done_at, updated_at) values ` +
+        `('wo-prepaid-b', 'SX-2611-104', 'sales', '${PREPAID_ORDER}', 'line-prepaid-b', '${PRODUCT}', 'Tui ghep A', 'laminated_pouch', 'rotogravure', 'in_house', ${1000 * PIECE}, 'in_progress', 'director', 1, 2, null, 2)`,
+    );
+    db.exec(
+      `insert into work_order_flag (work_order_id, priority, paused_at, pause_reason, updated_at) values ('wo-prepaid-b', 0, null, null, 1)`,
+    );
+    db.prepare(
+      "update sales_line_ledger set open_work_orders = 0 where sales_order_line_id = ?",
+    ).run(PREPAID_LINE);
+    await expect(
+      createDeliveryDraft(env, "employee-director", {
+        salesOrderId: PREPAID_ORDER,
+        lines: [{ lineId: PREPAID_LINE, quantity: 100 }],
+        photoKey: null,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_voucher_state" });
+  });
+
+  it("refuses a photo replace on a cancelled note without claiming it is posted", async () => {
+    const draft = await createDeliveryDraft(env, "employee-director", {
+      salesOrderId: CREDIT_ORDER,
+      lines: [{ lineId: CREDIT_LINE_A, quantity: 100 }],
+      photoKey: PHOTO_A,
+    });
+    await cancelDeliveryDraft(env, draft.id, new Date());
+    await expect(
+      replaceDeliveryPhoto(env, "employee-director", draft.id, PHOTO_B),
+    ).rejects.toMatchObject({
+      code: "invalid_voucher_state",
+      message: "a cancelled delivery photo is never replaced",
+    });
+  });
+
+  it("races a photo replace against a cancel without corrupting the note", async () => {
+    const draft = await createDeliveryDraft(env, "employee-director", {
+      salesOrderId: CREDIT_ORDER,
+      lines: [{ lineId: CREDIT_LINE_A, quantity: 100 }],
+      photoKey: PHOTO_A,
+    });
+    const cancel = cancelDeliveryDraft(env, draft.id, new Date()).then(
+      () => "ok",
+      (error: { code?: string }) => error?.code ?? "unknown",
+    );
+    const replace = replaceDeliveryPhoto(
+      envB,
+      "employee-director",
+      draft.id,
+      PHOTO_B,
+      new Date(),
+    ).then(
+      () => "ok",
+      (error: { code?: string; message?: string }) =>
+        `${error?.code ?? "unknown"}:${error?.message ?? ""}`,
+    );
+    const [cancelResult, replaceResult] = await Promise.all([cancel, replace]);
+    expect(cancelResult).toBe("ok");
+    if (replaceResult !== "ok") {
+      expect(replaceResult).toContain("invalid_voucher_state");
+      expect(replaceResult).toContain("cancelled");
+      expect(replaceResult).not.toContain("posted");
+    }
+    const reread = await readDeliveryBoard(env);
+    expect(reread.notes.find((note) => note.id === draft.id)?.state).toBe(
+      "cancel",
+    );
   });
 });
