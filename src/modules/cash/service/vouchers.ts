@@ -369,6 +369,29 @@ export async function refundedForVoucher(
   return refundedAgainst(env, "cash_voucher", voucherId);
 }
 
+/**
+ * Refund lines still awaiting posting. Posted refunds already shrink the
+ * order-path credit base (`orderPaid` nets them in `readPaidAmountsForOrders`,
+ * hence `refundDue`), so the order credit counts only these pending lines;
+ * counting posted lines again would deduct them twice.
+ */
+export async function refundedPendingAgainst(
+  env: Env,
+  referenceType: VoucherRefType,
+  referenceId: string,
+  excludeVoucherId = "",
+): Promise<number> {
+  const row = await env.DB.prepare(
+    "select coalesce(sum(cvl.allocated_amount), 0) as total " +
+      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      "where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state in ('draft', 'unapproved') " +
+      "and cvl.reference_type = ? and cvl.reference_id = ? and (? = '' or cv.id <> ?)",
+  )
+    .bind(referenceType, referenceId, excludeVoucherId, excludeVoucherId)
+    .first<{ total: number }>();
+  return Number(row?.total ?? 0);
+}
+
 export async function refundedByVoucherMap(
   env: Env,
 ): Promise<Map<string, number>> {

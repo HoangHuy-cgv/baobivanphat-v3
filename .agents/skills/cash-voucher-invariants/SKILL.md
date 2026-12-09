@@ -60,7 +60,7 @@ java -cp "$TLA" tlc2.TLC -config CashVoucherAllocateRecheck.cfg CashVoucherAlloc
 java -cp "$TLA" tlc2.TLC -config CashVoucherLifecycle.cfg CashVoucherLifecycle.tla
 ```
 
-Then the automated guards (11 tests, each race reproduced concurrently via
+Then the automated guards (13 tests, each race reproduced concurrently via
 `Promise.all` and each sequential rule locked in):
 
 ```bash

@@ -4,6 +4,7 @@ import {
   MoneyError,
   readVoucherRow,
   refundedAgainst,
+  refundedPendingAgainst,
   type VoucherLineInput,
 } from "../../cash/public.ts";
 import type { Env } from "../../platform/public.ts";
@@ -32,7 +33,7 @@ export async function refundCreditFor(
     return Math.max(
       0,
       order.refundDue -
-        (await refundedAgainst(
+        (await refundedPendingAgainst(
           env,
           referenceType,
           referenceId,

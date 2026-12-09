@@ -9,7 +9,7 @@ import {
   parseAccount,
   parseAccountingUnit,
   parseVoucherAmount,
-  refundedAgainst,
+  refundedPendingAgainst,
 } from "../../cash/public.ts";
 import {
   isInputError,
@@ -70,7 +70,8 @@ export async function listRefundTargets(
       continue;
     const credit = Math.max(
       0,
-      order.refundDue - (await refundedAgainst(env, "sales_order", order.id)),
+      order.refundDue -
+        (await refundedPendingAgainst(env, "sales_order", order.id)),
     );
     if (credit > 0) {
       targets.push({

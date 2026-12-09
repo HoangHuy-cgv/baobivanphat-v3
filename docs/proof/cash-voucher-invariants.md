@@ -28,6 +28,12 @@ business-doc drifts:
 8. Doc drift: section 2.1 diagram says an accountant PC lands `unapproved
 (today: posted)`; the parenthetical contradicts the spend-before-approval
    gate and is removed.
+9. Order-target refund credit double-deducts posted refunds: `refundDue`
+   already nets them (`orderPaid` subtracts posted refunds), yet the guard
+   subtracted all non-cancel refund lines again, so a 10M credit with a 6M
+   posted refund read 0 remaining instead of 4M and blocked the second
+   tranche. Fixed by counting only pending (`draft`/`unapproved`) lines on
+   the order path; the PT path is unchanged.
 
 ## Fixes (production code)
 
@@ -61,9 +67,10 @@ line-fingerprint`. Losers get `409 concurrent_edit`. The month predicate
   (refund 47 states depth 9; allocate-guard 9 states depth 4; allocate-recheck
   12 states depth 5; lifecycle 1376 states depth 14; 0 states left on queue).
   Raw TLC transcripts live outside the repo per repo rules.
-- `src/modules/money/service/cash-voucher-invariants.test.ts`: 11 tests.
+- `src/modules/money/service/cash-voucher-invariants.test.ts`: 13 tests.
   The 6 race tests fail on the pre-fix code (both-wins/over-cap) and pass
-  after; 5 lock-in tests cover the sequential rules (credit consumed,
+  after; 7 lock-in tests cover the sequential rules (credit consumed,
+  second tranche after a posted refund, concurrent second tranches capped,
   closed-month refusal, double close, close totals with the odd-1d split,
   SQL ICT month equivalence).
 - Suites: money + cash 214 passed, inventory 72 passed, `pnpm check:fast`
