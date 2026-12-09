@@ -1247,64 +1247,6 @@ td.center {
   color: var(--success);
 }
 
-.money-kpis[role="tablist"] {
-  display: flex;
-  align-items: flex-end;
-  gap: 24px;
-  min-width: 0;
-  overflow-x: auto;
-  border-bottom: none;
-  background: transparent;
-  padding: 0;
-}
-
-.money-kpis[role="tablist"] > button.money-kpi {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  padding: 0 0 6px;
-  border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--text-muted);
-  font-family: var(--font);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  cursor: pointer;
-  text-align: left;
-}
-
-.money-kpis[role="tablist"] > button.money-kpi .money-kpi__label {
-  color: inherit;
-  font-size: var(--text-base);
-  font-weight: inherit;
-  white-space: nowrap;
-}
-
-.money-kpis[role="tablist"] > button.money-kpi .money-kpi__value {
-  color: inherit;
-  font-size: var(--text-base);
-  font-weight: inherit;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.money-kpis[role="tablist"] > button.money-kpi[aria-selected="true"] {
-  color: var(--text);
-  font-weight: var(--weight-semibold);
-  border-bottom-color: var(--primary);
-  background: transparent;
-}
-
-.money-kpis[role="tablist"] > button.money-kpi:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--ring);
-}
-
 div.money-kpi.money-kpi--static {
   cursor: default;
   background: var(--card);
