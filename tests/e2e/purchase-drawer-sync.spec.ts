@@ -279,21 +279,41 @@ test(
     });
 
     let stockPoId = "";
-    await test.step("stock mode create: exact warehouse 7-chip grid, lock dims the rest", async () => {
+    await test.step("stock mode create: chip grid lists every active material supplier, lock dims the rest", async () => {
       await page.getByTestId("purchase-tab-stock").click();
       await expect(page.getByTestId("stock-purchase-table")).toBeVisible();
       await page.getByTestId("stock-create-po-btn").click();
       await expect(page.locator(".drawer-panel")).toBeVisible();
 
+      const listed = await page.request.get("/api/catalog/partners");
+      expect(listed.status()).toBe(200);
+      const { partners } = (await listed.json()) as {
+        partners: Array<{
+          name: string;
+          status: string;
+          supplier: { kind: string } | null;
+        }>;
+      };
+      const expectedStock = partners
+        .filter(
+          (entry) =>
+            entry.status === "active" && entry.supplier?.kind === "material",
+        )
+        .map((entry) => entry.name)
+        .sort((a, b) => a.localeCompare(b, "vi"));
+      expect(expectedStock).toEqual(
+        expect.arrayContaining([
+          ...STOCK_CATALOG,
+          `NCC Phu ${stamp}`,
+          "MỘC ẤN",
+        ]),
+      );
+
       const stockChips = page.locator(
         '.drawer-panel [data-testid^="po-supplier-chip-"]',
       );
-      await expect(stockChips).toHaveCount(9);
-      await expect(stockChips).toHaveText(
-        [...STOCK_CATALOG, `NCC Phu ${stamp}`, "MỘC ẤN"].sort((a, b) =>
-          a.localeCompare(b, "vi"),
-        ),
-      );
+      await expect(stockChips).toHaveCount(expectedStock.length);
+      await expect(stockChips).toHaveText(expectedStock);
       await expect(page.locator(".drawer-panel")).not.toContainText("Vạn Phát");
 
       const stockChip = page.getByTestId(
@@ -317,7 +337,7 @@ test(
       await expect(page.getByTestId("po-unlock-supplier")).toBeVisible();
       await expect(
         page.locator(".drawer-panel .quote-chip.is-locked"),
-      ).toHaveCount(8);
+      ).toHaveCount(expectedStock.length - 1);
       for (const name of STOCK_CATALOG.filter((entry) => entry !== "SUNGDO")) {
         await expect(
           page.getByTestId(`po-supplier-chip-${stockIds.get(name)}`),

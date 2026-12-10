@@ -339,7 +339,11 @@ export function createPurchaseOrder(
         "unit is van_phat or blowing_machine",
       );
     }
-    const supplierId = await assertPurchaseSupplier(env, body.supplierId, origin);
+    const supplierId = await assertPurchaseSupplier(
+      env,
+      body.supplierId,
+      origin,
+    );
     const order = await linkedOrder(env, salesOrderId);
     const rawLines = rawLinesOf(body);
     const context = await lineContext(env, origin, order, rawLines);
