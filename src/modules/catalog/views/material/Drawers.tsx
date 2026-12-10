@@ -179,12 +179,6 @@ export function MaterialViewDrawer({
                 ? "—"
                 : MATERIAL_UNIT_LABEL[material.unit]}
             </dd>
-            {material.fullName ? (
-              <>
-                <dt>{TERM.material_full_name}</dt>
-                <dd>{material.fullName}</dd>
-              </>
-            ) : null}
           </dl>
         </div>
       </div>
