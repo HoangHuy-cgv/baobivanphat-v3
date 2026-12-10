@@ -25,7 +25,7 @@ export async function inventoryScreen(
   return withSession(env, request, { screen: true }, async (session) => {
     const canSellScrap = allowed(session, "record_scrap_sale");
     const url = new URL(request.url);
-    const view = resolveInventoryView(url.searchParams, canSellScrap);
+    const view = resolveInventoryView(url.searchParams);
     const group = resolveInventoryGroup(url.searchParams, scope, view);
     const period = resolveInventoryPeriod(url.searchParams);
     const search = (url.searchParams.get("search") ?? "")

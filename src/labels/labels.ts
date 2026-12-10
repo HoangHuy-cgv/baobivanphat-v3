@@ -792,7 +792,7 @@ export const LABELS = {
     plain_film: "Màng NVL",
     printed_film: "Màng in",
     scrap: "Phế liệu",
-    supplies: "Vật tư",
+    supplies: "Vật tư tiêu hao",
   },
   stock_move: {
     adjustment: "Điều chỉnh",
