@@ -1,6 +1,6 @@
 # Sales orders (Đơn hàng)
 
-The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstanding and Nháp otherwise, and confirming moves it to sale once the checks pass. Proving specs: `tests/e2e/sales.spec.ts`, `tests/e2e/tool-charge.spec.ts` (`@S10` post-sale cylinder charge and Gate 2), `tests/e2e/sales-edit-history.spec.ts` (`@S4` human edit vs automatic settlement), `tests/e2e/table-csv-export.spec.ts` (`@CSV1` CSV download of the filtered sales table).
+The commercial hub: the list splits into four work tabs plus `Đã hủy` — `Chờ chốt` (drafts and prepaid orders awaiting deposit), `Đang thực hiện` (confirmed orders still in procurement, production, or partial delivery; the board default), `Đã giao — Chờ thu` (delivered in full with money still owed), and `Hoàn thành` (delivered and fully paid). Confirming moves a draft to sale once the checks pass. Proving specs: `tests/e2e/sales.spec.ts`, `tests/e2e/tool-charge.spec.ts` (`@S10` post-sale cylinder charge and Gate 2), `tests/e2e/sales-edit-history.spec.ts` (`@S4` human edit vs automatic settlement), `tests/e2e/table-csv-export.spec.ts` (`@CSV1` CSV download of the filtered sales table).
 
 ## Sub-features
 
@@ -16,7 +16,7 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 
 ## How to get to it (user POV)
 
-- Sign in as director, sales, or accountant; open the Đơn hàng sidebar entry; the list of drafts and sales appears.
+- Sign in as director, sales, or accountant; open the Đơn hàng sidebar entry; the board opens on Đang thực hiện with Chờ chốt, Đã giao — Chờ thu, Hoàn thành, and Đã hủy one switch away.
 - Open `/sales` directly; the same list loads.
 - The workshop manager opens the same screen read-only (create, edit, confirm, and cancel stay unavailable); confirmed túi màng ghép orders expose the Tuyến route-button group (`Chọn tuyến`) only while sale, routeless, and child-free.
 

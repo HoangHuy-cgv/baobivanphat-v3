@@ -80,6 +80,23 @@ describe("partner create spends no DT code on a refusal", () => {
     env = opened.env;
   });
 
+  it("creates a printed-film supplier without spending a DT code on refusal", async () => {
+    signIn("director");
+    const created = await createPartnerMaster(
+      env,
+      request({
+        ...supplier,
+        name: "Bách Sinh",
+        supplierKind: "printed_film",
+      }),
+    );
+    expect(created.status).toBe(201);
+    const stored = db
+      .prepare("select supplier_kind from partner where name = 'Bách Sinh'")
+      .get() as { supplier_kind: string };
+    expect(stored).toEqual({ supplier_kind: "printed_film" });
+  });
+
   it("lets the Director create a both-role partner and refuses other roles with no code spent", async () => {
     const both = {
       ...supplier,
@@ -546,6 +563,87 @@ describe("sales partner scoping and partial PATCH preservation", () => {
       .prepare("select payment_mode from partner where id = ?")
       .get(createdCustomer.partner.id) as { payment_mode: string };
     expect(storedCustomer.payment_mode).toBe("credit");
+  });
+});
+
+describe("silk supplier edit keeps its locked kind", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    holders.session = null;
+    const opened = openDatabase();
+    db = opened.db;
+    env = opened.env;
+  });
+
+  function patchRequest(partnerId: string, body: unknown): Request {
+    return new Request(`http://local/api/catalog/partners/${partnerId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it("edits non-kind fields when the locked supplierKind control submits nothing", async () => {
+    signIn("director");
+    const created = await createPartnerMaster(
+      env,
+      request({
+        name: "Thanh Tung",
+        roles: ["supplier"],
+        supplierKind: "silk",
+        paymentMode: "credit",
+      }),
+    );
+    expect(created.status).toBe(201);
+    const createdBody = (await created.json()) as { partner: { id: string } };
+    const partnerId = createdBody.partner.id;
+
+    const edited = await updatePartnerMaster(
+      env,
+      patchRequest(partnerId, {
+        name: "Thanh Tung",
+        taxCode: "0312345678",
+        contactPhone: "0901234567",
+        contactName: "Anh Tung",
+        roles: ["supplier"],
+        paymentMode: "credit",
+        supplierKind: "",
+      }),
+      partnerId,
+    );
+    expect(edited.status).toBe(200);
+    const editedBody = (await edited.json()) as {
+      partner: {
+        taxCode: string | null;
+        contactPhone: string | null;
+        supplier: { kind: string } | null;
+      };
+    };
+    expect(editedBody.partner.taxCode).toBe("0312345678");
+    expect(editedBody.partner.contactPhone).toBe("0901234567");
+    expect(editedBody.partner.supplier).toEqual({ kind: "silk" });
+    const stored = db
+      .prepare("select supplier_kind from partner where id = ?")
+      .get(partnerId) as { supplier_kind: string };
+    expect(stored.supplier_kind).toBe("silk");
+
+    const omitted = await updatePartnerMaster(
+      env,
+      patchRequest(partnerId, {
+        name: "Thanh Tung Moi",
+        roles: ["supplier"],
+        paymentMode: "credit",
+      }),
+      partnerId,
+    );
+    expect(omitted.status).toBe(200);
+    const omittedBody = (await omitted.json()) as {
+      partner: { name: string; supplier: { kind: string } | null };
+    };
+    expect(omittedBody.partner.name).toBe("Thanh Tung Moi");
+    expect(omittedBody.partner.supplier).toEqual({ kind: "silk" });
   });
 });
 

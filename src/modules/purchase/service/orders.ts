@@ -84,9 +84,10 @@ export async function loadPurchaseOrder(
   return record;
 }
 
-async function assertMaterialSupplier(
+async function assertPurchaseSupplier(
   env: Env,
   supplierId: unknown,
+  origin: PurchaseOrigin,
 ): Promise<string> {
   const id = optionalText(supplierId);
   if (id === null)
@@ -95,15 +96,15 @@ async function assertMaterialSupplier(
       "a purchase order names its supplier",
     );
   const partner = await readPartner(env, id);
-  if (
-    !partner ||
-    !partner.active ||
-    !partner.isSupplier ||
-    partner.supplierKind !== "material"
-  ) {
+  const kindOk =
+    origin === "order"
+      ? partner?.supplierKind === "printed_film" ||
+        partner?.supplierKind === "material"
+      : partner?.supplierKind === "material";
+  if (!partner || !partner.active || !partner.isSupplier || !kindOk) {
     throw new SupplyError(
       "invalid_partner",
-      `${id} is no active material supplier`,
+      `${id} is no active supplier for an ${origin} purchase`,
     );
   }
   return partner.id;
@@ -338,7 +339,11 @@ export function createPurchaseOrder(
         "unit is van_phat or blowing_machine",
       );
     }
-    const supplierId = await assertMaterialSupplier(env, body.supplierId);
+    const supplierId = await assertPurchaseSupplier(
+      env,
+      body.supplierId,
+      origin,
+    );
     const order = await linkedOrder(env, salesOrderId);
     const rawLines = rawLinesOf(body);
     const context = await lineContext(env, origin, order, rawLines);

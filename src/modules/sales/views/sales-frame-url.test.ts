@@ -15,8 +15,8 @@ describe("sales-frame-url", () => {
     expect(readSalesPage(params)).toBe(2);
   });
 
-  it("falls back to open tab, empty query and page 1 on bad values", () => {
-    expect(readSalesTab(new URLSearchParams("tab=nope"))).toBe("open");
+  it("falls back to the active tab, empty query and page 1 on bad values", () => {
+    expect(readSalesTab(new URLSearchParams("tab=nope"))).toBe("active");
     expect(readSalesQuery(new URLSearchParams(""))).toBe("");
     expect(readSalesPage(new URLSearchParams("page=nope"))).toBe(1);
     expect(readSalesPage(new URLSearchParams("page=0"))).toBe(1);
@@ -24,7 +24,7 @@ describe("sales-frame-url", () => {
   });
 
   it("switching tabs resets the page and keeps the order deep link", () => {
-    const params = new URLSearchParams("tab=open&q=an&page=3&open=ord-1");
+    const params = new URLSearchParams("tab=active&q=an&page=3&open=ord-1");
     const next = nextSalesParams(params, { tab: "done", page: 1 });
     expect(next.get("tab")).toBe("done");
     expect(next.get("q")).toBe("an");

@@ -17,7 +17,7 @@ import { labelFor } from "../../../labels/index.ts";
 import type { SalesActionData } from "./sales-action.ts";
 import type { OptionProduct } from "./types.ts";
 
-export type SalesTab = "open" | "done" | "cancel";
+export type SalesTab = "pending" | "active" | "collect" | "done" | "cancel";
 
 type OrderFace =
   "pending_deposit" | "draft" | "sale" | "delivered" | "done" | "cancel";
@@ -28,7 +28,7 @@ export const FACE_LABEL: Record<OrderFace, string> = {
   pending_deposit: labelFor("sales_order_state", "draft"),
   draft: labelFor("cash_voucher_state", "draft"),
   sale: labelFor("sales_order_state", "sale"),
-  delivered: labelFor("sales_order_state", "full"),
+  delivered: labelFor("sales_face", "delivered"),
   done: labelFor("sales_order_state", "completed"),
   cancel: labelFor("sales_order_state", "cancel"),
 };
@@ -38,7 +38,21 @@ export const SALES_TABS: readonly {
   label: string;
   testId: string;
 }[] = [
-  { id: "open", label: "Đang xử lý", testId: "sales-tab-open" },
+  {
+    id: "pending",
+    label: labelFor("sales_tab", "pending"),
+    testId: "sales-tab-pending",
+  },
+  {
+    id: "active",
+    label: labelFor("sales_tab", "active"),
+    testId: "sales-tab-active",
+  },
+  {
+    id: "collect",
+    label: labelFor("sales_tab", "collect"),
+    testId: "sales-tab-collect",
+  },
   {
     id: "done",
     label: labelFor("sales_order_state", "completed"),
@@ -238,20 +252,23 @@ export function placeOrder(
     | "paymentMode"
     | "requiredDeposit"
     | "orderPaid"
+    | "orderReceivable"
   >,
 ): Placement {
   if (order.state === "cancel") return { tab: "cancel", face: "cancel" };
   if (order.completed) return { tab: "done", face: "done" };
   if (order.state === "sale" && order.full)
-    return { tab: "open", face: "delivered" };
-  if (order.state === "sale") return { tab: "open", face: "sale" };
+    return order.orderReceivable > 0
+      ? { tab: "collect", face: "delivered" }
+      : { tab: "done", face: "done" };
+  if (order.state === "sale") return { tab: "active", face: "sale" };
   if (
     order.paymentMode === "prepaid" &&
     (order.requiredDeposit ?? 0) > order.orderPaid
   ) {
-    return { tab: "open", face: "pending_deposit" };
+    return { tab: "pending", face: "pending_deposit" };
   }
-  return { tab: "open", face: "draft" };
+  return { tab: "pending", face: "draft" };
 }
 
 export function quantityLabel(quantity: number, group: ProductGroup): string {

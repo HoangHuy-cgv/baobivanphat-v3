@@ -49,6 +49,7 @@ import {
 import { readReturnPhoto, uploadReturnPhoto } from "./uploads.ts";
 
 const SUPPLIER = "supplier-film";
+const MATERIAL = "supplier-material";
 const SILK = "supplier-silk";
 const SILK_OTHER = "supplier-silk-other";
 const SILK_RETIRED = "supplier-silk-retired";
@@ -136,7 +137,8 @@ function seed(): void {
   db.exec(
     `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, supplier_kind, status, created_at, updated_at) values ` +
       `('${CUSTOMER}', 'DT-00001', 'An Nhien', 'an nhien', 1, 'postpaid', 'employee-sales', 0, null, 'active', 1, 1), ` +
-      `('${SUPPLIER}', 'DT-00002', 'NCC Mang', 'ncc mang', 0, 'postpaid', null, 1, 'material', 'active', 1, 1), ` +
+      `('${SUPPLIER}', 'DT-00002', 'NCC Mang', 'ncc mang', 0, 'postpaid', null, 1, 'printed_film', 'active', 1, 1), ` +
+      `('${MATERIAL}', 'DT-00006', 'NCC Vat Tu', 'ncc vat tu', 0, 'postpaid', null, 1, 'material', 'active', 1, 1), ` +
       `('${SILK}', 'DT-00003', 'In Thanh Tung', 'in thanh tung', 0, 'credit', null, 1, 'silk', 'active', 1, 1), ` +
       `('${SILK_OTHER}', 'DT-00004', 'Xuong In Lua', 'xuong in lua', 0, 'credit', null, 1, 'silk', 'active', 1, 1), ` +
       `('${SILK_RETIRED}', 'DT-00005', 'In Thanh Tung Cu', 'in thanh tung cu', 0, 'credit', null, 1, 'silk', 'inactive', 1, 1)`,
@@ -271,7 +273,7 @@ async function blowingPurchase(): Promise<Po> {
       env,
       req({
         origin: "stock",
-        supplierId: SUPPLIER,
+        supplierId: MATERIAL,
         lines: [
           {
             kind: "accessory",
@@ -602,6 +604,59 @@ describe("order-driven purchase orders", () => {
     expect(
       (await answered(await createPurchaseOrder(env, req(base)))).status,
     ).toBe(403);
+  });
+
+  it("routes order purchases to printed-film suppliers and stock purchases to material suppliers", async () => {
+    signIn("accountant");
+    const filmLine = {
+      kind: "printed_film",
+      salesOrderLineId: ROLL_LINE,
+      materialId: FILM,
+      quantity: 1,
+      unitPrice: 1,
+    };
+    const stockLine = {
+      kind: "accessory",
+      materialId: "resin-1",
+      quantity: 10,
+      unit: "kg",
+      unitPrice: 1000,
+    };
+    db.exec(
+      `insert into material (id, code, name, name_key, material_group, material_unit, kind, status, created_at, updated_at) values ` +
+        `('resin-1', 'NVL-00010', 'Hat nhua', 'hat nhua', 'chemical', 'kg', 'resin', 'active', 1, 1)`,
+    );
+    const wrongStock = await answered(
+      await createPurchaseOrder(
+        env,
+        req({ origin: "stock", supplierId: SUPPLIER, lines: [stockLine] }),
+      ),
+    );
+    expect(wrongStock.error).toBe("invalid_partner");
+    const wrongOrder = await answered(
+      await createPurchaseOrder(
+        env,
+        req({
+          origin: "order",
+          salesOrderId: ORDER,
+          supplierId: SILK,
+          lines: [filmLine],
+        }),
+      ),
+    );
+    expect(wrongOrder.error).toBe("invalid_partner");
+    const materialOrder = await answered(
+      await createPurchaseOrder(
+        env,
+        req({
+          origin: "order",
+          salesOrderId: ORDER,
+          supplierId: MATERIAL,
+          lines: [{ ...filmLine }],
+        }),
+      ),
+    );
+    expect(materialOrder.status).toBe(201);
   });
 
   it("receives in parts, posts stock, locks edits, and closes short", async () => {
@@ -1164,7 +1219,7 @@ describe("stock purchase unit", () => {
         env,
         req({
           origin: "stock",
-          supplierId: SUPPLIER,
+          supplierId: MATERIAL,
           lines: [
             {
               kind: "accessory",
@@ -1192,7 +1247,7 @@ describe("stock purchase unit", () => {
         env,
         req({
           origin: "stock",
-          supplierId: SUPPLIER,
+          supplierId: MATERIAL,
           lines: [
             {
               kind: "accessory",
@@ -1215,7 +1270,7 @@ describe("stock purchase unit", () => {
         env,
         req({
           origin: "stock",
-          supplierId: SUPPLIER,
+          supplierId: MATERIAL,
           unit: "van_phat",
           lines: [
             {
@@ -1236,7 +1291,7 @@ describe("stock purchase unit", () => {
         env,
         req({
           origin: "stock",
-          supplierId: SUPPLIER,
+          supplierId: MATERIAL,
           lines: [
             {
               kind: "accessory",
@@ -1263,7 +1318,7 @@ describe("stock purchase unit", () => {
         env,
         req({
           origin: "stock",
-          supplierId: SUPPLIER,
+          supplierId: MATERIAL,
           lines: [
             {
               kind: "plain_film",
@@ -1689,7 +1744,7 @@ describe("silk print jobs", () => {
           env,
           req({
             origin: "stock",
-            supplierId: SUPPLIER,
+            supplierId: MATERIAL,
             lines: [
               {
                 kind: "accessory",

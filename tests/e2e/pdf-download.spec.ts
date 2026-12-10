@@ -157,7 +157,7 @@ test(
     const supplierRes = await api(director, "POST", "/api/catalog/partners", {
       name: "TRANG TÍN",
       roles: ["supplier"],
-      supplierKind: "material",
+      supplierKind: "printed_film",
       supplierPaymentMode: "credit",
     });
     if (supplierRes.status === 409) {

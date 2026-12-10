@@ -86,11 +86,11 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
                       └────────────┘
 ```
 
-| State (`state`) | Semantic Meaning                                                                                                                                        | UI Label Logic                                                                                                                                        |
-| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `draft`         | Created (or converted from `Xin giá`) with priced catalog products; accepts `PT` deposit allocations on `prepaid`, blocked from `Tuyến`/`PO`/`IN`/`SX`. | Shows `Chờ cọc` while `prepaid` Gate 1 deposit is unpaid; shows `Nháp` (ready for `Chốt đơn`) on `postpaid`, `credit`, or once Gate 1 deposit clears. |
-| `sale`          | Confirm + Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens and downstream fulfillment unlocks.                                | `Đã chốt` (until `full` / `completed`).                                                                                                               |
-| `cancel`        | Terminal state. Record cannot be revived or edited. `DH` code never reused.                                                                             | `Đã hủy`.                                                                                                                                             |
+| State (`state`) | Semantic Meaning                                                                                                                                        | UI Label Logic                                                                                                                                                             |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `draft`         | Created (or converted from `Xin giá`) with priced catalog products; accepts `PT` deposit allocations on `prepaid`, blocked from `Tuyến`/`PO`/`IN`/`SX`. | Shows `Chờ cọc` while `prepaid` Gate 1 deposit is unpaid; shows `Nháp` (ready for `Chốt đơn`) on `postpaid`, `credit`, or once Gate 1 deposit clears.                      |
+| `sale`          | Confirm + Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens and downstream fulfillment unlocks.                                | `Đã chốt` on `Đang thực hiện` (until `full`); `Đã giao (chờ thu)` on `Đã giao — Chờ thu` once `full` with `order_receivable > 0`; `Hoàn thành` once `full` and fully paid. |
+| `cancel`        | Terminal state. Record cannot be revived or edited. `DH` code never reused.                                                                             | `Đã hủy`.                                                                                                                                                                  |
 
 **State Transition Matrix**:
 
@@ -151,7 +151,7 @@ The guard covers every kind in that list. A `PO` that is not `cancel`, an `IN` l
 - **Gate 2 (Accessory Steps)**: Owned by [money.md §3.3](money.md). Delivery payment is a separate rule in §4.1.
 - **Computed Completion Flags** (evaluated only after production closes on the line):
   - `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$ **and** every work order on the line is closed (`open_work_orders = 0`). A line that reaches its ordered quantity while a work order is still running is not `full`: the remaining output may still arrive.
-  - `completed = true`: When `full === true` **AND** `order_receivable === 0`. A delivered `postpaid` or `credit` order with `order_receivable > 0` remains in `Đang xử lý` until paid in full.
+  - `completed = true`: When `full === true` **AND** `order_receivable === 0`. A delivered `postpaid` or `credit` order with `order_receivable > 0` remains in `Đã giao — Chờ thu` until paid in full.
 
 ### 2.5 Sales report (`Báo cáo bán hàng`)
 

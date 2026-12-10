@@ -55,7 +55,7 @@ export type InventoryLoaderData =
     };
 
 function readView(params: URLSearchParams): InventoryView {
-  return resolveInventoryView(params, true);
+  return resolveInventoryView(params);
 }
 
 function readPeriod(params: URLSearchParams): InventoryPeriod {
@@ -168,10 +168,8 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
 
   const isBlowing = scope === "blowing_machine";
   const period = readPeriod(params);
-  const rawView = readView(params);
+  const view: InventoryView = readView(params);
   const canSell = data.allowed ? data.canSellScrap : false;
-  const view: InventoryView =
-    rawView === "scrap" && !canSell ? "stock" : rawView;
   const group = resolveGroup(params, scope, view);
   const search = params.get("search") ?? "";
   const balance = data.allowed ? data.balance : null;
@@ -179,7 +177,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const scopedScrapSales = data.allowed
     ? data.scrapSales.filter((entry) => entry.warehouse === scope)
     : [];
-  const showsTable = view === "stock";
+  const showsTable = view === "stock" || !canSell;
   const busy = navigation.state === "loading" || openingCardId !== null;
 
   function setView(next: {
@@ -292,18 +290,16 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
                 {groupLabel(id)}
               </button>
             ))}
-            {data.canSellScrap ? (
-              <button
-                type="button"
-                role="tab"
-                className="tabs__tab"
-                aria-selected={view === "scrap"}
-                data-testid="inventory-view-scrap"
-                onClick={() => setView({ view: "scrap" })}
-              >
-                {labelFor("stock_group", "scrap")}
-              </button>
-            ) : null}
+            <button
+              type="button"
+              role="tab"
+              className="tabs__tab"
+              aria-selected={view === "scrap"}
+              data-testid="inventory-view-scrap"
+              onClick={() => setView({ view: "scrap" })}
+            >
+              {labelFor("stock_group", "scrap")}
+            </button>
           </div>
         )}
         {showsTable || (view === "scrap" && data.canSellScrap) ? (

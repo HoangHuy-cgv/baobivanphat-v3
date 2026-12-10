@@ -174,7 +174,7 @@ test(
     const sales = await newPage(browser, SALES_PHONE);
     let order: { id: string; code: string };
     await test.step("Sales creates a postpaid draft via UI (lands Nháp)", async () => {
-      await sales.goto("/sales");
+      await sales.goto("/sales?tab=pending");
       await sales.getByTestId("sales-create-open").click();
       await sales.getByTestId("sales-customer-select").selectOption(customerId);
       await sales.getByTestId("sales-group-tui_ngcs").click();
@@ -233,7 +233,7 @@ test(
     });
 
     await test.step("Reload re-reads storage and shows the unchanged draft", async () => {
-      await sales.goto("/sales");
+      await sales.goto("/sales?tab=pending");
       await sales.reload();
       const row = sales.getByTestId(`sales-row-${order.code}`);
       await expect(row).toContainText(`Offline ${stamp}`);

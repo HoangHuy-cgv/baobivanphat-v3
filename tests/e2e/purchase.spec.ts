@@ -32,12 +32,13 @@ const TINY_PNG = Buffer.from(
 async function ensureCatalogSupplier(
   page: Page,
   name: string,
+  kind = "material",
 ): Promise<string> {
   const created = await page.request.post("/api/catalog/partners", {
     data: {
       name,
       roles: ["supplier"],
-      supplierKind: "material",
+      supplierKind: kind,
       supplierPaymentMode: "credit",
     },
   });
@@ -95,7 +96,9 @@ test(
       partner: { id: string };
     };
 
-    const supplier = { id: await ensureCatalogSupplier(page, "TRANG TÍN") };
+    const supplier = {
+      id: await ensureCatalogSupplier(page, "TRANG TÍN", "printed_film"),
+    };
 
     const stockSupplierId = await ensureCatalogSupplier(page, "SUNGDO");
 
@@ -522,7 +525,9 @@ test(
       partner: { id: string };
     };
 
-    const supplier = { id: await ensureCatalogSupplier(page, "TRANG TÍN") };
+    const supplier = {
+      id: await ensureCatalogSupplier(page, "TRANG TÍN", "printed_film"),
+    };
     const stockSupplierId = await ensureCatalogSupplier(page, "SUNGDO");
 
     const materialRes = await page.request.post("/api/catalog/materials", {
@@ -647,11 +652,12 @@ test(
       await page.getByTestId("stock-create-po-btn").click();
       await expect(page.locator(".drawer-panel")).toBeVisible();
 
+      await page.getByTestId(`po-supplier-chip-${stockSupplierId}`).click();
+
       const qtyInput = page.getByTestId("po-line-qty-0");
       await qtyInput.fill("1.200,5");
       await expect(qtyInput).toHaveValue("1.200,5");
 
-      await page.getByTestId(`po-supplier-chip-${stockSupplierId}`).click();
       const [created] = await Promise.all([
         page.waitForResponse(
           (response) =>
@@ -690,7 +696,9 @@ test(
       partner: { id: string };
     };
 
-    const supplier = { id: await ensureCatalogSupplier(page, "TRANG TÍN") };
+    const supplier = {
+      id: await ensureCatalogSupplier(page, "TRANG TÍN", "printed_film"),
+    };
 
     const materialRes = await page.request.post("/api/catalog/materials", {
       data: { name: `Mang Reread ${stamp}`, group: "film", unit: "kg" },

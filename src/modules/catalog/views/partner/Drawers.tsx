@@ -77,12 +77,6 @@ export function PartnerViewDrawer({
                 <dd className="num">{partner.taxCode}</dd>
               </>
             ) : null}
-            {partner.fullName ? (
-              <>
-                <dt>Tên pháp lý</dt>
-                <dd>{partner.fullName}</dd>
-              </>
-            ) : null}
             <dt>{labelFor("field", "partner_class")}</dt>
             <dd>
               {listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}

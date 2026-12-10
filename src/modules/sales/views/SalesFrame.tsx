@@ -412,7 +412,7 @@ export function SalesFrame({
         setSubView(null);
       } else if (actionData.intent === "create" && actionData.orderId !== "") {
         setDrawer({ kind: "view", orderId: actionData.orderId });
-        setPostTab({ at: params.toString(), tab: "open" });
+        setPostTab({ at: params.toString(), tab: "pending" });
         setSubView(null);
         setCreateDraft(emptyDraft());
         setCreateGroup(null);
@@ -475,7 +475,7 @@ export function SalesFrame({
 
   const allRows = projectOrders(displayOrders, query);
   const rows = allRows.filter((row) => row.tab === tab);
-  const showStatus = tab === "open";
+  const showStatus = tab !== "done" && tab !== "cancel";
   const {
     wrapRef,
     padY,

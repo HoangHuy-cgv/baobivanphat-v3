@@ -1,8 +1,14 @@
 import type { SalesTab } from "./frame.ts";
 
-export const SALES_TAB_IDS: readonly SalesTab[] = ["open", "done", "cancel"];
+export const SALES_TAB_IDS: readonly SalesTab[] = [
+  "pending",
+  "active",
+  "collect",
+  "done",
+  "cancel",
+];
 
-export const DEFAULT_SALES_TAB: SalesTab = "open";
+export const DEFAULT_SALES_TAB: SalesTab = "active";
 
 function isSalesTab(value: string | null): value is SalesTab {
   return value !== null && (SALES_TAB_IDS as readonly string[]).includes(value);

@@ -738,6 +738,9 @@ export const LABELS = {
     in_house: "Tự sản xuất",
     trading: "Thương mại",
   },
+  sales_face: {
+    delivered: "Đã giao (chờ thu)",
+  },
   sales_order_state: {
     cancel: "Đã hủy",
     completed: "Hoàn thành",
@@ -745,6 +748,11 @@ export const LABELS = {
     full: "Đã giao đủ",
     not_full: "Chưa giao đủ",
     sale: "Đã chốt",
+  },
+  sales_tab: {
+    active: "Đang thực hiện",
+    collect: "Đã giao — Chờ thu",
+    pending: "Chờ chốt",
   },
   scrap_kind: {
     blown_plastic: "Nhựa thổi",
@@ -784,7 +792,7 @@ export const LABELS = {
     plain_film: "Màng NVL",
     printed_film: "Màng in",
     scrap: "Phế liệu",
-    supplies: "Vật tư",
+    supplies: "Vật tư tiêu hao",
   },
   stock_move: {
     adjustment: "Điều chỉnh",
@@ -804,6 +812,7 @@ export const LABELS = {
   },
   supplier_kind: {
     material: "NCC vật tư",
+    printed_film: "NCC màng in",
     silk: "Cơ sở in lụa",
   },
   time_span: {
