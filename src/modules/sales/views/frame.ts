@@ -65,7 +65,23 @@ export const SALES_TABS: readonly {
   },
 ];
 
-type ListLine = { name: string; quantityLabel: string };
+type ListLine = {
+  name: string;
+  quantityLabel: string;
+  brandLabel: string | null;
+};
+
+export const SALES_LIST_LINE_LIMIT = 4;
+
+export function listLineWindow(lines: readonly ListLine[]): {
+  visible: ListLine[];
+  hiddenCount: number;
+} {
+  return {
+    visible: lines.slice(0, SALES_LIST_LINE_LIMIT),
+    hiddenCount: Math.max(0, lines.length - SALES_LIST_LINE_LIMIT),
+  };
+}
 
 export type OrderRowView = {
   id: string;
@@ -75,6 +91,7 @@ export type OrderRowView = {
   faceLabel: string;
   createdAt: string;
   customerName: string;
+  salespersonName: string;
   brandDisplay: string;
   quantityLabel: string;
   amountToCollect: string;
@@ -289,10 +306,16 @@ function orderQuantityLabel(
   return quantityLabel(microsToQuantity(totalMicros), order.productGroup);
 }
 
-function listLines(lines: OrderView["lines"]): ListLine[] {
-  return lines.map((line) => ({
+function listLines(order: OrderView): ListLine[] {
+  const brand = (order.brand ?? "").trim();
+  const showBrand = order.needsBrand && brand !== "";
+  return order.lines.map((line) => ({
     name: line.productName,
     quantityLabel: quantityLabel(line.quantity, line.productGroup),
+    brandLabel:
+      showBrand && !line.productName.toLowerCase().includes(brand.toLowerCase())
+        ? brand
+        : null,
   }));
 }
 
@@ -313,6 +336,7 @@ export function projectOrders(
         order.quotationCode ?? "",
         order.customer.code,
         order.customer.name,
+        order.salesperson ?? "",
         order.brand ?? "",
         ...order.lines.flatMap((line) => [line.productCode, line.productName]),
       ].join(" "),
@@ -327,6 +351,7 @@ export function projectOrders(
       faceLabel: FACE_LABEL[placed.face],
       createdAt: order.createdAt,
       customerName: order.customer.name,
+      salespersonName: order.salesperson?.trim() || "—",
       brandDisplay: orderSummary(order),
       quantityLabel: orderQuantityLabel(order),
       amountToCollect: formatAmount(order.amountToCollect),
@@ -335,7 +360,7 @@ export function projectOrders(
       orderPaidValue: order.orderPaid,
       receivableLabel: formatAmount(order.orderReceivable),
       invoiceNumber: order.invoiceNumber ?? null,
-      lines: listLines(order.lines),
+      lines: listLines(order),
       searchText,
     });
   }

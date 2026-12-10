@@ -41,6 +41,7 @@ import {
   emptyDraft,
   formatAmount,
   frameAlert,
+  listLineWindow,
   placeOrder,
   projectOrders,
   quantityLabel,
@@ -577,25 +578,28 @@ export function SalesFrame({
         <CatalogTable
           testId="sales-table"
           wrapRef={wrapRef}
+          wrapClassName="sales-table-wrap"
           padY={padY}
           total={rows.length}
           colgroup={
             showStatus ? (
               <colgroup>
-                <col style={{ width: "8%" }} />
-                <col style={{ width: "20%" }} />
+                <col style={{ width: "7%" }} />
                 <col style={{ width: "26%" }} />
+                <col style={{ width: "11%" }} />
+                <col style={{ width: "14%" }} />
                 <col style={{ width: "10%" }} />
-                <col style={{ width: "12%" }} />
-                <col style={{ width: "12%" }} />
-                <col style={{ width: "12%" }} />
+                <col style={{ width: "11%" }} />
+                <col style={{ width: "10%" }} />
+                <col style={{ width: "11%" }} />
               </colgroup>
             ) : (
               <colgroup>
-                <col style={{ width: "8%" }} />
-                <col style={{ width: "23%" }} />
-                <col style={{ width: "33%" }} />
+                <col style={{ width: "7%" }} />
+                <col style={{ width: "30%" }} />
                 <col style={{ width: "12%" }} />
+                <col style={{ width: "16%" }} />
+                <col style={{ width: "11%" }} />
                 <col style={{ width: "12%" }} />
                 <col style={{ width: "12%" }} />
               </colgroup>
@@ -605,14 +609,23 @@ export function SalesFrame({
             <th scope="col" key="date">
               {labelFor("field", "date")}
             </th>,
-            <th scope="col" key="customer">
-              {labelFor("entity", "customer")}
-            </th>,
-            <th scope="col" key="brand">
-              {labelFor("entity", "brand")}
+            <th scope="col" key="product">
+              {labelFor("entity", "product")}
             </th>,
             <th scope="col" key="quantity" className="num">
               {labelFor("field", "quantity")}
+            </th>,
+            <th scope="col" key="customer">
+              {labelFor("entity", "customer")}
+            </th>,
+            <th scope="col" key="salesperson">
+              {labelFor("entity", "employee")}
+            </th>,
+            <th scope="col" key="amount-to-collect" className="num">
+              {labelFor("money", "goods_amount")}
+            </th>,
+            <th scope="col" key="order-paid" className="num">
+              {labelFor("money", "order_paid")}
             </th>,
             ...(showStatus
               ? [
@@ -621,17 +634,12 @@ export function SalesFrame({
                   </th>,
                 ]
               : []),
-            <th scope="col" key="amount-to-collect" className="num">
-              {labelFor("money", "goods_amount")}
-            </th>,
-            <th scope="col" key="order-paid" className="num">
-              {labelFor("money", "order_paid")}
-            </th>,
           ]}
         >
           {visibleRows.map((row) => {
             const totalText = formatTableMoney(row.amountToCollectValue);
             const paidText = formatTableMoney(row.orderPaidValue);
+            const { visible, hiddenCount } = listLineWindow(row.lines);
             return (
               <tr
                 key={row.id}
@@ -641,41 +649,103 @@ export function SalesFrame({
                   void openSalesView(loader, row.id);
                 }}
               >
-                <td className="cell-muted">
+                <td className="cell-muted sales-cell-top">
                   <SmartDate at={row.createdAt} />
                 </td>
-                <td className="cell-primary" title={row.customerName}>
+                <td
+                  className="sales-cell-top"
+                  title={row.lines.map((line) => line.name).join(", ")}
+                >
+                  {visible.length === 0 ? (
+                    <div className="sales-list-line sales-list-line--name">
+                      <span className="cell-faint">—</span>
+                    </div>
+                  ) : (
+                    visible.map((line, index) => (
+                      <div
+                        key={index}
+                        className="sales-list-line sales-list-line--name"
+                      >
+                        {line.brandLabel !== null ? (
+                          <span className="sales-brand-badge">
+                            {line.brandLabel}
+                          </span>
+                        ) : null}
+                        <span className="sales-product-name">{line.name}</span>
+                      </div>
+                    ))
+                  )}
+                  {hiddenCount > 0 ? (
+                    <div className="sales-list-line sales-list-line--more">
+                      +{hiddenCount} mẫu khác
+                    </div>
+                  ) : null}
+                </td>
+                <td className="num sales-cell-top">
+                  {visible.length === 0 ? (
+                    <div className="sales-list-line sales-list-line--qty">
+                      <span className="cell-faint">—</span>
+                    </div>
+                  ) : (
+                    visible.map((line, index) => (
+                      <div
+                        key={index}
+                        className="sales-list-line sales-list-line--qty"
+                      >
+                        {line.quantityLabel}
+                      </div>
+                    ))
+                  )}
+                  {hiddenCount > 0 ? (
+                    <div
+                      className="sales-list-line sales-list-line--qty"
+                      aria-hidden="true"
+                    >
+                      {" "}
+                    </div>
+                  ) : null}
+                </td>
+                <td
+                  className="cell-primary sales-cell-top"
+                  title={row.customerName}
+                >
                   {row.customerName}
                 </td>
-                <td title={row.brandDisplay}>{row.brandDisplay}</td>
-                <td className="num">
-                  {row.quantityLabel === "—" ? (
+                <td
+                  className="sales-cell-top"
+                  title={
+                    row.salespersonName === "—"
+                      ? undefined
+                      : row.salespersonName
+                  }
+                >
+                  {row.salespersonName === "—" ? (
                     <span className="cell-faint">—</span>
                   ) : (
-                    row.quantityLabel
+                    row.salespersonName
                   )}
                 </td>
-                {showStatus ? (
-                  <td>
-                    <span className={pillClassName(row.face)}>
-                      {row.faceLabel}
-                    </span>
-                  </td>
-                ) : null}
-                <td className="num">
+                <td className="num sales-cell-top">
                   {totalText === null ? (
                     <span className="cell-faint">—</span>
                   ) : (
                     totalText
                   )}
                 </td>
-                <td className="num">
+                <td className="num sales-cell-top">
                   {paidText === null ? (
                     <span className="cell-faint">—</span>
                   ) : (
                     paidText
                   )}
                 </td>
+                {showStatus ? (
+                  <td className="sales-cell-top">
+                    <span className={pillClassName(row.face)}>
+                      {row.faceLabel}
+                    </span>
+                  </td>
+                ) : null}
               </tr>
             );
           })}
