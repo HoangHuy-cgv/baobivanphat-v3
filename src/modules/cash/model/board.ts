@@ -1,6 +1,5 @@
 import type { FilmSaleView } from "./film-sale.ts";
 import type { TransferView } from "./transfer.ts";
-import type { SupplierKind } from "../../catalog/model/partner.ts";
 import {
   ACCOUNTS,
   type FinancialAccount,
@@ -100,7 +99,7 @@ export type PayablePartner = {
   partnerId: string;
   code: string;
   name: string;
-  supplierKind: SupplierKind;
+  supplierKind: "printed_film" | "material" | "silk";
   paymentMode: PartnerPaymentMode;
   totalBilled: number;
   totalPaid: number;
