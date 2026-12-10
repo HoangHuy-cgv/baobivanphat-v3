@@ -1,4 +1,5 @@
 import { labelFor, labelMap, type TextOf } from "../../../labels/index.ts";
+import type { SupplierKind } from "../../catalog/public.ts";
 import {
   ACCOUNTS,
   ACCOUNTING_UNITS,
@@ -96,7 +97,7 @@ const UNIT_LABEL = labelMap("accounting_unit") satisfies Record<
 const SUPPLIER_KIND_LABEL = labelMap("supplier_kind");
 const PAYMENT_MODE_LABEL = labelMap("payment_mode");
 
-export function supplierKindLabel(kind: "material" | "silk"): string {
+export function supplierKindLabel(kind: SupplierKind): string {
   return SUPPLIER_KIND_LABEL[kind];
 }
 

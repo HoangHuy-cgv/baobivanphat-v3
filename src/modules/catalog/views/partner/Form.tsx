@@ -317,10 +317,14 @@ function PartnerCustomerFields({
 
 function PartnerSupplierFields({
   scope,
-  kindForSave,
+  kind,
+  locked,
+  onChange,
 }: {
   scope: string;
-  kindForSave: SupplierKind;
+  kind: SupplierKind;
+  locked: boolean;
+  onChange: (kind: SupplierKind) => void;
 }) {
   return (
     <div data-role="supplier" className="inline-form">
@@ -334,13 +338,20 @@ function PartnerSupplierFields({
             name="supplierKind"
             aria-label={labelFor("field", "partner_kind")}
             className="inline-field__select"
-            value={kindForSave}
-            onChange={() => {}}
+            value={kind}
+            onChange={(event) => onChange(event.target.value as SupplierKind)}
+            disabled={locked}
             data-testid={`${scope}-supplier-kind`}
           >
-            <option value={kindForSave}>
-              {SUPPLIER_KIND_LABEL[kindForSave]}
-            </option>
+            {locked ? (
+              <option value={kind}>{SUPPLIER_KIND_LABEL[kind]}</option>
+            ) : (
+              (["printed_film", "material"] as const).map((option) => (
+                <option key={option} value={option}>
+                  {SUPPLIER_KIND_LABEL[option]}
+                </option>
+              ))
+            )}
           </select>
         </InlineField>
       </label>
@@ -380,9 +391,11 @@ export function PartnerForm({
   );
 
   const creating = partner === null;
-  const kindForSave: SupplierKind =
-    partner?.supplier?.kind === "silk" ? "silk" : "material";
-  const lockedCredit = roles.includes("supplier") && kindForSave === "silk";
+  const [supplierKind, setSupplierKind] = useState<SupplierKind>(
+    partner?.supplier?.kind ?? "material",
+  );
+  const kindLocked = supplierKind === "silk";
+  const lockedCredit = roles.includes("supplier") && kindLocked;
 
   const toggleRole = (role: PartnerRole) => {
     setRoles((current) =>
@@ -443,7 +456,12 @@ export function PartnerForm({
         {!isSales &&
         roles.includes("supplier") &&
         (canEditSupplier || partner?.supplier !== null) ? (
-          <PartnerSupplierFields scope={scope} kindForSave={kindForSave} />
+          <PartnerSupplierFields
+            scope={scope}
+            kind={supplierKind}
+            locked={kindLocked}
+            onChange={setSupplierKind}
+          />
         ) : null}
       </div>
 

@@ -80,6 +80,23 @@ describe("partner create spends no DT code on a refusal", () => {
     env = opened.env;
   });
 
+  it("creates a printed-film supplier without spending a DT code on refusal", async () => {
+    signIn("director");
+    const created = await createPartnerMaster(
+      env,
+      request({
+        ...supplier,
+        name: "Bách Sinh",
+        supplierKind: "printed_film",
+      }),
+    );
+    expect(created.status).toBe(201);
+    const stored = db
+      .prepare("select supplier_kind from partner where name = 'Bách Sinh'")
+      .get() as { supplier_kind: string };
+    expect(stored).toEqual({ supplier_kind: "printed_film" });
+  });
+
   it("lets the Director create a both-role partner and refuses other roles with no code spent", async () => {
     const both = {
       ...supplier,

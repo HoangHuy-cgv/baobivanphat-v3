@@ -1,52 +1,30 @@
 import type { MaterialOption, SupplierOption } from "./types.ts";
 
-export const FILM_SUPPLIERS = ["TRANG TÍN", "KIẾN TÂM", "TUỆ NHI"] as const;
+function byName(left: SupplierOption, right: SupplierOption): number {
+  return left.name.localeCompare(right.name, "vi");
+}
 
-export const STOCK_SUPPLIERS = [
-  "SUNGDO",
-  "DONG YUN",
-  "TIẾN PHÁT",
-  "KIM MINH",
-  "VÒI ACCESS",
-  "TẠ MINH",
-  "DAO LINH ĐẠT THÀNH",
-] as const;
-
-export const INACTIVE_SUPPLIERS = [
-  "MỘC ẤN",
-  "BAO BÌ AB",
-  "XANH DƯƠNG",
-  "HẢI ÂU",
-  "ĐÔNG VÂN MIỀN NAM",
-] as const;
-
-function inListedOrder(
-  names: readonly string[],
+function activeSuppliers(
   suppliers: SupplierOption[],
+  kind: SupplierOption["supplierKind"],
 ): SupplierOption[] {
-  const byName = new Map(
-    suppliers.map((supplier) => [supplier.name, supplier]),
-  );
-  return names.flatMap((name) => {
-    const found = byName.get(name);
-    return found === undefined ? [] : [found];
-  });
+  return suppliers
+    .filter((supplier) => supplier.supplierKind === kind)
+    .sort(byName);
 }
 
-function activeMaterials(suppliers: SupplierOption[]): SupplierOption[] {
-  return suppliers.filter((supplier) => supplier.supplierKind === "material");
-}
-
+/** Mua theo đơn: every active printed-film supplier, routed by kind. */
 export function orderFilmSuppliers(
   suppliers: SupplierOption[],
 ): SupplierOption[] {
-  return inListedOrder(FILM_SUPPLIERS, activeMaterials(suppliers));
+  return activeSuppliers(suppliers, "printed_film");
 }
 
+/** Mua vật tư kho: every active materials supplier, routed by kind. */
 export function stockMaterialSuppliers(
   suppliers: SupplierOption[],
 ): SupplierOption[] {
-  return inListedOrder(STOCK_SUPPLIERS, activeMaterials(suppliers));
+  return activeSuppliers(suppliers, "material");
 }
 
 function scopedMaterials(

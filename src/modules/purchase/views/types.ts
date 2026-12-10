@@ -1,4 +1,5 @@
 import type { PrintUnit, StockUnit } from "../../supply/public.ts";
+import type { SupplierKind } from "../../catalog/public.ts";
 
 export type PurchaseTab = "order" | "silk" | "stock";
 
@@ -232,7 +233,7 @@ export type SupplierOption = {
   id: string;
   code: string;
   name: string;
-  supplierKind: "material" | "silk";
+  supplierKind: SupplierKind;
   paymentMode: "prepaid" | "postpaid" | "credit";
 };
 

@@ -11,7 +11,7 @@ export type PartnerStatus = (typeof PARTNER_STATUSES)[number];
 const PARTNER_ROLES = ["customer", "supplier"] as const;
 export type PartnerRole = (typeof PARTNER_ROLES)[number];
 
-export const SUPPLIER_KINDS = ["material", "silk"] as const;
+export const SUPPLIER_KINDS = ["printed_film", "material", "silk"] as const;
 export type SupplierKind = (typeof SUPPLIER_KINDS)[number];
 
 export type CustomerRole = {
@@ -96,7 +96,7 @@ export function isPaymentMode(value: unknown): value is PaymentMode {
 }
 
 function isSupplierKind(value: unknown): value is SupplierKind {
-  return value === "material" || value === "silk";
+  return value === "printed_film" || value === "material" || value === "silk";
 }
 
 function parsePaymentMode(value: unknown): PaymentMode {
@@ -273,7 +273,7 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
     if (!isSupplierKind(kind)) {
       throw new PartnerError(
         "invalid_supplier_kind",
-        "a supplier kind is material or silk",
+        "a supplier kind is printed film, material, or silk",
       );
     }
     if (kind === "silk" && paymentMode === "prepaid") {

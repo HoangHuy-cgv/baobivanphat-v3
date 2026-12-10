@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FILM_SUPPLIERS,
-  INACTIVE_SUPPLIERS,
-  STOCK_SUPPLIERS,
   materialsForSupplier,
   orderFilmSuppliers,
   stockMaterialSuppliers,
@@ -12,7 +9,7 @@ import type { MaterialOption, SupplierOption } from "./types.ts";
 
 function supplier(
   name: string,
-  kind: "material" | "silk" = "material",
+  kind: SupplierOption["supplierKind"] = "material",
 ): SupplierOption {
   return {
     id: `id-${name}`,
@@ -32,45 +29,35 @@ function material(
 }
 
 describe("purchase supplier groups", () => {
-  it("splits the catalog 1-to-1 with no duplicates", () => {
-    const all = [...FILM_SUPPLIERS, ...STOCK_SUPPLIERS];
-    expect(new Set(all).size).toBe(all.length);
-    expect(STOCK_SUPPLIERS).toHaveLength(7);
-    expect(FILM_SUPPLIERS).toHaveLength(3);
-    expect(INACTIVE_SUPPLIERS).toHaveLength(5);
-  });
-
-  it("lists film suppliers in catalog order and hides the retired list", () => {
+  it("routes the film tab by printed_film kind, not by name", () => {
     const suppliers = [
-      supplier("BAO BÌ AB"),
-      supplier("TUỆ NHI"),
-      supplier("TRANG TÍN"),
-      supplier("KIẾN TÂM"),
+      supplier("TRANG TÍN", "printed_film"),
+      supplier("BÁCH SINH", "printed_film"),
+      supplier("SUNGDO"),
       supplier("ANH TÙNG", "silk"),
     ];
     expect(orderFilmSuppliers(suppliers).map((entry) => entry.name)).toEqual([
+      "BÁCH SINH",
       "TRANG TÍN",
-      "KIẾN TÂM",
-      "TUỆ NHI",
     ]);
   });
 
-  it("lists warehouse suppliers in catalog order", () => {
-    const suppliers = [...STOCK_SUPPLIERS]
-      .reverse()
-      .map((name) => supplier(name));
+  it("routes the stock tab by material kind, not by name", () => {
+    const suppliers = [
+      supplier("NCC lạ"),
+      supplier("SUNGDO"),
+      supplier("TRANG TÍN", "printed_film"),
+      supplier("ANH TÙNG", "silk"),
+    ];
     expect(
       stockMaterialSuppliers(suppliers).map((entry) => entry.name),
-    ).toEqual([...STOCK_SUPPLIERS]);
+    ).toEqual(["NCC lạ", "SUNGDO"]);
   });
 
-  it("hides suppliers outside the catalog from both chip rows", () => {
+  it("keeps inactive names out because the board only passes active suppliers", () => {
     const suppliers = [
-      supplier("TRANG TÍN"),
+      supplier("TRANG TÍN", "printed_film"),
       supplier("SUNGDO"),
-      supplier("NCC lạ"),
-      supplier("MỘC ẤN"),
-      supplier("BAO BÌ AB"),
     ];
     expect(orderFilmSuppliers(suppliers).map((entry) => entry.name)).toEqual([
       "TRANG TÍN",

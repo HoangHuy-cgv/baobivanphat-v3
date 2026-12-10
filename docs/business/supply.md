@@ -8,11 +8,12 @@ Defines the supply chain domain model, purchase orders (`purchase_order`: `PO`),
 
 ### 1.0 Supplier catalog groups
 
-The active supplier catalog splits 1-to-1 with no duplicates across three groups:
+The active supplier catalog splits 1-to-1 with no duplicates across three groups,
+routed everywhere by `supplier_kind` (never by name):
 
-1. **NCC màng in** (`Mua theo đơn`): `TRANG TÍN`, `KIẾN TÂM`, `TUỆ NHI`.
-2. **NCC in lụa** (`Gia công in lụa`): Cơ sở in Thanh Tùng (`ANH TÙNG`) is the sole counterparty; dispatching names no other supplier and the drawer requires no supplier selection ([§3](#3-subcontracted-silk-screen-printing-print_job-in) owns the default and its refusal).
-3. **NCC vật tư kho** (`Mua vật tư kho`): `SUNGDO` (keo, hóa chất), `DONG YUN` (trục), `TIẾN PHÁT` (thùng giấy), `KIM MINH` (máy móc), `VÒI ACCESS` (vòi), `TẠ MINH` (túi màng đơn), `DAO LINH ĐẠT THÀNH` (dao máy cắt).
+1. **NCC màng in** (`Mua theo đơn`, `supplier_kind = 'printed_film'`): printed-film suppliers bought per order (Trang Tín, Kiến Tâm, Tuệ Nhi, Bách Sinh). The tab lists every active `printed_film` supplier, so a new one works with no code change.
+2. **NCC vật tư kho** (`Mua vật tư kho`, `supplier_kind = 'material'`): shared-stock suppliers — SUNGDO (keo, hóa chất), DONG YUN (trục), TIẾN PHÁT (thùng giấy), KIM MINH (máy móc), VÒI ACCESS (vòi), TẠ MINH (túi màng đơn), DAO LINH ĐẠT THÀNH (dao máy cắt). The tab lists every active `material` supplier; the per-supplier material scoping in the create drawer is a display default only.
+3. **Cơ sở in lụa** (`Gia công in lụa`, `supplier_kind = 'silk'`): Cơ sở in Thanh Tùng (`ANH TÙNG`) is the sole counterparty; dispatching names no other supplier and the drawer requires no supplier selection ([§3](#3-subcontracted-silk-screen-printing-print_job-in) owns the default and its refusal).
 
 Retired (`status = 'inactive'`, hidden from purchasing flows, historical records intact): `MỘC ẤN`, `BAO BÌ AB`, `XANH DƯƠNG`, `HẢI ÂU`, `ĐÔNG VÂN MIỀN NAM`.
 

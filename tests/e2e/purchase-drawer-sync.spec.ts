@@ -42,12 +42,15 @@ test(
       partner: { id: string };
     };
 
-    async function ensureSupplier(name: string): Promise<string> {
+    async function ensureSupplier(
+      name: string,
+      kind = "material",
+    ): Promise<string> {
       const created = await page.request.post("/api/catalog/partners", {
         data: {
           name,
           roles: ["supplier"],
-          supplierKind: "material",
+          supplierKind: kind,
           supplierPaymentMode: "postpaid",
         },
       });
@@ -70,7 +73,7 @@ test(
 
     const filmIds = new Map<string, string>();
     for (const name of FILM_CATALOG)
-      filmIds.set(name, await ensureSupplier(name));
+      filmIds.set(name, await ensureSupplier(name, "printed_film"));
     const stockIds = new Map<string, string>();
     for (const name of STOCK_CATALOG)
       stockIds.set(name, await ensureSupplier(name));
@@ -172,7 +175,9 @@ test(
         '.drawer-panel [data-testid^="po-supplier-chip-"]',
       );
       await expect(filmChips).toHaveCount(3);
-      await expect(filmChips).toHaveText(FILM_CATALOG);
+      await expect(filmChips).toHaveText(
+        [...FILM_CATALOG].sort((a, b) => a.localeCompare(b, "vi")),
+      );
       await expect(page.locator(".drawer-panel")).not.toContainText(
         `NCC Phu ${stamp}`,
       );
@@ -283,12 +288,12 @@ test(
       const stockChips = page.locator(
         '.drawer-panel [data-testid^="po-supplier-chip-"]',
       );
-      await expect(stockChips).toHaveCount(7);
-      await expect(stockChips).toHaveText(STOCK_CATALOG);
-      await expect(page.locator(".drawer-panel")).not.toContainText(
-        `NCC Phu ${stamp}`,
+      await expect(stockChips).toHaveCount(9);
+      await expect(stockChips).toHaveText(
+        [...STOCK_CATALOG, `NCC Phu ${stamp}`, "MỘC ẤN"].sort((a, b) =>
+          a.localeCompare(b, "vi"),
+        ),
       );
-      await expect(page.locator(".drawer-panel")).not.toContainText("MỘC ẤN");
       await expect(page.locator(".drawer-panel")).not.toContainText("Vạn Phát");
 
       const stockChip = page.getByTestId(
@@ -312,7 +317,7 @@ test(
       await expect(page.getByTestId("po-unlock-supplier")).toBeVisible();
       await expect(
         page.locator(".drawer-panel .quote-chip.is-locked"),
-      ).toHaveCount(6);
+      ).toHaveCount(8);
       for (const name of STOCK_CATALOG.filter((entry) => entry !== "SUNGDO")) {
         await expect(
           page.getByTestId(`po-supplier-chip-${stockIds.get(name)}`),
