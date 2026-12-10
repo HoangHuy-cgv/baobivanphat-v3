@@ -333,6 +333,9 @@ function PartnerSupplierFields({
           {labelFor("field", "partner_kind")}
         </span>
         <InlineField>
+          {locked ? (
+            <input type="hidden" name="supplierKind" value={kind} />
+          ) : null}
           <select
             id={`${scope}-supplier-kind`}
             name="supplierKind"

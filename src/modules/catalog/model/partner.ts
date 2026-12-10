@@ -331,6 +331,20 @@ export function resolvePartnerPatchRaw(
     record.shippingAddress = before.shippingAddress;
   }
   if (
+    before.supplier?.kind === "silk" &&
+    roles.includes("supplier") &&
+    (record.supplierKind === undefined || record.supplierKind === "")
+  ) {
+    record.supplierKind = "silk";
+  }
+  if (
+    before.supplier?.kind === "silk" &&
+    record.supplierKind === "silk" &&
+    (record.paymentMode === undefined || record.paymentMode === "")
+  ) {
+    record.paymentMode = before.paymentMode;
+  }
+  if (
     !("paymentMode" in record) &&
     !("customerPaymentMode" in record) &&
     !("supplierPaymentMode" in record)
