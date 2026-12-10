@@ -1820,7 +1820,7 @@
 
 .sales-brand-badge {
   flex: none;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   letter-spacing: 0.03em;
   color: var(--text-muted);
