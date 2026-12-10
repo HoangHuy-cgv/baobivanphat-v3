@@ -2,6 +2,7 @@ import {
   computeUnallocatedAmount,
   listVoucherLines,
   MoneyError,
+  postedRefundedAgainst,
   readVoucherRow,
   refundedAgainst,
   type VoucherLineInput,
@@ -29,9 +30,18 @@ export async function refundCreditFor(
         `${order.code} does not belong to this customer`,
       );
     }
+    const postedRefunds = await postedRefundedAgainst(
+      env,
+      referenceType,
+      referenceId,
+    );
+    const grossRefundDue =
+      order.state === "sale"
+        ? Math.max(0, order.orderPaid + postedRefunds - order.amountToCollect)
+        : 0;
     return Math.max(
       0,
-      order.refundDue -
+      grossRefundDue -
         (await refundedAgainst(
           env,
           referenceType,

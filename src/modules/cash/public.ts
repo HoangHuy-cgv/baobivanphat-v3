@@ -182,6 +182,7 @@ export {
   readScrapSaleById,
   readScrapSaleByVoucher,
   readVoucherLine,
+  postedRefundedAgainst,
   readVoucherRow,
   refundedAgainst,
   refundedByVoucherMap,

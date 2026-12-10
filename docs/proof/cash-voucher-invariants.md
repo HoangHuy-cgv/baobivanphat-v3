@@ -28,6 +28,16 @@ business-doc drifts:
 8. Doc drift: section 2.1 diagram says an accountant PC lands `unapproved
 (today: posted)`; the parenthetical contradicts the spend-before-approval
    gate and is removed.
+9. Multi-tranche order refunds refused after the first tranche posted:
+   `order_paid` already nets posted refunds, and the refund-credit guard
+   subtracted posted refunds a second time, so a 10M credit with a posted
+   6M tranche showed 0 remaining instead of 4M. The guard now reconstructs
+   the gross overpayment (net `order_paid` plus posted refunds minus
+   `amount_to_collect`) and subtracts every non-cancelled tranche once:
+   exact-remainder tranches create and approve, anything past the
+   remainder (including 1d once drained) is refused, and concurrent
+   creates still compensate so the total never exceeds the credit. The
+   receipt (`PT`) path, whose amount is not netted by refunds, is intact.
 
 ## Fixes (production code)
 
@@ -61,11 +71,14 @@ line-fingerprint`. Losers get `409 concurrent_edit`. The month predicate
   (refund 47 states depth 9; allocate-guard 9 states depth 4; allocate-recheck
   12 states depth 5; lifecycle 1376 states depth 14; 0 states left on queue).
   Raw TLC transcripts live outside the repo per repo rules.
-- `src/modules/money/service/cash-voucher-invariants.test.ts`: 11 tests.
+- `src/modules/money/service/cash-voucher-invariants.test.ts`: 15 tests.
   The 6 race tests fail on the pre-fix code (both-wins/over-cap) and pass
-  after; 5 lock-in tests cover the sequential rules (credit consumed,
-  closed-month refusal, double close, close totals with the odd-1d split,
-  SQL ICT month equivalence).
+  after; lock-in tests cover the sequential rules (credit consumed,
+  multi-tranche exact-remainder create and approve after a posted tranche,
+  over-remainder and drained-credit refusal, director instant-post
+  tranches, concurrent cap after a posted tranche, closed-month refusal,
+  double close, close totals with the odd-1d split, SQL ICT month
+  equivalence).
 - Suites: money + cash 214 passed, inventory 72 passed, `pnpm check:fast`
   fully green (format, comments, architecture, labels, refusal codes, proof
   logs, features, typecheck, lint, dead code, build).

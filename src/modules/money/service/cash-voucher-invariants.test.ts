@@ -240,7 +240,7 @@ describe("cash voucher invariants under concurrent operations", () => {
     expect(await nonCancelRefundTotal(env)).toBeLessThanOrEqual(10_000_000);
   });
 
-  it("refuses to approve a refund once another refund consumed the credit", async () => {
+  it("approves a second refund up to the exact remaining credit after the first posts", async () => {
     signIn("accountant");
     await createCashReceiptVoucher(
       env,
@@ -282,6 +282,252 @@ describe("cash voucher invariants under concurrent operations", () => {
       approveVoucher(env, req(), first.voucher!.id),
     );
     expect(posted.status).toBe(200);
+    const late = await answered(approveVoucher(env, req(), second.voucher!.id));
+    expect(late.status).toBe(200);
+    expect(await nonCancelRefundTotal(env)).toBe(10_000_000);
+
+    signIn("accountant");
+    const drained = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 1,
+        }),
+      ),
+    );
+    expect(drained.status).toBe(400);
+    expect(drained.error).toBe("over_refund_exceeds_credit");
+  });
+
+  it("allows further tranches only up to the credit left by a posted refund", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 10_000_000,
+      }),
+    );
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+    const first = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 6_000_000,
+        }),
+      ),
+    );
+    expect(first.status).toBe(201);
+
+    signIn("director");
+    expect(
+      (await answered(approveVoucher(env, req(), first.voucher!.id))).status,
+    ).toBe(200);
+
+    signIn("accountant");
+    const over = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 5_000_000,
+        }),
+      ),
+    );
+    expect(over.status).toBe(400);
+    expect(over.error).toBe("over_refund_exceeds_credit");
+
+    const second = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 4_000_000,
+        }),
+      ),
+    );
+    expect(second.status).toBe(201);
+
+    signIn("director");
+    expect(
+      (await answered(approveVoucher(env, req(), second.voucher!.id))).status,
+    ).toBe(200);
+    expect(await nonCancelRefundTotal(env)).toBe(10_000_000);
+  });
+
+  it("keeps concurrent refunds within the credit left by a posted tranche", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 10_000_000,
+      }),
+    );
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+    const first = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 6_000_000,
+        }),
+      ),
+    );
+    signIn("director");
+    expect(
+      (await answered(approveVoucher(env, req(), first.voucher!.id))).status,
+    ).toBe(200);
+
+    signIn("accountant");
+    const [a, b] = await Promise.all([
+      answered(
+        createCashRefund(
+          env,
+          req({
+            partnerId: CUSTOMER,
+            orderId: ORDER_1,
+            account: "cash",
+            amount: 4_000_000,
+          }),
+        ),
+      ),
+      answered(
+        createCashRefund(
+          env,
+          req({
+            partnerId: CUSTOMER,
+            orderId: ORDER_1,
+            account: "cash",
+            amount: 4_000_000,
+          }),
+        ),
+      ),
+    ]);
+    expect([a, b].filter((r) => r.status === 201).length).toBeLessThanOrEqual(
+      1,
+    );
+    expect(await nonCancelRefundTotal(env)).toBeLessThanOrEqual(10_000_000);
+  });
+
+  it("posts director-created refund tranches up to the exact credit", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 10_000_000,
+      }),
+    );
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+
+    signIn("director");
+    const first = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 6_000_000,
+        }),
+      ),
+    );
+    expect(first.status).toBe(201);
+    expect(first.voucher?.state).toBe("posted");
+    const second = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 4_000_000,
+        }),
+      ),
+    );
+    expect(second.status).toBe(201);
+    const drained = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 1,
+        }),
+      ),
+    );
+    expect(drained.status).toBe(400);
+    expect(drained.error).toBe("over_refund_exceeds_credit");
+    expect(await nonCancelRefundTotal(env)).toBe(10_000_000);
+  });
+
+  it("refuses to approve a refund past the credit left by a posted tranche", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 10_000_000,
+      }),
+    );
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+    const first = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 6_000_000,
+        }),
+      ),
+    );
+    const second = await answered(
+      createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 4_000_000,
+        }),
+      ),
+    );
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+
+    signIn("director");
+    expect(
+      (await answered(approveVoucher(env, req(), first.voucher!.id))).status,
+    ).toBe(200);
+    db.prepare("update cash_voucher set amount = 5000000 where id = ?").run(
+      second.voucher!.id,
+    );
+    db.prepare(
+      "update cash_voucher_line set allocated_amount = 5000000 where cash_voucher_id = ?",
+    ).run(second.voucher!.id);
     const late = await answered(approveVoucher(env, req(), second.voucher!.id));
     expect(late.status).toBe(400);
     expect(late.error).toBe("over_refund_exceeds_credit");

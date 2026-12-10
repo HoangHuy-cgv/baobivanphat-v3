@@ -362,6 +362,22 @@ export async function refundedAgainst(
   return Number(row?.total ?? 0);
 }
 
+export async function postedRefundedAgainst(
+  env: Env,
+  referenceType: VoucherRefType,
+  referenceId: string,
+): Promise<number> {
+  const row = await env.DB.prepare(
+    "select coalesce(sum(cvl.allocated_amount), 0) as total " +
+      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      "where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' " +
+      "and cvl.reference_type = ? and cvl.reference_id = ?",
+  )
+    .bind(referenceType, referenceId)
+    .first<{ total: number }>();
+  return Number(row?.total ?? 0);
+}
+
 export async function refundedForVoucher(
   env: Env,
   voucherId: string,

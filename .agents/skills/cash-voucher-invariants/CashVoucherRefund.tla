@@ -3,6 +3,10 @@
   Cash-voucher customer refunds: the double-spend guard under concurrency.
   Business rule (docs/business/money.md section 4): a draft refund already
   counts against the overpaid balance, so the guard cannot be passed twice.
+  Refunds may post in several tranches against one credit: the guard always
+  compares against the gross credit minus every non-cancelled tranche
+  (draft, unapproved, or posted), each counted exactly once, so a tranche
+  up to the exact remainder still passes after an earlier tranche posts.
   Credit C = 10, two operators each create and approve a refund of 6.
   The code path is createCashRefund (refunds.ts) then approveVoucher
   (voucher-lifecycle.ts); remainingRefundCredit (refund-credit.ts) counts
