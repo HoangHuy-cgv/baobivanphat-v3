@@ -76,6 +76,20 @@ test(
       return (found as { id: string }).id;
     }
 
+    async function activeSupplierNames(kind: string): Promise<string[]> {
+      const listed = await page.request.get("/api/catalog/partners");
+      expect(listed.status()).toBe(200);
+      const { partners } = (await listed.json()) as {
+        partners: Array<{
+          name: string;
+          supplier: { kind: string } | null;
+        }>;
+      };
+      return partners
+        .filter((entry) => entry.supplier?.kind === kind)
+        .map((entry) => entry.name);
+    }
+
     const filmIds = new Map<string, string>();
     for (const name of FILM_CATALOG)
       filmIds.set(name, await ensureSupplier(name, "printed_film"));
@@ -169,7 +183,7 @@ test(
     );
     expect(routeRes.status()).toBe(200);
 
-    await test.step("order mode create: exact film trio, no stray chips", async () => {
+    await test.step("order mode create: film chips list every active printed_film supplier, no stray chips", async () => {
       await page.goto("/purchase");
       const needRow = page.getByTestId(`need-row-${salesOrder.id}`);
       await expect(needRow).toBeVisible();
@@ -179,8 +193,11 @@ test(
       const filmChips = page.locator(
         '.drawer-panel [data-testid^="po-supplier-chip-"]',
       );
-      await expect(filmChips).toHaveCount(3);
-      await expect(filmChips).toHaveText(FILM_CATALOG);
+      const expectedFilm = await activeSupplierNames("printed_film");
+      await expect(filmChips).toHaveCount(expectedFilm.length);
+      const filmTexts = await filmChips.allTextContents();
+      expect(filmTexts.slice(0, FILM_CATALOG.length)).toEqual(FILM_CATALOG);
+      expect([...filmTexts].sort()).toEqual([...expectedFilm].sort());
       await expect(page.locator(".drawer-panel")).not.toContainText(
         `NCC Phu ${stamp}`,
       );
@@ -282,7 +299,7 @@ test(
     });
 
     let stockPoId = "";
-    await test.step("stock mode create: exact warehouse 7-chip grid, lock dims the rest", async () => {
+    await test.step("stock mode create: warehouse chips list every active material supplier, lock dims the rest", async () => {
       await page.getByTestId("purchase-tab-stock").click();
       await expect(page.getByTestId("stock-purchase-table")).toBeVisible();
       await page.getByTestId("stock-create-po-btn").click();
@@ -291,8 +308,11 @@ test(
       const stockChips = page.locator(
         '.drawer-panel [data-testid^="po-supplier-chip-"]',
       );
-      await expect(stockChips).toHaveCount(7);
-      await expect(stockChips).toHaveText(STOCK_CATALOG);
+      const expectedStock = await activeSupplierNames("material");
+      await expect(stockChips).toHaveCount(expectedStock.length);
+      const stockTexts = await stockChips.allTextContents();
+      expect(stockTexts.slice(0, STOCK_CATALOG.length)).toEqual(STOCK_CATALOG);
+      expect([...stockTexts].sort()).toEqual([...expectedStock].sort());
       await expect(page.locator(".drawer-panel")).not.toContainText(
         `NCC Phu ${stamp}`,
       );
@@ -320,7 +340,7 @@ test(
       await expect(page.getByTestId("po-unlock-supplier")).toBeVisible();
       await expect(
         page.locator(".drawer-panel .quote-chip.is-locked"),
-      ).toHaveCount(6);
+      ).toHaveCount(expectedStock.length - 1);
       for (const name of STOCK_CATALOG.filter((entry) => entry !== "SUNGDO")) {
         await expect(
           page.getByTestId(`po-supplier-chip-${stockIds.get(name)}`),
