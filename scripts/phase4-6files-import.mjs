@@ -8,8 +8,9 @@
 // is MERGED into SP-16 (Xanh Dương Lớn) — DH-OPEN-13 links to SP-16,
 // 0 blocked products (22 placed).
 // (6) Phúc's full name = "Phạm Nguyễn Phúc" (family name resolved).
-// Step 1B corrections kept: (1) Trang Tín opening 676,851,430 + 250,000,000
-// (R42 already deducted pre-period) via a separate opening PO; (2) NGCS
+// Step 1B corrections kept: (1) Trang Tín opening 676,851,430 + T12 inc
+// 63,339,892 - 250,000,000 paid 05/12 = ending 490,191,322 (Sếp-confirmed
+// 2026-12-10; no +250M adjustment PO); (2) NGCS
 // taxonomy — "(Mẫu mới)" = medium, 2L/Nhỏ/Thái Lan = small; (3) Kim Minh
 // 969,347,248 locked; (4) real NVKD phones from old Vạn Phát git repos.
 //
@@ -531,6 +532,7 @@ function addLine(voucherId, referenceType, referenceId, allocatedAmount, seq) {
 let vlineSeq = 0;
 const alloc = (voucherId, refType, refId, amount) =>
   addLine(voucherId, refType, refId, amount, ++vlineSeq);
+const allocatedByOrder = new Map(); // sales_order id -> allocated so far (F8 cap)
 // November order deposits (outside cashbook window) — one PT per order, order-dated.
 // Single-count rule: orders whose deposit is already evidenced by a December
 // cashbook receipt (same amount) get NO November voucher — the Dec voucher
@@ -566,6 +568,7 @@ for (const o of orderRows.filter(
     note: `Nhập Phase4 · Cọc ${o.temp} (File 3, trước T12 — ngoài cửa sổ sổ T12)`,
   });
   alloc(v.id, "sales_order", o.id, o.deposit);
+  allocatedByOrder.set(o.id, (allocatedByOrder.get(o.id) ?? 0) + o.deposit);
 }
 // EZ opening deposit (sheet 4, received 11-12, allocated to EZ Dec order)
 {
@@ -583,6 +586,10 @@ for (const o of orderRows.filter(
     note: "Nhập Phase4 · Cọc trước EZ Mẹ Chọn (File 4, mở kỳ 01/12)",
   });
   alloc(v.id, "sales_order", ezOrder.id, 100164600);
+  allocatedByOrder.set(
+    ezOrder.id,
+    (allocatedByOrder.get(ezOrder.id) ?? 0) + 100164600,
+  );
 }
 // December cashbook receipts/payments: decisions come from the converter
 // columns (kind r[5], partner r[6], linked order r[7], category r[8]).
@@ -633,7 +640,17 @@ cashRows.forEach((r, i) => {
       date,
       note: baseNote,
     });
-    alloc(v.id, "sales_order", o.id, thu); // full actual receipt allocated (money truth)
+    // Cap allocation at the order total (Sếp-confirmed F8): File 5 links 4
+    // receipts totalling 10,500,000 to DH-2611-014 whose total is 3,500,000;
+    // the 7,000,000 excess stays unallocated (customer advance), voucher
+    // amount unchanged.
+    const remaining =
+      orderComputed(o).total - (allocatedByOrder.get(o.id) ?? 0);
+    const allocAmt = Math.max(0, Math.min(thu, remaining));
+    if (allocAmt > 0) {
+      alloc(v.id, "sales_order", o.id, allocAmt);
+      allocatedByOrder.set(o.id, (allocatedByOrder.get(o.id) ?? 0) + allocAmt);
+    }
   } else {
     throw new Error(`cashbook R${idx} receive kind: ${r[5]}`);
   }
@@ -742,7 +759,13 @@ for (const m of payload.mat2b) {
     if (wbVat === 0 && wbRowTotal > 0) {
       if (qtyUse !== 1)
         throw new Error(`VAT-0 AP row with qty != 1 needs a rule: R${x.i}`);
-      unitPrice = Math.round(wbRowTotal / 1.08);
+      // Sếp-confirmed 2026-12-10 (F2): Tuệ Nhi T12 row is ex-VAT 104,083,320
+      // with a VAT invoice bổ sung payable on top, so the ex-VAT base is the
+      // row total itself (app re-adds 8% -> payable 112,409,986); do NOT back
+      // it out like the VAT-0 machinery row.
+      const isTueNhiGen =
+        supplier === "Tuệ Nhi" && /phát sinh/i.test(displayName(x.r[1]));
+      unitPrice = isTueNhiGen ? wbRowTotal : Math.round(wbRowTotal / 1.08);
     }
     matSeq += 1;
     const matId = `vp4-mat-${String(matSeq).padStart(2, "0")}`;
@@ -832,10 +855,13 @@ const EXPECTED = {
   arEz: 97493544,
   arSamRanGen: 18376200,
   apOpen: payload.totals.apOpening,
-  apGen: payload.totals.apIncT12,
+  // F2 Sếp-confirmed: Tuệ Nhi T12 VAT 8% bổ sung payable (112,409,986 -
+  // 104,083,320), so corrected AP gen/ending exceed File 4 as-written.
+  apGen: payload.totals.apIncT12 + 8326666,
   apPaid: payload.totals.apPaidT12,
-  apEndWb: payload.totals.apEnding,
-  apTrangTin: 490191322, // File 4 Trang Tín ending (LOCK 1)
+  apEndWb: payload.totals.apEnding + 8326666,
+  apTrangTin: 490191322, // File 4 Trang Tín ending (LOCK 1, Sếp-confirmed)
+  apTueNhi: 1253549509, // Tuệ Nhi ending incl. VAT payable (F2)
   apKimMinh: 969347248, // File 4 Kim Minh ending (exact)
   cbThu: payload.totals.cashThu,
   cbChi: payload.totals.cashChi,
@@ -1777,11 +1803,9 @@ async function verify() {
   const ttId = partners.find((p) => p.name === "Trang Tín").id;
   const kmId = partners.find((p) => p.name === "Kim Minh").id;
   const ttEnd = endBySupplier.get(ttId) ?? 0;
-  // Trang Tín: workbook arithmetic is exact (926,851,430 + 63,339,892 -
-  // 250,000,000 = 740,191,322); the DB carries -40d: -39 integer-price
-  // rounding from fractional sheet prices on R4 (+66) / R6 (-105), plus -1
-  // float on the 250M adjustment (neighbours land ...999/...001) — same
-  // class as the flagged +15,763 gen diff. Bridge, don't hide.
+  // Trang Tín (Sếp-confirmed LOCK 1): 676,851,430 opening + 63,339,892 T12
+  // inc - 250,000,000 paid 05/12 = 490,191,322 ending. Tolerance covers
+  // integer-price rounding on fractional sheet prices.
   out.push({
     label: `AP Trang Tín ending (wb-target=${vn(EXPECTED.apTrangTin)} db=${vn(ttEnd)} diff=${vn(ttEnd - EXPECTED.apTrangTin)})`,
     actual: ttEnd,
@@ -1795,6 +1819,14 @@ async function verify() {
       EXPECTED.apKimMinh,
     ),
   );
+  const tnId = partners.find((p) => p.name === "Tuệ Nhi")?.id;
+  const tnEnd = tnId ? (endBySupplier.get(tnId) ?? 0) : 0;
+  out.push({
+    label: `AP Tuệ Nhi ending incl VAT payable (target=${vn(EXPECTED.apTueNhi)} db=${vn(tnEnd)} diff=${vn(tnEnd - EXPECTED.apTueNhi)})`,
+    actual: tnEnd,
+    expected: EXPECTED.apTueNhi,
+    ok: Math.abs(tnEnd - EXPECTED.apTueNhi) < 100000,
+  });
 
   const marker = await q(`select source from import_marker where id=1`);
   out.push({
