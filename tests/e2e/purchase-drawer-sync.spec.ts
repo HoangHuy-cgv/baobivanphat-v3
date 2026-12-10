@@ -64,10 +64,15 @@ test(
       const listed = await page.request.get("/api/catalog/partners");
       expect(listed.status()).toBe(200);
       const { partners } = (await listed.json()) as {
-        partners: Array<{ id: string; name: string }>;
+        partners: Array<{
+          id: string;
+          name: string;
+          supplier: { kind: string } | null;
+        }>;
       };
       const found = partners.find((entry) => entry.name === name);
       expect(found).toBeDefined();
+      expect(found?.supplier?.kind).toBe(supplierKind);
       return (found as { id: string }).id;
     }
 
