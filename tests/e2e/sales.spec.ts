@@ -232,7 +232,16 @@ test(
         sales.getByRole("columnheader", { name: "STT" }),
       ).toHaveCount(0);
       await expect(
-        sales.getByRole("columnheader", { name: "Thương hiệu" }),
+        sales.getByRole("columnheader", { name: "Mã đơn" }),
+      ).toHaveCount(0);
+      await expect(
+        sales.getByRole("columnheader", { name: "Sản phẩm" }),
+      ).toBeVisible();
+      await expect(
+        sales.getByRole("columnheader", { name: "Số lượng" }),
+      ).toBeVisible();
+      await expect(
+        sales.getByRole("columnheader", { name: "Nhân viên" }),
       ).toBeVisible();
       await expectViewportFit(sales);
       await expect(sales.getByTestId("sales-search")).toHaveAttribute(

@@ -14,6 +14,7 @@ import {
   drawerMoney,
   editFormFields,
   FACE_LABEL,
+  listLineWindow,
   placeOrder,
   projectOrders,
   viewActions,
@@ -213,6 +214,13 @@ describe("sales frame projection and role gates", () => {
 
     expect(rows[1]?.brandDisplay).toBe("Màng cà phê A (+1)");
     expect(rows[1]?.quantityLabel).toBe("19,75 m");
+    expect(rows[0]?.salespersonName).toBe("Nguyễn Văn An");
+    expect(rows[0]?.lines[0]?.brandLabel).toBe("Minh Long");
+    expect(rows[1]?.lines.map((line) => line.brandLabel)).toEqual([null, null]);
+    expect(rows[1]?.lines.map((line) => line.quantityLabel)).toEqual([
+      "12,5 m",
+      "7,25 m",
+    ]);
 
     expect(
       projectOrders([bulk, customMulti], "BG-2611-001").map((r) => r.id),
@@ -220,6 +228,19 @@ describe("sales frame projection and role gates", () => {
     expect(
       projectOrders([bulk, customMulti], "trà xanh").map((r) => r.id),
     ).toEqual(["ord-custom"]);
+  });
+
+  it("shows every list line up to four, then collapses the rest", () => {
+    const lines = Array.from({ length: 6 }, (_, index) => ({
+      name: `Mẫu ${index + 1}`,
+      quantityLabel: `${index + 1} túi`,
+      brandLabel: null,
+    }));
+    const windowed = listLineWindow(lines);
+    expect(windowed.visible).toHaveLength(4);
+    expect(windowed.hiddenCount).toBe(2);
+    expect(listLineWindow(lines.slice(0, 4)).hiddenCount).toBe(0);
+    expect(listLineWindow(lines.slice(0, 1)).visible[0]?.name).toBe("Mẫu 1");
   });
 
   it("enforces role permissions cleanly across workshop_manager, sales, accountant, and director", () => {
