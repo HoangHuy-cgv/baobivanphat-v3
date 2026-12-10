@@ -160,6 +160,7 @@ export const LABELS = {
     pink: "Hồng",
     purple: "Tím",
     red: "Đỏ",
+    sea_blue: "Xanh Biển",
     silver: "Bạc",
     white: "Trắng",
     yellow: "Vàng",

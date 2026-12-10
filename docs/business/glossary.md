@@ -268,7 +268,7 @@ A return carries one reason and one photo, whichever side it comes from
 
 Multi-line rule: both `Xin giá` and `Đơn hàng` allow **multiple product lines** strictly sharing **one `product_group`** and **one `print_type`** (on `Đơn hàng`, also one cohesive `route` when `laminated_pouch` is routed, and pickers filter to items owned by the selected `customer` plus shared bulk items). On the UI, once the first line is added, other group chips lock until lines are cleared.
 
-`tui_ngcs` is a stocked bulk product: a blank laundry-detergent stand-up spout pouch held in inventory across three sizes and eight colours (one SKU per size-colour pair). Customer order flow: issue from stock, send to Thanh Tùng for the customer's silk print, receive, fit spout, fit handle if the spec has one, deliver. It has no order-driven purchase order; the print job is its lock. When stock runs out, QLSX issues a **stock** work order whose output posts `production_in` back to stock.
+`tui_ngcs` is a stocked bulk product: a blank laundry-detergent stand-up spout pouch held in inventory across three sizes and nine colours (one SKU per size-colour pair). Customer order flow: issue from stock, send to Thanh Tùng for the customer's silk print, receive, fit spout, fit handle if the spec has one, deliver. It has no order-driven purchase order; the print job is its lock. When stock runs out, QLSX issues a **stock** work order whose output posts `production_in` back to stock.
 
 The difference from a custom pouch, in one line: `tui_ngcs` is a standard factory blank pouch held in stock awaiting customer silk print; a custom `laminated_pouch` or `laminated_roll` is printed with one **customer's** artwork, belongs strictly to that customer (`customer_id`), carries that customer brand inside its product name, and is never shared or stocked. That is why bulk orders (`tui_ngcs`, `single_film_pouch`) require `Thương hiệu`, while custom product orders leave `Thương hiệu` empty.
 
@@ -310,16 +310,17 @@ mẹ** and **cuộn con**. The app uses **Số làn** because the same field als
 
 Stocked colours, for `tui_ngcs` only (`catalog.md §3`):
 
-| Code            | Label      |
-| :-------------- | :--------- |
-| `colour/red`    | Đỏ         |
-| `colour/black`  | Đen        |
-| `colour/yellow` | Vàng       |
-| `colour/pink`   | Hồng       |
-| `colour/purple` | Tím        |
-| `colour/blue`   | Xanh Dương |
-| `colour/white`  | Trắng      |
-| `colour/silver` | Bạc        |
+| Code              | Label      |
+| :---------------- | :--------- |
+| `colour/red`      | Đỏ         |
+| `colour/black`    | Đen        |
+| `colour/yellow`   | Vàng       |
+| `colour/pink`     | Hồng       |
+| `colour/purple`   | Tím        |
+| `colour/blue`     | Xanh Dương |
+| `colour/sea_blue` | Xanh Biển  |
+| `colour/white`    | Trắng      |
+| `colour/silver`   | Bạc        |
 
 Only `laminated_pouch` has a selectable `Tuyến` (`route`, defaulting `null` at `Chốt đơn`). QLSX (`workshop_manager`) or `director` selects/switches it after `Gate 1` and before any `PO` or `SX` starts, at which point it locks. Every other group has a fixed branch: `laminated_roll` buys printed film, `single_film_pouch` buys plain pouches against the order, `tui_ngcs` issues stock from Vạn Phát and buys nothing per order.
 

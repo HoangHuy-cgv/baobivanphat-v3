@@ -66,6 +66,7 @@ export const COLOURS = [
   "pink",
   "purple",
   "blue",
+  "sea_blue",
   "white",
   "silver",
 ] as const;

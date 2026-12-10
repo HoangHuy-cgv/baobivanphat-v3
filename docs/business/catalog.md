@@ -7,7 +7,7 @@
 - **Đặc điểm:** Hàng có sẵn trong kho xưởng, phục vụ nhu cầu giao ngay và đơn hàng số lượng vừa/nhỏ.
 - **Quy cách cố định:**
   - Kiểu dáng: Túi đáy đứng (`stand_up_pouch`).
-  - Dung tích/Kích cỡ: 1 Lít, 2 Lít, 3 Lít (và các phôi màu có sẵn: Đỏ, Đen, Vàng, Hồng, Tím, Xanh, Trắng, Bạc).
+  - Dung tích/Kích cỡ: 1 Lít, 2 Lít, 3 Lít (và các phôi màu có sẵn: Đỏ, Đen, Vàng, Hồng, Tím, Xanh Dương, Xanh Biển, Trắng, Bạc).
   - Phụ kiện gia công tùy biến:
     - Vòi 10 mm gắn giữa (`spout_10_center`).
     - Vòi 16 mm gắn góc 45 độ (`spout_16_corner`).

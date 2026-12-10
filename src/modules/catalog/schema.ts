@@ -218,7 +218,7 @@ export const product = sqliteTable(
     ),
     check(
       "product_colour_allowed",
-      sql`${table.colour} is null or ${table.colour} in ('red', 'black', 'yellow', 'pink', 'purple', 'blue', 'white', 'silver')`,
+      sql`${table.colour} is null or ${table.colour} in ('red', 'black', 'yellow', 'pink', 'purple', 'blue', 'sea_blue', 'white', 'silver')`,
     ),
     check(
       "product_tui_ngcs_spout",
