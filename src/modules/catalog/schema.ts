@@ -74,7 +74,7 @@ export const partner = sqliteTable(
     ),
     check(
       "partner_kind_allowed",
-      sql`${table.supplierKind} in ('material', 'silk')`,
+      sql`${table.supplierKind} in ('material', 'printed_film', 'silk')`,
     ),
     check(
       "partner_silk_credit",

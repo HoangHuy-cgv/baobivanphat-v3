@@ -33,20 +33,32 @@ function inListedOrder(
   });
 }
 
-function activeMaterials(suppliers: SupplierOption[]): SupplierOption[] {
-  return suppliers.filter((supplier) => supplier.supplierKind === "material");
+function byKind(
+  suppliers: SupplierOption[],
+  kind: SupplierOption["supplierKind"],
+): SupplierOption[] {
+  return suppliers.filter((supplier) => supplier.supplierKind === kind);
+}
+
+function listedThenRest(
+  names: readonly string[],
+  suppliers: SupplierOption[],
+): SupplierOption[] {
+  const listed = inListedOrder(names, suppliers);
+  const listedIds = new Set(listed.map((supplier) => supplier.id));
+  return [...listed, ...suppliers.filter((s) => !listedIds.has(s.id))];
 }
 
 export function orderFilmSuppliers(
   suppliers: SupplierOption[],
 ): SupplierOption[] {
-  return inListedOrder(FILM_SUPPLIERS, activeMaterials(suppliers));
+  return listedThenRest(FILM_SUPPLIERS, byKind(suppliers, "printed_film"));
 }
 
 export function stockMaterialSuppliers(
   suppliers: SupplierOption[],
 ): SupplierOption[] {
-  return inListedOrder(STOCK_SUPPLIERS, activeMaterials(suppliers));
+  return listedThenRest(STOCK_SUPPLIERS, byKind(suppliers, "material"));
 }
 
 function scopedMaterials(

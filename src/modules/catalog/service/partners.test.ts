@@ -171,14 +171,27 @@ describe("partner create spends no DT code on a refusal", () => {
     }
 
     signIn("director");
+    const printedFilm = await createPartnerMaster(
+      env,
+      request({
+        ...supplier,
+        name: "NCC màng in",
+        supplierKind: "printed_film",
+      }),
+    );
+    expect(printedFilm.status).toBe(201);
+    const printedFilmBody = (await printedFilm.json()) as {
+      partner: { supplier: { kind: string } };
+    };
+    expect(printedFilmBody.partner.supplier.kind).toBe("printed_film");
     const next = await createPartnerMaster(
       env,
       request({ ...customer, name: "Công ty kế tiếp" }),
     );
     expect(next.status).toBe(201);
     const nextBody = (await next.json()) as { partner: { code: string } };
-    expect(nextBody.partner.code).toBe("DT-00002");
-    expect(partnerCount(db)).toBe(2);
+    expect(nextBody.partner.code).toBe("DT-00003");
+    expect(partnerCount(db)).toBe(3);
   });
 
   it("refuses a second partner whose name differs only in case or spacing", async () => {

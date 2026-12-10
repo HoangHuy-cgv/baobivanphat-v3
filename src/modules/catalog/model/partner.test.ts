@@ -259,10 +259,21 @@ describe("parsePartnerInput", () => {
     ).toBe("invalid_supplier_kind");
   });
 
-  it("refuses a kind outside material and silk", () => {
+  it("refuses a kind outside material, printed_film, and silk", () => {
     expect(
       refusal(() => parsePartnerInput({ ...both, supplierKind: "cylinder" })),
     ).toBe("invalid_supplier_kind");
+  });
+
+  it("accepts a printed_film supplier on any non-silk payment mode", () => {
+    const parsed = parsePartnerInput({
+      ...both,
+      roles: ["supplier"],
+      supplierKind: "printed_film",
+      paymentMode: "prepaid",
+    });
+    expect(parsed.supplier).toEqual({ kind: "printed_film" });
+    expect(parsed.paymentMode).toBe("prepaid");
   });
 
   it("refuses a silk supplier on prepaid", () => {

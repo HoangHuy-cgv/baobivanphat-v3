@@ -42,12 +42,15 @@ test(
       partner: { id: string };
     };
 
-    async function ensureSupplier(name: string): Promise<string> {
+    async function ensureSupplier(
+      name: string,
+      supplierKind: "material" | "printed_film" | "silk" = "material",
+    ): Promise<string> {
       const created = await page.request.post("/api/catalog/partners", {
         data: {
           name,
           roles: ["supplier"],
-          supplierKind: "material",
+          supplierKind,
           supplierPaymentMode: "postpaid",
         },
       });
@@ -70,12 +73,12 @@ test(
 
     const filmIds = new Map<string, string>();
     for (const name of FILM_CATALOG)
-      filmIds.set(name, await ensureSupplier(name));
+      filmIds.set(name, await ensureSupplier(name, "printed_film"));
     const stockIds = new Map<string, string>();
     for (const name of STOCK_CATALOG)
       stockIds.set(name, await ensureSupplier(name));
-    await ensureSupplier(`NCC Phu ${stamp}`);
-    await ensureSupplier("MỘC ẤN");
+    await ensureSupplier(`NCC Phu ${stamp}`, "silk");
+    await ensureSupplier("MỘC ẤN", "silk");
 
     const keoRes = await page.request.post("/api/catalog/materials", {
       data: { name: `Keo Drawer ${stamp}`, group: "chemical", unit: "kg" },

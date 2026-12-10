@@ -12,7 +12,7 @@ import type { MaterialOption, SupplierOption } from "./types.ts";
 
 function supplier(
   name: string,
-  kind: "material" | "silk" = "material",
+  kind: "material" | "printed_film" | "silk" = "material",
 ): SupplierOption {
   return {
     id: `id-${name}`,
@@ -43,41 +43,50 @@ describe("purchase supplier groups", () => {
   it("lists film suppliers in catalog order and hides the retired list", () => {
     const suppliers = [
       supplier("BAO BÌ AB"),
-      supplier("TUỆ NHI"),
-      supplier("TRANG TÍN"),
-      supplier("KIẾN TÂM"),
+      supplier("TUỆ NHI", "printed_film"),
+      supplier("TRANG TÍN", "printed_film"),
+      supplier("KIẾN TÂM", "printed_film"),
+      supplier("BÁCH SINH", "printed_film"),
       supplier("ANH TÙNG", "silk"),
+      supplier("TRANG TÍN CŨ", "material"),
     ];
     expect(orderFilmSuppliers(suppliers).map((entry) => entry.name)).toEqual([
       "TRANG TÍN",
       "KIẾN TÂM",
       "TUỆ NHI",
+      "BÁCH SINH",
     ]);
   });
 
-  it("lists warehouse suppliers in catalog order", () => {
-    const suppliers = [...STOCK_SUPPLIERS]
-      .reverse()
-      .map((name) => supplier(name));
+  it("lists every material supplier in catalog order and hides printed_film and silk suppliers", () => {
+    const suppliers = [
+      ...[...STOCK_SUPPLIERS].reverse().map((name) => supplier(name)),
+      supplier("NCC Vật Tư Phụ"),
+      supplier("TRANG TÍN", "printed_film"),
+      supplier("ANH TÙNG", "silk"),
+    ];
     expect(
       stockMaterialSuppliers(suppliers).map((entry) => entry.name),
-    ).toEqual([...STOCK_SUPPLIERS]);
+    ).toEqual([...STOCK_SUPPLIERS, "NCC Vật Tư Phụ"]);
   });
 
-  it("hides suppliers outside the catalog from both chip rows", () => {
+  it("lists every active printed_film/material supplier after the catalog order", () => {
     const suppliers = [
-      supplier("TRANG TÍN"),
+      supplier("TRANG TÍN", "printed_film"),
+      supplier("BÁCH SINH", "printed_film"),
       supplier("SUNGDO"),
-      supplier("NCC lạ"),
-      supplier("MỘC ẤN"),
-      supplier("BAO BÌ AB"),
+      supplier("NCC vật tư lạ"),
+      supplier("MỘC ẤN", "silk"),
+      supplier("BAO BÌ AB", "printed_film"),
     ];
     expect(orderFilmSuppliers(suppliers).map((entry) => entry.name)).toEqual([
       "TRANG TÍN",
+      "BÁCH SINH",
+      "BAO BÌ AB",
     ]);
     expect(
       stockMaterialSuppliers(suppliers).map((entry) => entry.name),
-    ).toEqual(["SUNGDO"]);
+    ).toEqual(["SUNGDO", "NCC vật tư lạ"]);
   });
 
   it("scopes SUNGDO to chemicals and VÒI ACCESS to accessories", () => {

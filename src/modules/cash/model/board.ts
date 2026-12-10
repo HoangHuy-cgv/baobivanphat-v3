@@ -99,7 +99,7 @@ export type PayablePartner = {
   partnerId: string;
   code: string;
   name: string;
-  supplierKind: "material" | "silk";
+  supplierKind: "material" | "printed_film" | "silk";
   paymentMode: PartnerPaymentMode;
   totalBilled: number;
   totalPaid: number;

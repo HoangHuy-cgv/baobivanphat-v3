@@ -804,6 +804,7 @@ export const LABELS = {
   },
   supplier_kind: {
     material: "NCC vật tư",
+    printed_film: "NCC màng in",
     silk: "Cơ sở in lụa",
   },
   time_span: {

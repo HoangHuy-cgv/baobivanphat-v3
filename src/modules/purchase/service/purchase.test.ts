@@ -49,6 +49,7 @@ import {
 import { readReturnPhoto, uploadReturnPhoto } from "./uploads.ts";
 
 const SUPPLIER = "supplier-film";
+const PRINTED = "supplier-printed-film";
 const SILK = "supplier-silk";
 const SILK_OTHER = "supplier-silk-other";
 const SILK_RETIRED = "supplier-silk-retired";
@@ -139,7 +140,8 @@ function seed(): void {
       `('${SUPPLIER}', 'DT-00002', 'NCC Mang', 'ncc mang', 0, 'postpaid', null, 1, 'material', 'active', 1, 1), ` +
       `('${SILK}', 'DT-00003', 'In Thanh Tung', 'in thanh tung', 0, 'credit', null, 1, 'silk', 'active', 1, 1), ` +
       `('${SILK_OTHER}', 'DT-00004', 'Xuong In Lua', 'xuong in lua', 0, 'credit', null, 1, 'silk', 'active', 1, 1), ` +
-      `('${SILK_RETIRED}', 'DT-00005', 'In Thanh Tung Cu', 'in thanh tung cu', 0, 'credit', null, 1, 'silk', 'inactive', 1, 1)`,
+      `('${SILK_RETIRED}', 'DT-00005', 'In Thanh Tung Cu', 'in thanh tung cu', 0, 'credit', null, 1, 'silk', 'inactive', 1, 1), ` +
+      `('${PRINTED}', 'DT-00006', 'NCC Mang In', 'ncc mang in', 0, 'postpaid', null, 1, 'printed_film', 'active', 1, 1)`,
   );
   db.exec(
     `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
@@ -297,6 +299,62 @@ function closeCurrentMonth(): string {
 }
 
 describe("purchase order refusals", () => {
+  it("accepts a printed_film supplier on an order PO, a material supplier on either origin, and refuses printed_film on a stock PO", async () => {
+    signIn("accountant");
+    const orderBody = {
+      origin: "order",
+      salesOrderId: ORDER,
+      lines: [
+        {
+          kind: "printed_film",
+          salesOrderLineId: ROLL_LINE,
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 5000,
+        },
+      ],
+    };
+    const printedOrder = await answered(
+      await createPurchaseOrder(
+        env,
+        req({ ...orderBody, supplierId: PRINTED }),
+      ),
+    );
+    expect(printedOrder.status).toBe(201);
+    const silkOrder = await answered(
+      await createPurchaseOrder(env, req({ ...orderBody, supplierId: SILK })),
+    );
+    expect(silkOrder).toMatchObject({ status: 400, error: "invalid_partner" });
+    const stockBody = {
+      origin: "stock",
+      lines: [
+        {
+          kind: "plain_film",
+          materialId: FILM,
+          quantity: 10,
+          unitPrice: 1000,
+        },
+      ],
+    };
+    const printedStock = await answered(
+      await createPurchaseOrder(
+        env,
+        req({ ...stockBody, supplierId: PRINTED }),
+      ),
+    );
+    expect(printedStock).toMatchObject({
+      status: 400,
+      error: "invalid_partner",
+    });
+    const materialStock = await answered(
+      await createPurchaseOrder(
+        env,
+        req({ ...stockBody, supplierId: SUPPLIER }),
+      ),
+    );
+    expect(materialStock.status).toBe(201);
+  });
+
   it("refuses an id that names no purchase order", async () => {
     signIn("accountant");
     const read = await answered(

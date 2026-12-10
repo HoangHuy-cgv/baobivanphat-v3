@@ -32,12 +32,13 @@ const TINY_PNG = Buffer.from(
 async function ensureCatalogSupplier(
   page: Page,
   name: string,
+  supplierKind: "material" | "printed_film" = "material",
 ): Promise<string> {
   const created = await page.request.post("/api/catalog/partners", {
     data: {
       name,
       roles: ["supplier"],
-      supplierKind: "material",
+      supplierKind,
       supplierPaymentMode: "credit",
     },
   });
@@ -95,7 +96,9 @@ test(
       partner: { id: string };
     };
 
-    const supplier = { id: await ensureCatalogSupplier(page, "TRANG TÍN") };
+    const supplier = {
+      id: await ensureCatalogSupplier(page, "TRANG TÍN", "printed_film"),
+    };
 
     const stockSupplierId = await ensureCatalogSupplier(page, "SUNGDO");
 
@@ -522,7 +525,9 @@ test(
       partner: { id: string };
     };
 
-    const supplier = { id: await ensureCatalogSupplier(page, "TRANG TÍN") };
+    const supplier = {
+      id: await ensureCatalogSupplier(page, "TRANG TÍN", "printed_film"),
+    };
     const stockSupplierId = await ensureCatalogSupplier(page, "SUNGDO");
 
     const materialRes = await page.request.post("/api/catalog/materials", {
@@ -690,7 +695,9 @@ test(
       partner: { id: string };
     };
 
-    const supplier = { id: await ensureCatalogSupplier(page, "TRANG TÍN") };
+    const supplier = {
+      id: await ensureCatalogSupplier(page, "TRANG TÍN", "printed_film"),
+    };
 
     const materialRes = await page.request.post("/api/catalog/materials", {
       data: { name: `Mang Reread ${stamp}`, group: "film", unit: "kg" },
