@@ -23,7 +23,7 @@ import {
 } from "../../platform/public.ts";
 import {
   INVENTORY_PERIODS,
-  VAN_PHAT_STOCK_TABS,
+  VAN_PHAT_INVENTORY_TABS,
   resolveInventoryGroup,
   resolveInventoryPeriod,
   resolveInventoryView,
@@ -55,7 +55,7 @@ export type InventoryLoaderData =
     };
 
 function readView(params: URLSearchParams): InventoryView {
-  return resolveInventoryView(params, true);
+  return resolveInventoryView(params);
 }
 
 function readPeriod(params: URLSearchParams): InventoryPeriod {
@@ -170,8 +170,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const period = readPeriod(params);
   const rawView = readView(params);
   const canSell = data.allowed ? data.canSellScrap : false;
-  const view: InventoryView =
-    rawView === "scrap" && !canSell ? "stock" : rawView;
+  const view: InventoryView = rawView;
   const group = resolveGroup(params, scope, view);
   const search = params.get("search") ?? "";
   const balance = data.allowed ? data.balance : null;
@@ -179,7 +178,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const scopedScrapSales = data.allowed
     ? data.scrapSales.filter((entry) => entry.warehouse === scope)
     : [];
-  const showsTable = view === "stock";
+  const showsTable = view === "stock" || !canSell;
   const busy = navigation.state === "loading" || openingCardId !== null;
 
   function setView(next: {
@@ -260,18 +259,16 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
             >
               {labelFor("entity", "stock_balance")}
             </button>
-            {data.canSellScrap ? (
-              <button
-                type="button"
-                role="tab"
-                className="tabs__tab"
-                aria-selected={view === "scrap"}
-                data-testid="blowing-inventory-view-scrap"
-                onClick={() => setView({ view: "scrap" })}
-              >
-                {labelFor("stock_group", "scrap")}
-              </button>
-            ) : null}
+            <button
+              type="button"
+              role="tab"
+              className="tabs__tab"
+              aria-selected={view === "scrap"}
+              data-testid="blowing-inventory-view-scrap"
+              onClick={() => setView({ view: "scrap" })}
+            >
+              {labelFor("stock_group", "scrap")}
+            </button>
           </div>
         ) : (
           <div
@@ -279,31 +276,33 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
             role="tablist"
             aria-label={labelFor("screen", "inventory")}
           >
-            {VAN_PHAT_STOCK_TABS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                className="tabs__tab"
-                aria-selected={view === "stock" && group === id}
-                data-testid={`inventory-tab-${id}`}
-                onClick={() => setView({ view: "stock", group: id })}
-              >
-                {groupLabel(id)}
-              </button>
-            ))}
-            {data.canSellScrap ? (
-              <button
-                type="button"
-                role="tab"
-                className="tabs__tab"
-                aria-selected={view === "scrap"}
-                data-testid="inventory-view-scrap"
-                onClick={() => setView({ view: "scrap" })}
-              >
-                {labelFor("stock_group", "scrap")}
-              </button>
-            ) : null}
+            {VAN_PHAT_INVENTORY_TABS.map((id) =>
+              id === "scrap" ? (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  className="tabs__tab"
+                  aria-selected={view === "scrap"}
+                  data-testid="inventory-view-scrap"
+                  onClick={() => setView({ view: "scrap" })}
+                >
+                  {groupLabel(id)}
+                </button>
+              ) : (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  className="tabs__tab"
+                  aria-selected={view === "stock" && group === id}
+                  data-testid={`inventory-tab-${id}`}
+                  onClick={() => setView({ view: "stock", group: id })}
+                >
+                  {groupLabel(id)}
+                </button>
+              ),
+            )}
           </div>
         )}
         {showsTable || (view === "scrap" && data.canSellScrap) ? (

@@ -512,7 +512,7 @@ export function ScrapSalePanel({
                     </div>
                   )}
                 </dl>
-                {view.state === "posted" ? (
+                {view.state === "posted" && canSell ? (
                   confirmingCancel ? (
                     <div className="drawer-form__body">
                       <label className="inline-row">

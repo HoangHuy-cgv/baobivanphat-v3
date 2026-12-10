@@ -6,12 +6,12 @@ import { LABELS } from "../../../labels/labels.ts";
 import { ScrapSalePanel } from "./ScrapSalePanel.tsx";
 import type { ScrapSaleView } from "./shapes.ts";
 
-function render(sales: ScrapSaleView[]): string {
+function render(sales: ScrapSaleView[], canSell = false): string {
   return renderToStaticMarkup(
     <MemoryRouter>
       <ScrapSalePanel
         sales={sales}
-        canSell={false}
+        canSell={canSell}
         onChanged={async () => {}}
       />
     </MemoryRouter>,
@@ -49,6 +49,12 @@ describe("ScrapSalePanel", () => {
     expect(html).toContain("inventory-scrap-row-sale-1");
     expect(html).toContain("KK-2612-001");
     expect(html).toContain("PT-2612-001");
+  });
+
+  it("offers the scrap-sale action only to roles that can sell scrap", () => {
+    expect(render([SALE], true)).toContain("inventory-scrap-open");
+    expect(render([SALE], false)).not.toContain("inventory-scrap-open");
+    expect(render([SALE], false)).toContain("inventory-scrap-row-sale-1");
   });
 
   it("expands the KK/PT headers and detail labels to full terms", () => {

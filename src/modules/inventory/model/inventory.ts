@@ -28,17 +28,18 @@ export const VAN_PHAT_STOCK_TABS: readonly StockGroup[] = [
   "pouch_ngcs",
 ];
 
+/** Every tab on Kho Van Phat, shown to every role that can open the screen: the four stock groups plus scrap. */
+export const VAN_PHAT_INVENTORY_TABS: readonly StockGroup[] = [
+  ...VAN_PHAT_STOCK_TABS,
+  "scrap",
+];
+
 export type InventoryView = "stock" | "scrap";
 
 export type InventoryScope = "van_phat" | "blowing_machine";
 
-export function resolveInventoryView(
-  params: URLSearchParams,
-  canSellScrap: boolean,
-): InventoryView {
-  const view: InventoryView =
-    params.get("view") === "scrap" ? "scrap" : "stock";
-  return view === "scrap" && !canSellScrap ? "stock" : view;
+export function resolveInventoryView(params: URLSearchParams): InventoryView {
+  return params.get("view") === "scrap" ? "scrap" : "stock";
 }
 
 export function resolveInventoryPeriod(
