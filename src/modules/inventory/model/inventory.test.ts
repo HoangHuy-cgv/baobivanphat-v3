@@ -32,6 +32,19 @@ describe("warehouse five tabs", () => {
     );
   });
 
+  it("resolves ?group=scrap without view to the scrap view", () => {
+    expect(resolveInventoryView(new URLSearchParams("group=scrap"))).toBe(
+      "scrap",
+    );
+    expect(
+      resolveInventoryGroup(
+        new URLSearchParams("group=scrap"),
+        "van_phat",
+        resolveInventoryView(new URLSearchParams("group=scrap")),
+      ),
+    ).toBe("scrap");
+  });
+
   it("resolves the scrap group on the van_phat scrap view and stock tabs by group", () => {
     expect(
       resolveInventoryGroup(

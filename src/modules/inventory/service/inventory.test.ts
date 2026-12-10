@@ -237,16 +237,10 @@ beforeEach(() => {
 });
 
 describe("inventory screen access", () => {
-  it("opens the balance and the card to every role", async () => {
+  it("opens the balance and the card to director and accountant only", async () => {
     material("m-1", "Mang PET", "meter");
     ledger({ materialId: "m-1", unit: "meter", micros: 1_000_000 });
-    for (const role of [
-      "director",
-      "accountant",
-      "sales",
-      "warehouse",
-      "workshop_manager",
-    ] as const) {
+    for (const role of ["director", "accountant"] as const) {
       signIn(role);
       expect((await stockBalance(env, request())).status).toBe(200);
       expect(
@@ -258,6 +252,19 @@ describe("inventory screen access", () => {
           )
         ).status,
       ).toBe(200);
+    }
+    for (const role of ["sales", "warehouse", "workshop_manager"] as const) {
+      signIn(role);
+      expect((await stockBalance(env, request())).status).toBe(403);
+      expect(
+        (
+          await stockCard(
+            env,
+            request("?warehouse=van_phat", { itemId: "m-1" }),
+            "m-1",
+          )
+        ).status,
+      ).toBe(403);
     }
     holders.session = null;
     expect((await stockBalance(env, request())).status).toBe(401);

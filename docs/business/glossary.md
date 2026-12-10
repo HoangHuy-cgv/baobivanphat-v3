@@ -708,10 +708,12 @@ holds.
 `group=material` stays a valid balance filter and matches all four Vạn Phát material groups, so old
 callers keep their rows; the response `group` always carries the fine-grained value.
 
-`/inventory` shows five tabs to every authenticated role: `printed_film`, `plain_film`, `supplies`,
-`pouch_ngcs`, and `scrap` (`Phế liệu`). A direct `?view=scrap` resolves to the scrap view for every
-role. Roles with `record_scrap_sale` see the Bán phế liệu panel and actions there; every other role
-sees the scrap stock balance read-only on that tab and cannot access or execute scrap-sale actions.
+Within `/inventory` (screen access unchanged: `director`, `accountant` only), all five tabs show
+unconditionally to every role reaching the screen: `printed_film`, `plain_film`, `supplies`,
+`pouch_ngcs`, and `scrap` (`Phế liệu`). A direct `?view=scrap` — and likewise `?group=scrap` without
+`view` — resolves to the scrap view for any role reaching the screen. Roles with `record_scrap_sale`
+see the Bán phế liệu panel and actions there; roles without it see the scrap stock balance read-only
+on that tab and cannot access or execute scrap-sale actions.
 
 Two material-group labels use the legacy `stock_group` namespace because `/catalog` already carried them:
 

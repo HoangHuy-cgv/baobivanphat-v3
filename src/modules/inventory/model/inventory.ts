@@ -34,7 +34,9 @@ export type InventoryView = "stock" | "scrap";
 export type InventoryScope = "van_phat" | "blowing_machine";
 
 export function resolveInventoryView(params: URLSearchParams): InventoryView {
-  return params.get("view") === "scrap" ? "scrap" : "stock";
+  return params.get("view") === "scrap" || params.get("group") === "scrap"
+    ? "scrap"
+    : "stock";
 }
 
 export function resolveInventoryPeriod(

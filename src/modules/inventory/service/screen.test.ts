@@ -36,7 +36,7 @@ function screenRequest(query = ""): Request {
   return new Request(`http://local/api/inventory/screen${query}`);
 }
 
-describe("inventory screen scrap view for every role", () => {
+describe("inventory screen scrap view within screen access", () => {
   let db: DatabaseSync;
   let env: Env;
 
@@ -56,10 +56,22 @@ describe("inventory screen scrap view for every role", () => {
         `('ledger-film-vp', 'adjustment', '${FILM}', null, 'van_phat', 'kg', 80000000, 'adjustment', 'adj-1', null, 'employee-director', 1), ` +
         `('ledger-glue-vp', 'adjustment', '${GLUE}', null, 'van_phat', 'kg', 40000000, 'adjustment', 'adj-2', null, 'employee-director', 1)`,
     );
-    signIn("sales");
+    signIn("accountant");
   });
 
-  it("serves the scrap stock balance read-only to a role without scrap-sale permission", async () => {
+  it("refuses the screen to roles denied /inventory access", async () => {
+    for (const role of ["sales", "warehouse", "workshop_manager"] as const) {
+      signIn(role);
+      const response = await inventoryScreen(
+        env,
+        screenRequest("?view=scrap"),
+        "van_phat",
+      );
+      expect(response.status).toBe(403);
+    }
+  });
+
+  it("serves the scrap stock balance on ?view=scrap to a scrap seller", async () => {
     const response = await inventoryScreen(
       env,
       screenRequest("?view=scrap"),
@@ -72,13 +84,27 @@ describe("inventory screen scrap view for every role", () => {
       };
       scrapSales: unknown[];
     };
-    expect(body.scrapSales).toEqual([]);
+    expect(Array.isArray(body.scrapSales)).toBe(true);
     expect(body.balance.rows.map((row) => row.id)).toEqual([SCRAP]);
     expect(body.balance.rows[0]?.closingQuantity).toBe(100);
   });
 
+  it("resolves ?group=scrap without view to the same scrap screen", async () => {
+    const response = await inventoryScreen(
+      env,
+      screenRequest("?group=scrap"),
+      "van_phat",
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      balance: { rows: { id: string }[] };
+      scrapSales: unknown[];
+    };
+    expect(body.balance.rows.map((row) => row.id)).toEqual([SCRAP]);
+    expect(Array.isArray(body.scrapSales)).toBe(true);
+  });
+
   it("keeps scrap sales in the screen payload only for scrap sellers", async () => {
-    signIn("accountant");
     const response = await inventoryScreen(
       env,
       screenRequest("?view=scrap"),
@@ -90,6 +116,7 @@ describe("inventory screen scrap view for every role", () => {
   });
 
   it("refuses scrap-sale creation for a role without scrap-sale permission", async () => {
+    signIn("sales");
     const response = await createScrapSale(
       env,
       new Request("http://local/api/inventory/scrap-sales", {
@@ -107,7 +134,7 @@ describe("inventory screen scrap view for every role", () => {
     expect(response.status).toBe(403);
   });
 
-  it("serves only blowing scrap rows on the blowing scrap view for non-sellers", async () => {
+  it("serves only blowing scrap rows on the blowing scrap view", async () => {
     const response = await inventoryScreen(
       env,
       screenRequest("?view=scrap"),
@@ -118,7 +145,7 @@ describe("inventory screen scrap view for every role", () => {
       balance: { rows: { id: string; warehouse: string }[] };
       scrapSales: unknown[];
     };
-    expect(body.scrapSales).toEqual([]);
+    expect(Array.isArray(body.scrapSales)).toBe(true);
     expect(body.balance.rows).toEqual([
       expect.objectContaining({ id: SCRAP, warehouse: "blowing_machine" }),
     ]);

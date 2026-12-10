@@ -6,29 +6,23 @@ import { canOpenScreen, ROLE_CODES, ROLE_RANK, SCREEN_CODES } from "./roles.ts";
 const actions = Object.keys(ACTION_MATRIX) as ActionCode[];
 
 describe("screens by role", () => {
-  it("gives the warehouse only the inventory screen", () => {
+  it("gives the warehouse no desktop screen", () => {
     const open = SCREEN_CODES.filter((screen) =>
       canOpenScreen("warehouse", screen),
     );
-    expect(open).toEqual(["inventory"]);
+    expect(open).toEqual([]);
   });
 
-  it("gives sales access to catalog, quotations, sales, and inventory", () => {
+  it("gives sales access to catalog, quotations, and sales only", () => {
     const open = SCREEN_CODES.filter((screen) =>
       canOpenScreen("sales", screen),
     );
-    expect(open).toEqual(["catalog", "quotations", "sales", "inventory"]);
+    expect(open).toEqual(["catalog", "quotations", "sales"]);
   });
 
-  it("opens the inventory screen to every role", () => {
+  it("opens the inventory screen to the director and the accountant only", () => {
     const open = ROLE_CODES.filter((role) => canOpenScreen(role, "inventory"));
-    expect(open.sort()).toEqual([
-      "accountant",
-      "director",
-      "sales",
-      "warehouse",
-      "workshop_manager",
-    ]);
+    expect(open.sort()).toEqual(["accountant", "director"]);
     expect(can("director", "record_scrap_sale")).toBe("allow");
     expect(can("accountant", "record_scrap_sale")).toBe("allow");
     expect(can("sales", "record_scrap_sale")).toBe("deny");
