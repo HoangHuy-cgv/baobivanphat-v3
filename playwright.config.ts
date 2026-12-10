@@ -20,6 +20,11 @@ export default defineConfig({
   },
   projects: [
     {
+      name: "mobile-390",
+      testMatch: /mobile-smoke\.spec\.ts/,
+      use: { viewport: { width: 390, height: 844 }, isMobile: true },
+    },
+    {
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],

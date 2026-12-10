@@ -54,3 +54,5 @@ Every rule above (and the standing code rules below) names the script or lint th
 - Labels: `docs/tech/labels.md`, `docs/business/glossary.md`
 - UI and module boundaries: `docs/tech/module-spec.md`, `src/modules/platform/views/`
 - Stack, limits, risks: `docs/tech/stack.md`
+- Setup & organization (Lauren Tan criteria, 1→2→3 order): `docs/tech/setup-and-organization.md`
+- D1 backup-restore drill & Workers Logs alert: `docs/tech/backup-restore.md`

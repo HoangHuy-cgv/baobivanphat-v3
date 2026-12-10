@@ -20,7 +20,9 @@
     "scripts/cloudflare/d1-bookmark.mjs",
     "scripts/cloudflare/deploy-gate.mjs",
     "tests/fixtures/d1-fake-cf.mjs",
-    "cloudflare.config.ts"
+    "cloudflare.config.ts",
+    "scripts/check-secrets.mjs",
+    "scripts/d1-backup-drill.mjs"
   ],
   "ignore": [".agents/**", "scripts/**/*.d.mts"],
   "ignoreExportsUsedInFile": true,
@@ -33,5 +35,6 @@
   },
   "playwright": {
     "entry": ["tests/e2e/*.spec.ts", "tests/e2e/fixture.ts"]
-  }
+  },
+  "ignoreBinaries": ["java"]
 }

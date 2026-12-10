@@ -27,6 +27,7 @@ export const E2E_SHARDS = [
     SPEC("partner-master", 20.2),
     SPEC("inventory", 14.2),
     SPEC("offline-graceful", 10.0),
+    SPEC("mobile-smoke", 2.0),
     SPEC("purchase-invoice-autosave", 8.1),
     SPEC("material-master", 5.4),
     SPEC("purchase-drawer-money", 3.6),

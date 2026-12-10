@@ -56,7 +56,21 @@ const steps = [
   { name: "lint", command: "pnpm lint" },
   { name: "dead code", command: "pnpm exec knip" },
   { name: "build", command: "pnpm build" },
-  { name: "unit tests", command: "pnpm exec vitest run", heavy: true },
+  {
+    name: "secret scan",
+    command: "node scripts/check-secrets.mjs",
+    docsOnly: true,
+  },
+  {
+    name: "tla freshness",
+    command: "node scripts/check-tla-freshness.mjs",
+    docsOnly: true,
+  },
+  {
+    name: "unit tests",
+    command: "pnpm exec vitest run --coverage",
+    heavy: true,
+  },
 ];
 
 const selected = docsOnly

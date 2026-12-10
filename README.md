@@ -10,7 +10,7 @@ Per-feature status is owned by the user-POV map in `.agents/skills/verify-baobiv
 |                  |                                                                                                                |
 | :--------------- | :------------------------------------------------------------------------------------------------------------- |
 | Business         | Bao Bì Vạn Phát, flexible packaging: laminated pouches and rolls, single-film pouches, stocked laundry pouches |
-| Devices          | desktop web for all five roles (`1920×1080` primary, scales down to `1024px`)                                  |
+| Devices          | desktop web for all five roles (`1920×1080` primary) plus a proved `390px` mobile path                         |
 | Baseline studied | `frappe/erpnext` v16 + `frappe/frappe` v16, vocabulary and document shape only                                 |
 | Policy           | Dune: one directory per feature, rules enforced by checks where a check exists; review holds judgment          |
 | Accounting       | statutory books stay outside; the data is shaped so they can be produced later                                 |
@@ -18,6 +18,7 @@ Per-feature status is owned by the user-POV map in `.agents/skills/verify-baobiv
 ## First read, in this order
 
 1. `AGENTS.md` - how to work: commands, boundaries, and the merge loop. It owns the commands, boundaries, and merge loop; the list below is the order for a first read, not for every task.
+   1b. `docs/tech/setup-and-organization.md` - repo organization, setup, and the 1→2→3 verification order. It owns structure/proof; business rules stay in `docs/business/`.
 2. `docs/business/glossary.md` - one code, one label, for every concept.
 3. `docs/business/flow.md` - the sales order is the root; everything hangs off it.
 4. `.agents/skills/verify-baobivanphat-v3/features/` - what ships, with the command that drives each screen.

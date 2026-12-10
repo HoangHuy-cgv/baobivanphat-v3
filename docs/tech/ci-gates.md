@@ -23,6 +23,12 @@ Re-verify with that call before promising anything about merge safety.
 | `evidence`     | Runs `scripts/check-pr-evidence.mjs`: the confirmed done-check, the job type, one real artifact target, and — when `src/`, `api/`, or `app/` move — a `docs/business/`, feature-map, or `docs/BACKLOG.md` touch, or a validated `- No-doc: <lý do>` line (see the PR template). |
 | `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails.                                                                                                                                                      |
 
+## Scheduled and coverage gates
+
+- `check` also runs `scripts/check-secrets.mjs`, `scripts/check-tla-freshness.mjs`, and vitest coverage thresholds from `vitest.config.ts`.
+- `.github/workflows/tla.yml` (weekly + manual) runs guarded TLC configs; it is not a PR gate.
+- Playwright `mobile-390` project runs `tests/e2e/mobile-smoke.spec.ts`.
+
 ## For agents
 
 The merge loop (one job one PR, doc touch, validated body) lives in `AGENTS.md`; this file owns only the gate list above.
