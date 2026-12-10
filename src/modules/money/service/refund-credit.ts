@@ -2,6 +2,8 @@ import {
   computeUnallocatedAmount,
   listVoucherLines,
   MoneyError,
+  pendingRefundsAgainst,
+  postedRefundsAgainst,
   readVoucherRow,
   refundedAgainst,
   type VoucherLineInput,
@@ -29,15 +31,27 @@ export async function refundCreditFor(
         `${order.code} does not belong to this customer`,
       );
     }
+    const postedRefunds = await postedRefundsAgainst(
+      env,
+      referenceType,
+      referenceId,
+    );
+    const postedRefundsExcludingSelf = await postedRefundsAgainst(
+      env,
+      referenceType,
+      referenceId,
+      excludeVoucherId,
+    );
+    const pendingRefundsExcludingSelf = await pendingRefundsAgainst(
+      env,
+      referenceType,
+      referenceId,
+      excludeVoucherId,
+    );
+    const grossRefundDue = order.refundDue + postedRefunds;
     return Math.max(
       0,
-      order.refundDue -
-        (await refundedAgainst(
-          env,
-          referenceType,
-          referenceId,
-          excludeVoucherId,
-        )),
+      grossRefundDue - postedRefundsExcludingSelf - pendingRefundsExcludingSelf,
     );
   }
   if (referenceType === "cash_voucher") {

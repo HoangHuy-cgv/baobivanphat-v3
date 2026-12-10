@@ -28,6 +28,12 @@ business-doc drifts:
 8. Doc drift: section 2.1 diagram says an accountant PC lands `unapproved
 (today: posted)`; the parenthetical contradicts the spend-before-approval
    gate and is removed.
+9. Multi-tranche double deduction (found after the hardening above):
+   `readPaidAmountsForOrders` nets posted refunds out of `order_paid`, so
+   `order.refundDue` is already net of posted refunds; `refundCreditFor`
+   subtracted every non-cancel refund again, so a posted 6M tranche against
+   a 10M credit left 0 instead of 4M, and a director-created posted refund
+   over half the credit failed its own post-insert recheck.
 
 ## Fixes (production code)
 
@@ -44,6 +50,13 @@ line-fingerprint`. Losers get `409 concurrent_edit`. The month predicate
   and compensate (`deleteVoucherRecord`, `deleteVoucherLineChecked`): the
   last checker always sees the full set, so the quiescent state honors every
   cap. Same refusal codes as before, no new codes.
+- Order refund credit (`refund-credit.ts`) reconstructs the gross credit:
+  `refundDue + postedRefunds - postedRefundsExcludingSelf -
+pendingRefundsExcludingSelf` (`postedRefundsAgainst` /
+  `pendingRefundsAgainst` in `cash/service/vouchers.ts`), so each posted
+  refund counts once and sequential tranches drain the credit exactly.
+  `listRefundTargets` reuses the same guard. The receipt (`cash_voucher`)
+  branch is unchanged.
 - `insertBlowingCloseAtomic`: month close is one atomic `INSERT ... SELECT`
   that recomputes revenue and cost from the tables at insert time and lands
   only with no close row and no open drafts in the month; a TypeScript
@@ -61,11 +74,12 @@ line-fingerprint`. Losers get `409 concurrent_edit`. The month predicate
   (refund 47 states depth 9; allocate-guard 9 states depth 4; allocate-recheck
   12 states depth 5; lifecycle 1376 states depth 14; 0 states left on queue).
   Raw TLC transcripts live outside the repo per repo rules.
-- `src/modules/money/service/cash-voucher-invariants.test.ts`: 11 tests.
+- `src/modules/money/service/cash-voucher-invariants.test.ts`: 13 tests.
   The 6 race tests fail on the pre-fix code (both-wins/over-cap) and pass
-  after; 5 lock-in tests cover the sequential rules (credit consumed,
-  closed-month refusal, double close, close totals with the odd-1d split,
-  SQL ICT month equivalence).
+  after; 7 lock-in tests cover the sequential rules (credit consumed,
+  sequential refund tranches to the exact remaining credit, a
+  director-created posted tranche, closed-month refusal, double close,
+  close totals with the odd-1d split, SQL ICT month equivalence).
 - Suites: money + cash 214 passed, inventory 72 passed, `pnpm check:fast`
   fully green (format, comments, architecture, labels, refusal codes, proof
   logs, features, typecheck, lint, dead code, build).

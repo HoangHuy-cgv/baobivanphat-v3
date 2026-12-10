@@ -362,6 +362,63 @@ export async function refundedAgainst(
   return Number(row?.total ?? 0);
 }
 
+async function refundedAgainstInStates(
+  env: Env,
+  referenceType: VoucherRefType,
+  referenceId: string,
+  excludeVoucherId: string,
+  states: readonly string[],
+): Promise<number> {
+  const marks = states.map(() => "?").join(", ");
+  const row = await env.DB.prepare(
+    "select coalesce(sum(cvl.allocated_amount), 0) as total " +
+      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      `where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state in (${marks}) ` +
+      "and cvl.reference_type = ? and cvl.reference_id = ? and (? = '' or cv.id <> ?)",
+  )
+    .bind(
+      ...states,
+      referenceType,
+      referenceId,
+      excludeVoucherId,
+      excludeVoucherId,
+    )
+    .first<{ total: number }>();
+  return Number(row?.total ?? 0);
+}
+
+/** Sum posted customer refunds against one reference, optionally excluding one voucher. */
+export async function postedRefundsAgainst(
+  env: Env,
+  referenceType: VoucherRefType,
+  referenceId: string,
+  excludeVoucherId = "",
+): Promise<number> {
+  return refundedAgainstInStates(
+    env,
+    referenceType,
+    referenceId,
+    excludeVoucherId,
+    ["posted"],
+  );
+}
+
+/** Sum draft/unapproved customer refunds against one reference, optionally excluding one voucher. */
+export async function pendingRefundsAgainst(
+  env: Env,
+  referenceType: VoucherRefType,
+  referenceId: string,
+  excludeVoucherId = "",
+): Promise<number> {
+  return refundedAgainstInStates(
+    env,
+    referenceType,
+    referenceId,
+    excludeVoucherId,
+    ["draft", "unapproved"],
+  );
+}
+
 export async function refundedForVoucher(
   env: Env,
   voucherId: string,

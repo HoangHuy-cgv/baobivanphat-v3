@@ -9,7 +9,6 @@ import {
   parseAccount,
   parseAccountingUnit,
   parseVoucherAmount,
-  refundedAgainst,
 } from "../../cash/public.ts";
 import {
   isInputError,
@@ -19,6 +18,7 @@ import {
 } from "../../platform/public.ts";
 import { listOrderViews } from "../../sales/public.ts";
 import type { RefundTarget } from "../model/refund.ts";
+import { refundCreditFor } from "./refund-credit.ts";
 import {
   forbidden,
   json,
@@ -68,9 +68,11 @@ export async function listRefundTargets(
       order.refundDue <= 0
     )
       continue;
-    const credit = Math.max(
-      0,
-      order.refundDue - (await refundedAgainst(env, "sales_order", order.id)),
+    const credit = await refundCreditFor(
+      env,
+      partnerId,
+      "sales_order",
+      order.id,
     );
     if (credit > 0) {
       targets.push({

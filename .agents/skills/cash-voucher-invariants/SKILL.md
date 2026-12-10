@@ -36,6 +36,12 @@ month-open AND line-fingerprint` (`transitionVoucherState` in
   compensate on failure (`deleteVoucherRecord`, `deleteVoucherLineChecked`).
   The last checker to run always sees the full set, so the quiescent state
   honors every cap even though two writers can briefly exceed it.
+- Order refund credit is gross-based: `order_paid`/`refundDue` are net of
+  posted refunds, so `refundCreditFor` adds posted refunds back and
+  subtracts posted-excluding-self plus draft/unapproved-excluding-self
+  (`postedRefundsAgainst`/`pendingRefundsAgainst`). Each refund counts
+  exactly once, so sequential tranches drain the credit exactly; the
+  receipt branch keeps its own unallocated formula.
 - Allocation against the voucher amount is one atomic guarded
   `INSERT ... SELECT ... WHERE` (`insertVoucherLineGuarded`), so receipt
   lines feeding `orderPaid` and Gate 1 never transiently exceed the amount.
@@ -60,7 +66,7 @@ java -cp "$TLA" tlc2.TLC -config CashVoucherAllocateRecheck.cfg CashVoucherAlloc
 java -cp "$TLA" tlc2.TLC -config CashVoucherLifecycle.cfg CashVoucherLifecycle.tla
 ```
 
-Then the automated guards (11 tests, each race reproduced concurrently via
+Then the automated guards (13 tests, each race reproduced concurrently via
 `Promise.all` and each sequential rule locked in):
 
 ```bash

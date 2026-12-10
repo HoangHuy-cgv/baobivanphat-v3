@@ -5,9 +5,12 @@
   counts against the overpaid balance, so the guard cannot be passed twice.
   Credit C = 10, two operators each create and approve a refund of 6.
   The code path is createCashRefund (refunds.ts) then approveVoucher
-  (voucher-lifecycle.ts); remainingRefundCredit (refund-credit.ts) counts
-  draft + unapproved + posted non-cancel refunds, i.e. a refund counts as
-  soon as its allocation line is visible.
+  (voucher-lifecycle.ts); remainingRefundCredit (refund-credit.ts) works on
+  the gross credit: order.refundDue is already net of posted refunds, so the
+  guard adds posted refunds back and subtracts posted (excluding self) plus
+  draft + unapproved (excluding self), i.e. every live refund counts exactly
+  once, as soon as its allocation line is visible. Credit below is that
+  gross credit.
   Guards = TRUE models the shipped code: pre-check fast-fail, blind insert,
   post-insert recheck with compensation (delete own line and voucher).
   Guards = FALSE models the pre-fix code: pre-check then blind insert.
