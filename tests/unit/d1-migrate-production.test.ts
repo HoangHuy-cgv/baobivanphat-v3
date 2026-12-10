@@ -55,6 +55,7 @@ const NEWEST = [
   "0063_stock_nonnegative_trigger.sql",
   "0064_partner_single_payment_mode.sql",
   "0065_product_full_name.sql",
+  "0066_product_sea_blue.sql",
 ] as const;
 
 const QUERY_0030 =
