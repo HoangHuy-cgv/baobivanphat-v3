@@ -85,6 +85,8 @@ settled for an upcoming screen.
 | `role`                 | employee roles                          | §13                                                          | shipped |
 | `route`                | laminated pouch routes                  | §3                                                           | shipped |
 | `sales_order_state`    | order states                            | §2.2, prefixed because `draft` and `cancel` are shared words | shipped |
+| `sales_face`           | sales order faces                       | §2.2b                                                        | shipped |
+| `sales_tab`            | sales order list tabs                   | §2.2b                                                        | shipped |
 | `screen`               | screens                                 | §13; `sales` is a role and a screen                          | shipped |
 | `seal_type`            | pouch seal values                       | §6                                                           | shipped |
 | `size_class`           | bulk pouch size classes                 | §27                                                          | shipped |
@@ -159,14 +161,25 @@ A rejected quotation carries one reason:
 
 ### 2.2 Sales order (`Đơn hàng`)
 
-| Code                          | Label        | Meaning                                                                                                                                                                                                                         |
-| :---------------------------- | :----------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sales_order_state/draft`     | Chờ cọc      | Commercial order (ERPNext `Draft`, docstatus 0) for already-cataloged, priced products awaiting Gate 1 deposit / `Chốt đơn`. Never used as an unpriced inquiry or quotation.                                                    |
-| `sales_order_state/sale`      | Đã chốt      | Customer ordered and Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens; child `PO`/`IN`/`SX` unlocked.                                                                                                 |
-| `sales_order_state/full`      | Đã giao đủ   | **Computed, never stored.** Delivered quantity reached the settled quantity (`produced > 0 ? produced : ordered`). Order remains open in `Đang xử lý` while money is still owed (`order_receivable > 0`), including `postpaid`. |
-| `sales_order_state/not_full`  | Chưa giao đủ | **Computed, never stored.** The opposite of `full`: delivered quantity is still below the settled quantity, including an order that delivered part of it.                                                                       |
-| `sales_order_state/completed` | Hoàn thành   | **Computed, never stored.** The order is `full` **and** `order_receivable === 0`, including `credit`. Only this closes it.                                                                                                      |
-| `sales_order_state/cancel`    | Đã hủy       | Terminal.                                                                                                                                                                                                                       |
+| Code                          | Label        | Meaning                                                                                                                                                                                                                                |
+| :---------------------------- | :----------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sales_order_state/draft`     | Chờ cọc      | Commercial order (ERPNext `Draft`, docstatus 0) for already-cataloged, priced products awaiting Gate 1 deposit / `Chốt đơn`. Never used as an unpriced inquiry or quotation.                                                           |
+| `sales_order_state/sale`      | Đã chốt      | Customer ordered and Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens; child `PO`/`IN`/`SX` unlocked.                                                                                                        |
+| `sales_order_state/full`      | Đã giao đủ   | **Computed, never stored.** Delivered quantity reached the settled quantity (`produced > 0 ? produced : ordered`). Order remains open in `Đã giao — Chờ thu` while money is still owed (`order_receivable > 0`), including `postpaid`. |
+| `sales_order_state/not_full`  | Chưa giao đủ | **Computed, never stored.** The opposite of `full`: delivered quantity is still below the settled quantity, including an order that delivered part of it.                                                                              |
+| `sales_order_state/completed` | Hoàn thành   | **Computed, never stored.** The order is `full` **and** `order_receivable === 0`, including `credit`. Only this closes it.                                                                                                             |
+| `sales_order_state/cancel`    | Đã hủy       | Terminal.                                                                                                                                                                                                                              |
+
+### 2.2b Sales order list tabs
+
+The `Đơn hàng` list splits into four work tabs plus `Đã hủy`. A `draft` (faces `Chờ cọc` / `Nháp`) waits in `Chờ chốt`; a confirmed order still in procurement, production, or partial delivery works in `Đang thực hiện`; a `full` order with `order_receivable > 0` waits for money in `Đã giao — Chờ thu`; a `full` order with `order_receivable === 0` rests in `Hoàn thành`. The `Đơn hàng` board opens on `Đang thực hiện`.
+
+| Code                   | Label             | Meaning                                                                 |
+| :--------------------- | :---------------- | :---------------------------------------------------------------------- |
+| `sales_tab/pending`    | Chờ chốt          | `draft` orders: new drafts and prepaid orders awaiting deposit.         |
+| `sales_tab/active`     | Đang thực hiện    | Confirmed orders not yet delivered in full. The board's default tab.    |
+| `sales_tab/collect`    | Đã giao — Chờ thu | `full` orders that still carry `order_receivable > 0`.                  |
+| `sales_face/delivered` | Đã giao (chờ thu) | The face of a `collect`-tab order: delivered in full, money still owed. |
 
 ### 2.2a Post-sale tool charge (`Phí trục sau chốt đơn`)
 
@@ -586,14 +599,14 @@ API payloads never change. Codes, phone numbers, invoice numbers, dates, and dim
 
 ## 11. Parties
 
-| Code                     | Label        | Meaning                                                                                                                                                                                                                                                   |
-| :----------------------- | :----------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `payment_mode/prepaid`   | Trả trước    | One term per partner, applied uniformly to buying and selling. Customer side: Gate 1 deposit (50% goods + 100% cylinder) and 100% paid before delivery. Supplier side: payable term only (Vạn Phát pays before or at receipt). A new partner starts here. |
-| `payment_mode/postpaid`  | Trả sau      | Customer side: no Gate 1 deposit; Gate 2 still applies; 100% paid before delivery. Supplier side: payable term only (goods first, pay later). Only the Director moves a partner here or to `credit`.                                                      |
-| `payment_mode/credit`    | Công nợ      | Customer side: skips Gate 1, Gate 2, and the delivery payment block (deliver first, pay later). Supplier side: payable term only; a `silk` partner is always `credit`. A dual-role partner that becomes `silk` turns `credit` as a whole.                 |
-| `supplier_kind/printed_film` | NCC màng in | Sells printed film bought per order. The `Mua theo đơn` tab lists every active `printed_film` supplier, so a new printed-film supplier works with no code change. |
-| `supplier_kind/material` | NCC vật tư   | Sells film, accessories, packaging.                                                                                                                                                                                                                       |
-| `supplier_kind/silk`     | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `credit`.                                                                                                                                                  |
+| Code                         | Label        | Meaning                                                                                                                                                                                                                                                   |
+| :--------------------------- | :----------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `payment_mode/prepaid`       | Trả trước    | One term per partner, applied uniformly to buying and selling. Customer side: Gate 1 deposit (50% goods + 100% cylinder) and 100% paid before delivery. Supplier side: payable term only (Vạn Phát pays before or at receipt). A new partner starts here. |
+| `payment_mode/postpaid`      | Trả sau      | Customer side: no Gate 1 deposit; Gate 2 still applies; 100% paid before delivery. Supplier side: payable term only (goods first, pay later). Only the Director moves a partner here or to `credit`.                                                      |
+| `payment_mode/credit`        | Công nợ      | Customer side: skips Gate 1, Gate 2, and the delivery payment block (deliver first, pay later). Supplier side: payable term only; a `silk` partner is always `credit`. A dual-role partner that becomes `silk` turns `credit` as a whole.                 |
+| `supplier_kind/printed_film` | NCC màng in  | Sells printed film bought per order. The `Mua theo đơn` tab lists every active `printed_film` supplier, so a new printed-film supplier works with no code change.                                                                                         |
+| `supplier_kind/material`     | NCC vật tư   | Sells film, accessories, packaging.                                                                                                                                                                                                                       |
+| `supplier_kind/silk`         | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `credit`.                                                                                                                                                  |
 
 Brand (`Thương hiệu`) is a JSON list on the partner, not a table: `partner.brands_json`. That list is only a suggestion
 when typing a quotation or order. Always use `Thương hiệu` in Vietnamese labels; never use `nhãn hàng` or `nhãn hiệu`.

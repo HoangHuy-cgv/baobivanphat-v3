@@ -77,7 +77,7 @@ test(
     });
     expect(orderReply.status()).toBe(201);
 
-    await page.goto("/sales");
+    await page.goto("/sales?tab=pending");
     await expect(page.getByTestId("sales-table")).toBeVisible();
     await expect(page.getByTestId("export-sales-csv")).toBeVisible();
 

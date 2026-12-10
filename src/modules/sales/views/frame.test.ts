@@ -108,13 +108,13 @@ function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
 }
 
 describe("sales frame projection and role gates", () => {
-  it("places orders into tabs and Chờ cọc / Nháp / Đã giao đủ / Hoàn thành / Đã hủy faces", () => {
+  it("places orders into tabs and Chờ cọc / Nháp / Đã giao (chờ thu) / Hoàn thành / Đã hủy faces", () => {
     expect(
       placeOrder(
         makeOrder({ state: "draft", paymentMode: "prepaid", orderPaid: 0 }),
       ),
     ).toEqual({
-      tab: "open",
+      tab: "pending",
       face: "pending_deposit",
     });
     expect(
@@ -126,7 +126,7 @@ describe("sales frame projection and role gates", () => {
         }),
       ),
     ).toEqual({
-      tab: "open",
+      tab: "pending",
       face: "draft",
     });
     expect(
@@ -134,11 +134,11 @@ describe("sales frame projection and role gates", () => {
         makeOrder({ state: "draft", paymentMode: "postpaid", orderPaid: 0 }),
       ),
     ).toEqual({
-      tab: "open",
+      tab: "pending",
       face: "draft",
     });
     expect(placeOrder(makeOrder({ state: "sale", full: false }))).toEqual({
-      tab: "open",
+      tab: "active",
       face: "sale",
     });
     expect(
@@ -151,7 +151,7 @@ describe("sales frame projection and role gates", () => {
         }),
       ),
     ).toEqual({
-      tab: "open",
+      tab: "collect",
       face: "delivered",
     });
     expect(
@@ -165,7 +165,7 @@ describe("sales frame projection and role gates", () => {
       face: "cancel",
     });
     expect(FACE_LABEL.pending_deposit).toBe("Chờ cọc");
-    expect(FACE_LABEL.delivered).toBe("Đã giao đủ");
+    expect(FACE_LABEL.delivered).toBe("Đã giao (chờ thu)");
   });
 
   it("projects brand column for bulk vs custom (+N), decimal kg quantities, and search", () => {

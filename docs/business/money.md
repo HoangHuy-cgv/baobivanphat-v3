@@ -167,7 +167,7 @@ With the approval gate live, every `PC` an accountant records leaves the safe an
 - `prepaid` and `postpaid` Customer: An accessory stage report is blocked unless:
   $$\text{order\_receivable} == 0$$
   _(The bill follows the quantity to be delivered, so an accessory card waits only on the money for the output that actually exists)._ Failure refuses with `400 gate2_receivable_unpaid`. The gate reads `order_receivable` under that delivered-quantity basis, never an ordered-quantity ceiling. The gate governs accessory steps only. Delivery payment is owned by [flow.md §4.1](flow.md): `prepaid` and `postpaid` must be fully paid before `PX`; `credit` delivers first. A `prepaid` or `postpaid` order reaches `Hoàn thành` only once fully collected.
-- `credit` Customer: Bypasses Gate 2 unconditionally. A `credit` order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
+- `credit` Customer: Bypasses Gate 2 unconditionally. A `credit` order stays in `Đã giao — Chờ thu` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
 
 ---
 
