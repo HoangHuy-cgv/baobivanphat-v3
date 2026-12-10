@@ -4,7 +4,7 @@ import { establishSession, expect, resetFixture, test } from "./fixture.ts";
 
 const DIRECTOR = "0901000003";
 
-const FILM_CATALOG = ["TRANG TÍN", "KIẾN TÂM", "TUỆ NHI"];
+const FILM_CATALOG = ["TRANG TÍN", "KIẾN TÂM", "TUỆ NHI", "BẠCH SINH"];
 
 const STOCK_CATALOG = [
   "SUNGDO",
@@ -42,12 +42,15 @@ test(
       partner: { id: string };
     };
 
-    async function ensureSupplier(name: string): Promise<string> {
+    async function ensureSupplier(
+      name: string,
+      supplierKind: "material" | "printed_film" = "material",
+    ): Promise<string> {
       const created = await page.request.post("/api/catalog/partners", {
         data: {
           name,
           roles: ["supplier"],
-          supplierKind: "material",
+          supplierKind,
           supplierPaymentMode: "postpaid",
         },
       });
@@ -70,7 +73,7 @@ test(
 
     const filmIds = new Map<string, string>();
     for (const name of FILM_CATALOG)
-      filmIds.set(name, await ensureSupplier(name));
+      filmIds.set(name, await ensureSupplier(name, "printed_film"));
     const stockIds = new Map<string, string>();
     for (const name of STOCK_CATALOG)
       stockIds.set(name, await ensureSupplier(name));
@@ -161,7 +164,7 @@ test(
     );
     expect(routeRes.status()).toBe(200);
 
-    await test.step("order mode create: exact film trio, no stray chips", async () => {
+    await test.step("order mode create: exact printed_film chips, no stray chips", async () => {
       await page.goto("/purchase");
       const needRow = page.getByTestId(`need-row-${salesOrder.id}`);
       await expect(needRow).toBeVisible();
@@ -171,7 +174,7 @@ test(
       const filmChips = page.locator(
         '.drawer-panel [data-testid^="po-supplier-chip-"]',
       );
-      await expect(filmChips).toHaveCount(3);
+      await expect(filmChips).toHaveCount(FILM_CATALOG.length);
       await expect(filmChips).toHaveText(FILM_CATALOG);
       await expect(page.locator(".drawer-panel")).not.toContainText(
         `NCC Phu ${stamp}`,

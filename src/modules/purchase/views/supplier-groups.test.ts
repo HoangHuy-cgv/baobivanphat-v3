@@ -12,7 +12,7 @@ import type { MaterialOption, SupplierOption } from "./types.ts";
 
 function supplier(
   name: string,
-  kind: "material" | "silk" = "material",
+  kind: "material" | "silk" | "printed_film" = "material",
 ): SupplierOption {
   return {
     id: `id-${name}`,
@@ -36,23 +36,34 @@ describe("purchase supplier groups", () => {
     const all = [...FILM_SUPPLIERS, ...STOCK_SUPPLIERS];
     expect(new Set(all).size).toBe(all.length);
     expect(STOCK_SUPPLIERS).toHaveLength(7);
-    expect(FILM_SUPPLIERS).toHaveLength(3);
+    expect(FILM_SUPPLIERS).toEqual([
+      "TRANG TÍN",
+      "KIẾN TÂM",
+      "TUỆ NHI",
+      "BẠCH SINH",
+    ]);
     expect(INACTIVE_SUPPLIERS).toHaveLength(5);
   });
 
   it("lists film suppliers in catalog order and hides the retired list", () => {
     const suppliers = [
       supplier("BAO BÌ AB"),
-      supplier("TUỆ NHI"),
-      supplier("TRANG TÍN"),
-      supplier("KIẾN TÂM"),
+      supplier("BẠCH SINH", "printed_film"),
+      supplier("TUỆ NHI", "printed_film"),
+      supplier("TRANG TÍN", "printed_film"),
+      supplier("KIẾN TÂM", "printed_film"),
       supplier("ANH TÙNG", "silk"),
+      supplier("SUNGDO"),
     ];
     expect(orderFilmSuppliers(suppliers).map((entry) => entry.name)).toEqual([
       "TRANG TÍN",
       "KIẾN TÂM",
       "TUỆ NHI",
+      "BẠCH SINH",
     ]);
+    expect(
+      orderFilmSuppliers([supplier("TRANG TÍN")]).map((entry) => entry.name),
+    ).toEqual([]);
   });
 
   it("lists warehouse suppliers in catalog order", () => {
@@ -66,7 +77,7 @@ describe("purchase supplier groups", () => {
 
   it("hides suppliers outside the catalog from both chip rows", () => {
     const suppliers = [
-      supplier("TRANG TÍN"),
+      supplier("TRANG TÍN", "printed_film"),
       supplier("SUNGDO"),
       supplier("NCC lạ"),
       supplier("MỘC ẤN"),

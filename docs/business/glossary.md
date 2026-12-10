@@ -37,69 +37,69 @@ and no service sends one.
 One row per namespace. `shipped` means the app renders it today; `planned` means the vocabulary is
 settled for an upcoming screen.
 
-| Namespace              | Names                                   | Why it is its own namespace                                  | Status  |
-| :--------------------- | :-------------------------------------- | :----------------------------------------------------------- | :------ |
-| `account`              | bank and cash accounts                  | §10                                                          | shipped |
-| `accounting_unit`      | accounting units and their results      | §22                                                          | shipped |
-| `action`               | buttons and links                       | §10, §18, §19, §20, §23, §28                                 | shipped |
-| `cash_category`        | voucher categories                      | §10                                                          | shipped |
-| `cash_kind`            | receipt and payment voucher kinds       | §10                                                          | shipped |
-| `cash_voucher_state`   | cash voucher states                     | §2.3                                                         | shipped |
-| `closure`              | pouch closure values                    | §6                                                           | shipped |
-| `code_pattern`         | document and master code patterns       | §15                                                          | planned |
-| `colour`               | stocked colours                         | §3                                                           | shipped |
-| `delivery_state`       | delivery states                         | §2.3                                                         | shipped |
-| `delivery_block`       | delivery readiness values               | §4.1 of [flow.md](flow.md); a candidate chip, not a refusal  | shipped |
-| `empty`                | the empty state of a list screen        | §13; one sentence serves every list screen                   | shipped |
-| `employee_status`      | employee statuses                       | §28                                                          | shipped |
-| `entity`               | documents, masters, and their lines     | A document label is `Đơn                                     | Phiếu   | Lệnh` plus its object (§2.4) | shipped |
-| `error`                | system refusal codes                    | §25                                                          | shipped |
-| `feature`              | pouch feature values                    | §6                                                           | shipped |
-| `field`                | form field labels                       | §2.1, §3, §7, §8, §10, §13, §20, §21, §24, §27               | shipped |
-| `handle_type`          | pouch handle values                     | §6                                                           | shipped |
-| `job_card_state`       | job card states                         | §2.3                                                         | shipped |
-| `invoice`              | issued and received invoice status      | §10                                                          | shipped |
-| `location`             | cylinder locations                      | §12                                                          | shipped |
-| `material_group`       | material groups                         | §24                                                          | shipped |
-| `money`                | computed order amounts                  | §10                                                          | shipped |
-| `order_type`           | order types                             | §8                                                           | shipped |
-| `partner_role`         | a partner that holds both roles         | §20                                                          | shipped |
-| `partner_status`       | partner statuses                        | §20                                                          | shipped |
-| `payment_mode`         | prepaid, postpaid, and credit           | §11                                                          | shipped |
-| `chemical_kind`        | chemical material kinds                 | §24                                                          | shipped |
-| `accessory_kind`       | accessory material kinds                | §24                                                          | shipped |
-| `packaging_kind`       | packaging material kinds                | §24                                                          | shipped |
-| `scrap_kind`           | scrap material kinds                    | §24                                                          | shipped |
-| `pouch_style`          | pouch styles                            | §5                                                           | shipped |
-| `print_job_state`      | print job states                        | §2.3                                                         | shipped |
-| `print_type`           | print types                             | §7                                                           | shipped |
-| `product_group`        | the four product groups                 | §3                                                           | shipped |
-| `product_group_unit`   | the counting unit of each product group | §3; the printed word differs per group                       | shipped |
-| `production_badge`     | stage card badges and row titles        | §29; the board's cards, not a document state                 | shipped |
-| `purchase_order_state` | purchase order states                   | §2.3                                                         | shipped |
-| `quotation_state`      | quotation states                        | §2.1                                                         | shipped |
-| `quote_exception`      | quotation quick-exception chips         | §30                                                          | shipped |
-| `receipt_state`        | receipt states                          | §2.3                                                         | shipped |
-| `refusal`              | refusal and status messages             | §18, §23, §28                                                | shipped |
-| `return_reason`        | return reasons                          | §2.5                                                         | shipped |
-| `role`                 | employee roles                          | §13                                                          | shipped |
-| `route`                | laminated pouch routes                  | §3                                                           | shipped |
-| `sales_order_state`    | order states                            | §2.2, prefixed because `draft` and `cancel` are shared words | shipped |
-| `screen`               | screens                                 | §13; `sales` is a role and a screen                          | shipped |
-| `seal_type`            | pouch seal values                       | §6                                                           | shipped |
-| `size_class`           | bulk pouch size classes                 | §27                                                          | shipped |
-| `spout`                | spout sizes                             | §6                                                           | shipped |
-| `stock_group`          | stock groups                            | §14                                                          | shipped |
-| `stock_move`           | ledger movement kinds                   | §14                                                          | shipped |
-| `stock_status`         | stock balance states                    | §14                                                          | shipped |
-| `supplier_kind`        | material and silk suppliers             | §11                                                          | shipped |
-| `time_span`            | ledger time filters                     | §10                                                          | shipped |
-| `tool_charge_state`    | post-sale tool charge states            | §2.2                                                         | shipped |
-| `unit`                 | measurement units                       | §3, shared by BOM and material                               | shipped |
-| `work_order_origin`    | work order origins                      | §4                                                           | shipped |
-| `work_order_state`     | work order states                       | §2.3                                                         | shipped |
-| `work_step`            | workshop steps                          | §9                                                           | shipped |
-| `work_tool`            | cylinder and plate fees                 | §7                                                           | shipped |
+| Namespace              | Names                                      | Why it is its own namespace                                  | Status  |
+| :--------------------- | :----------------------------------------- | :----------------------------------------------------------- | :------ |
+| `account`              | bank and cash accounts                     | §10                                                          | shipped |
+| `accounting_unit`      | accounting units and their results         | §22                                                          | shipped |
+| `action`               | buttons and links                          | §10, §18, §19, §20, §23, §28                                 | shipped |
+| `cash_category`        | voucher categories                         | §10                                                          | shipped |
+| `cash_kind`            | receipt and payment voucher kinds          | §10                                                          | shipped |
+| `cash_voucher_state`   | cash voucher states                        | §2.3                                                         | shipped |
+| `closure`              | pouch closure values                       | §6                                                           | shipped |
+| `code_pattern`         | document and master code patterns          | §15                                                          | planned |
+| `colour`               | stocked colours                            | §3                                                           | shipped |
+| `delivery_state`       | delivery states                            | §2.3                                                         | shipped |
+| `delivery_block`       | delivery readiness values                  | §4.1 of [flow.md](flow.md); a candidate chip, not a refusal  | shipped |
+| `empty`                | the empty state of a list screen           | §13; one sentence serves every list screen                   | shipped |
+| `employee_status`      | employee statuses                          | §28                                                          | shipped |
+| `entity`               | documents, masters, and their lines        | A document label is `Đơn                                     | Phiếu   | Lệnh` plus its object (§2.4) | shipped |
+| `error`                | system refusal codes                       | §25                                                          | shipped |
+| `feature`              | pouch feature values                       | §6                                                           | shipped |
+| `field`                | form field labels                          | §2.1, §3, §7, §8, §10, §13, §20, §21, §24, §27               | shipped |
+| `handle_type`          | pouch handle values                        | §6                                                           | shipped |
+| `job_card_state`       | job card states                            | §2.3                                                         | shipped |
+| `invoice`              | issued and received invoice status         | §10                                                          | shipped |
+| `location`             | cylinder locations                         | §12                                                          | shipped |
+| `material_group`       | material groups                            | §24                                                          | shipped |
+| `money`                | computed order amounts                     | §10                                                          | shipped |
+| `order_type`           | order types                                | §8                                                           | shipped |
+| `partner_role`         | a partner that holds both roles            | §20                                                          | shipped |
+| `partner_status`       | partner statuses                           | §20                                                          | shipped |
+| `payment_mode`         | prepaid, postpaid, and credit              | §11                                                          | shipped |
+| `chemical_kind`        | chemical material kinds                    | §24                                                          | shipped |
+| `accessory_kind`       | accessory material kinds                   | §24                                                          | shipped |
+| `packaging_kind`       | packaging material kinds                   | §24                                                          | shipped |
+| `scrap_kind`           | scrap material kinds                       | §24                                                          | shipped |
+| `pouch_style`          | pouch styles                               | §5                                                           | shipped |
+| `print_job_state`      | print job states                           | §2.3                                                         | shipped |
+| `print_type`           | print types                                | §7                                                           | shipped |
+| `product_group`        | the four product groups                    | §3                                                           | shipped |
+| `product_group_unit`   | the counting unit of each product group    | §3; the printed word differs per group                       | shipped |
+| `production_badge`     | stage card badges and row titles           | §29; the board's cards, not a document state                 | shipped |
+| `purchase_order_state` | purchase order states                      | §2.3                                                         | shipped |
+| `quotation_state`      | quotation states                           | §2.1                                                         | shipped |
+| `quote_exception`      | quotation quick-exception chips            | §30                                                          | shipped |
+| `receipt_state`        | receipt states                             | §2.3                                                         | shipped |
+| `refusal`              | refusal and status messages                | §18, §23, §28                                                | shipped |
+| `return_reason`        | return reasons                             | §2.5                                                         | shipped |
+| `role`                 | employee roles                             | §13                                                          | shipped |
+| `route`                | laminated pouch routes                     | §3                                                           | shipped |
+| `sales_order_state`    | order states                               | §2.2, prefixed because `draft` and `cancel` are shared words | shipped |
+| `screen`               | screens                                    | §13; `sales` is a role and a screen                          | shipped |
+| `seal_type`            | pouch seal values                          | §6                                                           | shipped |
+| `size_class`           | bulk pouch size classes                    | §27                                                          | shipped |
+| `spout`                | spout sizes                                | §6                                                           | shipped |
+| `stock_group`          | stock groups                               | §14                                                          | shipped |
+| `stock_move`           | ledger movement kinds                      | §14                                                          | shipped |
+| `stock_status`         | stock balance states                       | §14                                                          | shipped |
+| `supplier_kind`        | material, silk, and printed_film suppliers | §11                                                          | shipped |
+| `time_span`            | ledger time filters                        | §10                                                          | shipped |
+| `tool_charge_state`    | post-sale tool charge states               | §2.2                                                         | shipped |
+| `unit`                 | measurement units                          | §3, shared by BOM and material                               | shipped |
+| `work_order_origin`    | work order origins                         | §4                                                           | shipped |
+| `work_order_state`     | work order states                          | §2.3                                                         | shipped |
+| `work_step`            | workshop steps                             | §9                                                           | shipped |
+| `work_tool`            | cylinder and plate fees                    | §7                                                           | shipped |
 
 ## 1. Core entities
 
@@ -122,7 +122,7 @@ settled for an upcoming screen.
 | `entity/stock_adjustment`   | Phiếu kiểm kê           | One direct count correction on one item x warehouse, carrying the `KK-YYMM-NNN` code.                                                                                                                                                                               | settled |
 | `entity/partner`            | Đối tác                 | One party. Holds the `customer` role, the `supplier` role, or both, and carries one `DT` code.                                                                                                                                                                      | settled |
 | `entity/customer`           | Khách hàng              | The customer role of a partner. The buyer of an order. Holds its own salesperson and shares the partner's single payment mode.                                                                                                                                      | settled |
-| `entity/supplier`           | Nhà cung cấp            | The supplier role of a partner. Buyer of nothing; sells material or silk work. Holds its own kind and shares the partner's single payment mode. The cylinder maker is not a v3 supplier.                                                                            | settled |
+| `entity/supplier`           | Nhà cung cấp            | The supplier role of a partner. Buyer of nothing; sells material, printed film, or silk work. Holds its own kind and shares the partner's single payment mode. The cylinder maker is not a v3 supplier.                                                             | settled |
 | `entity/product`            | Sản phẩm                | Something sold to a customer. Owns spec, `selling_price`, and BOM. Custom groups (`laminated_pouch`, `laminated_roll`) belong to one owning `customer` (`customer_id`); stocked/bulk groups (`tui_ngcs`, `single_film_pouch`) remain shared (`customer_id = null`). | settled |
 | `entity/product_spec`       | Quy cách sản phẩm       | The product's physical spec: group, style, seal, closure, features, dimensions, print type, accessories, cut pitch, both widths. The order line copies it at creation.                                                                                              | settled |
 | `entity/bom`                | Định mức vật tư         | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock.                                                                                                                                                                   | settled |
@@ -586,13 +586,14 @@ API payloads never change. Codes, phone numbers, invoice numbers, dates, and dim
 
 ## 11. Parties
 
-| Code                     | Label        | Meaning                                                                                                                                                                                                                                                   |
-| :----------------------- | :----------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `payment_mode/prepaid`   | Trả trước    | One term per partner, applied uniformly to buying and selling. Customer side: Gate 1 deposit (50% goods + 100% cylinder) and 100% paid before delivery. Supplier side: payable term only (Vạn Phát pays before or at receipt). A new partner starts here. |
-| `payment_mode/postpaid`  | Trả sau      | Customer side: no Gate 1 deposit; Gate 2 still applies; 100% paid before delivery. Supplier side: payable term only (goods first, pay later). Only the Director moves a partner here or to `credit`.                                                      |
-| `payment_mode/credit`    | Công nợ      | Customer side: skips Gate 1, Gate 2, and the delivery payment block (deliver first, pay later). Supplier side: payable term only; a `silk` partner is always `credit`. A dual-role partner that becomes `silk` turns `credit` as a whole.                 |
-| `supplier_kind/material` | NCC vật tư   | Sells film, accessories, packaging.                                                                                                                                                                                                                       |
-| `supplier_kind/silk`     | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `credit`.                                                                                                                                                  |
+| Code                         | Label        | Meaning                                                                                                                                                                                                                                                   |
+| :--------------------------- | :----------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `payment_mode/prepaid`       | Trả trước    | One term per partner, applied uniformly to buying and selling. Customer side: Gate 1 deposit (50% goods + 100% cylinder) and 100% paid before delivery. Supplier side: payable term only (Vạn Phát pays before or at receipt). A new partner starts here. |
+| `payment_mode/postpaid`      | Trả sau      | Customer side: no Gate 1 deposit; Gate 2 still applies; 100% paid before delivery. Supplier side: payable term only (goods first, pay later). Only the Director moves a partner here or to `credit`.                                                      |
+| `payment_mode/credit`        | Công nợ      | Customer side: skips Gate 1, Gate 2, and the delivery payment block (deliver first, pay later). Supplier side: payable term only; a `silk` partner is always `credit`. A dual-role partner that becomes `silk` turns `credit` as a whole.                 |
+| `supplier_kind/material`     | NCC vật tư   | Sells plain film, accessories, packaging. Buys for `Mua vật tư kho` (`stock` PO).                                                                                                                                                                         |
+| `supplier_kind/silk`         | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `credit`.                                                                                                                                                  |
+| `supplier_kind/printed_film` | NCC màng in  | Sells custom printed film for `Mua theo đơn` (`order` PO). An `order` PO also accepts a `material` supplier; a `stock` PO accepts `material` only.                                                                                                        |
 
 Brand (`Thương hiệu`) is a JSON list on the partner, not a table: `partner.brands_json`. That list is only a suggestion
 when typing a quotation or order. Always use `Thương hiệu` in Vietnamese labels; never use `nhãn hàng` or `nhãn hiệu`.
@@ -917,21 +918,21 @@ Vietnamese, like every other screen label.
 
 ## 20. Partner master labels
 
-| Code                        | Label                     | Meaning                                                                                                                                                                                              |
-| :-------------------------- | :------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `field/partner_name`        | Tên đối tác               | The party's name on the partner master. Acts as the daily short-name.                                                                                                                                |
-| `field/full_name`           | Tên pháp lý đầy đủ        | The party's legal full name for official documents, contracts, and e-invoices. Optional shared identity on the partner.                                                                              |
-| `field/tax_code`            | Mã số thuế                | The party's tax code. Optional shared identity on the partner; an empty value is valid.                                                                                                              |
-| `field/role`                | Vai trò                   | The `customer` or `supplier` role of the partner. The checkboxes reuse the `customer` and `supplier` rows.                                                                                           |
-| `field/partner_kind`        | Loại NCC                  | The supplier role's `material` or `silk` kind.                                                                                                                                                       |
-| `action/create_partner`     | Thêm đối tác              | The button that stores a new partner.                                                                                                                                                                |
-| `action/deactivate_partner` | Ngưng dùng                | The button that removes a partner from the active list.                                                                                                                                              |
-| `field/payment_mode`        | Hình thức trả             | One payment mode, stored once on the partner and shared by every role it holds. Old history rows may still carry `customer_payment_mode` / `supplier_payment_mode`; they render with the same label. |
-| `field/salesperson_id`      | Nhân viên phụ trách       | The employee who owns the customer role.                                                                                                                                                             |
-| `action/save`               | Lưu                       | The button that stores an edit.                                                                                                                                                                      |
-| `partner_status/active`     | Đang dùng                 | A partner that appears in the active list.                                                                                                                                                           |
-| `partner_status/inactive`   | Đã ngưng                  | A partner that left the active list.                                                                                                                                                                 |
-| `partner_role/both`         | Khách hàng / Nhà cung cấp | One partner that holds both roles, as the money ledger's partner filter prints it.                                                                                                                   |
+| Code                        | Label                     | Meaning                                                                                                                                                                                                        |
+| :-------------------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `field/partner_name`        | Tên đối tác               | The party's name on the partner master. Acts as the daily short-name.                                                                                                                                          |
+| `field/full_name`           | Tên pháp lý đầy đủ        | The party's legal full name for official documents, contracts, and e-invoices. Optional shared identity on the partner.                                                                                        |
+| `field/tax_code`            | Mã số thuế                | The party's tax code. Optional shared identity on the partner; an empty value is valid.                                                                                                                        |
+| `field/role`                | Vai trò                   | The `customer` or `supplier` role of the partner. The checkboxes reuse the `customer` and `supplier` rows.                                                                                                     |
+| `field/partner_kind`        | Loại NCC                  | The supplier role's `material`, `silk`, or `printed_film` kind. A silk partner's kind and `credit` term stay locked on edit; a non-silk partner picks `printed_film` (NCC màng in) or `material` (NCC vật tư). |
+| `action/create_partner`     | Thêm đối tác              | The button that stores a new partner.                                                                                                                                                                          |
+| `action/deactivate_partner` | Ngưng dùng                | The button that removes a partner from the active list.                                                                                                                                                        |
+| `field/payment_mode`        | Hình thức trả             | One payment mode, stored once on the partner and shared by every role it holds. Old history rows may still carry `customer_payment_mode` / `supplier_payment_mode`; they render with the same label.           |
+| `field/salesperson_id`      | Nhân viên phụ trách       | The employee who owns the customer role.                                                                                                                                                                       |
+| `action/save`               | Lưu                       | The button that stores an edit.                                                                                                                                                                                |
+| `partner_status/active`     | Đang dùng                 | A partner that appears in the active list.                                                                                                                                                                     |
+| `partner_status/inactive`   | Đã ngưng                  | A partner that left the active list.                                                                                                                                                                           |
+| `partner_role/both`         | Khách hàng / Nhà cung cấp | One partner that holds both roles, as the money ledger's partner filter prints it.                                                                                                                             |
 
 ## 21. Material labels
 

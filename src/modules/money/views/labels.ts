@@ -96,7 +96,9 @@ const UNIT_LABEL = labelMap("accounting_unit") satisfies Record<
 const SUPPLIER_KIND_LABEL = labelMap("supplier_kind");
 const PAYMENT_MODE_LABEL = labelMap("payment_mode");
 
-export function supplierKindLabel(kind: "material" | "silk"): string {
+export function supplierKindLabel(
+  kind: "material" | "silk" | "printed_film",
+): string {
   return SUPPLIER_KIND_LABEL[kind];
 }
 

@@ -49,6 +49,7 @@ import {
 import { readReturnPhoto, uploadReturnPhoto } from "./uploads.ts";
 
 const SUPPLIER = "supplier-film";
+const PRINTED_FILM_SUPPLIER = "supplier-printed-film";
 const SILK = "supplier-silk";
 const SILK_OTHER = "supplier-silk-other";
 const SILK_RETIRED = "supplier-silk-retired";
@@ -137,6 +138,7 @@ function seed(): void {
     `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, supplier_kind, status, created_at, updated_at) values ` +
       `('${CUSTOMER}', 'DT-00001', 'An Nhien', 'an nhien', 1, 'postpaid', 'employee-sales', 0, null, 'active', 1, 1), ` +
       `('${SUPPLIER}', 'DT-00002', 'NCC Mang', 'ncc mang', 0, 'postpaid', null, 1, 'material', 'active', 1, 1), ` +
+      `('${PRINTED_FILM_SUPPLIER}', 'DT-00009', 'TRANG TÍN', 'trang tín', 0, 'postpaid', null, 1, 'printed_film', 'active', 1, 1), ` +
       `('${SILK}', 'DT-00003', 'In Thanh Tung', 'in thanh tung', 0, 'credit', null, 1, 'silk', 'active', 1, 1), ` +
       `('${SILK_OTHER}', 'DT-00004', 'Xuong In Lua', 'xuong in lua', 0, 'credit', null, 1, 'silk', 'active', 1, 1), ` +
       `('${SILK_RETIRED}', 'DT-00005', 'In Thanh Tung Cu', 'in thanh tung cu', 0, 'credit', null, 1, 'silk', 'inactive', 1, 1)`,
@@ -574,6 +576,61 @@ describe("order-driven purchase orders", () => {
       ),
     );
     expect(silkSupplier.error).toBe("invalid_partner");
+    const printedFilmOrder = await answered(
+      await createPurchaseOrder(
+        env,
+        req({
+          ...base,
+          supplierId: PRINTED_FILM_SUPPLIER,
+          lines: [
+            {
+              kind: "printed_film",
+              salesOrderLineId: ROLL_LINE,
+              materialId: FILM,
+              quantity: 1,
+              unitPrice: 1,
+            },
+          ],
+        }),
+      ),
+    );
+    expect(printedFilmOrder.status).toBe(201);
+    const printedFilmStock = await answered(
+      await createPurchaseOrder(
+        env,
+        req({
+          origin: "stock",
+          supplierId: PRINTED_FILM_SUPPLIER,
+          lines: [
+            {
+              kind: "plain_film",
+              materialId: FILM,
+              quantity: 1,
+              unitPrice: 1,
+            },
+          ],
+        }),
+      ),
+    );
+    expect(printedFilmStock.error).toBe("invalid_partner");
+    const materialStock = await answered(
+      await createPurchaseOrder(
+        env,
+        req({
+          origin: "stock",
+          supplierId: SUPPLIER,
+          lines: [
+            {
+              kind: "plain_film",
+              materialId: FILM,
+              quantity: 1,
+              unitPrice: 1,
+            },
+          ],
+        }),
+      ),
+    );
+    expect(materialStock.status).toBe(201);
     const pouch = await answered(
       await createPurchaseOrder(
         env,

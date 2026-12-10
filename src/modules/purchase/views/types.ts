@@ -232,7 +232,7 @@ export type SupplierOption = {
   id: string;
   code: string;
   name: string;
-  supplierKind: "material" | "silk";
+  supplierKind: "material" | "silk" | "printed_film";
   paymentMode: "prepaid" | "postpaid" | "credit";
 };
 

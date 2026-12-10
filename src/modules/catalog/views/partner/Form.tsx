@@ -315,13 +315,20 @@ function PartnerCustomerFields({
   );
 }
 
+const NON_SILK_KINDS: SupplierKind[] = ["printed_film", "material"];
+
 function PartnerSupplierFields({
   scope,
   kindForSave,
+  locked,
+  onKindChange,
 }: {
   scope: string;
   kindForSave: SupplierKind;
+  locked: boolean;
+  onKindChange: (kind: SupplierKind) => void;
 }) {
+  const options = locked ? [kindForSave] : NON_SILK_KINDS;
   return (
     <div data-role="supplier" className="inline-form">
       <label className="inline-row" htmlFor={`${scope}-supplier-kind`}>
@@ -335,13 +342,27 @@ function PartnerSupplierFields({
             aria-label={labelFor("field", "partner_kind")}
             className="inline-field__select"
             value={kindForSave}
-            onChange={() => {}}
+            disabled={locked}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (
+                next === "printed_film" ||
+                next === "material" ||
+                next === "silk"
+              )
+                onKindChange(next);
+            }}
             data-testid={`${scope}-supplier-kind`}
           >
-            <option value={kindForSave}>
-              {SUPPLIER_KIND_LABEL[kindForSave]}
-            </option>
+            {options.map((kind) => (
+              <option key={kind} value={kind}>
+                {SUPPLIER_KIND_LABEL[kind]}
+              </option>
+            ))}
           </select>
+          {locked ? (
+            <input type="hidden" name="supplierKind" value={kindForSave} />
+          ) : null}
         </InlineField>
       </label>
     </div>
@@ -380,8 +401,13 @@ export function PartnerForm({
   );
 
   const creating = partner === null;
-  const kindForSave: SupplierKind =
-    partner?.supplier?.kind === "silk" ? "silk" : "material";
+  const [supplierKind, setSupplierKind] = useState<SupplierKind>(() => {
+    if (partner?.supplier?.kind === "silk") return "silk";
+    if (partner?.supplier?.kind === "printed_film") return "printed_film";
+    return "material";
+  });
+  const kindForSave = supplierKind;
+  const silkLocked = partner?.supplier?.kind === "silk";
   const lockedCredit = roles.includes("supplier") && kindForSave === "silk";
 
   const toggleRole = (role: PartnerRole) => {
@@ -443,7 +469,12 @@ export function PartnerForm({
         {!isSales &&
         roles.includes("supplier") &&
         (canEditSupplier || partner?.supplier !== null) ? (
-          <PartnerSupplierFields scope={scope} kindForSave={kindForSave} />
+          <PartnerSupplierFields
+            scope={scope}
+            kindForSave={kindForSave}
+            locked={silkLocked}
+            onKindChange={setSupplierKind}
+          />
         ) : null}
       </div>
 

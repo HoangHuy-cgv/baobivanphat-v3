@@ -10,7 +10,7 @@ Defines the supply chain domain model, purchase orders (`purchase_order`: `PO`),
 
 The active supplier catalog splits 1-to-1 with no duplicates across three groups:
 
-1. **NCC màng in** (`Mua theo đơn`): `TRANG TÍN`, `KIẾN TÂM`, `TUỆ NHI`.
+1. **NCC màng in** (`Mua theo đơn`, `supplier_kind = printed_film`): `TRANG TÍN`, `KIẾN TÂM`, `TUỆ NHI`, `BẠCH SINH`. An `order` PO server-accepts `printed_film` or `material` suppliers; a `stock` PO server-accepts `material` only.
 2. **NCC in lụa** (`Gia công in lụa`): Cơ sở in Thanh Tùng (`ANH TÙNG`) is the sole counterparty; dispatching names no other supplier and the drawer requires no supplier selection ([§3](#3-subcontracted-silk-screen-printing-print_job-in) owns the default and its refusal).
 3. **NCC vật tư kho** (`Mua vật tư kho`): `SUNGDO` (keo, hóa chất), `DONG YUN` (trục), `TIẾN PHÁT` (thùng giấy), `KIM MINH` (máy móc), `VÒI ACCESS` (vòi), `TẠ MINH` (túi màng đơn), `DAO LINH ĐẠT THÀNH` (dao máy cắt).
 

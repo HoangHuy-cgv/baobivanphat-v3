@@ -1,6 +1,11 @@
 import type { MaterialOption, SupplierOption } from "./types.ts";
 
-export const FILM_SUPPLIERS = ["TRANG TÍN", "KIẾN TÂM", "TUỆ NHI"] as const;
+export const FILM_SUPPLIERS = [
+  "TRANG TÍN",
+  "KIẾN TÂM",
+  "TUỆ NHI",
+  "BẠCH SINH",
+] as const;
 
 export const STOCK_SUPPLIERS = [
   "SUNGDO",
@@ -33,20 +38,22 @@ function inListedOrder(
   });
 }
 
-function activeMaterials(suppliers: SupplierOption[]): SupplierOption[] {
-  return suppliers.filter((supplier) => supplier.supplierKind === "material");
-}
-
 export function orderFilmSuppliers(
   suppliers: SupplierOption[],
 ): SupplierOption[] {
-  return inListedOrder(FILM_SUPPLIERS, activeMaterials(suppliers));
+  return inListedOrder(
+    FILM_SUPPLIERS,
+    suppliers.filter((supplier) => supplier.supplierKind === "printed_film"),
+  );
 }
 
 export function stockMaterialSuppliers(
   suppliers: SupplierOption[],
 ): SupplierOption[] {
-  return inListedOrder(STOCK_SUPPLIERS, activeMaterials(suppliers));
+  return inListedOrder(
+    STOCK_SUPPLIERS,
+    suppliers.filter((supplier) => supplier.supplierKind === "material"),
+  );
 }
 
 function scopedMaterials(

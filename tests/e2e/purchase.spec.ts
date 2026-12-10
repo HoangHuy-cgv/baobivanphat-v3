@@ -29,6 +29,8 @@ const TINY_PNG = Buffer.from(
   "base64",
 );
 
+const PRINTED_FILM_NAMES = ["TRANG TÍN", "KIẾN TÂM", "TUỆ NHI", "BẠCH SINH"];
+
 async function ensureCatalogSupplier(
   page: Page,
   name: string,
@@ -37,7 +39,9 @@ async function ensureCatalogSupplier(
     data: {
       name,
       roles: ["supplier"],
-      supplierKind: "material",
+      supplierKind: PRINTED_FILM_NAMES.includes(name)
+        ? "printed_film"
+        : "material",
       supplierPaymentMode: "credit",
     },
   });
