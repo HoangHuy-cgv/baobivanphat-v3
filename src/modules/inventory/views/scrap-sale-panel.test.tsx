@@ -51,6 +51,13 @@ describe("ScrapSalePanel", () => {
     expect(html).toContain("PT-2612-001");
   });
 
+  it("without scrap-sale permission shows rows read-only with no sale or cancel actions", () => {
+    const html = render([SALE]);
+    expect(html).not.toContain("inventory-scrap-open");
+    expect(html).not.toContain("inventory-scrap-cancel-open");
+    expect(html).not.toContain("inventory-scrap-submit");
+  });
+
   it("expands the KK/PT headers and detail labels to full terms", () => {
     const html = render([SALE]);
     expect(html).toContain(LABELS.field.scrap_stock_code);

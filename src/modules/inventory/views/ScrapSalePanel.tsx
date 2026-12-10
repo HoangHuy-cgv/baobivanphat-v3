@@ -122,6 +122,7 @@ export function ScrapSalePanel({
   if (openerRef !== undefined) openerRef.current = openCreate;
 
   async function openCreate(): Promise<void> {
+    if (!canSell) return;
     setError(null);
     setSaved(false);
     setConfirmingCancel(false);
@@ -154,6 +155,7 @@ export function ScrapSalePanel({
   }
 
   async function submit(): Promise<void> {
+    if (!canSell) return;
     setPending(true);
     setError(null);
     const response = await apiFetch("/api/inventory/scrap-sales", {
@@ -179,7 +181,7 @@ export function ScrapSalePanel({
   }
 
   async function confirmCancel(): Promise<void> {
-    if (view === null) return;
+    if (!canSell || view === null) return;
     if (reason.trim() === "") {
       setError("missing_reason");
       return;
@@ -276,12 +278,16 @@ export function ScrapSalePanel({
             key={row.id}
             className="catalog-table__row"
             data-testid={`inventory-scrap-row-${row.id}`}
-            onClick={() => {
-              setViewId(row.id);
-              setConfirmingCancel(false);
-              setError(null);
-              setOpen(true);
-            }}
+            onClick={
+              canSell
+                ? () => {
+                    setViewId(row.id);
+                    setConfirmingCancel(false);
+                    setError(null);
+                    setOpen(true);
+                  }
+                : undefined
+            }
           >
             <td className="cell-muted">
               <SmartDate at={row.createdAt} />
@@ -512,7 +518,7 @@ export function ScrapSalePanel({
                     </div>
                   )}
                 </dl>
-                {view.state === "posted" ? (
+                {view.state === "posted" && canSell ? (
                   confirmingCancel ? (
                     <div className="drawer-form__body">
                       <label className="inline-row">
