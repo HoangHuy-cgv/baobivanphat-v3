@@ -25,7 +25,7 @@ export async function inventoryScreen(
   return withSession(env, request, { screen: true }, async (session) => {
     const canSellScrap = allowed(session, "record_scrap_sale");
     const url = new URL(request.url);
-    const view = resolveInventoryView(url.searchParams, canSellScrap);
+    const view = resolveInventoryView(url.searchParams);
     const group = resolveInventoryGroup(url.searchParams, scope, view);
     const period = resolveInventoryPeriod(url.searchParams);
     const search = (url.searchParams.get("search") ?? "")
@@ -49,9 +49,20 @@ export async function inventoryScreen(
             url.searchParams.get("warehouse"),
             scope,
           );
+    const balance = balanceDataOf(balanceReads, { group, search });
+    if (scope === "blowing_machine" && view === "scrap" && !canSellScrap) {
+      const scrapIds = new Set(
+        [...catalog.materials.values()]
+          .filter((material) => material.group === "scrap")
+          .map((material) => material.id),
+      );
+      balance.rows = balance.rows.filter(
+        (row) => row.warehouse === "blowing_machine" && scrapIds.has(row.id),
+      );
+    }
     return json(
       {
-        balance: balanceDataOf(balanceReads, { group, search }),
+        balance,
         card: cardResult.card,
         cardError: cardResult.cardError,
         scrapSales: scrapReads === null ? [] : scrapSaleViewsOf(scrapReads),
