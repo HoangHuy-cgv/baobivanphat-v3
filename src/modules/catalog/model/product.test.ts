@@ -365,7 +365,7 @@ describe("parseProductInput", () => {
     );
   });
 
-  it("refuses a colour outside the eight catalogue colours", () => {
+  it("refuses a colour outside the nine catalogue colours", () => {
     expect(
       refusal(() => parseProductInput({ ...stockProduct, colour: "green" })),
     ).toBe("invalid_colour");
