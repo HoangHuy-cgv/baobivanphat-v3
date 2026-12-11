@@ -27,3 +27,16 @@ Statuses 204, 205 and 304 are excluded from the body arbitraries: the `Response`
 The universal form "readJson never throws a non-ResponseError" is false today for an ok response with a malformed body: `response.json()` there rejects with `SyntaxError` (verified with a `node -e` probe on this checkout). The properties above scope the ResponseError guarantee to the non-ok path, which is where `ResponseError` is thrown, and pin `tryReadJson` null-on-malformed instead. No production code changed in this PR.
 
 Unverified: the full unit suite and browser E2E run in GitHub CI on the draft PR (`check:fast` skips the unit suite locally by design).
+
+## CI evidence fix (post-push follow-up)
+
+The `evidence` check failed on this PR: `.github/workflows/evidence.yml`
+set `PR_UI=true` for any `src/modules/*/views/` path, including the new
+`read-json.property.test.ts`, so the gate demanded a `Trước/Sau` line and a
+UI-interaction tick for a test-only PR. Fix: exclude `*.test.*`/`*.spec.*`
+files from the UI flag (mirroring check.yml's runtime-file exclusion); real
+view files still set `PR_UI=true`. Verified locally: simulated flags
+(test-only → `false`, real `.tsx` view → `true`) and
+`node scripts/check-pr-evidence.mjs` passes with `PR_UI=false` (exit 0) and
+reproduces both CI errors with `PR_UI=true` (exit 1). No production code
+changed.
