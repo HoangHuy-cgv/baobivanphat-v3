@@ -270,7 +270,7 @@ input[type="number"] {
 
   .catalog-toolbar__actions .catalog-search {
     flex: 1 1 360px;
-    min-width: 340px;
+    min-width: 96px;
   }
 
   .catalog-toolbar__actions .catalog-search__input {

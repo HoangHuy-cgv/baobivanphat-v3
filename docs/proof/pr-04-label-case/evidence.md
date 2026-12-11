@@ -12,8 +12,9 @@ Base: `main` @ 90f0005. Branch: `feat/label-case`. Head: see PR.
   (base rule, brief lines 249-253). Two companion overrides of the same
   property in the same file also moved, or the widening never reaches
   desktop: the `min-width: 1280px` toolbar rule (`.catalog-search`
-  `flex: 1 1 200px; min-width: 96px` → `flex: 1 1 360px; min-width: 340px`)
-  and the `max-width: 1360px` rule (`width: 200px` → `360px`). Measured:
+  `flex: 1 1 200px` → `flex: 1 1 360px`, floor kept at the original
+  `min-width: 96px` — see the CI fix note below) and the
+  `max-width: 1360px` rule (`width: 200px` → `360px`). Measured:
   with only the base change, the desktop screenshot still truncated the
   hint, because the ≥1280px rule sized the box from the percentage-width
   input's intrinsic width (~200px) and ignored `flex-basis`.
@@ -52,12 +53,20 @@ sidecars and run logs).
   lint, dead code, build, secret scan, tla freshness, doc budget,
   scripts syntax).
 - `pnpm vitest run tests/unit/control-v3-perf-labels.test.ts` — 18/18 pass.
+- Targeted e2e after the CI fix below: `ALLOW_LOCAL_E2E=1 pnpm test:e2e --
+tests/e2e/toolbar-single-row.spec.ts` — 1 passed (all 15 toolbar
+  screens at 1280px, `/sales` first).
 
 ## Unverified / residual
 
-- Mid-width (1280–1360px) layout not screenshotted; the ≥1280px
-  `min-width: 340px` floor on the search box may squeeze the toolbar at
-  exactly 1280px viewports. Desktop 1920px verified above.
+- CI fix (measured): run 48813836089 `browser (3, 4)` failed
+  `toolbar-single-row.spec.ts` on `/sales` at 1280px — toolbar overflow
+  63px, caused by an initial `min-width: 340px` floor on the search box
+  that blocked flex shrink. The floor is restored to the original
+  `min-width: 96px` (preferred basis stays 360px, so wide desktops keep
+  the untruncated hint; at exactly 1280px the box may shrink below
+  360px to keep the single-row toolbar). The targeted spec then passes
+  locally (see Tests). Desktop 1920px verified above.
 - Other search hints (`stock_search`, `work_order_search`) are shorter
   than `search_hint` and share the widened input; not individually
   screenshotted (inferred from shared `.catalog-search__input`).
