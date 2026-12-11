@@ -92,7 +92,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.4px;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
