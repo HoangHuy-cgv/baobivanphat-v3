@@ -194,6 +194,22 @@
   width: 180px;
 }
 
+.opening-cell-inner {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.opening-edit-button {
+  flex: none;
+  height: auto;
+  padding: 2px 8px;
+  font-size: var(--text-compact);
+}
+
 .child-date {
   display: inline-block;
   margin-right: 8px;
