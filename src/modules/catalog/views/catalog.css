@@ -49,7 +49,7 @@
 }
 
 .bom-line__code {
-  font-size: var(--text-sm);
+  font-size: var(--text-compact);
   color: var(--text-faint);
   white-space: nowrap;
 }
@@ -194,7 +194,7 @@
 
 .catalog-unit-box__prefix {
   color: var(--text-faint);
-  font-size: var(--text-sm);
+  font-size: var(--text-compact);
   flex-shrink: 0;
   user-select: none;
 }

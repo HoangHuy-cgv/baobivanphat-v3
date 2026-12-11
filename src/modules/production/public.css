@@ -27,7 +27,7 @@
   padding-bottom: 8px;
   border-bottom: 1px solid var(--border-hairline);
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-compact);
   font-weight: var(--weight-semibold);
   text-align: center;
 }
@@ -42,7 +42,7 @@
   margin: 0;
   padding: 16px 8px;
   color: var(--text-faint);
-  font-size: var(--text-sm);
+  font-size: var(--text-compact);
   text-align: center;
 }
 

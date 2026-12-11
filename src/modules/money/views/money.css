@@ -496,7 +496,7 @@
 }
 
 .money-cat-chip__code {
-  font-size: var(--text-xs);
+  font-size: var(--text-compact);
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);
   flex-shrink: 0;
@@ -709,7 +709,7 @@
   }
 
   .money-kpi__label {
-    font-size: var(--text-sm);
+    font-size: var(--text-compact);
   }
 
   .money-kpi__value {
