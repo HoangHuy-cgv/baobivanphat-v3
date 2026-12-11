@@ -125,7 +125,7 @@ jobs:
           if [ -n "$BROWSER_SPECS" ]; then
             echo "Targeted single-module UI E2E: $BROWSER_SPECS"
             # shellcheck disable=SC2086
-            pnpm test:e2e -- $BROWSER_SPECS
+            pnpm test:e2e -- $BROWSER_SPECS --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
           else
             # Pinned per-shard spec lists (measured ~120s of test time each)
             # instead of Playwright's --shard=i/4 file-order striping, which
@@ -263,7 +263,8 @@ jobs:
             fi
             if [ "$tier" = "module" ] && [ -n "$module" ]; then
               # One isolated module never needs full-app E2E: run its own
-              # specs on one shard, or skip E2E when it has no dedicated specs.
+              # specs (one shard below six, two from six), or skip E2E when
+              # it has no dedicated specs.
               # Fail-closed: a targeted set over the 8-spec cap escalates to
               # full tier (full check + full 4-shard E2E), never zero E2E.
               spec_count=$(printf '%s' "$module_specs" | wc -w)
@@ -298,10 +299,16 @@ jobs:
               echo 'browser-matrix={"shardIndex":[1,2,3,4],"shardTotal":[4]}' >> "$GITHUB_OUTPUT"
               echo "browser-specs=" >> "$GITHUB_OUTPUT"
             elif [ "$tier" = "module" ] && [ -n "$module" ]; then
-              # One isolated module: its own specs on one shard, never the
-              # full 4-shard suite (service/model changes included).
+              # One isolated module: its own specs, never the full 4-shard
+              # suite (service/model changes included). Six or more targeted
+              # specs split across two shards; over 8 already escalated above.
+              spec_count=$(printf '%s' "$module_specs" | wc -w)
               echo "browser-mode=targeted" >> "$GITHUB_OUTPUT"
-              echo 'browser-matrix={"shardIndex":[1],"shardTotal":[1]}' >> "$GITHUB_OUTPUT"
+              if [ "$spec_count" -ge 6 ]; then
+                echo 'browser-matrix={"shardIndex":[1,2],"shardTotal":[2]}' >> "$GITHUB_OUTPUT"
+              else
+                echo 'browser-matrix={"shardIndex":[1],"shardTotal":[1]}' >> "$GITHUB_OUTPUT"
+              fi
               echo "browser-specs=$module_specs" >> "$GITHUB_OUTPUT"
             else
               printf '%s\n' "$routing" | grep -E '^(browser-mode|browser-matrix|browser-specs)=' >> "$GITHUB_OUTPUT"

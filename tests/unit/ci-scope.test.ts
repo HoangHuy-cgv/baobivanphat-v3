@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   classifyBrowserScope,
@@ -103,6 +104,32 @@ describe("ci-scope", () => {
       ]),
     ).toEqual(["browser"]);
   });
+
+  it("accepts a complete two-shard targeted browser run in deploy-gate", () => {
+    expect(
+      browserShardFailures([
+        {
+          name: "browser (1, 2)",
+          conclusion: "success",
+          started_at: "2026-12-06T00:00:00Z",
+        },
+        {
+          name: "browser (2, 2)",
+          conclusion: "success",
+          started_at: "2026-12-06T00:00:00Z",
+        },
+      ]),
+    ).toEqual([]);
+    expect(
+      browserShardFailures([
+        {
+          name: "browser (1, 2)",
+          conclusion: "success",
+          started_at: "2026-12-06T00:00:00Z",
+        },
+      ]),
+    ).toEqual(["browser"]);
+  });
 });
 
 describe("ci-tier", () => {
@@ -193,6 +220,87 @@ describe("ci-tier", () => {
       unit: ["src/modules/inventory", "tests/unit"],
       specs: ["tests/e2e/inventory.spec.ts"],
     });
+  });
+
+  it("pins inventory non-view divergence: module tier specs vs standalone full browser scope", () => {
+    const files = [
+      "src/modules/inventory/service/stock.ts",
+      "docs/business/inventory.md",
+    ];
+    expect(classifyTier(files)).toEqual({
+      tier: "module",
+      module: "inventory",
+      unit: ["src/modules/inventory", "tests/unit"],
+      specs: ["tests/e2e/inventory.spec.ts"],
+    });
+    expect(classifyBrowserScope(files)).toEqual({
+      mode: "full",
+      matrix: FULL_MATRIX,
+      specs: [],
+    });
+  });
+
+  it("pins docs-only divergence: docs tier vs standalone full browser scope", () => {
+    const files = ["docs/business/inventory.md", "README.md"];
+    expect(classifyTier(files)).toEqual({
+      tier: "docs",
+      module: null,
+      unit: [],
+      specs: [],
+    });
+    expect(classifyBrowserScope(files)).toEqual({
+      mode: "full",
+      matrix: FULL_MATRIX,
+      specs: [],
+    });
+  });
+
+  it("pins catalog and purchase spec counts that cross the six-spec shard threshold", () => {
+    const catalogSpecs = [
+      "tests/e2e/catalog-screen-access.spec.ts",
+      "tests/e2e/employee-master.spec.ts",
+      "tests/e2e/material-master.spec.ts",
+      "tests/e2e/partner-authority.spec.ts",
+      "tests/e2e/partner-master.spec.ts",
+      "tests/e2e/print-tool-master.spec.ts",
+      "tests/e2e/product-bom.spec.ts",
+      "tests/e2e/product-master.spec.ts",
+    ];
+    expect(classifyTier(["src/modules/catalog/views/CatalogPage.tsx"])).toEqual(
+      {
+        tier: "module",
+        module: "catalog",
+        unit: ["src/modules/catalog", "tests/unit"],
+        specs: catalogSpecs,
+      },
+    );
+    expect(
+      classifyBrowserScope(["src/modules/catalog/views/CatalogPage.tsx"]),
+    ).toEqual({
+      mode: "targeted",
+      matrix: TARGETED_MATRIX,
+      specs: catalogSpecs,
+    });
+    expect(
+      classifyTier(["src/modules/purchase/views/PurchasePage.tsx"]).specs,
+    ).toHaveLength(6);
+    expect(
+      classifyTier(["src/modules/inventory/service/stock.ts"]).specs,
+    ).toHaveLength(1);
+  });
+
+  it("runs targeted specs at two shards only at six or more specs in check.yml", () => {
+    const yml = readFileSync(
+      new URL("../../.github/workflows/check.yml", import.meta.url),
+      "utf8",
+    );
+    expect(yml).toContain(
+      'browser-matrix={"shardIndex":[1,2],"shardTotal":[2]}',
+    );
+    expect(yml).toContain('[ "$spec_count" -ge 6 ]');
+    expect(yml).toContain(
+      "--shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}",
+    );
   });
 
   it("routes a lone e2e spec change to the module tier with guard tests", () => {
