@@ -23,6 +23,7 @@ import {
   type MaterialRow,
 } from "../model/material.ts";
 import { material } from "../schema.ts";
+import { updatedAtOf } from "./products.ts";
 import {
   allowed,
   forbidden,
@@ -193,12 +194,7 @@ export async function updateMaterialMaster(
   if (!current) return json({ error: "material_not_found" }, 404);
   try {
     const raw = await readJson(request);
-    const stale = staleEditResponse(
-      typeof raw === "object" && raw !== null
-        ? (raw as Record<string, unknown>).updatedAt
-        : undefined,
-      current.updatedAt,
-    );
+    const stale = staleEditResponse(updatedAtOf(raw), current.updatedAt);
     if (stale) return stale;
     const input = parseMaterialInput(patchOver(current, raw));
     const changes = materialChanges(inputOf(current), input);

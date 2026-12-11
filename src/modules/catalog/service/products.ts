@@ -59,6 +59,10 @@ function dbFor(env: Env) {
   });
 }
 
+export function updatedAtOf(raw: unknown): unknown {
+  return isRecord(raw) ? raw.updatedAt : undefined;
+}
+
 type ComponentRow = typeof productComponent.$inferSelect;
 type MaterialLookup = Map<string, { code: string; name: string }>;
 
@@ -374,12 +378,7 @@ export async function updateProductMaster(
   if (!current) return json({ error: "product_not_found" }, 404);
   try {
     const raw = await readJson(request);
-    const stale = staleEditResponse(
-      typeof raw === "object" && raw !== null
-        ? (raw as Record<string, unknown>).updatedAt
-        : undefined,
-      current.updatedAt,
-    );
+    const stale = staleEditResponse(updatedAtOf(raw), current.updatedAt);
     if (stale) return stale;
     if (raw === null || typeof raw !== "object") {
       throw new ProductError("invalid_name", "a product save is an object");
