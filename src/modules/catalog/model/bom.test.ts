@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -158,5 +159,43 @@ describe("reconcileBom", () => {
         },
       ],
     });
+  });
+});
+
+describe("BOM property", () => {
+  it("round-trips formatted quantities and only ever throws BomError", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 999_999_999_999 }), (micros) => {
+        expect(parseBomQuantity(formatBomQuantity(micros))).toBe(micros);
+      }),
+      { numRuns: 100 },
+    );
+    fc.assert(
+      fc.property(fc.anything(), (raw) => {
+        let parsed: ReturnType<typeof parseBomLines> | null = null;
+        let caught: unknown = null;
+        try {
+          parsed = parseBomLines(raw);
+        } catch (error) {
+          caught = error;
+        }
+        if (caught !== null) {
+          expect(caught).toBeInstanceOf(BomError);
+          return;
+        }
+        const lines = parsed as ReturnType<typeof parseBomLines>;
+        expect(lines.length).toBeGreaterThanOrEqual(1);
+        expect(lines.length).toBeLessThanOrEqual(100);
+        const ids = lines.map((line) => line.materialId);
+        expect(new Set(ids).size).toBe(ids.length);
+        for (const line of lines) {
+          expect(line.materialId).not.toBe("");
+          expect(line.materialId.trim()).toBe(line.materialId);
+          expect(Number.isSafeInteger(line.quantityMicros)).toBe(true);
+          expect(line.quantityMicros).toBeGreaterThan(0);
+        }
+      }),
+      { numRuns: 100 },
+    );
   });
 });
