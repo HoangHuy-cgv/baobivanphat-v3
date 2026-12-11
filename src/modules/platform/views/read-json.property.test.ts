@@ -60,8 +60,9 @@ describe("readJson property", () => {
   it("resolves the parsed value on ok responses with a valid JSON body", async () => {
     await fc.assert(
       fc.asyncProperty(okStatusArb, fc.jsonValue(), async (status, value) => {
-        const response = new Response(JSON.stringify(value), { status });
-        await expect(readJson(response)).resolves.toEqual(value);
+        const body = JSON.stringify(value);
+        const response = new Response(body, { status });
+        await expect(readJson(response)).resolves.toEqual(JSON.parse(body));
       }),
       { numRuns: RUNS },
     );
@@ -90,8 +91,11 @@ describe("tryReadJson property", () => {
         statusWithBodyArb,
         fc.jsonValue(),
         async (status, value) => {
-          const response = new Response(JSON.stringify(value), { status });
-          await expect(tryReadJson(response)).resolves.toEqual(value);
+          const body = JSON.stringify(value);
+          const response = new Response(body, { status });
+          await expect(tryReadJson(response)).resolves.toEqual(
+            JSON.parse(body),
+          );
         },
       ),
       { numRuns: RUNS },

@@ -40,3 +40,14 @@ view files still set `PR_UI=true`. Verified locally: simulated flags
 `node scripts/check-pr-evidence.mjs` passes with `PR_UI=false` (exit 0) and
 reproduces both CI errors with `PR_UI=true` (exit 1). No production code
 changed.
+
+## CI check fix (post-ready follow-up)
+
+The full `check` job failed intermittently on `fc.jsonValue()`: generating
+`-0` anywhere in the value made the expectation wrong, because
+`JSON.stringify(-0)` is `"0"` and the parsed body is `+0`, while Vitest
+distinguishes `-0` from `+0`. Fix: expect the JSON round-trip value
+`JSON.parse(body)` in both ok-body properties; the assertion still pins the
+exact parsed body. Verified locally: the counterexample reproduced in 5 of
+15 targeted runs before the fix and in 0 of 30 runs after. No production
+code changed.
