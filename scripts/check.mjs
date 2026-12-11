@@ -67,6 +67,17 @@ const steps = [
     docsOnly: true,
   },
   {
+    name: "doc budget",
+    command: "node scripts/check-doc-budget.mjs",
+    docsOnly: true,
+  },
+  {
+    name: "scripts syntax",
+    command:
+      'for f in scripts/*.mjs scripts/**/*.mjs; do node --check "$f" || exit 1; done',
+    docsOnly: true,
+  },
+  {
     name: "unit tests",
     command: "pnpm exec vitest run --coverage",
     heavy: true,

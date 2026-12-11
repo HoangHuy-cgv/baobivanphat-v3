@@ -8,6 +8,7 @@
     "src/modules/*/public.ts",
     "scripts/check-architecture.mjs",
     "scripts/check-comments.mjs",
+    "scripts/check-doc-budget.mjs",
     "scripts/check-features.mjs",
     "scripts/check-proof-logs.mjs",
     "scripts/check-refusals.mjs",
