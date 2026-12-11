@@ -25,7 +25,21 @@ export function readIdempotencyKey(request: Request): string | null {
   return key === "" ? null : key;
 }
 
-type RunResult = { meta?: { changes?: unknown } };
+export type RunResult = { meta?: { changes: unknown } };
+
+export function runChanges(result: unknown): number {
+  if (result === null || typeof result !== "object") return 0;
+  const meta = (result as RunResult).meta;
+  if (meta === null || typeof meta !== "object") return 0;
+  return Number(meta.changes ?? 0);
+}
+
+export function runBatchChanges(
+  results: readonly unknown[] | undefined,
+  index: number,
+): number {
+  return runChanges(results?.[index]);
+}
 
 export async function tryClaimIdempotencyKey(
   env: Env,
@@ -38,13 +52,13 @@ export async function tryClaimIdempotencyKey(
   for (let attempt = 0; attempt < CLAIM_ATTEMPTS; attempt += 1) {
     const value = Math.floor(Math.random() * 2 ** 31) + 1;
     try {
-      const result = (await env.DB.prepare(
+      const result = await env.DB.prepare(
         "insert into code_allocation (series, request_id, value, allocated_at) " +
           "values (?, ?, ?, ?) on conflict do nothing",
       )
         .bind(IDEMPOTENCY_SERIES, requestId, value, allocatedAt)
-        .run()) as unknown as RunResult;
-      return Number(result?.meta?.changes ?? 0) === 1;
+        .run();
+      return runChanges(result) === 1;
     } catch {
       continue;
     }

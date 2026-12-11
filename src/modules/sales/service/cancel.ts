@@ -3,7 +3,12 @@ import {
   readPaidAmountsForOrders,
   unlinkDraftOrderAllocations,
 } from "../../cash/public.ts";
-import { isInputError, recordFields, type Env } from "../../platform/public.ts";
+import {
+  isInputError,
+  recordFields,
+  runChanges,
+  type Env,
+} from "../../platform/public.ts";
 import { SalesError } from "../model/order.ts";
 import { fail, reloadOrder, scopedBundle } from "./orders.ts";
 import {
@@ -51,12 +56,12 @@ export async function cancelDraft(
         ),
       );
     }
-    const closed = (await env.DB.prepare(
+    const closed = await env.DB.prepare(
       "update sales_order set state = 'cancel', updated_at = ? where id = ? and state = 'draft'",
     )
       .bind(Math.floor(Date.now() / 1000), bundle.order.id)
-      .run()) as unknown as { meta?: { changes?: unknown } };
-    if (Number(closed?.meta?.changes ?? 0) !== 1) {
+      .run();
+    if (runChanges(closed) !== 1) {
       return fail(
         new SalesError("invalid_order_state", "only a draft closes this way"),
       );
@@ -112,7 +117,7 @@ export async function cancelConfirmed(
       raw !== null && typeof raw.reason === "string" && raw.reason.trim() !== ""
         ? raw.reason.trim()
         : null;
-    const cancelled = (await env.DB.prepare(
+    const cancelled = await env.DB.prepare(
       "update sales_order set state = 'cancel', updated_at = ? where id = ? and state = 'sale' " +
         "and not exists (select 1 from work_order where sales_order_id = ? and state in ('draft', 'ready', 'in_progress')) " +
         "and not exists (select 1 from delivery where sales_order_id = ? and state in ('delivery_draft', 'delivery_done')) " +
@@ -128,8 +133,8 @@ export async function cancelConfirmed(
         bundle.order.id,
         bundle.order.id,
       )
-      .run()) as unknown as { meta?: { changes?: unknown } };
-    if (Number(cancelled?.meta?.changes ?? 0) !== 1) {
+      .run();
+    if (runChanges(cancelled) !== 1) {
       const reread = await scopedBundle(env, session, orderId);
       if (reread.kind !== "missing" && reread.kind !== "outside") {
         const live = reread.bundle.order.liveChildren;

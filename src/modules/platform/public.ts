@@ -45,7 +45,10 @@ export {
 } from "./service/media-retention.ts";
 export {
   readIdempotencyKey,
+  runBatchChanges,
+  runChanges,
   tryClaimIdempotencyKey,
+  type RunResult,
 } from "./service/idempotency.ts";
 export {
   CONCURRENT_EDIT_CODE,

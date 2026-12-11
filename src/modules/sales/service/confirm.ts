@@ -7,7 +7,12 @@ import {
   readProducts,
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { isInputError, recordFields, type Env } from "../../platform/public.ts";
+import {
+  isInputError,
+  recordFields,
+  runChanges,
+  type Env,
+} from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { SalesError, STOCK_BULK_GROUPS, confirmGate } from "../model/order.ts";
 import {
@@ -164,12 +169,12 @@ export async function confirmOrder(
       bundle.order.designFileKey === null && lockFileKey !== null
         ? { designFileKey: lockFileKey, designFileAt: now }
         : {};
-    const confirmed = (await env.DB.prepare(
+    const confirmed = await env.DB.prepare(
       "update sales_order set state = 'sale', payment_mode = ?, updated_at = ? where id = ? and state = 'draft'",
     )
       .bind(customer.paymentMode, at, bundle.order.id)
-      .run()) as unknown as { meta?: { changes?: unknown } };
-    if (Number(confirmed?.meta?.changes ?? 0) !== 1) {
+      .run();
+    if (runChanges(confirmed) !== 1) {
       return fail(
         new SalesError(
           "invalid_order_state",

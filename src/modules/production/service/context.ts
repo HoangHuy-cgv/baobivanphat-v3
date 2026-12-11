@@ -199,14 +199,3 @@ export function guardedIssueStatement(
     ...guard.params,
   );
 }
-
-/**
- * Reports how many rows the Nth statement of a batch changed, so a lost
- * conditional claim surfaces as a refusal instead of a silent overwrite.
- */
-export function batchChanges(
-  results: readonly { meta?: { changes?: unknown } }[] | undefined,
-  index: number,
-): number {
-  return Number(results?.[index]?.meta?.changes ?? 0);
-}

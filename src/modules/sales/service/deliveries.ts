@@ -4,6 +4,8 @@ import { drizzle } from "drizzle-orm/d1";
 import { bomUnits, readProducts } from "../../catalog/public.ts";
 import {
   allocateCode,
+  runBatchChanges,
+  runChanges,
   tryClaimIdempotencyKey,
   type Env,
 } from "../../platform/public.ts";
@@ -856,18 +858,18 @@ export async function createAndConfirmDelivery(
       ...postingParams,
     ),
   );
-  let posted: readonly { meta?: { changes?: unknown } }[] | undefined;
+  let posted: readonly unknown[] | undefined;
   try {
-    posted = (await env.DB.batch([
+    posted = await env.DB.batch([
       deliveryStmt,
       ...lineStmts,
       postStmt,
       ...movementStmts,
-    ])) as readonly { meta?: { changes?: unknown } }[];
+    ]);
   } catch (error) {
     if (!isLedgerGuardAbort(error)) throw error;
   }
-  if (Number(posted?.[0]?.meta?.changes ?? 0) !== 1) {
+  if (runBatchChanges(posted, 0) !== 1) {
     await validateDraftLines(env, bundle.order.id, input.lines);
     throw new SalesError(
       "invalid_quantity",
@@ -908,13 +910,13 @@ export async function replaceDeliveryPhoto(
   }
   await verifyUploadedPhoto(env, photoKey);
   const at = Math.floor(now.getTime() / 1000);
-  const replaced = (await env.DB.prepare(
+  const replaced = await env.DB.prepare(
     "update delivery set photo_key = ?, photo_uploaded_by = ?, updated_at = ? " +
       "where id = ? and state = 'delivery_draft'",
   )
     .bind(photoKey, employeeId, at, deliveryId)
-    .run()) as unknown as { meta?: { changes?: unknown } };
-  if (Number(replaced?.meta?.changes ?? 0) !== 1) {
+    .run();
+  if (runChanges(replaced) !== 1) {
     const reread = await readDeliveryRecord(env, deliveryId);
     throw new SalesError(
       "invalid_voucher_state",
@@ -1063,9 +1065,9 @@ export async function confirmDelivery(
     current.salesOrderId,
     ...lineGuards.flatMap((guard) => guard.params),
   ];
-  let posted: readonly { meta?: { changes?: unknown } }[] | undefined;
+  let posted: readonly unknown[] | undefined;
   try {
-    posted = (await env.DB.batch([
+    posted = await env.DB.batch([
       ...movements.map((movement) =>
         guardedStockLedgerStatement(
           env,
@@ -1081,11 +1083,11 @@ export async function confirmDelivery(
           "where id = ? and state = 'delivery_draft' and " +
           postingGuard,
       ).bind(employeeId, at, at, current.id, ...postingParams),
-    ])) as readonly { meta?: { changes?: unknown } }[];
+    ]);
   } catch (error) {
     if (!isLedgerGuardAbort(error)) throw error;
   }
-  if (Number(posted?.[movements.length]?.meta?.changes ?? 0) !== 1) {
+  if (runBatchChanges(posted, movements.length) !== 1) {
     const reread = await readDeliveryRecord(env, current.id);
     if (reread.state === "delivery_done") {
       throw new SalesError(
@@ -1134,12 +1136,12 @@ export async function cancelDeliveryDraft(
     throw new SalesError(refusal, "only a draft delivery cancels");
   }
   const at = Math.floor(now.getTime() / 1000);
-  const cancelled = (await env.DB.prepare(
+  const cancelled = await env.DB.prepare(
     "update delivery set state = 'cancel', updated_at = ? where id = ? and state = 'delivery_draft'",
   )
     .bind(at, deliveryId)
-    .run()) as unknown as { meta?: { changes?: unknown } };
-  if (Number(cancelled?.meta?.changes ?? 0) !== 1) {
+    .run();
+  if (runChanges(cancelled) !== 1) {
     throw new SalesError(
       "invalid_voucher_state",
       "only a draft delivery cancels",
