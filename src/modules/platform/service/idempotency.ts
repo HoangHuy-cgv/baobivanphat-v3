@@ -31,7 +31,12 @@ export function runChanges(result: unknown): number {
   if (result === null || typeof result !== "object") return 0;
   const meta = (result as RunResult).meta;
   if (meta === null || typeof meta !== "object") return 0;
-  return Number(meta.changes ?? 0);
+  const raw = meta.changes;
+  if (typeof raw !== "number" && typeof raw !== "string") return 0;
+  if (typeof raw === "string" && raw.trim() === "") return 0;
+  const count = Number(raw);
+  if (!Number.isInteger(count) || count < 0) return 0;
+  return count === 0 ? 0 : count;
 }
 
 export function runBatchChanges(
