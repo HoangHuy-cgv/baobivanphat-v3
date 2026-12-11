@@ -1,7 +1,9 @@
 # Helpers
 
 Read this when a helper's signature or exit behaviour matters. The procedure is in
-[../SKILL.md](../SKILL.md); this page is reference only.
+[../SKILL.md](../SKILL.md); this page is reference only. This is the single docs copy
+of the `control-v3` flags; `SKILL.md` does not repeat them. Canonical text:
+`node scripts/control-v3.mjs --help` — if this page and `--help` disagree, `--help` wins.
 
 | Helper                   | Invocation                                                                                                     | What it does                                                                                                                      |
 | :----------------------- | :------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,18 +15,28 @@ Read this when a helper's signature or exit behaviour matters. The procedure is 
 
 ## `control-v3` options that change the evidence
 
-| Option                    | Effect                                                                                                                                          |
-| :------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--expect-screen <name>`  | Exit `1` when the landed screen name differs; the run still writes its JSON and `.exit`                                                         |
-| `--expect-heading <text>` | Exit `1` when the `main h1` differs                                                                                                             |
-| `--expect-text <text>`    | Exit `1` when the rendered body does not contain the text                                                                                       |
-| `--expect-no-text <text>` | Exit `1` when the body contains the text; use it to reject a refusal alert such as `Không có quyền`                                             |
-| `--before`                | With `--click`, write `<stem>.before.png` before the click; the report carries `beforePng`                                                      |
-| `--phone none`            | Anonymous run; the report records `auth: anonymous` instead of `dev-session`                                                                    |
-| `--allow-empty`           | Permit `"Chưa có dữ liệu"` empty-state screens when inspecting an unpopulated route (interactive action drives also skip the empty-state guard) |
-| `--isolated`              | Boot an ephemeral Vite/D1 server on `.cloudflare/state-control`, migrate, auto-seed `0901000003`, and tear down on exit                         |
-| `--fresh`                 | Wipe `.cloudflare/state-control` before booting the isolated server (implies `--isolated`)                                                      |
-| `--base-url <url>`        | Target a running app URL explicitly instead of `:5173` or isolated auto-boot                                                                    |
+| Option                                       | Effect                                                                                                              |
+| :------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `--expect-screen <name>`                     | Exit `1` when the landed screen name differs; the run still writes its JSON and `.exit`                             |
+| `--expect-heading <text>`                    | Exit `1` when the `main h1` differs                                                                                 |
+| `--expect-text <text>`                       | Exit `1` when the rendered body does not contain the text                                                           |
+| `--expect-no-text <text>`                    | Exit `1` when the body contains the text; use it to reject a refusal alert such as `Không có quyền`                 |
+| `--before`                                   | With `--click`, write `<stem>.before.png` before the click; the report carries `beforePng`                          |
+| `--phone <phone>`                            | Dev-session phone (default `0901000003`); `none` = anonymous (`auth: anonymous`)                                    |
+| `--allow-empty`                              | Permit `Chưa có dữ liệu` screens on unpopulated routes; interactive drives skip the guard                           |
+| `--isolated`                                 | Boot ephemeral Vite/D1 on a per-run `state-control-<runId>` dir, migrate, auto-seed, tear down (note below)         |
+| `--fresh`                                    | Wipe the run's `state-control-<runId>` dir before boot (implies `--isolated`)                                       |
+| `--base-url <url>`                           | Target a running app URL explicitly instead of `:5173` or isolated auto-boot                                        |
+| Form verbs                                   | Repeatable drive actions in command-line order; full signatures in note below                                       |
+| `--viewport <preset\|WxH>`                   | Browser viewport (`desktop` = `1920x1080` default, or custom `WxH`)                                                 |
+| `--out <dir>`                                | Evidence dir (default `.audit/evidence/control-v3`); which commands write files in note below                       |
+| `--dry-run`                                  | Print plan/expectation/paths as JSON; no Chromium, no writes                                                        |
+| `--interactions <list>`, `--repetitions <n>` | `measure` only: pick from `sales-confirm,production-board`; repetitions ≥ 20                                        |
+| `--simulate-mismatch <route>`                | `labels` only: fault one declared label in the harness only, to prove the non-zero exit; never touches product code |
+
+- Form verbs are repeatable, apply in command-line order, and settle before the next step (signatures: `--help`). `--click` takes a testid only — never CSS, DOM position, or coordinates; `--click-role`, `--fill-label`, and bare `--select` + `--option` match by accessible name, label, or visible option text, so they survive reseeds.
+- `--out <dir>` resolves at the repo root (default `.audit/evidence/control-v3`). `snapshot`/`console`/`network-log`/`labels`/`measure`/`session` write `<stem>.json` + `<stem>.exit` (+ `.png` for `snapshot`), including failed runs; a rerun adds a stem. `open`/`maintain` write no evidence files.
+- `--isolated` boots on a per-run `.cloudflare/state-control-<runId>` dir (`CONTROL_RUN_ID`/`RUN_ID`, else per-process id), migrates, auto-seeds `0901000003`, and removes the dir on exit; it never touches `.cloudflare/state` or `state-e2e`, and auto-boots when `:5173` is down with no base URL set.
 
 A body containing `Không có quyền` fails by default. Pass `--expect-text "Không có quyền"` when the refusal is the behavior under test.
 

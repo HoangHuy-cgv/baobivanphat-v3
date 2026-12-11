@@ -45,7 +45,7 @@ Exit `0` means `usable` is `true`. A non-zero exit names the broken gate: unreac
 
 ## Drive
 
-```powershell
+```bash
 node scripts/control-v3.mjs open /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền"
 node scripts/control-v3.mjs open /sign-in --phone none --expect-heading "Đăng nhập"
 node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --click sales-create-open --before
@@ -56,7 +56,7 @@ node scripts/control-v3.mjs session --phone 0901000004
 ```
 
 - A Driving bullet is a runnable script: its command runs as written, in map order, on a fresh dev instance (`pnpm dev` plus seed), with no hidden steps — a click, fill, select, or press the command does not name did not happen.
-- Form verbs apply in command-line order: repeatable `--click <testid>`, `--click-role <role>` with `--name <text>`, `--fill <testid=value>`, `--fill-label <label=value>`, `--select <testid=value>` or bare `--select <testid>` with `--option <text>`, `--press <key>` on the focused element. Prefer role plus accessible name, field label, and visible option text — they survive reseeds; testid clicks stay for controls with no stable name. Expectations retry briefly after actions, then fail; `--before` semantics live in [references/helpers.md](references/helpers.md).
+- Form verbs apply in command-line order and settle before the next step; signatures live in [references/helpers.md](references/helpers.md). Prefer role plus accessible name, field label, and visible option text — they survive reseeds; testid clicks stay for controls with no stable name. Expectations retry briefly after actions, then fail.
 - When the harness cannot drive a step, mark the bullet `verified-unreachable` and name the blocking condition as `Missing: ...`. A guess is not evidence.
 
 - `open` prints `{route, url, screen, screenSource, heading, auth}`. Flag exit behaviour (`--expect-screen`, `--expect-heading`, `--expect-text`, `--expect-no-text`, `--before`, `--phone`) lives in [references/helpers.md](references/helpers.md); use `--expect-screen` by default, since most hubs identify through the current nav item, not a `main h1`.
@@ -65,27 +65,19 @@ node scripts/control-v3.mjs session --phone 0901000004
 - `console` prints the console messages and page errors the screen logged, and exits `1` on any error. A correct screenshot is not a correct screen.
 - `network-log` prints every request that failed or answered `400` or worse, and exits `1` on any. A server that answers `200` with wrong rows leaves this command at `0`: the decode failure shows up in `console` and in the JSON, not here.
 - `auth` is `dev-session` when `control-v3` minted a session, `anonymous` for `--phone none`; prove sign-in and role rights through `/sign-in`, never through a dev session.
-- `--out <dir>` collects a proof under `.audit/evidence/<feature>/`; a relative path resolves at the repo root. Every `snapshot`, `console`, `network-log`, and `session` run writes `<stem>.json` and `<stem>.exit`, plus `<stem>.png` for `snapshot`, including a run that fails. `open` and `maintain` print JSON but write no evidence files. A rerun adds a stem instead of overwriting one.
-- `--phone none` runs anonymous, for screens with no sign-in. Default phone is `0901000003`; see [references/helpers.md](references/helpers.md) for the full flag table.
-- `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for animations and network to go quiet. `--click` takes a testid only; never CSS, DOM position, or coordinates.
-- `--viewport <preset|WxH>` sets the browser viewport (`desktop` = `1920x1080`, or a custom `WxH`).
-- `--allow-empty` permits `"Chưa có dữ liệu"` empty-state screens on unpopulated routes (interactive drives with `--click`/`--fill`/`--select`/`--press` also skip the empty-state guard automatically).
-- `--isolated` / `--fresh` / `--base-url <url>` control server targeting (`--isolated` manages a per-run `state-control-<runId>` directory in one shot; `--fresh` wipes it before boot).
-- `--dry-run` prints the plan, the expectation, and every path it would write without launching Chromium or writing files.
+- Flag signatures, exit behaviour, `--out` evidence files, viewport, and the empty-state guard are in [references/helpers.md](references/helpers.md) — the single docs copy; `node scripts/control-v3.mjs --help` is the canonical text it summarizes. `--click` takes a testid only: never CSS, DOM position, or coordinates.
 
 ### `maintain`
 
-`node scripts/control-v3.mjs maintain` signs in, reads the sidebar, and opens `/` (which redirects to `/sales`), every screen that sidebar offers, and `/sign-in`. The sidebar entries are discovered at runtime; `/` and `/sign-in` are fixed anchors. It prints the screen each one lands on and the label the sidebar promised (`declared`). Each result carries `screenSource`: `heading`, `nav`, or `title`. A `title` fallback means the route refused or its loader failed, so the command exits `1`. A run that discovers no screen at all also fails, because a pass that drove nothing is worse than no pass.
-
-`maintain` checks reachability and reports sidebar labels beside landed screens. It does not fail on a label mismatch, and it does not prove feature-map drift, business behavior, or a multi-step flow. An empty board does not fail the run: it proves screen identity on a fresh seed, not row content, so pair it with a content-asserting drive when rows matter. It writes no evidence files, so redirect its JSON and record the exit code when the run is part of a handover.
+`maintain` checks reachability only: it reports sidebar labels beside landed screens, does not fail on a label mismatch, and proves no drift, business behavior, or multi-step flow. Exit `1` also when it discovers no screen at all — a pass that drove nothing is worse than no pass. An empty board proves screen identity on a fresh seed, not row content, so pair it with a content-asserting drive when rows matter. It writes no evidence files; record its JSON and exit code for a handover. Mechanics: `node scripts/control-v3.mjs --help`.
 
 ### `labels`
 
-`node scripts/control-v3.mjs labels` opens every sidebar destination and compares its declared label to the landed screen and the main heading. It exits `1` on a mismatch, so a renamed screen cannot drift from its navigation label, and it writes `<stem>.json` plus `<stem>.exit` under `--out`. The JSON names the WCAG 2.2 criteria the check covers (3.2.3 Consistent Navigation, 3.2.4 Consistent Identification, 2.4.6 Headings and Labels, 4.1.2 Name, Role, Value) and keeps label wording guidance (short, clear, no vague verbs) as an advisory note, not an assertion. `/` and `/sign-in` carry no sidebar label and are reported as not checked. `--simulate-mismatch <route>` faults one label in the harness only, to prove the non-zero exit without touching product code.
+`labels` exits `1` on a declared-vs-landed mismatch, so a renamed screen cannot drift from its navigation label; label wording guidance stays advisory, not asserted. `--simulate-mismatch <route>` faults one label in the harness only, to prove the non-zero exit. It writes evidence under `--out` (see [references/helpers.md](references/helpers.md)); `/` and `/sign-in` carry no sidebar label and are reported as not checked.
 
 ### `measure`
 
-`node scripts/control-v3.mjs measure` times one interaction at a time over at least 20 repetitions on seeded data and reports p50/p75 in ms: `sales-confirm` (click Chốt đơn to the Đã chốt pill) and `production-board` (open /production to the visible board), picked with `--interactions`. Bands follow the published INP bars (good <= 200 ms, needs improvement <= 500 ms, poor above); only a sample past 1000 ms with no visible progress state, or past 10 s, fails the run. The command creates its own draft orders through the API, so run it on disposable seeded state (re-seed first: the stock-product uniqueness rejects a second setup on the same database), never on the imported dev database. It writes `<stem>.json` plus `<stem>.exit` under `--out`. Lab numbers from one PC, not field data: bands categorize, only the NN/g limits gate.
+`measure` times one interaction at a time over at least 20 repetitions on seeded data. Run it only on disposable seeded state (re-seed first) — it creates draft orders through the API, never on the imported dev database. Bands categorize; only the NN/g limits gate (numbers in `--help`). Lab numbers from one PC, not field data.
 
 ### Flow evidence: `pnpm test:e2e`
 
@@ -93,7 +85,7 @@ It wipes and recreates `.cloudflare/state-e2e`, applies every `drizzle/*.sql` mi
 
 CI runs the suite on a pull request that touches app code, and that run is the record. Before pushing a change that alters a flow, run the one spec that asserts it locally, with its tag, so a broken assertion costs a minute instead of a CI round trip:
 
-```powershell
+```bash
 pnpm test:e2e tests/e2e/sales.spec.ts -g "@S1"
 ```
 
