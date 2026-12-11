@@ -247,7 +247,7 @@ input[type="number"] {
 }
 
 .catalog-search__input {
-  width: 280px;
+  width: 360px;
   height: 36px;
   font-size: var(--text-base);
 }
@@ -269,7 +269,7 @@ input[type="number"] {
   }
 
   .catalog-toolbar__actions .catalog-search {
-    flex: 1 1 200px;
+    flex: 1 1 360px;
     min-width: 96px;
   }
 
@@ -1141,7 +1141,7 @@ td.center {
 
 @media (max-width: 1360px) {
   .catalog-search__input {
-    width: 200px;
+    width: 360px;
   }
 }
 
