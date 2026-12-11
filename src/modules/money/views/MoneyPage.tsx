@@ -11,7 +11,11 @@ import {
 import { ScreenRefusal } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { SearchField } from "../../platform/public.ts";
-import type { FinancialAccount, TimeSpan } from "../../cash/public.ts";
+import type {
+  FinancialAccount,
+  MoneyBoard,
+  TimeSpan,
+} from "../../cash/public.ts";
 import { composeContext } from "./commands.ts";
 import { AccountsExport, AccountsTable } from "./accounts/Table.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
@@ -36,6 +40,24 @@ import {
 import { moneyAction, moneyLoader } from "./post.ts";
 
 const MONEY_TIME_SPANS: readonly TimeSpan[] = ["today", "month", "all"];
+
+export function moneyKpiDisplayValues(board: MoneyBoard): {
+  cashbook: string;
+  receivable: string;
+  payable: string;
+  accounts: string;
+} {
+  const cashbookFlow = board.vouchers.reduce((sum, row) => {
+    if (row.state !== "posted") return sum;
+    return sum + (row.kind === "receive" ? row.amount : -row.amount);
+  }, 0);
+  return {
+    cashbook: formatDong(cashbookFlow),
+    receivable: formatDong(board.receivables.total),
+    payable: formatDong(board.payables.total),
+    accounts: formatDong(board.accounts.total),
+  };
+}
 
 export default function MoneyPage() {
   const desk = useLoaderData<typeof moneyLoader>();
@@ -166,8 +188,7 @@ export default function MoneyPage() {
     );
   }
 
-  const payableHasDocs =
-    desk.board.payables.partners.length > 0 || desk.board.payables.total > 0;
+  const kpiValues = moneyKpiDisplayValues(desk.board);
 
   const cards = [
     {
@@ -175,7 +196,7 @@ export default function MoneyPage() {
       label: labelFor("money", "cashbook"),
       tone: "cashbook" as const,
       testId: "money-tab-cashbook",
-      displayValue: formatDong(desk.board.accounts.total),
+      displayValue: kpiValues.cashbook,
       valueTestId: undefined,
       ariaLabel: undefined,
     },
@@ -184,18 +205,16 @@ export default function MoneyPage() {
       label: labelFor("money", "receivable"),
       tone: "receivable" as const,
       testId: "money-tab-receivable",
-      displayValue: formatDong(desk.board.receivables.total),
+      displayValue: kpiValues.receivable,
       valueTestId: "money-total-receivable",
-      ariaLabel: `Tổng phải thu ${formatDong(desk.board.receivables.total)}`,
+      ariaLabel: `Tổng phải thu ${kpiValues.receivable}`,
     },
     {
       id: "payable" as const,
       label: labelFor("money", "payable"),
       tone: "payable" as const,
       testId: "money-tab-payable",
-      displayValue: payableHasDocs
-        ? formatDong(desk.board.payables.total)
-        : "—",
+      displayValue: kpiValues.payable,
       valueTestId: undefined,
       ariaLabel: undefined,
     },
@@ -204,7 +223,7 @@ export default function MoneyPage() {
       label: labelFor("field", "account"),
       tone: "accounts" as const,
       testId: "money-tab-accounts",
-      displayValue: formatDong(desk.board.accounts.total),
+      displayValue: kpiValues.accounts,
       valueTestId: undefined,
       ariaLabel: undefined,
     },
