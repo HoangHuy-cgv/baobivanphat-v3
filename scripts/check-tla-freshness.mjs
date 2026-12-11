@@ -4,8 +4,39 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const root = path.resolve(import.meta.dirname, "..");
-const HASHES = path.join(import.meta.dirname, "tla-model-hashes.json");
+// Two hash files, two meanings — never merge them:
+// - scripts/tla-model-hashes.json: *.tla models only. A bump claims a TLC
+//   proof, so cite the green TLC transcript (or scheduled tla.yml run) in
+//   the PR. A hash bump alone is a rubber stamp, not evidence.
+// - scripts/covered-code-hashes.json: drift baseline for the service and
+//   business files the models cover. It is NOT TLC proof of the code.
+//   A bump requires re-running the owning invariant skill (TLC for the
+//   model plus the relevant tests) and citing that run in the PR.
+// Run: node scripts/check-tla-freshness.mjs [repo-root] [--run-tlc].
+
+const rootArg =
+  process.argv[2] && !process.argv[2].startsWith("--")
+    ? process.argv[2]
+    : undefined;
+const root = path.resolve(rootArg ?? path.join(import.meta.dirname, ".."));
+export const COVERED_FILES = [
+  "docs/business/flow.md",
+  "docs/business/money.md",
+  "docs/business/supply.md",
+  "src/modules/money/service/blowing-close.ts",
+  "src/modules/money/service/refund-credit.ts",
+  "src/modules/money/service/refunds.ts",
+  "src/modules/money/service/voucher-lifecycle.ts",
+  "src/modules/money/service/voucher-posted-allocation.ts",
+  "src/modules/production/service/close.ts",
+  "src/modules/production/service/orders.ts",
+  "src/modules/production/service/stages.ts",
+  "src/modules/sales/model/delivery.ts",
+  "src/modules/sales/model/order.ts",
+  "src/modules/sales/service/cancel.ts",
+  "src/modules/sales/service/deliveries.ts",
+  "src/modules/supply/service/stock.ts",
+];
 const DIRS = [
   ".agents/skills/cash-voucher-invariants",
   ".agents/skills/order-production-delivery-invariants/model",
@@ -18,10 +49,11 @@ function sha16(file) {
     .slice(0, 16);
 }
 
-export function collectModels() {
+export function collectModels(rootDir = root) {
   const models = [];
   for (const dir of DIRS) {
-    const abs = path.join(root, dir);
+    const abs = path.join(rootDir, dir);
+    if (!existsSync(abs)) continue;
     for (const f of readdirSync(abs)
       .filter((x) => x.endsWith(".tla"))
       .sort()) {
@@ -31,11 +63,27 @@ export function collectModels() {
   return models;
 }
 
-export function checkFreshness() {
-  const recorded = JSON.parse(readFileSync(HASHES, "utf8"));
+export function collectCoveredFiles() {
+  return [...COVERED_FILES];
+}
+
+export function checkFreshness(rootDir = root) {
+  const recorded = JSON.parse(
+    readFileSync(
+      path.join(rootDir, "scripts", "tla-model-hashes.json"),
+      "utf8",
+    ),
+  );
+  const covered = JSON.parse(
+    readFileSync(
+      path.join(rootDir, "scripts", "covered-code-hashes.json"),
+      "utf8",
+    ),
+  );
   const failures = [];
-  for (const rel of collectModels()) {
-    const abs = path.join(root, rel);
+  const models = collectModels(rootDir);
+  for (const rel of models) {
+    const abs = path.join(rootDir, rel);
     const cfgs = readdirSync(path.dirname(abs)).filter((f) =>
       f.endsWith(".cfg"),
     );
@@ -47,12 +95,40 @@ export function checkFreshness() {
       );
     else if (want !== sha16(abs))
       failures.push(
-        `${rel}: model changed since last TLC proof (hash ${want} != ${sha16(abs)}); re-run TLC and update hash`,
+        `${rel}: model changed since last TLC proof (hash ${want} != ${sha16(abs)}); re-run TLC, cite the green transcript in the PR, then update scripts/tla-model-hashes.json`,
+      );
+  }
+  for (const rel of COVERED_FILES) {
+    const abs = path.join(rootDir, rel);
+    if (!existsSync(abs)) {
+      failures.push(`${rel}: covered file missing on disk`);
+      continue;
+    }
+    const want = covered[rel];
+    if (!want)
+      failures.push(
+        `${rel}: missing hash entry (update scripts/covered-code-hashes.json)`,
+      );
+    else if (want !== sha16(abs))
+      failures.push(
+        `${rel}: covered file changed since recorded baseline (hash ${want} != ${sha16(abs)}); re-run the owning skill (TLC plus relevant tests), cite that run in the PR, then update scripts/covered-code-hashes.json — a hash bump alone is not TLC proof`,
       );
   }
   for (const rel of Object.keys(recorded)) {
-    if (!existsSync(path.join(root, rel)))
+    if (!existsSync(path.join(rootDir, rel)))
       failures.push(`${rel}: recorded but missing on disk`);
+    else if (!models.includes(rel))
+      failures.push(
+        `${rel}: recorded in tla-model-hashes.json but not a TLA model (covered files belong in covered-code-hashes.json)`,
+      );
+  }
+  for (const rel of Object.keys(covered)) {
+    if (!existsSync(path.join(rootDir, rel)))
+      failures.push(`${rel}: recorded but missing on disk`);
+    else if (!COVERED_FILES.includes(rel))
+      failures.push(
+        `${rel}: recorded in covered-code-hashes.json but not a covered file (TLA models belong in tla-model-hashes.json)`,
+      );
   }
   return failures;
 }
@@ -112,7 +188,7 @@ if (
     process.exit(1);
   }
   console.log(
-    `tla freshness: ${collectModels().length} models match recorded hashes`,
+    `tla freshness: ${collectModels().length} models match recorded TLC hashes; ${COVERED_FILES.length} covered files match recorded baseline (baseline is not TLC proof)`,
   );
   if (process.argv.includes("--run-tlc")) {
     const jar =

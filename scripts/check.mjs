@@ -67,6 +67,19 @@ const steps = [
     docsOnly: true,
   },
   {
+    name: "doc budget",
+    command: "node scripts/check-doc-budget.mjs",
+    docsOnly: true,
+  },
+  {
+    // find, not a ** glob: this step spawns via /bin/sh (dash on the Ubuntu
+    // runner), where ** is just * and would silently skip deeper nesting.
+    name: "scripts syntax",
+    command:
+      'for f in $(find scripts -name "*.mjs" | sort); do node --check "$f" || exit 1; done',
+    docsOnly: true,
+  },
+  {
     name: "unit tests",
     command: "pnpm exec vitest run --coverage",
     heavy: true,

@@ -31,12 +31,13 @@ describe("Lauren Tan order 1-3 gates", () => {
         encoding: "utf8",
       }),
     ).toContain("no high-confidence");
-    expect(
-      execFileSync("node", ["scripts/check-tla-freshness.mjs"], {
-        cwd: root,
-        encoding: "utf8",
-      }),
-    ).toContain("match recorded hashes");
+    const freshness = execFileSync(
+      "node",
+      ["scripts/check-tla-freshness.mjs"],
+      { cwd: root, encoding: "utf8" },
+    );
+    expect(freshness).toContain("models match recorded TLC hashes");
+    expect(freshness).toContain("covered files match recorded baseline");
   });
 
   it("TLA workflow is scheduled, not a PR gate", () => {
