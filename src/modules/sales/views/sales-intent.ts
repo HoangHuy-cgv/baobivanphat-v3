@@ -13,8 +13,11 @@ function jsonField(form: FormData, name: string, fallback: unknown): unknown {
   if (typeof raw !== "string") return fallback;
   try {
     return JSON.parse(raw);
-  } catch {
-    return fallback;
+  } catch (error) {
+    throw new Error(
+      `${name} field is not JSON: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
   }
 }
 
@@ -205,8 +208,11 @@ export const salesIntents: SalesIntentTable = {
       let payload: Record<string, unknown>;
       try {
         payload = JSON.parse(raw) as Record<string, unknown>;
-      } catch {
-        return raw;
+      } catch (error) {
+        throw new Error(
+          `payload field is not JSON: ${error instanceof Error ? error.message : String(error)}`,
+          { cause: error },
+        );
       }
       const updatedAt = form.get("updatedAt");
       if (typeof updatedAt === "string" && updatedAt !== "")

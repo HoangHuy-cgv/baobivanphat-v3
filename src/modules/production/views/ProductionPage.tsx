@@ -177,8 +177,8 @@ export default function ProductionPage() {
       const body = await readJson<{ order?: WorkOrderView }>(response);
       if (body.order !== undefined) setSelected(body.order);
       refresh();
-    } catch {
-      setError(errorText(""));
+    } catch (failure) {
+      setError(errorText(failure instanceof Error ? failure.message : ""));
     } finally {
       setPending(false);
     }
@@ -332,8 +332,12 @@ export default function ProductionPage() {
       }
       setReport(null);
       refresh();
-    } catch {
-      setReport({ ...report, pending: false, error: errorText("") });
+    } catch (failure) {
+      setReport({
+        ...report,
+        pending: false,
+        error: errorText(failure instanceof Error ? failure.message : ""),
+      });
     }
   };
 
