@@ -1354,14 +1354,19 @@ td.center {
 
 div.money-kpi.money-kpi--static {
   cursor: default;
-  background: var(--card);
-  border: 1px solid var(--border-hairline);
+  background: transparent;
+  border: none;
+  border-radius: 0;
   box-shadow: none;
+  padding: 2px 0;
 }
 
-div.money-kpi.money-kpi--static .money-kpi__label,
-div.money-kpi.money-kpi--static .money-kpi__value {
+div.money-kpi.money-kpi--static .money-kpi__label {
   color: var(--text-muted);
+}
+
+div.money-kpi.money-kpi--static .money-kpi__value {
+  color: var(--text);
 }
 
 .loading-hint {

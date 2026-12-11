@@ -113,12 +113,7 @@ export default function ShellLayout() {
                   <div key="blowing-group" className="nav__group">
                     <div className="nav__sep" aria-hidden />
                     <div className="nav__heading">
-                      <span className="nav__icon">
-                        <ScreenIcon screen="blowing" />
-                      </span>
-                      <span>
-                        {labelFor("accounting_unit", "blowing_machine")}
-                      </span>
+                      {labelFor("accounting_unit", "blowing_machine")}
                     </div>
                     <NavLink
                       to="/blowing"
