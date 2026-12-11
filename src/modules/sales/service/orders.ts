@@ -447,9 +447,9 @@ export async function readOrderPurchaseHeaders(
   for (const line of lines) {
     const group = byOrder.get(line.orderId) ?? [];
     group.push({
-      productGroup: line.productGroup as ProductGroup,
-      printType: line.printType as PrintType,
-      route: line.route as Route | null,
+      productGroup: parseProductGroup(line.productGroup),
+      printType: parsePrintType(line.printType),
+      route: parseRoute(line.route),
     });
     byOrder.set(line.orderId, group);
   }
@@ -463,7 +463,7 @@ export async function readOrderPurchaseHeaders(
     out.set(order.id, {
       id: order.id,
       brand: order.brand,
-      orderType: order.orderType as OrderType | null,
+      orderType: parseOrderType(order.orderType),
       route,
       designFileKey: order.designFileKey,
     });
