@@ -410,6 +410,7 @@ td.center {
   padding: 48px 16px;
   text-align: center;
   color: var(--text-muted);
+  white-space: normal;
 }
 
 .catalog-pagination {
@@ -1148,24 +1149,57 @@ td.center {
 @media (max-width: 900px) {
   .catalog-toolbar,
   .catalog-tabs-bar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .catalog-toolbar__actions {
-    width: 100%;
-  }
-
-  .catalog-search__input {
-    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 8px;
   }
 
   .catalog-toolbar .tabs,
   .catalog-tabs-bar .tabs {
-    flex-wrap: wrap;
-    row-gap: 8px;
+    width: 100%;
+    flex-wrap: nowrap;
     max-width: 100%;
-    overflow-x: visible;
+    overflow-x: auto;
+  }
+
+  .catalog-toolbar__actions {
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .catalog-toolbar:has(> .tabs) .catalog-toolbar__actions,
+  .catalog-tabs-bar:has(> .tabs) .catalog-toolbar__actions,
+  .catalog-toolbar:has(> .catalog-toolbar__actions + .catalog-toolbar__actions)
+    .catalog-toolbar__actions {
+    flex-wrap: nowrap;
+  }
+
+  .catalog-toolbar__actions .catalog-search {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  .catalog-toolbar__actions > .button {
+    flex-shrink: 0;
+  }
+
+  .catalog-toolbar__actions .seg-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .catalog-toolbar__actions .seg-btn {
+    flex-shrink: 0;
+  }
+
+  .catalog-search__input {
+    width: 100%;
+    min-width: 0;
   }
 
   input[type="text"],
@@ -1197,7 +1231,30 @@ td.center {
   }
 
   .catalog-section .catalog-table {
-    min-width: 720px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .catalog-section .catalog-table thead th,
+  .catalog-section .catalog-table tbody td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .catalog-section .catalog-table thead th:first-child,
+  .catalog-section .catalog-table tbody td:first-child {
+    padding-left: 0;
+  }
+
+  .catalog-section .catalog-table thead th:last-child,
+  .catalog-section .catalog-table tbody td:last-child {
+    padding-right: 0;
+  }
+
+  .catalog-section .catalog-table tbody td.catalog-table__empty {
+    padding: 32px 16px;
+    text-align: center;
+    white-space: normal;
   }
 }
 
