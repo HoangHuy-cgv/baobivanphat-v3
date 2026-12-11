@@ -47,16 +47,16 @@ The PNG/JSON originals stay in the local gitignored evidence store and are
 not committed; the inventory below was verified on disk in this fix pass
 (file exists + byte size read directly).
 
-| Case | Route | Viewport | Captured (UTC) | PNG bytes | JSON contains `Chọn ảnh` |
-|---|---|---|---|---|---|
-| before-quote-desktop | `/quotations` | 1920x1080 | 2026-12-11T15:06:11Z | 114716 | no |
-| before-quote-mobile | `/quotations` | 390x844 | 2026-12-11T15:06:35Z | 43998 | no |
-| before-money-desktop | `/money?compose=receive` | 1920x1080 | 2026-12-11T15:07:35Z | 86929 | — |
-| before-money-mobile | `/money?compose=receive` | 390x844 | 2026-12-11T15:07:51Z | 29221 | — |
-| after-quote-desktop | `/quotations` | 1920x1080 | 2026-12-11T15:16:05Z | 109093 | yes |
-| after-quote-mobile | `/quotations` | 390x844 | 2026-12-11T15:16:20Z | 37888 | yes |
-| after-money-desktop | `/money?compose=receive` | 1920x1080 | 2026-12-11T15:16:36Z | 85060 | — |
-| after-money-mobile | `/money?compose=receive` | 390x844 | 2026-12-11T15:16:53Z | 27263 | — |
+| Case                 | Route                    | Viewport  | Captured (UTC)       | PNG bytes | JSON contains `Chọn ảnh` |
+| -------------------- | ------------------------ | --------- | -------------------- | --------- | ------------------------ |
+| before-quote-desktop | `/quotations`            | 1920x1080 | 2026-12-11T15:06:11Z | 114716    | no                       |
+| before-quote-mobile  | `/quotations`            | 390x844   | 2026-12-11T15:06:35Z | 43998     | no                       |
+| before-money-desktop | `/money?compose=receive` | 1920x1080 | 2026-12-11T15:07:35Z | 86929     | —                        |
+| before-money-mobile  | `/money?compose=receive` | 390x844   | 2026-12-11T15:07:51Z | 29221     | —                        |
+| after-quote-desktop  | `/quotations`            | 1920x1080 | 2026-12-11T15:16:05Z | 109093    | yes                      |
+| after-quote-mobile   | `/quotations`            | 390x844   | 2026-12-11T15:16:20Z | 37888     | yes                      |
+| after-money-desktop  | `/money?compose=receive` | 1920x1080 | 2026-12-11T15:16:36Z | 85060     | —                        |
+| after-money-mobile   | `/money?compose=receive` | 390x844   | 2026-12-11T15:16:53Z | 27263     | —                        |
 
 After-quote JSON also contains `Gửi tính giá`, `Ghi chú xin giá`, and
 `Mô tả sản phẩm` (measured by string search in this fix pass).
