@@ -11,11 +11,7 @@ import {
 import { ScreenRefusal } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { SearchField } from "../../platform/public.ts";
-import type {
-  FinancialAccount,
-  MoneyBoard,
-  TimeSpan,
-} from "../../cash/public.ts";
+import type { FinancialAccount, TimeSpan } from "../../cash/public.ts";
 import { composeContext } from "./commands.ts";
 import { AccountsExport, AccountsTable } from "./accounts/Table.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
@@ -34,30 +30,12 @@ import {
 import {
   MONEY_TABS,
   TIME_SPAN_LABEL,
-  formatDong,
   moneyErrorLabel,
+  moneyKpiDisplayValues,
 } from "./labels.ts";
 import { moneyAction, moneyLoader } from "./post.ts";
 
 const MONEY_TIME_SPANS: readonly TimeSpan[] = ["today", "month", "all"];
-
-export function moneyKpiDisplayValues(board: MoneyBoard): {
-  cashbook: string;
-  receivable: string;
-  payable: string;
-  accounts: string;
-} {
-  const cashbookFlow = board.vouchers.reduce((sum, row) => {
-    if (row.state !== "posted") return sum;
-    return sum + (row.kind === "receive" ? row.amount : -row.amount);
-  }, 0);
-  return {
-    cashbook: formatDong(cashbookFlow),
-    receivable: formatDong(board.receivables.total),
-    payable: formatDong(board.payables.total),
-    accounts: formatDong(board.accounts.total),
-  };
-}
 
 export default function MoneyPage() {
   const desk = useLoaderData<typeof moneyLoader>();
