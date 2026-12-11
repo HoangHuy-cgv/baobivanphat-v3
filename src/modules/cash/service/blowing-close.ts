@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import type { Env } from "../../platform/public.ts";
+import { runChanges, type Env } from "../../platform/public.ts";
 import { hoChiMinhMonth } from "../model/board.ts";
 import { MoneyError, type AccountingUnit } from "../model/voucher.ts";
 import { blowingMonthClose } from "../schema.ts";
@@ -75,7 +75,7 @@ export async function insertBlowingCloseAtomic(
   now: Date = new Date(),
 ): Promise<BlowingCloseInsert> {
   const at = Math.floor(now.getTime() / 1000);
-  const result = (await env.DB.prepare(
+  const result = await env.DB.prepare(
     "insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) " +
       "select ?, rev, cst, rev - cst, " +
       "case when rev - cst >= 0 then cast(((rev - cst) + 1) / 2 as integer) " +
@@ -101,8 +101,8 @@ export async function insertBlowingCloseAtomic(
       input.month,
       input.month,
     )
-    .run()) as unknown as { meta?: { changes?: number } };
-  if (Number(result?.meta?.changes ?? 0) > 0) return "ok";
+    .run();
+  if (runChanges(result) > 0) return "ok";
   return (await readCloseRow(env, input.month)) === null ? "blocked" : "closed";
 }
 
