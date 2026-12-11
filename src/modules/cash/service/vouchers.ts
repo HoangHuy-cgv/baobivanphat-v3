@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import {
   allocateCode,
   recordChange,
+  runChanges,
   type Actor,
   type Env,
 } from "../../platform/public.ts";
@@ -278,10 +279,10 @@ export async function transitionVoucherState(
       ` and (select coalesce(sum(allocated_amount), 0) from cash_voucher_line where cash_voucher_id = ?) = ?`;
     values.push(voucherId, patch.lineCount, voucherId, patch.lineSum);
   }
-  const result = (await env.DB.prepare(sql)
+  const result = await env.DB.prepare(sql)
     .bind(...values)
-    .run()) as unknown as { meta?: { changes?: number } };
-  return Number(result?.meta?.changes ?? 0) > 0;
+    .run();
+  return runChanges(result) > 0;
 }
 
 /**
@@ -296,7 +297,7 @@ export async function insertVoucherLineGuarded(
 ): Promise<string | null> {
   const lineId = crypto.randomUUID();
   const at = Math.floor(now.getTime() / 1000);
-  const result = (await env.DB.prepare(
+  const result = await env.DB.prepare(
     "insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) " +
       "select ?, ?, ?, ?, ?, ?, ? where (select amount from cash_voucher where id = ?) >= " +
       "(select coalesce(sum(allocated_amount), 0) from cash_voucher_line where cash_voucher_id = ?) + ?",
@@ -313,8 +314,8 @@ export async function insertVoucherLineGuarded(
       voucherId,
       line.allocatedAmount,
     )
-    .run()) as unknown as { meta?: { changes?: number } };
-  return Number(result?.meta?.changes ?? 0) > 0 ? lineId : null;
+    .run();
+  return runChanges(result) > 0 ? lineId : null;
 }
 
 /** Delete one allocation line. Returns whether a row was removed. */
@@ -322,12 +323,12 @@ export async function deleteVoucherLineChecked(
   env: Env,
   lineId: string,
 ): Promise<boolean> {
-  const result = (await env.DB.prepare(
+  const result = await env.DB.prepare(
     "delete from cash_voucher_line where id = ?",
   )
     .bind(lineId)
-    .run()) as unknown as { meta?: { changes?: number } };
-  return Number(result?.meta?.changes ?? 0) > 0;
+    .run();
+  return runChanges(result) > 0;
 }
 
 /** Remove a voucher and its allocation lines (compensation for a failed post-check). */
