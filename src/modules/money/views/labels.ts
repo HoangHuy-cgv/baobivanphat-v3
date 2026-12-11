@@ -8,6 +8,7 @@ import {
   type BlowingLine,
   type FinancialAccount,
   type LedgerRow,
+  type MoneyBoard,
   type MoneyErrorCode,
   type PartnerPaymentMode,
   type PayCategory,
@@ -170,6 +171,24 @@ export function moneyErrorLabel(code: MoneyErrorCode | string): string {
 
 export function formatDong(amount: number): string {
   return `${DONG.format(amount)} đ`;
+}
+
+export function moneyKpiDisplayValues(board: MoneyBoard): {
+  cashbook: string;
+  receivable: string;
+  payable: string;
+  accounts: string;
+} {
+  const cashbookFlow = board.vouchers.reduce((sum, row) => {
+    if (row.state !== "posted") return sum;
+    return sum + (row.kind === "receive" ? row.amount : -row.amount);
+  }, 0);
+  return {
+    cashbook: formatDong(cashbookFlow),
+    receivable: formatDong(board.receivables.total),
+    payable: formatDong(board.payables.total),
+    accounts: formatDong(board.accounts.total),
+  };
 }
 
 export function stateLabel(state: VoucherState): TextOf<"cash_voucher_state"> {

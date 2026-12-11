@@ -30,8 +30,8 @@ import {
 import {
   MONEY_TABS,
   TIME_SPAN_LABEL,
-  formatDong,
   moneyErrorLabel,
+  moneyKpiDisplayValues,
 } from "./labels.ts";
 import { moneyAction, moneyLoader } from "./post.ts";
 
@@ -166,8 +166,7 @@ export default function MoneyPage() {
     );
   }
 
-  const payableHasDocs =
-    desk.board.payables.partners.length > 0 || desk.board.payables.total > 0;
+  const kpiValues = moneyKpiDisplayValues(desk.board);
 
   const cards = [
     {
@@ -175,7 +174,7 @@ export default function MoneyPage() {
       label: labelFor("money", "cashbook"),
       tone: "cashbook" as const,
       testId: "money-tab-cashbook",
-      displayValue: formatDong(desk.board.accounts.total),
+      displayValue: kpiValues.cashbook,
       valueTestId: undefined,
       ariaLabel: undefined,
     },
@@ -184,18 +183,16 @@ export default function MoneyPage() {
       label: labelFor("money", "receivable"),
       tone: "receivable" as const,
       testId: "money-tab-receivable",
-      displayValue: formatDong(desk.board.receivables.total),
+      displayValue: kpiValues.receivable,
       valueTestId: "money-total-receivable",
-      ariaLabel: `Tổng phải thu ${formatDong(desk.board.receivables.total)}`,
+      ariaLabel: `Tổng phải thu ${kpiValues.receivable}`,
     },
     {
       id: "payable" as const,
       label: labelFor("money", "payable"),
       tone: "payable" as const,
       testId: "money-tab-payable",
-      displayValue: payableHasDocs
-        ? formatDong(desk.board.payables.total)
-        : "—",
+      displayValue: kpiValues.payable,
       valueTestId: undefined,
       ariaLabel: undefined,
     },
@@ -204,7 +201,7 @@ export default function MoneyPage() {
       label: labelFor("field", "account"),
       tone: "accounts" as const,
       testId: "money-tab-accounts",
-      displayValue: formatDong(desk.board.accounts.total),
+      displayValue: kpiValues.accounts,
       valueTestId: undefined,
       ariaLabel: undefined,
     },
