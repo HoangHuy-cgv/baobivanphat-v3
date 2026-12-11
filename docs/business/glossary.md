@@ -581,6 +581,7 @@ Ledger and voucher field labels. The grid's `Đơn vị` field takes its label f
 | `field/amount`                           | Số tiền                                                          | The voucher amount field.                                                                                                                                           |
 | `field/unallocated_amount`               | Còn chưa phân bổ                                                 | The part of a posted `PT` not yet allocated to a document.                                                                                                          |
 | `field/opening_balance`                  | Số dư đầu kỳ                                                     | The stored opening balance of one cash or bank account; the account balance is the opening balance plus the recorded net ([money.md §1.4](money.md)).               |
+| `field/opening_balance_amount`           | Số dư mới                                                        | The new opening-balance amount entered in the inline editor on the accounts tab ([money.md §1.4](money.md)).                                                        |
 | `cash_category/unspecified`              | Khác                                                             | The neutral category text when a category is printed with no kind. A receipt and a payment still each carry their own `other`.                                      |
 | `action/create_receive_voucher`          | Lập phiếu thu                                                    | The button that opens the compose drawer for a `PT` receipt voucher.                                                                                                |
 | `action/create_pay_voucher`              | Tạo phiếu chi                                                    | The button that opens the compose drawer for a `PC` payment voucher.                                                                                                |
@@ -749,12 +750,13 @@ Stock screen labels:
 | `field/actual_quantity`    | Số thực tế           |
 | `field/delta`              | Chênh lệch           |
 | `field/note`               | Ghi chú kiểm kê      |
-| `field/warehouse`          | Kho                  | The warehouse a stock row or scrap sale belongs to (`van_phat` or `blowing_machine`) |
-| `field/scrap_sale`         | Bán phế liệu         | The scrap sale section and button on `/inventory`                                    |
-| `field/scrap_stock_code`   | Kiểm kho (KK)        | The paired stock-adjustment code (KK-…) on a scrap sale row                          |
-| `field/scrap_voucher_code` | Phiếu thu (PT)       | The paired receipt voucher code (PT-…) on a scrap sale row                           |
-| `field/cancel_reason`      | Lý do hủy            | The required reason for cancelling a posted document                                 |
-| `action/record_scrap_sale` | Bán phế liệu         | Records a paired scrap sale (stock deduction plus posted `PT`) on `/inventory`       |
+| `field/warehouse`          | Kho                  | The warehouse a stock row or scrap sale belongs to (`van_phat` or `blowing_machine`)        |
+| `field/scrap_sale`         | Bán phế liệu         | The scrap sale section and button on `/inventory`                                           |
+| `field/scrap_stock_code`   | Kiểm kho (KK)        | The paired stock-adjustment code (KK-…) on a scrap sale row                                 |
+| `field/scrap_voucher_code` | Phiếu thu (PT)       | The paired receipt voucher code (PT-…) on a scrap sale row                                  |
+| `field/cancel_reason`      | Lý do hủy            | The required reason for cancelling a posted document                                        |
+| `field/change_reason`      | Lý do thực hiện      | The optional reason recorded with an intentional change, such as setting an opening balance |
+| `action/record_scrap_sale` | Bán phế liệu         | Records a paired scrap sale (stock deduction plus posted `PT`) on `/inventory`              |
 | `action/stock_count`       | Kiểm kê              |
 
 ## 15. Codes and change log

@@ -195,6 +195,9 @@ export function AccountsTable({
   onOpenVoucher: (voucherId: string) => void;
 }) {
   const canSetOpening = role === "director" || role === "accountant";
+  const [editingAccount, setEditingAccount] = useState<FinancialAccount | null>(
+    null,
+  );
   const page = useTablePage(accounts.length, query);
   const visible = accounts.slice(page.start, page.start + page.pageSize);
   return (
@@ -256,7 +259,10 @@ export function AccountsTable({
               data-account={item.account}
               data-testid="money-account-row"
               aria-expanded={open}
-              onClick={() => onToggle(open ? null : item.account)}
+              onClick={() => {
+                setEditingAccount(null);
+                onToggle(open ? null : item.account);
+              }}
             >
               <td className="cell-primary" title={account}>
                 <span className="tree-caret" aria-hidden="true">
@@ -285,11 +291,27 @@ export function AccountsTable({
                 className="num"
                 data-testid={`money-opening-value-${item.account}`}
               >
-                {openingText !== null ? (
-                  <span className="cell-muted">{openingText}</span>
-                ) : (
-                  <span className="cell-faint">—</span>
-                )}
+                <span className="opening-cell-inner">
+                  {openingText !== null ? (
+                    <span className="cell-muted">{openingText}</span>
+                  ) : (
+                    <span className="cell-faint">—</span>
+                  )}
+                  {canSetOpening ? (
+                    <button
+                      type="button"
+                      className="button button--ghost opening-edit-button"
+                      data-testid={`money-opening-edit-${item.account}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setEditingAccount(item.account);
+                        if (!open) onToggle(item.account);
+                      }}
+                    >
+                      Sửa
+                    </button>
+                  ) : null}
+                </span>
               </td>
               <td className="num">
                 {balanceText !== null ? (
@@ -350,21 +372,23 @@ export function AccountsTable({
               </td>
             </tr>
           ));
-          const openingForm = canSetOpening ? (
-            <tr
-              key={`${item.account}-opening`}
-              className="catalog-table__child"
-              data-detail="opening"
-              data-testid={`money-opening-row-${item.account}`}
-            >
-              <td colSpan={6}>
-                <OpeningBalanceForm
-                  account={item.account}
-                  current={item.openingBalance}
-                />
-              </td>
-            </tr>
-          ) : null;
+          const openingForm =
+            canSetOpening && editingAccount === item.account ? (
+              <tr
+                key={`${item.account}-opening`}
+                className="catalog-table__child"
+                data-detail="opening"
+                data-testid={`money-opening-row-${item.account}`}
+              >
+                <td colSpan={6}>
+                  <OpeningBalanceForm
+                    account={item.account}
+                    current={item.openingBalance}
+                    onCancel={() => setEditingAccount(null)}
+                  />
+                </td>
+              </tr>
+            ) : null;
           return openingForm === null
             ? [parentRow, ...childRows]
             : [parentRow, ...childRows, openingForm];
@@ -384,9 +408,11 @@ export function AccountsTable({
 function OpeningBalanceForm({
   account,
   current,
+  onCancel,
 }: {
   account: FinancialAccount;
   current: number;
+  onCancel: () => void;
 }) {
   const saver = useFetcher<{ error?: string; ok?: true }>();
   const [amount, setAmount] = useState<string>(String(current));
@@ -399,12 +425,13 @@ function OpeningBalanceForm({
         ↳
       </span>
       <label>
-        {labelFor("field", "opening_balance")}
+        {labelFor("field", "opening_balance_amount")}
         <InlineField size="sm">
           <input
             type="text"
             className="inline-field__input num"
             inputMode="numeric"
+            autoComplete="off"
             data-testid={`money-opening-amount-${account}`}
             value={formatGroupedInput(amount, false)}
             onChange={(event) =>
@@ -415,14 +442,15 @@ function OpeningBalanceForm({
         </InlineField>
       </label>
       <label>
-        {labelFor("field", "cancel_reason")}
+        {labelFor("field", "change_reason")}
         <InlineField size="sm" className="opening-form__reason">
           <input
             type="text"
             className="inline-field__input"
+            autoComplete="off"
             data-testid={`money-opening-reason-${account}`}
             value={reason}
-            placeholder={labelFor("field", "cancel_reason")}
+            placeholder="VD: kiểm kê đầu năm"
             onChange={(event) => setReason(event.target.value)}
             onClick={(event) => event.stopPropagation()}
           />
@@ -448,7 +476,20 @@ function OpeningBalanceForm({
           );
         }}
       >
-        {labelFor("action", "set_opening_balance")}
+        {labelFor("action", "save")}
+      </button>
+      <button
+        type="button"
+        className="button button--secondary"
+        data-testid={`money-opening-cancel-${account}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          setAmount(String(current));
+          setReason("");
+          onCancel();
+        }}
+      >
+        {labelFor("action", "cancel")}
       </button>
       {error !== null && error !== undefined ? (
         <p
