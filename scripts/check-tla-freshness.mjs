@@ -4,8 +4,29 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const root = path.resolve(import.meta.dirname, "..");
-const HASHES = path.join(import.meta.dirname, "tla-model-hashes.json");
+const rootArg =
+  process.argv[2] && !process.argv[2].startsWith("--")
+    ? process.argv[2]
+    : undefined;
+const root = path.resolve(rootArg ?? path.join(import.meta.dirname, ".."));
+export const COVERED_FILES = [
+  "docs/business/flow.md",
+  "docs/business/money.md",
+  "docs/business/supply.md",
+  "src/modules/money/service/blowing-close.ts",
+  "src/modules/money/service/refund-credit.ts",
+  "src/modules/money/service/refunds.ts",
+  "src/modules/money/service/voucher-lifecycle.ts",
+  "src/modules/money/service/voucher-posted-allocation.ts",
+  "src/modules/production/service/close.ts",
+  "src/modules/production/service/orders.ts",
+  "src/modules/production/service/stages.ts",
+  "src/modules/sales/model/delivery.ts",
+  "src/modules/sales/model/order.ts",
+  "src/modules/sales/service/cancel.ts",
+  "src/modules/sales/service/deliveries.ts",
+  "src/modules/supply/service/stock.ts",
+];
 const DIRS = [
   ".agents/skills/cash-voucher-invariants",
   ".agents/skills/order-production-delivery-invariants/model",
@@ -18,10 +39,11 @@ function sha16(file) {
     .slice(0, 16);
 }
 
-export function collectModels() {
+export function collectModels(rootDir = root) {
   const models = [];
   for (const dir of DIRS) {
-    const abs = path.join(root, dir);
+    const abs = path.join(rootDir, dir);
+    if (!existsSync(abs)) continue;
     for (const f of readdirSync(abs)
       .filter((x) => x.endsWith(".tla"))
       .sort()) {
@@ -31,11 +53,21 @@ export function collectModels() {
   return models;
 }
 
-export function checkFreshness() {
-  const recorded = JSON.parse(readFileSync(HASHES, "utf8"));
+export function collectCoveredFiles() {
+  return [...COVERED_FILES];
+}
+
+export function checkFreshness(rootDir = root) {
+  const recorded = JSON.parse(
+    readFileSync(
+      path.join(rootDir, "scripts", "tla-model-hashes.json"),
+      "utf8",
+    ),
+  );
   const failures = [];
-  for (const rel of collectModels()) {
-    const abs = path.join(root, rel);
+  const models = collectModels(rootDir);
+  for (const rel of models) {
+    const abs = path.join(rootDir, rel);
     const cfgs = readdirSync(path.dirname(abs)).filter((f) =>
       f.endsWith(".cfg"),
     );
@@ -50,9 +82,28 @@ export function checkFreshness() {
         `${rel}: model changed since last TLC proof (hash ${want} != ${sha16(abs)}); re-run TLC and update hash`,
       );
   }
+  for (const rel of COVERED_FILES) {
+    const abs = path.join(rootDir, rel);
+    if (!existsSync(abs)) {
+      failures.push(`${rel}: covered file missing on disk`);
+      continue;
+    }
+    const want = recorded[rel];
+    if (!want)
+      failures.push(
+        `${rel}: missing hash entry (update scripts/tla-model-hashes.json)`,
+      );
+    else if (want !== sha16(abs))
+      failures.push(
+        `${rel}: covered file changed since last TLC proof (hash ${want} != ${sha16(abs)}); re-run the owning skill/TLC and update scripts/tla-model-hashes.json only after re-verification`,
+      );
+  }
+  const expected = new Set([...models, ...COVERED_FILES]);
   for (const rel of Object.keys(recorded)) {
-    if (!existsSync(path.join(root, rel)))
+    if (!existsSync(path.join(rootDir, rel)))
       failures.push(`${rel}: recorded but missing on disk`);
+    else if (!expected.has(rel))
+      failures.push(`${rel}: recorded but not a TLA model or covered file`);
   }
   return failures;
 }
@@ -112,7 +163,7 @@ if (
     process.exit(1);
   }
   console.log(
-    `tla freshness: ${collectModels().length} models match recorded hashes`,
+    `tla freshness: ${collectModels().length + COVERED_FILES.length} files match recorded hashes`,
   );
   if (process.argv.includes("--run-tlc")) {
     const jar =
