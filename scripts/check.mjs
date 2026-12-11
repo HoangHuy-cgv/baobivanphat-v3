@@ -72,9 +72,11 @@ const steps = [
     docsOnly: true,
   },
   {
+    // find, not a ** glob: this step spawns via /bin/sh (dash on the Ubuntu
+    // runner), where ** is just * and would silently skip deeper nesting.
     name: "scripts syntax",
     command:
-      'for f in scripts/*.mjs scripts/**/*.mjs; do node --check "$f" || exit 1; done',
+      'for f in $(find scripts -name "*.mjs" | sort); do node --check "$f" || exit 1; done',
     docsOnly: true,
   },
   {

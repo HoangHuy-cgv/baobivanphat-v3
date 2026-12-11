@@ -3,21 +3,5 @@
   ".agents/skills/cash-voucher-invariants/CashVoucherLifecycle.tla": "7e55b6349a958d98",
   ".agents/skills/cash-voucher-invariants/CashVoucherRefund.tla": "04cdca503cd85737",
   ".agents/skills/cash-voucher-invariants/CashVoucherRefundDirect.tla": "a9184278c71f08d9",
-  ".agents/skills/order-production-delivery-invariants/model/OrderProductionDelivery.tla": "886fec19a23bbb7b",
-  "docs/business/flow.md": "ea240e44e50bc9c7",
-  "docs/business/money.md": "710a552f56965b28",
-  "docs/business/supply.md": "a778b165a8e7558f",
-  "src/modules/money/service/blowing-close.ts": "2bcfa563be231ae8",
-  "src/modules/money/service/refund-credit.ts": "8df6aec638b37db6",
-  "src/modules/money/service/refunds.ts": "dd7f9c2562f6141e",
-  "src/modules/money/service/voucher-lifecycle.ts": "45aff037d5df24fa",
-  "src/modules/money/service/voucher-posted-allocation.ts": "ab3499007407367c",
-  "src/modules/production/service/close.ts": "00605c954c305bcc",
-  "src/modules/production/service/orders.ts": "cf5f20ca0da5ce9b",
-  "src/modules/production/service/stages.ts": "f9537f2ed6e87147",
-  "src/modules/sales/model/delivery.ts": "590408f4174ffe9e",
-  "src/modules/sales/model/order.ts": "8ad853b9214cd9b7",
-  "src/modules/sales/service/cancel.ts": "a65fb91cbb11eec0",
-  "src/modules/sales/service/deliveries.ts": "00737efc368de855",
-  "src/modules/supply/service/stock.ts": "11af87b7b3f36a05"
+  ".agents/skills/order-production-delivery-invariants/model/OrderProductionDelivery.tla": "886fec19a23bbb7b"
 }

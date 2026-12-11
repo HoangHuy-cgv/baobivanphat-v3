@@ -59,7 +59,11 @@ function writeFixtureFile(fixtureRoot: string, rel: string, text: string) {
 }
 
 function fixtureRoot(
-  mutate?: (dir: string, hashes: Record<string, string>) => void,
+  mutate?: (
+    dir: string,
+    modelHashes: Record<string, string>,
+    coveredHashes: Record<string, string>,
+  ) => void,
 ): string {
   const dir = mkdtempSync(path.join(os.tmpdir(), "check-tla-freshness-"));
   fixtures.push(dir);
@@ -71,14 +75,21 @@ function fixtureRoot(
     const cfg = rel.replace(/\.tla$/, ".cfg");
     writeFixtureFile(dir, cfg, "SPECIFICATION Spec\n");
   }
-  const hashes: Record<string, string> = {};
-  for (const rel of [...MODELS, ...COVERED_FILES].sort())
-    hashes[rel] = sha16(path.join(dir, rel));
-  mutate?.(dir, hashes);
+  const modelHashes: Record<string, string> = {};
+  for (const rel of MODELS) modelHashes[rel] = sha16(path.join(dir, rel));
+  const coveredHashes: Record<string, string> = {};
+  for (const rel of COVERED_FILES)
+    coveredHashes[rel] = sha16(path.join(dir, rel));
+  mutate?.(dir, modelHashes, coveredHashes);
   writeFixtureFile(
     dir,
     "scripts/tla-model-hashes.json",
-    `${JSON.stringify(hashes, null, 2)}\n`,
+    `${JSON.stringify(modelHashes, null, 2)}\n`,
+  );
+  writeFixtureFile(
+    dir,
+    "scripts/covered-code-hashes.json",
+    `${JSON.stringify(coveredHashes, null, 2)}\n`,
   );
   return dir;
 }
@@ -94,11 +105,13 @@ function run(fixture?: string) {
 describe("check-tla-freshness fixtures", () => {
   it("passes when models and covered files match recorded hashes", () => {
     const result = run(fixtureRoot());
-    expect(result.stdout).toContain("match recorded hashes");
+    expect(result.stdout).toContain("models match recorded TLC hashes");
+    expect(result.stdout).toContain("covered files match recorded baseline");
+    expect(result.stdout).toContain("baseline is not TLC proof");
     expect(result.status).toBe(0);
   });
 
-  it("fails when a covered service file changes after the proof", () => {
+  it("fails when a covered service file changes after the baseline", () => {
     const dir = fixtureRoot();
     writeFixtureFile(
       dir,
@@ -111,7 +124,7 @@ describe("check-tla-freshness fixtures", () => {
     expect(result.stderr).toContain("covered file changed");
   });
 
-  it("fails when a covered business doc changes after the proof", () => {
+  it("fails when a covered business doc changes after the baseline", () => {
     const dir = fixtureRoot();
     writeFixtureFile(dir, "docs/business/money.md", "changed rule\n");
     const result = run(dir);
@@ -121,8 +134,8 @@ describe("check-tla-freshness fixtures", () => {
   });
 
   it("fails when a covered file has no hash entry", () => {
-    const dir = fixtureRoot((_dir, hashes) => {
-      delete hashes["src/modules/supply/service/stock.ts"];
+    const dir = fixtureRoot((_dir, _modelHashes, coveredHashes) => {
+      delete coveredHashes["src/modules/supply/service/stock.ts"];
     });
     const result = run(dir);
     expect(result.status).toBe(1);
@@ -152,18 +165,30 @@ describe("check-tla-freshness fixtures", () => {
 });
 
 describe("check-tla-freshness live repo", () => {
-  it("records hashes for every model and covered file", () => {
+  it("records hashes for every model and covered file, split by meaning", () => {
     const recorded: Record<string, string> = JSON.parse(
       readFileSync(path.join(root, "scripts", "tla-model-hashes.json"), "utf8"),
     );
-    for (const rel of COVERED_FILES)
+    const covered: Record<string, string> = JSON.parse(
+      readFileSync(
+        path.join(root, "scripts", "covered-code-hashes.json"),
+        "utf8",
+      ),
+    );
+    for (const rel of MODELS) {
       expect(recorded[rel]).toMatch(/^[0-9a-f]{16}$/);
-    for (const rel of MODELS) expect(recorded[rel]).toMatch(/^[0-9a-f]{16}$/);
+      expect(covered[rel]).toBeUndefined();
+    }
+    for (const rel of COVERED_FILES) {
+      expect(covered[rel]).toMatch(/^[0-9a-f]{16}$/);
+      expect(recorded[rel]).toBeUndefined();
+    }
   });
 
   it("passes on the real tree", () => {
     const result = run();
-    expect(result.stdout).toContain("match recorded hashes");
+    expect(result.stdout).toContain("models match recorded TLC hashes");
+    expect(result.stdout).toContain("covered files match recorded baseline");
     expect(result.status).toBe(0);
   });
 });

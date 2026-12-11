@@ -86,18 +86,18 @@ describe("check-doc-budget fixtures", () => {
     expect(result.stderr).toContain("8192");
   });
 
-  it("fails when the verify SKILL exceeds 20480 B", () => {
+  it("fails when the verify SKILL exceeds 17408 B", () => {
     const dir = fixtureRoot((fixture) => {
       writeFixtureFile(
         fixture,
         ".agents/skills/verify-baobivanphat-v3/SKILL.md",
-        "x".repeat(20481),
+        "x".repeat(17409),
       );
     });
     const result = run(dir);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("verify-baobivanphat-v3/SKILL.md");
-    expect(result.stderr).toContain("20480");
+    expect(result.stderr).toContain("17408");
   });
 
   it("fails when the features aggregate exceeds 80000 B", () => {
@@ -130,7 +130,7 @@ describe("check-doc-budget live repo", () => {
     const result = run();
     expect(result.stdout).toContain("doc-budget:");
     expect(result.stdout).toContain("8192");
-    expect(result.stdout).toContain("20480");
+    expect(result.stdout).toContain("17408");
     expect(result.stdout).toContain("80000");
     expect(result.status).toBe(0);
   });
@@ -139,7 +139,8 @@ describe("check-doc-budget live repo", () => {
     const check = readFileSync(path.join(root, "scripts", "check.mjs"), "utf8");
     expect(check).toContain("node scripts/check-doc-budget.mjs");
     expect(check).toContain("node --check");
-    expect(check).toContain("scripts/**/*.mjs");
+    expect(check).toContain('find scripts -name "*.mjs"');
+    expect(check).not.toContain("scripts/**/*.mjs");
     expect(check).toContain("node scripts/check-tla-freshness.mjs");
   });
 });

@@ -68,11 +68,12 @@ of the above plus `pnpm check:fast` before opening a PR.
 ## Synced revisions
 
 Stale `1dbd51e` pin removed: the per-file commit table drifted. Current
-freshness truth is `scripts/tla-model-hashes.json`, enforced by
-`node scripts/check-tla-freshness.mjs` (hashes the `*.tla` models only).
-Extending that check to the covered service and docs files named in the
-tables above is PR-B work; until then, re-run this skill after touching
-any of them.
+freshness truth is enforced by `node scripts/check-tla-freshness.mjs`,
+in two files with two meanings: `scripts/tla-model-hashes.json` (the
+`*.tla` models only — bump it only with a green TLC transcript cited in
+the PR) and `scripts/covered-code-hashes.json` (drift baseline for the
+covered service and docs files named in the tables above — a baseline
+bump alone is not TLC proof; re-run this skill and cite the run).
 
 ## Reading a result with /statechart
 

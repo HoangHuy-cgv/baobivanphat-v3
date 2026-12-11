@@ -4,13 +4,17 @@ import path from "node:path";
 // Doc-size budgets keep the index, the verify skill, and the feature map
 // scannable: prose grows into pointers, not restated mechanisms.
 // Run: node scripts/check-doc-budget.mjs [repo-root].
+// Limits recalibrated after PR-A (#453, b7f10052) shrank the verify skill
+// from 19346 B to 16668 B: 17408 B (17 KiB) locks that shrink instead of
+// re-allowing the pre-A size. AGENTS.md (7158 B post-A vs 7156 B pre-A) and
+// the features aggregate (72367 B, unchanged by PR-A) kept their limits.
 
 const root = path.resolve(
   process.argv[2] ?? path.join(import.meta.dirname, ".."),
 );
 
 const AGENTS_LIMIT = 8192;
-const VERIFY_SKILL_LIMIT = 20480;
+const VERIFY_SKILL_LIMIT = 17408;
 const FEATURES_LIMIT = 80000;
 const FEATURES_EXCLUDED = new Set(["glossary.md", "flow.md"]);
 
