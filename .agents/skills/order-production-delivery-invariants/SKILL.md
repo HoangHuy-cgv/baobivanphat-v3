@@ -56,12 +56,9 @@ bash scripts/run-tlc.sh v1-<Invariant>  # one counterexample class, current code
 bash scripts/run-tlc.sh v2-<Invariant>  # same class re-verified on the fix
 ```
 
-`FIXED = FALSE` selects the current discrete steps (split batches, unconditional
-claims, read-then-write checks); `FIXED = TRUE` selects the hardened design (one
-atomic batch per operation, claims and guards re-evaluated inside the batch,
-atomic increments, no-negative-stock enforcement). `pMode` branches both designs:
-`credit` delivers partial output while the work order runs, `prepaid` holds every
-delivery until the work order is `done`. TLC must report
+`FIXED` and `pMode` semantics are owned by
+`model/OrderProductionDelivery.tla` and the service code in the scope
+table above; this skill does not restate them. TLC must report
 `Model checking completed. No error has been found.` with `0 states left on queue`
 and zero warnings.
 
@@ -77,27 +74,12 @@ and zero warnings.
 
 ## Synced revisions
 
-Verification ran against `1dbd51e`; `deliveries.ts` was hardened after
-that (`4165d80`: credit per-line accessories unified across board, draft,
-and confirm, cancelled-photo message, replace-vs-cancel race test) with the
-TLA model untouched, and the unit suites re-verified green. Every other
-covered file below is at `1dbd51e`; re-run this skill after touching any of
-them.
-
-| File                                               | Commit    |
-| :------------------------------------------------- | :-------- |
-| `model/OrderProductionDelivery.tla`                | `1dbd51e` |
-| `model/v1-*.cfg`, `model/v2-*.cfg`                 | `1dbd51e` |
-| `src/modules/sales/model/order.ts`                 | `1dbd51e` |
-| `src/modules/sales/model/delivery.ts`              | `1dbd51e` |
-| `src/modules/sales/service/deliveries.ts`          | `4165d80` |
-| `src/modules/sales/service/order-view.ts`          | `1dbd51e` |
-| `src/modules/sales/service/cancel.ts`              | `1dbd51e` |
-| `src/modules/production/service/orders.ts`         | `1dbd51e` |
-| `src/modules/production/service/stages.ts`         | `1dbd51e` |
-| `src/modules/production/service/close.ts`          | `1dbd51e` |
-| `src/modules/supply/service/stock.ts`              | `1dbd51e` |
-| `docs/business/flow.md`, `docs/business/supply.md` | `1dbd51e` |
+Stale `1dbd51e`/`4165d80` pins removed: the per-file commit table
+drifted. Current freshness truth is `scripts/tla-model-hashes.json`,
+enforced by `node scripts/check-tla-freshness.mjs` (hashes the `*.tla`
+models only). Extending that check to the covered service and docs
+files named in the scope table above is PR-B work; until then, re-run
+this skill after touching any of them.
 
 ## Reading a result with /statechart
 

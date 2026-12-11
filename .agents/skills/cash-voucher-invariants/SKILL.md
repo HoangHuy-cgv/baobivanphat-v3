@@ -30,24 +30,15 @@ proves nothing.
 
 ## Mechanisms the code uses
 
-- Approve and cancel are one atomic `UPDATE ... WHERE state IN (...) AND
-month-open AND line-fingerprint` (`transitionVoucherState` in
-  `src/modules/cash/service/vouchers.ts`). Losers get `409 concurrent_edit`.
-- Refund create and target-cap allocation are check, insert, recheck, and
-  compensate on failure (`deleteVoucherRecord`, `deleteVoucherLineChecked`).
-  The last checker to run always sees the full set, so the quiescent state
-  honors every cap even though two writers can briefly exceed it.
-- Allocation against the voucher amount is one atomic guarded
-  `INSERT ... SELECT ... WHERE` (`insertVoucherLineGuarded`), so receipt
-  lines feeding `orderPaid` and Gate 1 never transiently exceed the amount.
-- Month close is one atomic `INSERT ... SELECT` that recomputes revenue and
-  cost from the tables at insert time and lands only with no close row and no
-  open drafts in the month (`insertBlowingCloseAtomic`), followed by a
-  TypeScript cross-check against `summarizeBlowing` that deletes the row and
-  fails loud on disagreement.
-- The SQL month `strftime('%Y-%m', datetime(created_at, 'unixepoch',
-'+7 hours'))` equals `hoChiMinhMonth` (ICT is fixed UTC+7); the `computes
-the ICT close month` test pins this over boundary instants.
+The service SQL owns the mechanisms; this skill does not restate them.
+Authoritative implementations: `transitionVoucherState`,
+`insertVoucherLineGuarded`, `deleteVoucherLineChecked`, and
+`deleteVoucherRecord` in `src/modules/cash/service/vouchers.ts`, and
+`insertBlowingCloseAtomic` in `src/modules/cash/service/blowing-close.ts`
+(reached via `voucher-lifecycle.ts`, `voucher-posted-allocation.ts`,
+`refunds.ts`, and `blowing-close.ts` under `src/modules/money/service/`).
+The `computes the ICT close month` test pins the SQL month against
+`hoChiMinhMonth`.
 
 ## Run it
 
@@ -76,21 +67,12 @@ of the above plus `pnpm check:fast` before opening a PR.
 
 ## Synced revisions
 
-Verification ran against `1dbd51e`. Every covered file below is at that
-commit; re-run this skill after touching any of them.
-
-| File                                                     | Commit    |
-| :------------------------------------------------------- | :-------- |
-| `CashVoucherRefund.tla`                                  | `1dbd51e` |
-| `CashVoucherRefundDirect.tla`                            | `1dbd51e` |
-| `CashVoucherAllocate.tla`                                | `1dbd51e` |
-| `CashVoucherLifecycle.tla`                               | `1dbd51e` |
-| `src/modules/money/service/refunds.ts`                   | `1dbd51e` |
-| `src/modules/money/service/voucher-lifecycle.ts`         | `1dbd51e` |
-| `src/modules/money/service/refund-credit.ts`             | `1dbd51e` |
-| `src/modules/money/service/voucher-posted-allocation.ts` | `1dbd51e` |
-| `src/modules/money/service/blowing-close.ts`             | `1dbd51e` |
-| `docs/business/money.md`                                 | `1dbd51e` |
+Stale `1dbd51e` pin removed: the per-file commit table drifted. Current
+freshness truth is `scripts/tla-model-hashes.json`, enforced by
+`node scripts/check-tla-freshness.mjs` (hashes the `*.tla` models only).
+Extending that check to the covered service and docs files named in the
+tables above is PR-B work; until then, re-run this skill after touching
+any of them.
 
 ## Reading a result with /statechart
 
