@@ -4,7 +4,7 @@ import { readScreenMe, ScreenRefusal } from "../../access/public.ts";
 import { apiFetch, readJson } from "../../platform/public.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { QuotationFrame } from "./QuotationFrame.tsx";
-import { salesAction, type SalesActionData } from "./sales-action.ts";
+import { salesAction } from "./sales-action.ts";
 import type {
   OptionCustomer,
   OptionProduct,
@@ -51,8 +51,8 @@ export async function quotationLoader(): Promise<QuotationData | Response> {
 }
 
 export default function QuotationPage() {
-  const data = useLoaderData() as QuotationData;
-  const actionData = useActionData() as SalesActionData | undefined;
+  const data = useLoaderData<typeof quotationLoader>();
+  const actionData = useActionData<typeof salesAction>();
   if (!data.allowed) return <ScreenRefusal screen="quotations" />;
   return (
     <QuotationFrame

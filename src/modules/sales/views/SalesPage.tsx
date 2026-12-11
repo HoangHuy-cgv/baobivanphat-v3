@@ -13,7 +13,7 @@ import {
 } from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
 import { SalesFrame } from "./SalesFrame.tsx";
-import { salesAction, type SalesActionData } from "./sales-action.ts";
+import { salesAction } from "./sales-action.ts";
 import type {
   OptionCustomer,
   OptionProduct,
@@ -92,8 +92,8 @@ export async function salesLoader({
 }
 
 export default function SalesPage() {
-  const data = useLoaderData() as SalesData;
-  const actionData = useActionData() as SalesActionData | undefined;
+  const data = useLoaderData<typeof salesLoader>();
+  const actionData = useActionData<typeof salesAction>();
   if (!data.allowed) return <ScreenRefusal screen="sales" />;
   return (
     <SalesFrame
