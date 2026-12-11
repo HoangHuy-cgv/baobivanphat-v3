@@ -40,11 +40,11 @@
   --surface-disabled: rgba(0, 0, 0, 0.2);
 
   --font: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
-  --text-xs: 12px;
-  --text-sm: 12px;
+  --text-xs: 13px;
+  --text-sm: 13px;
   --text-compact: 13px;
   --text-base: 14px;
-  --text-md: 15px;
+  --text-md: 14px;
   --text-lg: 18px;
   --text-xl: 20px;
   --weight-regular: 400;
@@ -638,7 +638,7 @@ td.center {
 
 .drawer-section__title {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-compact);
   font-weight: var(--weight-semibold);
   color: var(--text-muted);
 }
@@ -992,7 +992,7 @@ td.center {
   height: 21px;
   min-height: 21px;
   padding: 0 8px;
-  font-size: var(--text-xs);
+  font-size: var(--text-compact);
   line-height: 19px;
   white-space: nowrap;
   vertical-align: middle;
@@ -1061,7 +1061,7 @@ td.center {
 }
 
 .pdf-preview-toolbar__meta {
-  font-size: var(--text-xs);
+  font-size: var(--text-compact);
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
