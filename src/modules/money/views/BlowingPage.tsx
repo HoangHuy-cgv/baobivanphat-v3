@@ -473,19 +473,19 @@ export default function BlowingPage({
           role="region"
           aria-label={labelFor("screen", "blowing")}
         >
-          <div className="money-kpi money-kpi--static" data-tone="receivable">
+          <div className="money-kpi money-kpi--static">
             <span className="money-kpi__label">Doanh thu</span>
             <span className="money-kpi__value">
               {formatDong(resolved.totals.revenue)}
             </span>
           </div>
-          <div className="money-kpi money-kpi--static" data-tone="payable">
+          <div className="money-kpi money-kpi--static">
             <span className="money-kpi__label">Chi phí</span>
             <span className="money-kpi__value">
               {formatDong(resolved.totals.expense)}
             </span>
           </div>
-          <div className="money-kpi money-kpi--static" data-tone="cashbook">
+          <div className="money-kpi money-kpi--static">
             <span className="money-kpi__label">
               {labelFor("accounting_unit", "unit_result")}
             </span>
@@ -493,7 +493,7 @@ export default function BlowingPage({
               {formatDong(resolved.totals.result)}
             </span>
           </div>
-          <div className="money-kpi money-kpi--static" data-tone="accounts">
+          <div className="money-kpi money-kpi--static">
             <span className="money-kpi__label">
               {labelFor("accounting_unit", "blowing_fund")}
             </span>
