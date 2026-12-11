@@ -1,5 +1,8 @@
 import type { Env } from "../../platform/public.ts";
-import { prepareChangeStatement } from "../../platform/public.ts";
+import {
+  prepareChangeStatement,
+  runBatchChanges,
+} from "../../platform/public.ts";
 import { listMaterials } from "../../catalog/public.ts";
 import {
   guardedStockLedgerStatement,
@@ -18,7 +21,6 @@ import {
 } from "../model/production.ts";
 import { isOneOf } from "../model/record.ts";
 import {
-  batchChanges,
   loadContext,
   workOrderMovement,
   type ProductionContext,
@@ -146,7 +148,7 @@ export function addStageOutput(
             )
           : [];
       const now = new Date();
-      const results = (await env.DB.batch([
+      const results = await env.DB.batch([
         env.DB.prepare(
           "update work_order_stage set output_micros = output_micros + ?, updated_at = ? where id = ? and done_at is null",
         ).bind(quantityMicros, seconds, stage.id),
@@ -175,8 +177,8 @@ export function addStageOutput(
               ),
             ]
           : []),
-      ])) as readonly { meta?: { changes?: unknown } }[];
-      if (batchChanges(results, 0) !== 1) {
+      ]);
+      if (runBatchChanges(results, 0) !== 1) {
         throw new ProductionError(
           "stage_done",
           "a closed stage is not reported again",
@@ -286,7 +288,7 @@ export function correctStageOutput(
       };
       const corrected = await (async () => {
         try {
-          return (await env.DB.batch([
+          return await env.DB.batch([
             ...ledger,
             ...(stage.stage === terminal && delta !== 0
               ? [
@@ -313,7 +315,7 @@ export function correctStageOutput(
               "update work_order_stage set output_micros = ?, updated_at = ? where id = ? and output_micros = ? " +
                 "and exists (select 1 from work_order where id = ? and state <> 'cancel')",
             ).bind(next, seconds, stage.id, prior, id),
-          ])) as readonly { meta?: { changes?: unknown } }[];
+          ]);
         } catch (error) {
           if (isLedgerGuardAbort(error)) {
             throw new ProductionError(
@@ -324,7 +326,7 @@ export function correctStageOutput(
           throw error;
         }
       })();
-      if (Number(corrected?.[corrected.length - 1]?.meta?.changes ?? 0) !== 1) {
+      if (runBatchChanges(corrected, corrected.length - 1) !== 1) {
         const fresh = await loadContext(env, id);
         if (fresh.order.state === "cancel") {
           throw new ProductionError(
@@ -455,10 +457,8 @@ export function completeStage(
           "update work_order set state = 'in_progress', updated_at = ? where id = ? and state = 'ready'",
         ).bind(seconds, id),
       );
-      const completed = (await env.DB.batch(statements)) as readonly {
-        meta?: { changes?: unknown };
-      }[];
-      if (batchChanges(completed, scrap.quantityMicros > 0 ? 1 : 0) !== 1) {
+      const completed = await env.DB.batch(statements);
+      if (runBatchChanges(completed, scrap.quantityMicros > 0 ? 1 : 0) !== 1) {
         throw new ProductionError(
           "stage_done",
           "a closed stage is not reported again",

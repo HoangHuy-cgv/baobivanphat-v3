@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import {
   allocateCode,
   recordChange,
+  runChanges,
   tryClaimIdempotencyKey,
   type Actor,
   type Env,
@@ -228,13 +229,13 @@ async function postReceipt(
     }
   }
   const at = Math.floor(now.getTime() / 1000);
-  const claim = (await env.DB.prepare(
+  const claim = await env.DB.prepare(
     "update receipt set state = 'receipt_done', posted_by = ?, posted_at = ?, updated_at = ? " +
       "where id = ? and state = 'receipt_draft'",
   )
     .bind(postedBy, at, at, entry.id)
-    .run()) as unknown as { meta?: { changes?: unknown } };
-  if (Number(claim?.meta?.changes ?? 0) !== 1) {
+    .run();
+  if (runChanges(claim) !== 1) {
     throw new SupplyError(
       "invalid_receipt_state",
       `${entry.code} is already posted`,

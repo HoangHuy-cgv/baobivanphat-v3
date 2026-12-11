@@ -1,6 +1,10 @@
 import type { Env } from "../../platform/public.ts";
 import { staleEditResponse } from "../../platform/public.ts";
-import { allocateCode, listChanges } from "../../platform/public.ts";
+import {
+  allocateCode,
+  listChanges,
+  runBatchChanges,
+} from "../../platform/public.ts";
 import {
   listMaterials,
   readBomLines,
@@ -36,7 +40,6 @@ import {
 import { closeOrderPlan, closeProducedMicros } from "./close.ts";
 import {
   assertIssueCovered,
-  batchChanges,
   guardedIssueStatement,
   loadContext,
   workOrderMovement,
@@ -525,9 +528,9 @@ export function approveWorkOrder(
           lineId: line.id,
         }),
       );
-      let results: readonly { meta?: { changes?: unknown } }[] | undefined;
+      let results: readonly unknown[] | undefined;
       try {
-        results = (await env.DB.batch([
+        results = await env.DB.batch([
           ...movements.map((movement) =>
             guardedStockLedgerStatement(
               env,
@@ -557,7 +560,7 @@ export function approveWorkOrder(
           env.DB.prepare(
             "update work_order set state = 'ready', approved_at = ?, updated_at = ? where id = ? and state = 'draft'",
           ).bind(seconds, seconds, id),
-        ])) as readonly { meta?: { changes?: unknown } }[];
+        ]);
       } catch (error) {
         if (isLedgerGuardAbort(error)) {
           throw new ProductionError(
@@ -568,7 +571,10 @@ export function approveWorkOrder(
         throw error;
       }
       if (
-        batchChanges(results, movements.length + context.materials.length) !== 1
+        runBatchChanges(
+          results,
+          movements.length + context.materials.length,
+        ) !== 1
       ) {
         throw new ProductionError(
           "invalid_work_order_state",
@@ -653,7 +659,7 @@ export function issueMaterial(
       const guard = workOrderStateGuard(id, ["ready", "in_progress"]);
       const seconds = Math.floor(now.getTime() / 1000);
       try {
-        const issued = (await env.DB.batch([
+        const issued = await env.DB.batch([
           guardedStockLedgerStatement(
             env,
             session.employeeId,
@@ -676,8 +682,8 @@ export function issueMaterial(
             },
             guard,
           ),
-        ])) as readonly { meta?: { changes?: unknown } }[];
-        if (batchChanges(issued, 1) !== 1) {
+        ]);
+        if (runBatchChanges(issued, 1) !== 1) {
           throw new ProductionError(
             "invalid_work_order_state",
             "a supplementary issue posts on a ready or running order",
@@ -744,7 +750,7 @@ export function closeWorkOrder(
           params: [id],
         },
       });
-      const results = (await env.DB.batch([
+      const results = await env.DB.batch([
         ...plan.movements.map((movement) =>
           guardedStockLedgerStatement(
             env,
@@ -756,9 +762,9 @@ export function closeWorkOrder(
           ),
         ),
         ...plan.statements,
-      ])) as readonly { meta?: { changes?: unknown } }[];
+      ]);
       if (
-        batchChanges(results, plan.movements.length + plan.claimIndex) !== 1
+        runBatchChanges(results, plan.movements.length + plan.claimIndex) !== 1
       ) {
         throw new ProductionError(
           "invalid_work_order_state",
@@ -816,7 +822,7 @@ export function cancelWorkOrder(
           params: [id, id],
         },
       });
-      const cancelled = (await env.DB.batch([
+      const cancelled = await env.DB.batch([
         ...plan.movements.map((movement) =>
           guardedStockLedgerStatement(
             env,
@@ -828,9 +834,10 @@ export function cancelWorkOrder(
           ),
         ),
         ...plan.statements,
-      ])) as readonly { meta?: { changes?: unknown } }[];
+      ]);
       if (
-        batchChanges(cancelled, plan.movements.length + plan.claimIndex) !== 1
+        runBatchChanges(cancelled, plan.movements.length + plan.claimIndex) !==
+        1
       ) {
         throw new ProductionError(
           "work_order_has_output",
