@@ -97,6 +97,7 @@ export const LABELS = {
     sign_in: "Đăng nhập",
     sign_out: "Đăng xuất",
     stock_count: "Kiểm kê",
+    submit_quotation: "Gửi tính giá",
     transfer_voucher: "Chuyển quỹ",
     unlock: "Mở khóa",
     unlock_locked_account: "Mở khoá tài khoản",
