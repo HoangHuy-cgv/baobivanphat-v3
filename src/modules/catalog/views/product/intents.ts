@@ -51,11 +51,14 @@ function updateProductPayload(form: FormData): string {
 }
 
 function bomPayload(form: FormData): string {
-  let lines: unknown = [];
+  let lines: unknown;
   try {
     lines = JSON.parse(String(form.get("bom") ?? "[]"));
-  } catch {
-    lines = [];
+  } catch (error) {
+    throw new Error(
+      `bom field is not JSON: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
   }
   return JSON.stringify({ lines });
 }

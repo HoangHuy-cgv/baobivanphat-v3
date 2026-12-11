@@ -114,8 +114,10 @@ function parseBrandsJson(value: string): string[] {
     return Array.isArray(parsed)
       ? parsed.filter((brand): brand is string => typeof brand === "string")
       : [];
-  } catch {
-    return [];
+  } catch (error) {
+    throw new Error(`a partner brands column is not JSON: ${value}`, {
+      cause: error,
+    });
   }
 }
 

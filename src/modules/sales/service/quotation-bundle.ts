@@ -26,8 +26,10 @@ export function parseJsonSpec(raw: string): Record<string, unknown> {
     const parsed: unknown = JSON.parse(raw);
     if (Array.isArray(parsed)) return {};
     return jsonRecord(parsed) ?? {};
-  } catch {
-    return {};
+  } catch (error) {
+    throw new Error(`a quotation line spec is not JSON: ${raw}`, {
+      cause: error,
+    });
   }
 }
 
