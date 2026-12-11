@@ -30,6 +30,7 @@ import {
   type RoleActions,
 } from "../model/partner.ts";
 import { partner } from "../schema.ts";
+import { updatedAtOf } from "./products.ts";
 import {
   allowed,
   forbidden,
@@ -274,12 +275,7 @@ export async function updatePartnerMaster(
     const actions = actionsFor(session);
     const before = snapshotOf(current);
     const raw = await readJson(request);
-    const stale = staleEditResponse(
-      typeof raw === "object" && raw !== null
-        ? (raw as Record<string, unknown>).updatedAt
-        : undefined,
-      current.updatedAt,
-    );
+    const stale = staleEditResponse(updatedAtOf(raw), current.updatedAt);
     if (stale) return stale;
     const resolvedRaw = resolvePartnerPatchRaw(raw, before, actions);
     const input = parsePartnerInput(resolvedRaw);

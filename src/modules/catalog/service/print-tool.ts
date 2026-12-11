@@ -19,6 +19,7 @@ import {
   type PrintToolRow,
 } from "../model/print-tool.ts";
 import { partner, printTool } from "../schema.ts";
+import { updatedAtOf } from "./products.ts";
 import {
   forbidden,
   json,
@@ -154,12 +155,7 @@ export async function updatePrintToolMaster(
   if (!current) return json({ error: "print_tool_not_found" }, 404);
   try {
     const raw = await readJson(request);
-    const stale = staleEditResponse(
-      typeof raw === "object" && raw !== null
-        ? (raw as Record<string, unknown>).updatedAt
-        : undefined,
-      current.updatedAt,
-    );
+    const stale = staleEditResponse(updatedAtOf(raw), current.updatedAt);
     if (stale) return stale;
     const input = parsePrintToolEditInput(raw, toRow(current));
     if (
