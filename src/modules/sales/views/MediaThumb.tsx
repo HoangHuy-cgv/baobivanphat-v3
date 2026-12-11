@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
 import {
@@ -90,6 +90,7 @@ export function MediaThumb({
   onDesignChange?: (key: string) => void;
 }) {
   const [loadError, setLoadError] = useState(false);
+  const fileInputId = useId();
   const { uploading, uploadError, handleFile } = useDesignUpload((key) =>
     onDesignChange?.(key),
   );
@@ -187,6 +188,8 @@ export function MediaThumb({
     <div className="quote-media-upload">
       <input
         type="file"
+        id={fileInputId}
+        className="quote-media-file-input"
         accept="image/png,image/jpeg,image/webp,application/pdf"
         aria-label="Tải file thiết kế"
         data-testid="design-file-upload"
@@ -197,6 +200,13 @@ export function MediaThumb({
           event.target.value = "";
         }}
       />
+      <label
+        htmlFor={fileInputId}
+        className="quote-media-pick"
+        aria-disabled={uploading ? true : undefined}
+      >
+        {labelFor("action", "choose_photo")}
+      </label>
       {uploading ? <LoadingHint /> : null}
       {uploadError === null ? null : (
         <span className="strip strip--danger" role="alert">

@@ -566,8 +566,8 @@ export function QuotationFormDrawer({
               className="quote-title-input quote-new-name-input"
               placeholder={
                 draft.lines.length > 0
-                  ? "Tên mẫu in tiếp theo (vd: Túi hủ tiếu)..."
-                  : "Mô tả sản phẩm / dùng để làm gì (vd: Túi bún bò khô, thực phẩm sấy)..."
+                  ? "Tên mẫu in tiếp theo…"
+                  : "Mô tả sản phẩm…"
               }
               value={draft.primaryName}
               onChange={(event) =>
@@ -793,7 +793,9 @@ export function QuotationFormDrawer({
           className="button button--primary"
           disabled={!canSubmit}
         >
-          {mode === "edit" ? "Lưu thay đổi" : "Gửi tính giá →"}
+          {mode === "edit"
+            ? labelFor("action", "save")
+            : labelFor("action", "submit_quotation")}
         </button>
       </div>
     </Form>

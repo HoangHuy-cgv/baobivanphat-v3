@@ -366,15 +366,20 @@
 .money-chip-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 6px;
+  gap: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  clip-path: inset(0 round var(--radius-md));
 }
 
 .money-chip {
-  height: 34px;
-  padding: 0 10px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-hairline);
-  background: var(--canvas);
+  min-height: 34px;
+  height: auto;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--text-faint);
   font-family: var(--font);
   font-size: var(--text-compact);
@@ -382,59 +387,69 @@
   cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--easing),
-    border-color var(--duration-fast) var(--easing),
-    color var(--duration-fast) var(--easing),
-    box-shadow var(--duration-fast) var(--easing);
-  white-space: nowrap;
+    color var(--duration-fast) var(--easing);
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 0;
+  box-shadow: inset -1px 0 0 var(--border-hairline);
+}
+
+.money-chip:last-child {
+  box-shadow: none;
+}
+
+.money-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 .money-chip:hover:not(:disabled) {
   background: var(--hover);
   color: var(--text);
-  border-color: var(--border);
 }
 
 .money-chip[aria-pressed="true"] {
   background: var(--primary);
   color: var(--primary-fg);
-  border-color: var(--primary);
   font-weight: var(--weight-semibold);
 }
 
 .money-chip[data-tone="receive"][aria-pressed="true"] {
   background: var(--primary);
   color: var(--primary-fg);
-  border-color: var(--primary);
 }
 
 .money-chip[data-tone="pay"][aria-pressed="true"] {
   background: var(--danger);
   color: var(--canvas);
-  border-color: var(--danger);
 }
 
 .money-chip[data-tone="transfer"][aria-pressed="true"] {
   background: var(--primary);
   color: var(--primary-fg);
-  border-color: var(--primary);
 }
 
 .money-cat-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  clip-path: inset(0 round var(--radius-md));
 }
 
 .money-cat-chip {
-  height: 32px;
-  padding: 0 9px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-hairline);
-  background: var(--canvas);
+  min-height: 36px;
+  height: auto;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--text-muted);
   font-family: var(--font);
   font-size: var(--text-sm);
@@ -445,13 +460,23 @@
   justify-content: flex-start;
   gap: 6px;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
+  line-height: 1.3;
+  box-shadow: inset -1px -1px 0 var(--border-hairline);
   transition:
     background-color var(--duration-fast) var(--easing),
-    border-color var(--duration-fast) var(--easing),
-    color var(--duration-fast) var(--easing),
-    box-shadow var(--duration-fast) var(--easing);
+    color var(--duration-fast) var(--easing);
+}
+
+.money-cat-chip:last-child {
+  box-shadow: none;
+}
+
+.money-cat-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 .money-cat-chip__code {
@@ -468,26 +493,23 @@
 
 .money-cat-chip__label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  overflow-wrap: break-word;
 }
 
 .money-cat-chip:hover {
   background: var(--hover);
   color: var(--text);
-  border-color: var(--border);
 }
 
 .money-cat-chip[data-tone="receive"][aria-pressed="true"] {
   background: rgba(37, 99, 235, 0.12);
-  border-color: var(--primary);
   color: var(--primary-text);
   font-weight: var(--weight-semibold);
 }
 
 .money-cat-chip[data-tone="pay"][aria-pressed="true"] {
   background: var(--danger-wash);
-  border-color: var(--danger);
   color: var(--danger);
   font-weight: var(--weight-semibold);
 }
