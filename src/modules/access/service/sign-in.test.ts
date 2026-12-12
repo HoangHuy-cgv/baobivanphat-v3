@@ -37,6 +37,7 @@ vi.mock("../../platform/public.ts", async () => {
   };
 });
 
+import { normalizePhone } from "./attempt.ts";
 import { signIn } from "./sign-in.ts";
 
 const PHONE = "0901000003";
@@ -130,6 +131,22 @@ describe("phone sign-in lockout", () => {
     expect(statuses.filter((status) => status === 401)).toHaveLength(5);
     expect(statuses.filter((status) => status === 423)).toHaveLength(5);
     expect(holders.verifies).toBe(5);
+  });
+
+  it("a formatting variant of a locked number is still locked", async () => {
+    for (let index = 0; index < 5; index += 1) {
+      expect((await attempt(PHONE, "wrong-password")).status).toBe(401);
+    }
+    expect((await attempt("+84 901 000 003", PASSWORD)).status).toBe(423);
+    expect((await attempt("0901 000 003", PASSWORD)).status).toBe(423);
+    expect((await attempt("84901000003", PASSWORD)).status).toBe(423);
+  });
+
+  it("normalizes formatting variants to one phone identity", () => {
+    expect(normalizePhone("+84 901-000-003")).toBe(PHONE);
+    expect(normalizePhone("84901000003")).toBe(PHONE);
+    expect(normalizePhone("0901 000 003")).toBe(PHONE);
+    expect(normalizePhone(PHONE)).toBe(PHONE);
   });
 
   it("a successful sign-in resets the failure run", async () => {

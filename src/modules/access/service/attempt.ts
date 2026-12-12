@@ -23,6 +23,20 @@ export function lockoutCutoff(now: Date = new Date()): Date {
   return new Date(now.getTime() - LOCKOUT_WINDOW_MS);
 }
 
+/**
+ * Canonical phone identity for lockout keys, employee lookup and attempt
+ * records: separators are removed and the +84/84 country prefix becomes the
+ * domestic trunk 0, so formatting variants of one number share one lock.
+ */
+export function normalizePhone(raw: string): string {
+  const stripped = raw.replace(/[\s.\-()]/g, "");
+  if (stripped.startsWith("+84")) return `0${stripped.slice(3)}`;
+  if (stripped.startsWith("84") && stripped.length === 11) {
+    return `0${stripped.slice(2)}`;
+  }
+  return stripped;
+}
+
 export function accessDb(env: Env) {
   return drizzle(env.DB, { schema: { employee, signInAttempt } });
 }
@@ -33,7 +47,7 @@ export async function isPhoneLocked(env: Env, phone: string): Promise<boolean> {
     .from(signInAttempt)
     .where(
       and(
-        eq(signInAttempt.phone, phone),
+        eq(signInAttempt.phone, normalizePhone(phone)),
         gte(signInAttempt.attemptedAt, lockoutCutoff()),
       ),
     )
@@ -61,6 +75,7 @@ export async function reserveSignInAttempt(
   employeeId: string | null,
   now: Date = new Date(),
 ): Promise<SignInReservation> {
+  const phoneKey = normalizePhone(phone);
   const nowSeconds = Math.floor(now.getTime() / 1000);
   const cutoffSeconds = Math.floor(lockoutCutoff(now).getTime() / 1000);
   const result = await env.DB.prepare(
@@ -72,12 +87,12 @@ export async function reserveSignInAttempt(
       "where phone = ? and outcome in ('success', 'unlock')), 0)) < ?",
   )
     .bind(
-      phone,
+      phoneKey,
       employeeId,
       nowSeconds,
-      phone,
+      phoneKey,
       cutoffSeconds,
-      phone,
+      phoneKey,
       LOCKOUT_THRESHOLD,
     )
     .run();

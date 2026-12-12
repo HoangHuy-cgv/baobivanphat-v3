@@ -24,6 +24,7 @@ import {
   type Role,
 } from "../model/roles.ts";
 import { employee } from "../schema.ts";
+import { normalizePhone } from "./attempt.ts";
 import { resolveEmployeeSession } from "./session.ts";
 
 const TEMP_PASSWORD_ALPHABET =
@@ -103,7 +104,7 @@ function parsePhone(input: unknown): string | null {
   const raw = readText(input, "phone");
   if (raw === null) return null;
   const phone = raw.trim();
-  return phone === "" ? null : phone;
+  return phone === "" ? null : normalizePhone(phone);
 }
 
 function parseRole(input: unknown): { role: Role } | { error: string } {

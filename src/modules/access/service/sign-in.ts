@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 
 import type { Env } from "../../platform/public.ts";
 import { handleAuth, jsonResponse } from "../../platform/public.ts";
@@ -7,6 +7,7 @@ import type { Outcome } from "../model/lockout.ts";
 import { employee, signInAttempt } from "../schema.ts";
 import {
   accessDb,
+  normalizePhone,
   reserveSignInAttempt,
   setAttemptOutcome,
 } from "./attempt.ts";
@@ -46,19 +47,25 @@ export async function signIn(env: Env, request: Request): Promise<Response> {
   const credentials = readCredentials(parsed);
   if (!credentials) return jsonError(400, "bad_request");
   const { phoneNumber } = credentials;
+  const phone = normalizePhone(phoneNumber);
   const db = accessDb(env);
   const matched = await db
-    .select({ id: employee.id, status: employee.status, role: employee.role })
+    .select({
+      id: employee.id,
+      userId: employee.userId,
+      status: employee.status,
+      role: employee.role,
+    })
     .from(employee)
-    .where(eq(employee.phone, phoneNumber))
+    .where(inArray(employee.phone, [phoneNumber, phone]))
     .get();
   const reservation = await reserveSignInAttempt(
     env,
-    phoneNumber,
+    phone,
     matched?.id ?? null,
   );
   if (!reservation.reserved) {
-    await recordAttempt(db, phoneNumber, null, "account_locked");
+    await recordAttempt(db, phone, null, "account_locked");
     return jsonError(423, "account_locked");
   }
   const attemptId = reservation.attemptId;

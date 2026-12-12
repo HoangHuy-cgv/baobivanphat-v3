@@ -114,6 +114,22 @@ describe("unlock audit", () => {
     ]);
   });
 
+  it("unlocks a locked phone addressed by a formatting variant", async () => {
+    lockPhone(db, "0901000010");
+    signIn("user-director");
+    const response = await unlockAccount(env, request("+84 901 000 010"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ unlocked: true });
+    expect(auditRows(db)).toEqual([
+      {
+        entityId: "target",
+        field: "lockout",
+        before: "locked",
+        after: "unlocked",
+      },
+    ]);
+  });
+
   it("writes no change_log row when the phone is not locked", async () => {
     signIn("user-director");
     const response = await unlockAccount(env, request("0901000010"));
