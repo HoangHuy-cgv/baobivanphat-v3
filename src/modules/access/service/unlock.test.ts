@@ -39,10 +39,11 @@ function insertEmployee(
 }
 
 function lockPhone(db: DatabaseSync, phone: string): void {
+  const nowSeconds = Math.floor(Date.now() / 1000);
   for (let attempt = 0; attempt < 5; attempt += 1) {
     db.exec(
       "insert into sign_in_attempt (phone, employee_id, outcome, attempted_at) values (" +
-        `'${phone}', null, 'wrong_password', 0)`,
+        `'${phone}', null, 'wrong_password', ${nowSeconds})`,
     );
   }
 }

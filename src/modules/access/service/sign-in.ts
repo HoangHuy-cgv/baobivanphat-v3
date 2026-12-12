@@ -5,7 +5,11 @@ import { handleAuth, jsonResponse } from "../../platform/public.ts";
 import { isFactoryRole } from "../model/roles.ts";
 import type { Outcome } from "../model/lockout.ts";
 import { employee, signInAttempt } from "../schema.ts";
-import { accessDb, isPhoneLocked } from "./attempt.ts";
+import {
+  accessDb,
+  reserveSignInAttempt,
+  setAttemptOutcome,
+} from "./attempt.ts";
 
 async function recordAttempt(
   db: ReturnType<typeof accessDb>,
@@ -43,28 +47,33 @@ export async function signIn(env: Env, request: Request): Promise<Response> {
   if (!credentials) return jsonError(400, "bad_request");
   const { phoneNumber } = credentials;
   const db = accessDb(env);
-  if (await isPhoneLocked(env, phoneNumber)) {
-    await recordAttempt(db, phoneNumber, null, "account_locked");
-    return jsonError(423, "account_locked");
-  }
   const matched = await db
     .select({ id: employee.id, status: employee.status, role: employee.role })
     .from(employee)
     .where(eq(employee.phone, phoneNumber))
     .get();
+  const reservation = await reserveSignInAttempt(
+    env,
+    phoneNumber,
+    matched?.id ?? null,
+  );
+  if (!reservation.reserved) {
+    await recordAttempt(db, phoneNumber, null, "account_locked");
+    return jsonError(423, "account_locked");
+  }
+  const attemptId = reservation.attemptId;
   if (matched && matched.status !== "active") {
-    await recordAttempt(db, phoneNumber, matched.id, "inactive_refused");
+    await setAttemptOutcome(env, attemptId, "inactive_refused");
     return jsonError(403, "inactive_employee");
   }
   if (matched && isFactoryRole(matched.role)) {
+    await setAttemptOutcome(env, attemptId, "inactive_refused");
     return jsonError(403, "no_permission");
   }
   const response = await handleAuth(env, request);
-  const employeeId = matched?.id ?? null;
   if (response.status === 200) {
-    await recordAttempt(db, phoneNumber, employeeId, "success");
+    await setAttemptOutcome(env, attemptId, "success");
     return response;
   }
-  await recordAttempt(db, phoneNumber, employeeId, "wrong_password");
   return jsonError(401, "wrong_credentials");
 }
