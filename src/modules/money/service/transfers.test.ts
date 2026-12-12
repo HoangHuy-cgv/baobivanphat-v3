@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
-import { hoChiMinhMonth } from "../../cash/public.ts";
+import {
+  cancelTransferRecord,
+  createTransferRecord,
+  hoChiMinhMonth,
+} from "../../cash/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 
 const holders = vi.hoisted(() => ({
@@ -161,5 +165,48 @@ describe("money transfer service", () => {
     expect(
       db.prepare("select count(*) as total from cash_transfer").get(),
     ).toEqual({ total: 1 });
+  });
+
+  it("stale concurrent cancel fails cleanly and logs one reversal (X-42b68cc856)", async () => {
+    signIn("accountant");
+    const actor = holders.session!.actor;
+    const created = await createTransferRecord(
+      env,
+      actor,
+      {
+        fromAccount: "cash",
+        toAccount: "sacom",
+        unit: "van_phat",
+        amount: 100_000,
+        note: null,
+        createdBy: holders.session!.employeeId,
+      },
+      new Date(),
+    );
+    const results = await Promise.allSettled([
+      cancelTransferRecord(env, actor, created.id, "posted", "huy lan 1"),
+      cancelTransferRecord(env, actor, created.id, "posted", "huy lan 2"),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+    const rejected = results.find((r) => r.status === "rejected");
+    expect(rejected?.status).toBe("rejected");
+    if (rejected?.status === "rejected") {
+      expect(rejected.reason).toMatchObject({
+        code: "invalid_voucher_state",
+      });
+    }
+    const logs = db
+      .prepare(
+        "select before, after from change_log where entity = 'cash_transfer' and entity_id = ? and after = 'cancel'",
+      )
+      .all(created.id);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toEqual({ before: "posted", after: "cancel" });
+    expect(
+      db
+        .prepare("select state from cash_transfer where id = ?")
+        .get(created.id),
+    ).toEqual({ state: "cancel" });
   });
 });
