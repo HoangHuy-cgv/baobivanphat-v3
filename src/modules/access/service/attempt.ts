@@ -57,8 +57,7 @@ export async function isPhoneLocked(env: Env, phone: string): Promise<boolean> {
 }
 
 export type SignInReservation =
-  | { reserved: true; attemptId: number }
-  | { reserved: false };
+  { reserved: true; attemptId: number } | { reserved: false };
 
 /**
  * Atomically claims one sign-in guess slot for the phone: a single

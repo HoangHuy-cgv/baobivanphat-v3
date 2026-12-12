@@ -546,13 +546,13 @@ describe("employee master", () => {
     );
     expect(selfOffboard.status).toBe(403);
     const director = db
-      .prepare(
-        "select role, status from employee where id = 'director'",
-      )
+      .prepare("select role, status from employee where id = 'director'")
       .get() as { role: string; status: string };
     expect(director.role).toBe("director");
     expect(director.status).toBe("active");
-    expect(count(db, "employee", "where phone in ('0901000041', '0901000042')")).toBe(0);
+    expect(
+      count(db, "employee", "where phone in ('0901000041', '0901000042')"),
+    ).toBe(0);
   });
 
   it("the director can still hire with a temporary password, promote and offboard", async () => {

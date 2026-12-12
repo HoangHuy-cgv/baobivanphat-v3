@@ -916,6 +916,7 @@ Vietnamese, like every other screen label.
 | `refusal/wrong_credentials`      | Sai số điện thoại hoặc mật khẩu          |
 | `refusal/account_locked`         | Tài khoản đã bị khoá                     |
 | `refusal/no_permission`          | Không có quyền                           |
+| `refusal/not_found`              | Không tìm thấy                           |
 | `action/change_password`         | Đổi mật khẩu                             |
 | `field/current_password`         | Mật khẩu hiện tại                        |
 | `field/new_password`             | Mật khẩu mới                             |

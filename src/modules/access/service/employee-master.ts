@@ -65,7 +65,11 @@ function dbFor(env: Env) {
 async function actorRole(env: Env, request: Request) {
   const session = await resolveEmployeeSession(env, request);
   return session
-    ? { actor: session.actor, role: session.role, employeeId: session.employeeId }
+    ? {
+        actor: session.actor,
+        role: session.role,
+        employeeId: session.employeeId,
+      }
     : null;
 }
 
