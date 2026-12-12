@@ -19,6 +19,7 @@ export type CatalogActionData = {
   error?: string;
   code?: string;
   tempPassword?: string;
+  passwordReset?: boolean;
   partnerStatus?: PartnerRow["status"];
   priceRefused?: boolean;
   history?: ChangeRecord[];
@@ -30,6 +31,7 @@ type ActionReply = {
   unlocked?: boolean;
   priceRefused?: boolean;
   tempPassword?: string;
+  passwordReset?: boolean;
   partner?: { id: string; code: string; status: PartnerRow["status"] } | null;
   material?: { id: string; code: string } | null;
   product?: { id: string; code: string } | null;
@@ -103,6 +105,7 @@ export async function catalogAction({
     ...(result?.tempPassword === undefined
       ? {}
       : { tempPassword: result.tempPassword }),
+    ...(result?.passwordReset === true ? { passwordReset: true } : {}),
     ...(result?.partner === undefined || result.partner === null
       ? {}
       : { partnerStatus: result.partner.status }),

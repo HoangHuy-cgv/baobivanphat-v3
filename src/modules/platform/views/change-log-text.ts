@@ -53,6 +53,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   order_type: labelFor("field", "order_type"),
   pack_kg: labelFor("field", "pack_kg"),
   partner_id: labelFor("entity", "partner"),
+  password_reset: labelFor("action", "reset_password"),
   pause: labelFor("job_card_state", "paused"),
   payment_mode: labelFor("field", "payment_mode"),
   pending_plate_fee: labelFor("field", "pending_plate_fee"),
@@ -250,6 +251,9 @@ export function changeValueText(
   if (field === "lockout") {
     if (value === "locked") return EMPLOYEE_STATUS_TABLE["locked"] ?? value;
     return labelFor("action", "unlock");
+  }
+  if (field === "password_reset") {
+    return labelFor("action", "reset_password");
   }
   if (field === "invoiced") {
     return INVOICE_TABLE[value === "true" ? "issued" : "not_issued"] ?? value;

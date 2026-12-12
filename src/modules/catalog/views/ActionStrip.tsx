@@ -21,6 +21,37 @@ export function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
       </p>
     );
   }
+  if (
+    actionData.passwordReset === true &&
+    actionData.tempPassword !== undefined
+  ) {
+    const tempPassword = actionData.tempPassword;
+    return (
+      <p
+        className="strip strip--success"
+        role="status"
+        data-testid="password-reset-result"
+      >
+        {EMPLOYEE_LABEL.password_reset_done}:{" "}
+        <code className="code" data-testid="temp-password">
+          {tempPassword}
+        </code>{" "}
+        <button
+          type="button"
+          className="button button--secondary table-action-btn"
+          data-testid="copy-temp-password"
+          onClick={() => {
+            void navigator.clipboard
+              ?.writeText(tempPassword)
+              .catch(() => undefined);
+          }}
+        >
+          {EMPLOYEE_LABEL.copy_password}
+        </button>{" "}
+        <span>{EMPLOYEE_LABEL.password_reset_first_sign_in}</span>
+      </p>
+    );
+  }
   if (actionData.status >= 200 && actionData.status < 300) {
     return (
       <>

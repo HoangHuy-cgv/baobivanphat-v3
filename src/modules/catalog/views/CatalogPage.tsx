@@ -346,6 +346,7 @@ export default function CatalogPage() {
             query={query}
             canEdit={actions.includes("change_employee_role")}
             canUnlock={canUnlock}
+            canResetPassword={actions.includes("reset_employee_password")}
           />
         )}
         <ChangeLog history={actionData?.history} />

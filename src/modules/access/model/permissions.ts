@@ -271,6 +271,10 @@ export const ACTION_MATRIX = {
     allow: ["director", "workshop_manager", "accountant"],
     scoped: [],
   },
+  reset_employee_password: {
+    allow: ["director"],
+    scoped: [],
+  },
 } as const;
 
 export type ActionCode = keyof typeof ACTION_MATRIX;

@@ -35,6 +35,9 @@ describe("history field labels", () => {
       "Tệp thiết kế",
     );
     expect(changeFieldLabel("lockout", "employee")).toBe("Khóa tài khoản");
+    expect(changeFieldLabel("password_reset", "employee")).toBe(
+      "Đặt lại mật khẩu",
+    );
   });
 
   it("leaves unknown fields untouched", () => {
@@ -78,6 +81,9 @@ describe("history values", () => {
     expect(changeValueText("role", "director", "employee")).toBe("Giám đốc");
     expect(changeValueText("lockout", "locked", "employee")).toBe("Bị khóa");
     expect(changeValueText("lockout", "unlocked", "employee")).toBe("Mở khóa");
+    expect(changeValueText("password_reset", "reset", "employee")).toBe(
+      "Đặt lại mật khẩu",
+    );
   });
 
   it("renders commercial codes", () => {

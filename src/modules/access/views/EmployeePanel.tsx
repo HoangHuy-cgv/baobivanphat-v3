@@ -13,6 +13,7 @@ export function EmployeePanel({
   pagination,
   onSelect,
   canUnlock,
+  canResetPassword,
 }: {
   employees: readonly EmployeeWithLockout[];
   total: number;
@@ -21,6 +22,7 @@ export function EmployeePanel({
   pagination: ReactNode;
   onSelect: (employee: EmployeeWithLockout) => void;
   canUnlock: boolean;
+  canResetPassword: boolean;
 }) {
   return (
     <section className="catalog-section" data-testid="unlock-section">
@@ -105,9 +107,32 @@ export function EmployeePanel({
                     {EMPLOYEE_LABEL.unlock}
                   </button>
                 </Form>
-              ) : (
+              ) : null}
+              {canResetPassword && employee.status === "active" ? (
+                <Form
+                  method="post"
+                  style={{ display: "inline" }}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <input type="hidden" name="intent" value="reset_password" />
+                  <input type="hidden" name="id" value={employee.id} />
+                  <button
+                    type="submit"
+                    className="button button--secondary table-action-btn"
+                    aria-label={EMPLOYEE_LABEL.reset_password}
+                    title={EMPLOYEE_LABEL.reset_password}
+                    data-testid="reset-employee-password"
+                  >
+                    {EMPLOYEE_LABEL.reset_password}
+                  </button>
+                </Form>
+              ) : null}
+              {!(
+                (employee.isLocked && canUnlock) ||
+                (canResetPassword && employee.status === "active")
+              ) ? (
                 <span className="cell-faint">—</span>
-              )}
+              ) : null}
             </td>
           </tr>
         ))}

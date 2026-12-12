@@ -37,6 +37,13 @@ export const EMPLOYEE_LABEL = {
   unlock_locked_account: labelFor("action", "unlock_locked_account"),
   unlock_done: labelFor("refusal", "unlock_done"),
   unlock_not_locked: labelFor("refusal", "unlock_not_locked"),
+  reset_password: labelFor("action", "reset_password"),
+  copy_password: labelFor("action", "copy_password"),
+  password_reset_done: labelFor("refusal", "password_reset_done"),
+  password_reset_first_sign_in: labelFor(
+    "refusal",
+    "password_reset_first_sign_in",
+  ),
   create_employee: labelFor("action", "create_employee"),
   temp_password: labelFor("field", "temp_password"),
   employee_name: labelFor("field", "employee_name"),

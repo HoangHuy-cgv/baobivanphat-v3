@@ -414,6 +414,46 @@ describe("catalog route data functions", () => {
     vi.unstubAllGlobals();
   });
 
+  it("threads the reset temp password from the reset response into the action data", async () => {
+    const calls = stubFetch((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/access/employees/target/reset-password") {
+        return json(
+          {
+            employee: { id: "target", code: "NV-00010" },
+            tempPassword: "K7mQ9xR2pT4w",
+            passwordReset: true,
+          },
+          200,
+        );
+      }
+      return json({ history: [] });
+    });
+    const form = new FormData();
+    form.set("intent", "reset_password");
+    form.set("id", "target");
+    const result = await catalogAction({
+      request: new Request("http://localhost:5173/catalog", {
+        method: "POST",
+        body: form,
+      }),
+      params: {},
+      context: {},
+    } as never);
+    expect(pathOf(calls[0])).toBe(
+      "/api/access/employees/target/reset-password",
+    );
+    expect(calls[0]?.method).toBe("POST");
+    expect(result).toEqual({
+      status: 200,
+      code: "NV-00010",
+      tempPassword: "K7mQ9xR2pT4w",
+      passwordReset: true,
+      history: [],
+    });
+    vi.unstubAllGlobals();
+  });
+
   it("posts the unlock intent to the access route and reports done", async () => {
     const calls = stubFetch(() => json({ unlocked: true }));
     const result = await catalogAction({
