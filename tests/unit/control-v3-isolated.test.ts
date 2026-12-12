@@ -7,7 +7,10 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { assertExpectations } from "../../scripts/control-v3/browser.mjs";
+import {
+  assertExpectations,
+  reach,
+} from "../../scripts/control-v3/browser.mjs";
 import {
   ControlError,
   parseArgs,
@@ -205,6 +208,30 @@ describe("empty-state guard", () => {
         "Không có quyền\nChưa có dữ liệu",
       ),
     ).toThrow(/Không có quyền/);
+  });
+});
+
+describe("reach under event-loop block", () => {
+  it("stays reachable when the event loop is blocked right after each call starts", async () => {
+    const baseUrl = await startMockServer((req, res) => {
+      if (req.url === "/api/access/me") {
+        res.writeHead(401, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "unauthorized" }));
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const pending = reach(baseUrl);
+      const until = Date.now() + 1200;
+      while (Date.now() < until) {}
+      await expect(pending).resolves.toEqual({
+        reachable: true,
+        status: 401,
+      });
+    }
   });
 });
 

@@ -1,5 +1,4 @@
 import { existsSync, mkdirSync } from "node:fs";
-import net from "node:net";
 import path from "node:path";
 
 import { ControlError, DEFAULT_PHONE } from "./cli.mjs";
@@ -17,32 +16,8 @@ export function setBaseUrl(next) {
   return baseUrl;
 }
 
-function portOf(url) {
-  const parsed = new URL(url);
-  if (parsed.port !== "") return Number(parsed.port);
-  return parsed.protocol === "https:" ? 443 : 80;
-}
-
-function probe(host, port) {
-  return new Promise((resolve) => {
-    const socket = net.connect(port, host);
-    socket.once("connect", () => {
-      socket.end();
-      resolve(true);
-    });
-    socket.once("error", () => resolve(false));
-    socket.setTimeout(1000, () => {
-      socket.destroy();
-      resolve(false);
-    });
-  });
-}
-
 export async function reach(targetUrl = baseUrl) {
   const normalized = String(targetUrl).replace(/\/+$/, "");
-  if (!(await probe(new URL(normalized).hostname, portOf(normalized)))) {
-    return { reachable: false, status: null };
-  }
   try {
     const response = await fetch(`${normalized}/api/access/me`, {
       redirect: "manual",
