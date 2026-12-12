@@ -9,6 +9,7 @@ import {
 } from "./fixture.ts";
 
 const ACCOUNTANT_PHONE = "0901000002";
+const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
 
 type HireResult = {
@@ -86,14 +87,12 @@ test(
     expect(created.status()).toBe(201);
     const createdBody = (await created.json()) as {
       employee: { id: string; code: string };
-      tempPassword: string;
+      tempPassword?: string;
     };
     expect(createdBody.employee.code).toMatch(/^NV-\d{5}$/);
     expect(createdBody.employee.code).toBe(expectedCode);
-    expect(createdBody.tempPassword.length).toBeGreaterThanOrEqual(10);
-    await expect(accountant.getByTestId("temp-password")).toContainText(
-      createdBody.tempPassword,
-    );
+    expect(createdBody.tempPassword).toBeUndefined();
+    await expect(accountant.getByTestId("temp-password")).toHaveCount(0);
     const hireId = createdBody.employee.id;
     console.log(
       `hire: ${created.status()} ${createdBody.employee.code} ${hireName}`,
@@ -181,14 +180,20 @@ test(
     console.log("offboard: 200, row reads Đã ngưng");
 
     const refusedSignIn = await request.post("/api/auth/sign-in/phone-number", {
-      data: { phoneNumber: hirePhone, password: createdBody.tempPassword },
+      data: { phoneNumber: hirePhone, password: "wrong-password" },
     });
-    expect(refusedSignIn.status()).toBe(403);
-    expect(await refusedSignIn.json()).toEqual({ error: "inactive_employee" });
-    console.log("offboarded sign-in: 403 inactive_employee");
+    expect(refusedSignIn.status()).toBe(401);
+    expect(await refusedSignIn.json()).toEqual({
+      error: "wrong_credentials",
+      message: "Số điện thoại hoặc mật khẩu không đúng",
+    });
+    console.log("offboarded sign-in: 401 generic credential error");
 
+    const directorContext = await browser.newContext();
+    const director = await directorContext.newPage();
+    await establishSession(director, DIRECTOR_PHONE);
     const secondPhone = `0903${String(Date.now()).slice(-6)}`;
-    const second = await postEmployee(accountant, {
+    const second = await postEmployee(director, {
       name: "Thợ mới",
       phone: secondPhone,
       role: "warehouse",
@@ -206,6 +211,7 @@ test(
 
     await resetFixture(request);
     await accountantContext.close();
+    await directorContext.close();
     await salesContext.close();
   },
 );

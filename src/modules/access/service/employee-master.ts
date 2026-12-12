@@ -17,11 +17,14 @@ import { can, type ActionCode } from "../model/permissions.ts";
 import { parseEmployeeStatus, type EmployeeStatus } from "../model/employee.ts";
 import {
   ASSIGNABLE_ROLES,
+  isFactoryRole,
   parseEmployeeRoleCode,
+  ROLE_RANK,
   type EmployeeRole,
   type Role,
 } from "../model/roles.ts";
 import { employee } from "../schema.ts";
+import { normalizePhone } from "./attempt.ts";
 import { resolveEmployeeSession } from "./session.ts";
 
 const TEMP_PASSWORD_ALPHABET =
@@ -61,7 +64,17 @@ function dbFor(env: Env) {
 
 async function actorRole(env: Env, request: Request) {
   const session = await resolveEmployeeSession(env, request);
-  return session ? { actor: session.actor, role: session.role } : null;
+  return session
+    ? {
+        actor: session.actor,
+        role: session.role,
+        employeeId: session.employeeId,
+      }
+    : null;
+}
+
+function rankOf(role: EmployeeRole): number {
+  return isFactoryRole(role) ? ROLE_RANK.warehouse + 1 : ROLE_RANK[role];
 }
 
 function toRow(row: typeof employee.$inferSelect): EmployeeRow {
@@ -95,7 +108,7 @@ function parsePhone(input: unknown): string | null {
   const raw = readText(input, "phone");
   if (raw === null) return null;
   const phone = raw.trim();
-  return phone === "" ? null : phone;
+  return phone === "" ? null : normalizePhone(phone);
 }
 
 function parseRole(input: unknown): { role: Role } | { error: string } {
@@ -155,6 +168,8 @@ export async function createEmployeeMaster(
   if (phone === null) return json({ error: "invalid_employee_phone" }, 400);
   const parsedRole = parseRole(input);
   if ("error" in parsedRole) return json({ error: parsedRole.error }, 400);
+  if (ROLE_RANK[parsedRole.role] <= ROLE_RANK[session.role])
+    return forbidden(CREATE_ACTION);
   const fullRaw = readText(input, "fullName");
   const fullValue = fullRaw === null ? "" : fullRaw.trim().replace(/\s+/g, " ");
   if (fullValue.length > 200)
@@ -196,7 +211,12 @@ export async function createEmployeeMaster(
     before: null,
     after: parsedRole.role,
   });
-  return json({ employee: toRow(row), tempPassword }, 201);
+  return json(
+    session.role === "director"
+      ? { employee: toRow(row), tempPassword }
+      : { employee: toRow(row) },
+    201,
+  );
 }
 
 export async function updateEmployeeRole(
@@ -218,6 +238,11 @@ export async function updateEmployeeRole(
   const input = await readRequestJson(request);
   const parsedRole = parseRole(input);
   if ("error" in parsedRole) return json({ error: parsedRole.error }, 400);
+  if (employeeId === session.employeeId) return forbidden(ROLE_ACTION);
+  if (rankOf(parseEmployeeRoleCode(current.role)) <= ROLE_RANK[session.role])
+    return forbidden(ROLE_ACTION);
+  if (ROLE_RANK[parsedRole.role] <= ROLE_RANK[session.role])
+    return forbidden(ROLE_ACTION);
   if (parsedRole.role === current.role)
     return json({ employee: toRow(current), changed: 0 }, 200);
   await db
@@ -255,6 +280,9 @@ export async function deactivateEmployeeMaster(
     .where(eq(employee.id, employeeId))
     .get();
   if (!current) return json({ error: "employee_not_found" }, 404);
+  if (employeeId === session.employeeId) return forbidden(DEACTIVATE_ACTION);
+  if (rankOf(parseEmployeeRoleCode(current.role)) <= ROLE_RANK[session.role])
+    return forbidden(DEACTIVATE_ACTION);
   if (current.status !== "active")
     return json({ employee: toRow(current), changed: 0 }, 200);
   await db

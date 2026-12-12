@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 
 import type { Env } from "../../platform/public.ts";
 import {
@@ -9,7 +9,7 @@ import {
 } from "../../platform/public.ts";
 import { can, type ActionCode } from "../model/permissions.ts";
 import { employee, signInAttempt } from "../schema.ts";
-import { accessDb, isPhoneLocked } from "./attempt.ts";
+import { accessDb, isPhoneLocked, normalizePhone } from "./attempt.ts";
 import { resolveEmployeeSession } from "./session.ts";
 
 const UNLOCK_ACTION: ActionCode = "unlock_locked_account";
@@ -31,13 +31,14 @@ export async function unlockAccount(
     return json({ error: "no_permission", action: UNLOCK_ACTION }, 403);
   }
   const db = accessDb(env);
-  const phone = readPhone(await readRequestJson(request));
-  if (phone === null) return json({ error: "bad_request" }, 400);
+  const rawPhone = readPhone(await readRequestJson(request));
+  if (rawPhone === null) return json({ error: "bad_request" }, 400);
+  const phone = normalizePhone(rawPhone);
   if (!(await isPhoneLocked(env, phone))) return json({ unlocked: false }, 200);
   const target = await db
     .select({ id: employee.id })
     .from(employee)
-    .where(eq(employee.phone, phone))
+    .where(inArray(employee.phone, [rawPhone, phone]))
     .get();
   await db.insert(signInAttempt).values({
     phone,

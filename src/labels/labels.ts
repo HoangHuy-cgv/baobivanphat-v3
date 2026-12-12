@@ -713,6 +713,7 @@ export const LABELS = {
     inactive_employee: "Tài khoản đã ngưng hoạt động",
     must_change_password: "Bạn phải đổi mật khẩu trước khi tiếp tục",
     no_permission: "Không có quyền",
+    not_found: "Không tìm thấy",
     password_mismatch: "Mật khẩu xác nhận không khớp",
     price_refused: "Giá bán bị từ chối; chỉ Giám đốc hoặc Kế toán được đặt giá.",
     stock_count_saved: "Đã ghi kiểm kê",

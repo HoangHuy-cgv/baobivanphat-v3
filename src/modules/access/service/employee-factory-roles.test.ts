@@ -183,7 +183,7 @@ describe("factory floor roles", () => {
     ).resolves.toBeNull();
   });
 
-  it("refuses factory sign-in with 403 and no session", async () => {
+  it("refuses factory sign-in with the generic credential error and no session", async () => {
     const response = await signIn(
       env,
       request("POST", "http://local/api/auth/sign-in/phone-number", {
@@ -191,8 +191,8 @@ describe("factory floor roles", () => {
         password: "whatever",
       }),
     );
-    expect(response.status).toBe(403);
-    expect(await readError(response)).toBe("no_permission");
+    expect(response.status).toBe(401);
+    expect(await readError(response)).toBe("wrong_credentials");
   });
 
   it("resolves factory rows by id for voucher display without throwing", async () => {

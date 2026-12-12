@@ -39,10 +39,11 @@ function insertEmployee(
 }
 
 function lockPhone(db: DatabaseSync, phone: string): void {
+  const nowSeconds = Math.floor(Date.now() / 1000);
   for (let attempt = 0; attempt < 5; attempt += 1) {
     db.exec(
       "insert into sign_in_attempt (phone, employee_id, outcome, attempted_at) values (" +
-        `'${phone}', null, 'wrong_password', 0)`,
+        `'${phone}', null, 'wrong_password', ${nowSeconds})`,
     );
   }
 }
@@ -101,6 +102,22 @@ describe("unlock audit", () => {
     lockPhone(db, "0901000010");
     signIn("user-director");
     const response = await unlockAccount(env, request("0901000010"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ unlocked: true });
+    expect(auditRows(db)).toEqual([
+      {
+        entityId: "target",
+        field: "lockout",
+        before: "locked",
+        after: "unlocked",
+      },
+    ]);
+  });
+
+  it("unlocks a locked phone addressed by a formatting variant", async () => {
+    lockPhone(db, "0901000010");
+    signIn("user-director");
+    const response = await unlockAccount(env, request("+84 901 000 010"));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ unlocked: true });
     expect(auditRows(db)).toEqual([

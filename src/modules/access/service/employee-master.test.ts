@@ -450,6 +450,153 @@ describe("employee master", () => {
     expect(fields).toEqual(["status", "role"]);
   });
 
+  it("an accountant cannot promote itself to workshop manager", async () => {
+    signIn("user-accountant");
+    const response = await updateEmployeeRole(
+      env,
+      request("PATCH", "http://local/api/access/employees/accountant", {
+        role: "workshop_manager",
+      }),
+      "accountant",
+    );
+    expect(response.status).toBe(403);
+    expect(await readError(response)).toBe("no_permission");
+    const stored = db
+      .prepare("select role from employee where id = 'accountant'")
+      .get() as { role: string };
+    expect(stored.role).toBe("accountant");
+  });
+
+  it("a workshop manager cannot promote itself to accountant", async () => {
+    signIn("user-manager");
+    const response = await updateEmployeeRole(
+      env,
+      request("PATCH", "http://local/api/access/employees/manager", {
+        role: "accountant",
+      }),
+      "manager",
+    );
+    expect(response.status).toBe(403);
+    const stored = db
+      .prepare("select role from employee where id = 'manager'")
+      .get() as { role: string };
+    expect(stored.role).toBe("workshop_manager");
+  });
+
+  it("a workshop manager hiring an accountant gets no temporary password back", async () => {
+    signIn("user-manager");
+    const response = await createEmployeeMaster(
+      env,
+      request("POST", "http://local/api/access/employees", {
+        name: "Ke toan moi",
+        phone: "0901000040",
+        role: "accountant",
+      }),
+    );
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { tempPassword?: string };
+    expect(body.tempPassword).toBeUndefined();
+    expect(count(db, "employee", "where phone = '0901000040'")).toBe(1);
+  });
+
+  it("an accountant cannot create a peer or a manager, demote or deactivate the director, or deactivate itself", async () => {
+    signIn("user-accountant");
+    const peer = await createEmployeeMaster(
+      env,
+      request("POST", "http://local/api/access/employees", {
+        name: "Ke toan hai",
+        phone: "0901000041",
+        role: "accountant",
+      }),
+    );
+    expect(peer.status).toBe(403);
+    const manager = await createEmployeeMaster(
+      env,
+      request("POST", "http://local/api/access/employees", {
+        name: "Quan ly hai",
+        phone: "0901000042",
+        role: "workshop_manager",
+      }),
+    );
+    expect(manager.status).toBe(403);
+    const demoted = await updateEmployeeRole(
+      env,
+      request("PATCH", "http://local/api/access/employees/director", {
+        role: "warehouse",
+      }),
+      "director",
+    );
+    expect(demoted.status).toBe(403);
+    const offboarded = await deactivateEmployeeMaster(
+      env,
+      {
+        method: "POST",
+        url: "http://local/api/access/employees/director/deactivate",
+      } as Request,
+      "director",
+    );
+    expect(offboarded.status).toBe(403);
+    const selfOffboard = await deactivateEmployeeMaster(
+      env,
+      {
+        method: "POST",
+        url: "http://local/api/access/employees/accountant/deactivate",
+      } as Request,
+      "accountant",
+    );
+    expect(selfOffboard.status).toBe(403);
+    const director = db
+      .prepare("select role, status from employee where id = 'director'")
+      .get() as { role: string; status: string };
+    expect(director.role).toBe("director");
+    expect(director.status).toBe("active");
+    expect(
+      count(db, "employee", "where phone in ('0901000041', '0901000042')"),
+    ).toBe(0);
+  });
+
+  it("the director can still hire with a temporary password, promote and offboard", async () => {
+    signIn("user-director");
+    const hired = await createEmployeeMaster(
+      env,
+      request("POST", "http://local/api/access/employees", {
+        name: "Ke toan moi",
+        phone: "0901000043",
+        role: "accountant",
+      }),
+    );
+    expect(hired.status).toBe(201);
+    const body = (await hired.json()) as { tempPassword?: string };
+    expect(typeof body.tempPassword).toBe("string");
+    expect(body.tempPassword!.length).toBeGreaterThanOrEqual(10);
+    const promoted = await updateEmployeeRole(
+      env,
+      request("PATCH", "http://local/api/access/employees/target", {
+        role: "accountant",
+      }),
+      "target",
+    );
+    expect(promoted.status).toBe(200);
+    const offboarded = await deactivateEmployeeMaster(
+      env,
+      {
+        method: "POST",
+        url: "http://local/api/access/employees/target/deactivate",
+      } as Request,
+      "target",
+    );
+    expect(offboarded.status).toBe(200);
+    const selfOffboard = await deactivateEmployeeMaster(
+      env,
+      {
+        method: "POST",
+        url: "http://local/api/access/employees/director/deactivate",
+      } as Request,
+      "director",
+    );
+    expect(selfOffboard.status).toBe(403);
+  });
+
   it("the accountant and the workshop manager list, sales cannot", async () => {
     signIn("user-accountant");
     const seen = await listEmployees(env, {
