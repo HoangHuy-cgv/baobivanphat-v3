@@ -665,10 +665,6 @@ td.center {
   color: var(--text);
 }
 
-.property-item__name {
-  font-weight: var(--weight-semibold);
-}
-
 .catalog-history {
   display: flex;
   flex-direction: column;
@@ -767,10 +763,6 @@ td.center {
 .button--secondary:hover:not(:disabled) {
   background: var(--hover);
   border-color: var(--border-strong);
-}
-
-.button--code {
-  font-weight: var(--weight-medium);
 }
 
 .button--ghost {

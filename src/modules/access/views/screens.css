@@ -426,19 +426,6 @@
   }
 }
 
-.card__icon {
-  display: flex;
-  color: var(--primary-text);
-}
-
-.card[data-screen="sales"] .card__icon {
-  color: var(--warning);
-}
-
-.card[data-screen="money"] .card__icon {
-  color: var(--brand);
-}
-
 .sidebar__footer {
   display: flex;
   align-items: center;
@@ -532,27 +519,6 @@
   color: var(--text);
   text-decoration: none;
   transition: border-color var(--duration-fast) var(--easing);
-}
-
-.card--link:hover {
-  border-color: var(--border-strong);
-}
-
-.card--off {
-  color: var(--text-faint);
-  cursor: default;
-}
-
-.card__label {
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-}
-
-.action-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
 }
 
 .strip {

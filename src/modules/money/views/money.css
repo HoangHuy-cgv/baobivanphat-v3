@@ -346,12 +346,6 @@
   gap: 12px;
 }
 
-.money-totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
 .money-drawer-form {
   flex: 1;
   display: flex;
@@ -371,12 +365,6 @@
   font-size: var(--text-compact);
   background: var(--canvas);
   border-color: var(--border-hairline);
-}
-
-.money-grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
 }
 
 .money-chip-row {
@@ -724,7 +712,6 @@
     width: 100%;
   }
 
-  .money-grid-2,
   .money-alloc-inline {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -741,7 +728,6 @@
   .money-drawer-form .field__input,
   .money-section .field__input,
   .money-cancel-bar .field__input,
-  .money-unit-box,
   .money-alloc-inline .button,
   .money-cancel-bar .button {
     min-height: 44px;
