@@ -369,6 +369,7 @@ export async function toggleFilmSaleInvoiced(
         `${current.code} is not posted`,
       );
     }
+    await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
     const raw = await readJsonRecord(request);
     const invoiced =
       raw !== null && typeof raw.invoiced === "boolean"

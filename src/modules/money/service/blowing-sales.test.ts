@@ -731,4 +731,62 @@ describe("blowing film sale invoice tracking", () => {
       error: "invalid_film_sale_state",
     });
   });
+
+  it("refuses invoice toggle in a closed blowing month and writes nothing (F-90ec87a91c)", async () => {
+    const created = await answered(
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
+    );
+    expect(created.status).toBe(201);
+    const sale = created.sale as { id: string };
+
+    const openRes = await answered(
+      await toggleFilmSaleInvoiced(
+        env,
+        request({ invoiced: true, invoiceNumber: "0009876" }),
+        sale.id,
+        LATER,
+      ),
+    );
+    expect(openRes.status).toBe(200);
+
+    db.exec(
+      "insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) values " +
+        "('2026-09', 0, 0, 0, 0, 0, 'employee-director', 1)",
+    );
+
+    const closedRes = await answered(
+      await toggleFilmSaleInvoiced(
+        env,
+        request({ invoiced: false }),
+        sale.id,
+        LATER,
+      ),
+    );
+    expect(closedRes).toMatchObject({
+      status: 400,
+      error: "settled_month_locked",
+    });
+    expect(
+      db
+        .prepare(
+          "select invoiced, invoice_number as invoiceNumber from blowing_film_sale where id = ?",
+        )
+        .get(sale.id),
+    ).toEqual({ invoiced: 1, invoiceNumber: "0009876" });
+    const logs = db
+      .prepare(
+        "select count(*) as n from change_log where entity = 'blowing_film_sale' and entity_id = ?",
+      )
+      .get(sale.id) as { n: number };
+    expect(Number(logs.n)).toBe(2);
+  });
 });
