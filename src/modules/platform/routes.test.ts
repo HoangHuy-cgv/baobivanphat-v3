@@ -101,6 +101,25 @@ describe("public email/password auth routes", () => {
     }
   });
 
+  it("the public phone OTP and password-reset endpoints answer 404", async () => {
+    const { env: rawEnv } = freshDatabase("v3-auth-routes-");
+    const env = isolatedEnv(rawEnv);
+    const app = openApp(env);
+    for (const path of [
+      "/api/auth/phone-number/send-otp",
+      "/api/auth/phone-number/verify",
+      "/api/auth/phone-number/request-password-reset",
+      "/api/auth/phone-number/reset-password",
+    ]) {
+      const response = await app.request(
+        `http://localhost${path}`,
+        postJson(path, { phoneNumber: "0901000002", code: "000000" }),
+        env,
+      );
+      expect(response.status).toBe(404);
+    }
+  });
+
   it("internal credential creation still works and phone sign-in still answers", async () => {
     const { env: rawEnv } = freshDatabase("v3-auth-routes-");
     const env = isolatedEnv(rawEnv);
