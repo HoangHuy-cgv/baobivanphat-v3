@@ -151,6 +151,19 @@ export async function listPostedBlowingSettlementRows(
   return result.results ?? [];
 }
 
+export async function listLiveBlowingSettlementRows(
+  env: Env,
+  month: string,
+): Promise<BlowingSettlementRaw[]> {
+  const result = await env.DB.prepare(
+    "select kind, partner_id as partnerId, amount from cash_voucher " +
+      "where unit = 'blowing_machine' and settlement_month = ? and state in ('draft', 'unapproved', 'posted')",
+  )
+    .bind(month)
+    .all<BlowingSettlementRaw>();
+  return result.results ?? [];
+}
+
 export async function listDraftBlowingCreatedAts(env: Env): Promise<Date[]> {
   const drafts = await env.DB.prepare(
     "select created_at from cash_voucher where unit = 'blowing_machine' and state in ('draft', 'unapproved')",

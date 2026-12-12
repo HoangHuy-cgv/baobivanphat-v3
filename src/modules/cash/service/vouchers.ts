@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import {
   allocateCode,
   recordChange,
+  runBatchChanges,
   runChanges,
   type Actor,
   type Env,
@@ -82,7 +83,23 @@ export async function createVoucherRecord(
     updatedAt: now,
   });
   for (const line of input.allocations ?? []) {
-    await insertVoucherLine(env, id, line, now);
+    if (line.referenceType === "film_sale") {
+      const inserted = await insertFilmSaleVoucherLineGuarded(
+        env,
+        id,
+        line,
+        now,
+      );
+      if (inserted === null) {
+        await deleteVoucherRecord(env, id);
+        throw new MoneyError(
+          "allocation_exceeds_payable",
+          `${line.referenceId} has no room left to collect`,
+        );
+      }
+    } else {
+      await insertVoucherLine(env, id, line, now);
+    }
   }
   await recordChange(env, actor, {
     entity: "cash_voucher",
@@ -173,33 +190,78 @@ export async function deleteVoucherLineById(
     .where(eq(cashVoucherLine.id, lineId));
 }
 
-export async function replaceVoucherLines(
+/**
+ * Replace a draft voucher's lines in one batch that lands only while the
+ * voucher is still a draft at the expected version. Returns whether the
+ * guarded claim moved.
+ */
+export async function replaceVoucherLinesGuarded(
   env: Env,
   voucherId: string,
   lines: readonly VoucherLineInput[],
-  now: Date = new Date(),
-): Promise<void> {
-  const db = dbFor(env);
-  await db
-    .delete(cashVoucherLine)
-    .where(eq(cashVoucherLine.cashVoucherId, voucherId));
-  for (const line of lines) {
-    await insertVoucherLine(env, voucherId, line, now);
-  }
+  now: Date,
+  expectedUpdatedAt: Date,
+): Promise<boolean> {
+  const at = Math.floor(now.getTime() / 1000);
+  const expected = Math.floor(expectedUpdatedAt.getTime() / 1000);
+  const guard =
+    "exists (select 1 from cash_voucher where id = ? and state = 'draft' and updated_at = ?)";
+  const statements = [
+    env.DB.prepare(
+      "update cash_voucher set updated_at = ? where id = ? and state = 'draft' and updated_at = ?",
+    ).bind(at, voucherId, expected),
+    env.DB.prepare(
+      `delete from cash_voucher_line where cash_voucher_id = ? and ${guard}`,
+    ).bind(voucherId, voucherId, at),
+    ...lines.map((line) =>
+      env.DB.prepare(
+        "insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) " +
+          `select ?, ?, ?, ?, ?, ?, ? where ${guard}`,
+      ).bind(
+        crypto.randomUUID(),
+        voucherId,
+        line.referenceType,
+        line.referenceId,
+        line.allocatedAmount,
+        at,
+        at,
+        voucherId,
+        at,
+      ),
+    ),
+  ];
+  const results = await env.DB.batch(statements);
+  return runBatchChanges(results, 0) === 1;
 }
 
-export async function updateVoucherLineAmount(
+/**
+ * Update one draft voucher line only while its voucher is still a draft at
+ * the expected version. Returns whether a row moved.
+ */
+export async function updateVoucherLineAmountGuarded(
   env: Env,
+  voucherId: string,
   lineId: string,
   allocatedAmount: number,
-  now: Date = new Date(),
-): Promise<void> {
-  await dbFor(env)
-    .update(cashVoucherLine)
-    .set({ allocatedAmount, updatedAt: now })
-    .where(eq(cashVoucherLine.id, lineId));
+  now: Date,
+  expectedUpdatedAt: Date,
+): Promise<boolean> {
+  const at = Math.floor(now.getTime() / 1000);
+  const expected = Math.floor(expectedUpdatedAt.getTime() / 1000);
+  const result = await env.DB.prepare(
+    "update cash_voucher_line set allocated_amount = ?, updated_at = ? where id = ? " +
+      "and exists (select 1 from cash_voucher where id = ? and state = 'draft' and updated_at = ?)",
+  )
+    .bind(allocatedAmount, at, lineId, voucherId, expected)
+    .run();
+  return runChanges(result) > 0;
 }
 
+/**
+ * Update a draft voucher's fields only while it is still a draft at the
+ * expected version (compare-and-swap on the row read before). Returns
+ * whether the row moved.
+ */
 export async function updateVoucherDraftFields(
   env: Env,
   voucherId: string,
@@ -209,12 +271,26 @@ export async function updateVoucherDraftFields(
     unit: AccountingUnit;
     note: string | null;
   },
-  now: Date = new Date(),
-): Promise<void> {
-  await dbFor(env)
-    .update(cashVoucher)
-    .set({ ...patch, updatedAt: now })
-    .where(eq(cashVoucher.id, voucherId));
+  now: Date,
+  expectedUpdatedAt: Date,
+): Promise<boolean> {
+  const at = Math.floor(now.getTime() / 1000);
+  const expected = Math.floor(expectedUpdatedAt.getTime() / 1000);
+  const result = await env.DB.prepare(
+    "update cash_voucher set amount = ?, account = ?, unit = ?, note = ?, updated_at = ? " +
+      "where id = ? and state = 'draft' and updated_at = ?",
+  )
+    .bind(
+      patch.amount,
+      patch.account,
+      patch.unit,
+      patch.note,
+      at,
+      voucherId,
+      expected,
+    )
+    .run();
+  return runChanges(result) > 0;
 }
 
 export async function updateVoucherStateRow(
@@ -233,6 +309,14 @@ export async function updateVoucherStateRow(
     .where(eq(cashVoucher.id, voucherId));
 }
 
+export type SettlementGuard = {
+  month: string;
+  owner: "van_phat" | "tue_nhi";
+  kind: "receive" | "pay";
+  amount: number;
+  share: number;
+};
+
 /**
  * Compare-and-swap a voucher state in one atomic statement. The write lands
  * only when the row still carries one of the expected states, the allocation
@@ -249,6 +333,7 @@ export async function transitionVoucherState(
     postedAt?: Date | null;
     lineCount?: number;
     lineSum?: number;
+    settlement?: SettlementGuard;
   },
   now: Date = new Date(),
 ): Promise<boolean> {
@@ -278,6 +363,38 @@ export async function transitionVoucherState(
       ` and (select count(*) from cash_voucher_line where cash_voucher_id = ?) = ?` +
       ` and (select coalesce(sum(allocated_amount), 0) from cash_voucher_line where cash_voucher_id = ?) = ?`;
     values.push(voucherId, patch.lineCount, voucherId, patch.lineSum);
+  }
+  if (patch.settlement !== undefined) {
+    const guard = patch.settlement;
+    const partnerCondition =
+      guard.owner === "van_phat"
+        ? "partner_id is null"
+        : "partner_id is not null";
+    const paidSql =
+      `(select coalesce(sum(amount), 0) from cash_voucher where unit = 'blowing_machine' and settlement_month = ? and state = 'posted' and kind = 'pay' and ${partnerCondition} and id <> ?)` as const;
+    const contributedSql =
+      `(select coalesce(sum(amount), 0) from cash_voucher where unit = 'blowing_machine' and settlement_month = ? and state = 'posted' and kind = 'receive' and ${partnerCondition} and id <> ?)` as const;
+    if (guard.kind === "pay") {
+      sql += ` and ? <= (? - ${paidSql} + ${contributedSql})`;
+      values.push(
+        guard.amount,
+        guard.share,
+        guard.month,
+        voucherId,
+        guard.month,
+        voucherId,
+      );
+    } else {
+      sql += ` and ? <= (${paidSql} - ${contributedSql} - ?)`;
+      values.push(
+        guard.amount,
+        guard.month,
+        voucherId,
+        guard.month,
+        voucherId,
+        guard.share,
+      );
+    }
   }
   const result = await env.DB.prepare(sql)
     .bind(...values)
@@ -313,6 +430,46 @@ export async function insertVoucherLineGuarded(
       voucherId,
       voucherId,
       line.allocatedAmount,
+    )
+    .run();
+  return runChanges(result) > 0 ? lineId : null;
+}
+
+/**
+ * Insert a film-sale allocation line only when the sale's committed total
+ * (draft and posted film receipts) still covers it. Returns the line id, or
+ * null when a concurrent receipt consumed the remaining total.
+ */
+export async function insertFilmSaleVoucherLineGuarded(
+  env: Env,
+  voucherId: string,
+  line: VoucherLineInput,
+  now: Date = new Date(),
+): Promise<string | null> {
+  const lineId = crypto.randomUUID();
+  const at = Math.floor(now.getTime() / 1000);
+  const result = await env.DB.prepare(
+    "insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) " +
+      "select ?, ?, ?, ?, ?, ?, ? " +
+      "where exists (select 1 from blowing_film_sale where id = ? and state = 'posted') " +
+      "and ? <= (select total from blowing_film_sale where id = ?) " +
+      "- (select coalesce(sum(cvl.allocated_amount), 0) from cash_voucher_line cvl " +
+      "join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      "where cv.kind = 'receive' and cv.category = 'film_sale_receipt' and cv.state in ('draft', 'posted') " +
+      "and cvl.reference_type = 'film_sale' and cvl.reference_id = ?)",
+  )
+    .bind(
+      lineId,
+      voucherId,
+      line.referenceType,
+      line.referenceId,
+      line.allocatedAmount,
+      at,
+      at,
+      line.referenceId,
+      line.allocatedAmount,
+      line.referenceId,
+      line.referenceId,
     )
     .run();
   return runChanges(result) > 0 ? lineId : null;

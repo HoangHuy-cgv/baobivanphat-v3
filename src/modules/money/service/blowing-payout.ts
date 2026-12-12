@@ -3,7 +3,7 @@ import type { Env } from "../../platform/public.ts";
 import {
   createVoucherRecord,
   initialVoucherState,
-  listPostedBlowingSettlementRows,
+  listLiveBlowingSettlementRows,
   MoneyError,
   ownerOfPartner,
   ownerShare,
@@ -60,7 +60,7 @@ export async function createBlowingPayout(
       );
     }
 
-    const settled = await listPostedBlowingSettlementRows(env, month);
+    const settled = await listLiveBlowingSettlementRows(env, month);
     const rows: SettlementRow[] = settled.map((row) => ({
       owner: ownerOfPartner(row.partnerId),
       kind: row.kind === "receive" ? "receive" : "pay",
