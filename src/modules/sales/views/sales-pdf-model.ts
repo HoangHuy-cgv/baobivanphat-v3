@@ -26,7 +26,7 @@ import { lineGoodsFromMicros } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { GROUP_UNIT } from "./labels.ts";
-import { designFileUrl } from "./MediaThumb.tsx";
+import { designFileUrl, isStoredDesignFile } from "./MediaThumb.tsx";
 import { quotationSpecLines } from "./quotation-frame.ts";
 
 export { quotationSpecLines };
@@ -297,13 +297,42 @@ function contractTfootRows(
   ];
 }
 
+function printableDesignFileKey(designFileKey: string | null): string | null {
+  if (designFileKey === null) return null;
+  const key = designFileKey.trim();
+  if (key === "") return null;
+  if (
+    key.includes("..") ||
+    key.includes("\\") ||
+    key.includes("%") ||
+    /\s/.test(key)
+  ) {
+    return null;
+  }
+  if (key.startsWith("design/")) {
+    const rest = key.slice("design/".length);
+    if (
+      rest === "" ||
+      rest.split("/").some((segment) => segment === "" || segment === ".")
+    ) {
+      return null;
+    }
+    return key;
+  }
+  if (isStoredDesignFile(key)) {
+    return key.includes("/") ? null : key;
+  }
+  return null;
+}
+
 function designAppendix(
   docLabel: string,
   docCode: string,
   createdAt: string,
   designFileKey: string | null,
 ): PdfSheetSpec["appendix"] {
-  if (!designFileKey) return undefined;
+  const printableKey = printableDesignFileKey(designFileKey);
+  if (!printableKey) return undefined;
   return {
     title: "PHỤ LỤC: HÌNH ẢNH THIẾT KẾ DUYỆT MẪU",
     captionSpans: [
@@ -313,23 +342,25 @@ function designAppendix(
       { text: formatDocumentDate(createdAt), bold: true },
       { text: ")" },
     ],
-    imageUrl: designFileUrl(designFileKey),
+    imageUrl: designFileUrl(printableKey),
   };
 }
 
 function orderProductAppendices(
   order: OrderView,
 ): NonNullable<PdfSheetSpec["productAppendices"]> {
-  return order.lines
-    .filter(
-      (line) => line.designFileKey !== null && line.designFileKey.trim() !== "",
-    )
-    .map((line) => ({
-      name: externalProductName(line),
-      code: line.productCode ?? undefined,
-      detail: `${fmtVND(line.quantity)} ${unitFor(line.productGroup)} • Đơn giá ${fmtVND(line.unitPrice ?? 0)}`,
-      imageUrl: designFileUrl((line.designFileKey as string).trim()),
-    }));
+  return order.lines.flatMap((line) => {
+    const printableKey = printableDesignFileKey(line.designFileKey);
+    if (!printableKey) return [];
+    return [
+      {
+        name: externalProductName(line),
+        code: line.productCode ?? undefined,
+        detail: `${fmtVND(line.quantity)} ${unitFor(line.productGroup)} • Đơn giá ${fmtVND(line.unitPrice ?? 0)}`,
+        imageUrl: designFileUrl(printableKey),
+      },
+    ];
+  });
 }
 
 function bankSectionItem(): PdfSectionItem {
