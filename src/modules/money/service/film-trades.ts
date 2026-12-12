@@ -6,7 +6,7 @@ import {
 } from "../../catalog/public.ts";
 import {
   assertBlowingMonthOpen,
-  cancelFilmPurchaseRecord,
+  claimCancelFilmPurchaseRecord,
   createFilmPurchaseRecord,
   filmSaleTotals,
   FILM_SALE_VAT_RATE,
@@ -29,6 +29,7 @@ import {
   readBody,
   recordChange,
   textOrNull,
+  type Actor,
   type Env,
 } from "../../platform/public.ts";
 import {
@@ -160,7 +161,7 @@ function parseAmounts(raw: Record<string, unknown>): {
     if (error instanceof SupplyError) {
       throw new MoneyError(
         "invalid_film_sale",
-        "film trade needs positive kilograms and a whole unit price",
+        "Giao dịch màng cần số kilogam và đơn giá nguyên dương trong giới hạn an toàn",
       );
     }
     throw error;
@@ -201,7 +202,8 @@ function projectionMovements(
 export async function syncFilmPurchaseForSale(
   env: Env,
   sale: FilmSaleRow,
-  actorId: string,
+  actor: Actor,
+  employeeId: string,
   now: Date,
 ): Promise<void> {
   const existing = await readFilmPurchaseBySale(env, sale.id);
@@ -212,9 +214,11 @@ export async function syncFilmPurchaseForSale(
 
   if (!wanted) {
     if (existing === null || existing.state !== "posted") return;
+    const claimed = await claimCancelFilmPurchaseRecord(env, existing.id, now);
+    if (!claimed) return;
     await appendStockMovements(
       env,
-      actorId,
+      employeeId,
       [
         projectionMovements(
           existing.id,
@@ -225,7 +229,6 @@ export async function syncFilmPurchaseForSale(
       ],
       sale.createdAt,
     );
-    await cancelFilmPurchaseRecord(env, existing.id, now);
     return;
   }
 
@@ -234,12 +237,24 @@ export async function syncFilmPurchaseForSale(
     const created = await createFilmPurchaseRecord(
       env,
       input,
-      actorId,
+      employeeId,
+      sale.createdAt,
+    );
+    await recordChange(
+      env,
+      actor,
+      {
+        entity: "film_purchase",
+        entityId: created.id,
+        field: "state",
+        before: null,
+        after: created.state,
+      },
       sale.createdAt,
     );
     await appendStockMovements(
       env,
-      actorId,
+      employeeId,
       [
         projectionMovements(
           created.id,
@@ -278,7 +293,7 @@ export async function syncFilmPurchaseForSale(
       "receipt",
     ),
   );
-  await appendStockMovements(env, actorId, movements, sale.createdAt);
+  await appendStockMovements(env, employeeId, movements, sale.createdAt);
 }
 
 export async function createFilmPurchase(
@@ -318,7 +333,13 @@ export async function createFilmPurchase(
         if (!view) throw new MoneyError("film_sale_not_found", existing.id);
         return json({ purchase: view }, 200);
       }
-      await syncFilmPurchaseForSale(env, sale, session.employeeId, now);
+      await syncFilmPurchaseForSale(
+        env,
+        sale,
+        session.actor,
+        session.employeeId,
+        now,
+      );
       const stored = await readFilmPurchaseBySale(env, sale.id);
       if (!stored) throw new MoneyError("film_sale_not_found", sale.id);
       const view = (await filmPurchaseViews(env)).find(
@@ -357,6 +378,13 @@ export async function createFilmPurchase(
       session.employeeId,
       now,
     );
+    await recordChange(env, session.actor, {
+      entity: "film_purchase",
+      entityId: stored.id,
+      field: "state",
+      before: null,
+      after: stored.state,
+    });
     await appendStockMovements(
       env,
       session.employeeId,
@@ -422,6 +450,13 @@ export async function cancelFilmPurchase(
         "missing_reason",
         "cancelling a film purchase requires a reason",
       );
+    const claimed = await claimCancelFilmPurchaseRecord(env, current.id, now);
+    if (!claimed) {
+      throw new MoneyError(
+        "invalid_film_sale_state",
+        `${current.code} is not cancellable`,
+      );
+    }
     await appendStockMovements(
       env,
       session.employeeId,
@@ -435,7 +470,10 @@ export async function cancelFilmPurchase(
       ],
       current.createdAt,
     );
-    const stored = await cancelFilmPurchaseRecord(env, current.id, now);
+    const stored = await readFilmPurchaseRecord(env, current.id);
+    if (stored === null) {
+      throw new MoneyError("film_sale_not_found", current.id);
+    }
     await recordChange(env, session.actor, {
       entity: "film_purchase",
       entityId: current.id,

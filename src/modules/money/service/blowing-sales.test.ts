@@ -677,6 +677,7 @@ describe("blowing film sale invoice tracking", () => {
       )
       .all(sale.id);
     expect(logs).toEqual([
+      { field: "state", before: null, after: "posted" },
       { field: "invoiced", before: "false", after: "true" },
       { field: "invoice_number", before: "", after: "0009876" },
     ]);
