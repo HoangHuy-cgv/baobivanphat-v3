@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import {
   allocateCode,
   recordChange,
+  runChanges,
   type Actor,
   type Env,
 } from "../../platform/public.ts";
@@ -99,10 +100,19 @@ export async function cancelTransferRecord(
   now: Date = new Date(),
 ): Promise<CashTransferRow> {
   const db = dbFor(env);
-  await db
-    .update(cashTransfer)
-    .set({ state: "cancel", updatedAt: now })
-    .where(eq(cashTransfer.id, transferId));
+  const result = await env.DB.prepare(
+    "update cash_transfer set state = 'cancel', updated_at = ? where id = ? and state = ?",
+  )
+    .bind(Math.floor(now.getTime() / 1000), transferId, priorState)
+    .run();
+  if (runChanges(result) !== 1) {
+    const current = await readTransferRecord(env, transferId);
+    if (!current) throw new MoneyError("voucher_not_found", transferId);
+    throw new MoneyError(
+      "invalid_voucher_state",
+      "transfer is already cancelled",
+    );
+  }
   await recordChange(env, actor, {
     entity: "cash_transfer",
     entityId: transferId,

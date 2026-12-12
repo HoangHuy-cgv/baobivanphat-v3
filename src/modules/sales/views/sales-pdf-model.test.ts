@@ -374,6 +374,60 @@ describe("quotationPdfSpec and domain reconciliation", () => {
       "/api/sales/designs/design-file-q1",
     );
   });
+
+  it("skips non-design-file keys and prints only real design files (X-574ce48ba6)", () => {
+    const mediaKey =
+      "api/inventory/photos/delivery-photo-12345678-1234-4234-8234-123456789abc.png";
+    const realKey = "design-file-550e8400-e29b-41d4-a716-446655440000.png";
+    expect(
+      quotationPdfSpec({ ...QUOTE, designFileKey: mediaKey }).appendix,
+    ).toBeUndefined();
+    expect(
+      quotationPdfSpec({
+        ...QUOTE,
+        designFileKey: "https://example.com/secret.png",
+      }).appendix,
+    ).toBeUndefined();
+    expect(
+      quotationPdfSpec({
+        ...QUOTE,
+        designFileKey: "design/../api/inventory/photos/x.png",
+      }).appendix,
+    ).toBeUndefined();
+    expect(
+      quotationPdfSpec({ ...QUOTE, designFileKey: realKey }).appendix?.imageUrl,
+    ).toBe(`/api/sales/designs/${realKey}`);
+    expect(
+      quotationPdfSpec({ ...QUOTE, designFileKey: "design/mau.png" }).appendix
+        ?.imageUrl,
+    ).toBe("/design/mau.png");
+
+    const mixed = orderSheetPdfSpec("order", {
+      ...ORDER,
+      designFileKey: mediaKey,
+      lines: [
+        { ...ORDER.lines[0]!, designFileKey: mediaKey },
+        { ...ORDER.lines[0]!, id: "l-2", designFileKey: realKey },
+        {
+          ...ORDER.lines[0]!,
+          id: "l-3",
+          designFileKey: "design/../api/inventory/photos/x.png",
+        },
+      ],
+    });
+    expect(mixed.productAppendices).toHaveLength(1);
+    expect(mixed.productAppendices?.[0]?.imageUrl).toBe(
+      `/api/sales/designs/${realKey}`,
+    );
+    expect(mixed.appendix).toBeUndefined();
+
+    const headerOnly = orderSheetPdfSpec("order", {
+      ...ORDER,
+      designFileKey: mediaKey,
+    });
+    expect(headerOnly.appendix).toBeUndefined();
+    expect(headerOnly.productAppendices).toBeUndefined();
+  });
 });
 
 describe("orderSheetPdfSpec and domain reconciliation", () => {
