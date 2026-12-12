@@ -68,9 +68,11 @@ and zero warnings.
   both payment modes behind `pMode`.
 - `model/v1-*.cfg` — current design: 8/8 invariants violated (counterexamples).
 - `model/v2-*.cfg` — hardened design: green.
-- `proof/v1/`, `proof/v2/` — TLC transcripts. Reference run (2026-12-09):
-  v2-fixed explores 129,591 states (2 initial states, one per `pMode`) to
-  depth 16 with no error and zero warnings.
+- `proof/tlc-v1-current.txt` — top-level transcript for `model/v1-current.cfg`
+  (current code), the path `scripts/run-tlc.sh` writes.
+- `proof/v1/`, `proof/v2/` — per-invariant TLC transcripts. Reference run
+  (2026-12-09): v2-fixed explores 129,591 states (2 initial states, one per
+  `pMode`) to depth 16 with no error and zero warnings.
 
 ## Synced revisions
 
