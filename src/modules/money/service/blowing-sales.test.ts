@@ -764,6 +764,18 @@ describe("blowing film sale invoice tracking", () => {
         "('2026-09', 0, 0, 0, 0, 0, 'employee-director', 1)",
     );
 
+    const countLogs = () =>
+      Number(
+        (
+          db
+            .prepare(
+              "select count(*) as n from change_log where entity = 'blowing_film_sale' and entity_id = ?",
+            )
+            .get(sale.id) as { n: number }
+        ).n,
+      );
+    const logsBefore = countLogs();
+
     const closedRes = await answered(
       await toggleFilmSaleInvoiced(
         env,
@@ -783,11 +795,6 @@ describe("blowing film sale invoice tracking", () => {
         )
         .get(sale.id),
     ).toEqual({ invoiced: 1, invoiceNumber: "0009876" });
-    const logs = db
-      .prepare(
-        "select count(*) as n from change_log where entity = 'blowing_film_sale' and entity_id = ?",
-      )
-      .get(sale.id) as { n: number };
-    expect(Number(logs.n)).toBe(2);
+    expect(countLogs()).toBe(logsBefore);
   });
 });
