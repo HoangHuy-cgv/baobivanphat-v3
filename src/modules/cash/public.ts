@@ -117,6 +117,7 @@ export {
   insertBlowingCloseAtomic,
   listDraftBlowingCreatedAts,
   listLedgerBlowingRows,
+  listLiveBlowingSettlementRows,
   listPostedBlowingRows,
   listPostedBlowingSettlementRows,
   readCloseRow,
@@ -132,7 +133,7 @@ export {
 } from "./service/film-sale.ts";
 export {
   type FilmPurchaseRow,
-  cancelFilmPurchaseRecord,
+  claimCancelFilmPurchaseRecord,
   createFilmPurchaseRecord,
   listFilmPurchaseRecords,
   readFilmPurchaseBySale,
@@ -159,6 +160,7 @@ export {
   type FilmSaleAllocation,
   type ScrapSaleInput,
   type ScrapSaleRow,
+  type SettlementGuard,
   type SupplierAllocation,
   cancelScrapSaleRecord,
   createVoucherRecord,
@@ -187,10 +189,10 @@ export {
   refundedByVoucherMap,
   refundedForVoucher,
   refundedPendingAgainst,
-  replaceVoucherLines,
+  replaceVoucherLinesGuarded,
   transitionVoucherState,
   unlinkDraftOrderAllocations,
   updateVoucherDraftFields,
-  updateVoucherLineAmount,
+  updateVoucherLineAmountGuarded,
   updateVoucherStateRow,
 } from "./service/vouchers.ts";

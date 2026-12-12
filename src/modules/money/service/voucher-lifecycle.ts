@@ -1,12 +1,20 @@
 import {
   assertBlowingMonthOpen,
+  listPostedBlowingSettlementRows,
   listVoucherLines,
   MoneyError,
+  ownerOfPartner,
+  ownerShare,
   parseAccountingUnit,
   parseVoucherRefType,
   parseVoucherState,
+  readCloseRow,
   readVoucherRow,
+  settlementEvent,
+  settlementOf,
   transitionVoucherState,
+  type SettlementGuard,
+  type SettlementRow,
 } from "../../cash/public.ts";
 import { readCustomer, readPartner } from "../../catalog/public.ts";
 import {
@@ -140,6 +148,43 @@ export async function approveVoucher(
         current.id,
       );
     }
+    let settlementGuard: SettlementGuard | undefined;
+    if (current.settlementMonth !== null) {
+      const close = await readCloseRow(env, current.settlementMonth);
+      if (!close) {
+        throw new MoneyError(
+          "month_not_closed",
+          `blowing month ${current.settlementMonth} has no close row`,
+        );
+      }
+      const owner = ownerOfPartner(current.partnerId);
+      const share = ownerShare(close, owner);
+      const posted = await listPostedBlowingSettlementRows(
+        env,
+        current.settlementMonth,
+      );
+      const rows: SettlementRow[] = posted.map((row) => ({
+        owner: ownerOfPartner(row.partnerId),
+        kind: row.kind === "receive" ? "receive" : "pay",
+        amount: Number(row.amount),
+      }));
+      const state = settlementOf(owner, share, rows);
+      const event = settlementEvent(state.remaining);
+      const kind = current.kind === "receive" ? "receive" : "pay";
+      if (event === null || event.kind !== kind || current.amount > event.cap) {
+        throw new MoneyError(
+          "payout_exceeds_share",
+          `amount ${current.amount} exceeds the ${state.remaining} still due to ${owner}`,
+        );
+      }
+      settlementGuard = {
+        month: current.settlementMonth,
+        owner,
+        kind,
+        amount: current.amount,
+        share,
+      };
+    }
     const moved = await transitionVoucherState(
       env,
       current.id,
@@ -153,10 +198,22 @@ export async function approveVoucher(
           (sum, line) => sum + line.allocatedAmount,
           0,
         ),
+        ...(settlementGuard ? { settlement: settlementGuard } : {}),
       },
       now,
     );
-    if (!moved) return json({ error: "concurrent_edit" }, 409);
+    if (!moved) {
+      if (settlementGuard) {
+        const unchanged = await readVoucherRow(env, current.id);
+        if (unchanged && unchanged.state === current.state) {
+          throw new MoneyError(
+            "payout_exceeds_share",
+            `amount ${current.amount} exceeds the share still due for ${settlementGuard.month}`,
+          );
+        }
+      }
+      return json({ error: "concurrent_edit" }, 409);
+    }
     await recordChange(env, session.actor, {
       entity: "cash_voucher",
       entityId: current.id,

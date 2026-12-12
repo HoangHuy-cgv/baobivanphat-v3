@@ -50,9 +50,29 @@ export function filmSaleTotals(
   quantityMicros: number,
   unitPrice: number,
 ): { subtotal: number; vatAmount: number; total: number } {
+  if (
+    !Number.isSafeInteger(quantityMicros) ||
+    !Number.isSafeInteger(unitPrice)
+  ) {
+    throw new MoneyError(
+      "invalid_film_sale",
+      "Số lượng hoặc đơn giá vượt quá giới hạn số nguyên an toàn",
+    );
+  }
   const subtotal = Math.round((quantityMicros * unitPrice) / MICROS);
   const vatAmount = Math.round((subtotal * FILM_SALE_VAT_RATE) / 100);
-  return { subtotal, vatAmount, total: subtotal + vatAmount };
+  const total = subtotal + vatAmount;
+  if (
+    !Number.isSafeInteger(subtotal) ||
+    !Number.isSafeInteger(vatAmount) ||
+    !Number.isSafeInteger(total)
+  ) {
+    throw new MoneyError(
+      "invalid_film_sale",
+      "Số lượng hoặc đơn giá vượt quá giới hạn số nguyên an toàn",
+    );
+  }
+  return { subtotal, vatAmount, total };
 }
 
 export function parseFilmBuyer(value: unknown): FilmBuyer {

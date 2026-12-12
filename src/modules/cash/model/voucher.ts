@@ -413,10 +413,14 @@ export type UnallocatedReceiptSummary = {
 
 export function parseVoucherAmount(value: unknown): number {
   const amount: unknown = typeof value === "string" ? Number(value) : value;
-  if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
+  if (
+    typeof amount !== "number" ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0
+  ) {
     throw new MoneyError(
       "invalid_voucher_amount",
-      "voucher amount must be a positive integer",
+      "Số tiền phải là số nguyên dương trong giới hạn an toàn",
     );
   }
   return amount;

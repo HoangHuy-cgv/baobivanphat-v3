@@ -1,7 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import { allocateCode, type Env } from "../../platform/public.ts";
+import { allocateCode, runChanges, type Env } from "../../platform/public.ts";
 import { FILM_SALE_VAT_RATE, filmSaleTotals } from "../model/film-sale.ts";
 import type {
   FilmPurchaseCreate,
@@ -83,18 +83,21 @@ export async function updateFilmPurchaseRecord(
   return stored;
 }
 
-export async function cancelFilmPurchaseRecord(
+/**
+ * Atomically claim a film purchase cancel: the row moves only while still
+ * posted. Returns whether this caller won the claim.
+ */
+export async function claimCancelFilmPurchaseRecord(
   env: Env,
   id: string,
   now: Date,
-): Promise<FilmPurchaseRow> {
-  await dbFor(env)
-    .update(filmPurchase)
-    .set({ state: "cancel", updatedAt: now })
-    .where(eq(filmPurchase.id, id));
-  const stored = await readFilmPurchaseRecord(env, id);
-  if (!stored) throw new MoneyError("film_sale_not_found", id);
-  return stored;
+): Promise<boolean> {
+  const result = await env.DB.prepare(
+    "update film_purchase set state = 'cancel', updated_at = ? where id = ? and state = 'posted'",
+  )
+    .bind(Math.floor(now.getTime() / 1000), id)
+    .run();
+  return runChanges(result) > 0;
 }
 
 export async function readFilmPurchaseRecord(

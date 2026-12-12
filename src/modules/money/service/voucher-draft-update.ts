@@ -8,9 +8,10 @@ import {
   parseCategoryOf,
   parseVoucherAmount,
   readVoucherRow,
-  replaceVoucherLines,
+  replaceVoucherLinesGuarded,
   updateVoucherDraftFields,
-  updateVoucherLineAmount,
+  updateVoucherLineAmountGuarded,
+  type VoucherLineInput,
 } from "../../cash/public.ts";
 import {
   isInputError,
@@ -99,6 +100,8 @@ export async function updateDraftVoucher(
 
     const lines = await listVoucherLines(env, current.id);
     let linesChanged = false;
+    let nextLines: VoucherLineInput[] | null = null;
+    let refundLineAmount: { lineId: string; amount: number } | null = null;
 
     if (kind === "receive" && category === "customer_receipt") {
       if (Object.hasOwn(raw, "allocations") || Object.hasOwn(raw, "orderId")) {
@@ -107,7 +110,7 @@ export async function updateDraftVoucher(
         if (current.partnerId === null)
           throw new MoneyError("invalid_customer", "voucher needs a partner");
         await assertOrderTargetsValid(env, current.partnerId, next);
-        await replaceVoucherLines(env, current.id, next, now);
+        nextLines = next;
         linesChanged = true;
       } else {
         const allocated = lines.reduce(
@@ -133,7 +136,7 @@ export async function updateDraftVoucher(
           next,
           current.id,
         );
-        await replaceVoucherLines(env, current.id, next, now);
+        nextLines = next;
         linesChanged = true;
       } else {
         const allocated = lines.reduce(
@@ -177,7 +180,7 @@ export async function updateDraftVoucher(
             `refunding ${amount} exceeds the ${credit} still available`,
           );
         }
-        await updateVoucherLineAmount(env, line.id, amount, now);
+        refundLineAmount = { lineId: line.id, amount };
         linesChanged = true;
       }
     } else if (category === "supplier_payment") {
@@ -192,7 +195,7 @@ export async function updateDraftVoucher(
           next,
           current.id,
         );
-        await replaceVoucherLines(env, current.id, next, now);
+        nextLines = next;
         linesChanged = true;
       } else {
         const allocated = lines.reduce(
@@ -216,12 +219,35 @@ export async function updateDraftVoucher(
       );
     }
 
-    await updateVoucherDraftFields(
+    const moved = await updateVoucherDraftFields(
       env,
       current.id,
       { amount, account, unit, note },
       now,
+      current.updatedAt,
     );
+    if (!moved) return json({ error: "concurrent_edit" }, 409);
+    if (nextLines !== null) {
+      const linesMoved = await replaceVoucherLinesGuarded(
+        env,
+        current.id,
+        nextLines,
+        now,
+        now,
+      );
+      if (!linesMoved) return json({ error: "concurrent_edit" }, 409);
+    }
+    if (refundLineAmount !== null) {
+      const lineMoved = await updateVoucherLineAmountGuarded(
+        env,
+        current.id,
+        refundLineAmount.lineId,
+        refundLineAmount.amount,
+        now,
+        now,
+      );
+      if (!lineMoved) return json({ error: "concurrent_edit" }, 409);
+    }
 
     if (amount !== current.amount) {
       await recordChange(env, session.actor, {

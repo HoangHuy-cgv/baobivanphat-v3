@@ -164,7 +164,7 @@ async function parseSaleCreate(
     if (error instanceof SupplyError) {
       throw new MoneyError(
         "invalid_film_sale",
-        "film sale needs positive kilograms and a whole unit price",
+        "Phiếu bán màng cần số kilogam và đơn giá nguyên dương trong giới hạn an toàn",
       );
     }
     throw error;
@@ -203,7 +203,20 @@ export async function createFilmSale(
       session.employeeId,
       now,
     );
-    await syncFilmPurchaseForSale(env, stored, session.employeeId, now);
+    await syncFilmPurchaseForSale(
+      env,
+      stored,
+      session.actor,
+      session.employeeId,
+      now,
+    );
+    await recordChange(env, session.actor, {
+      entity: "blowing_film_sale",
+      entityId: stored.id,
+      field: "state",
+      before: null,
+      after: stored.state,
+    });
     const created = (await filmSaleViews(env)).find(
       (view) => view.id === stored.id,
     );
@@ -257,7 +270,13 @@ export async function updateFilmSale(
       );
     const input = await parseSaleCreate(env, raw);
     const stored = await updateFilmSaleRecord(env, saleId, input, now);
-    await syncFilmPurchaseForSale(env, stored, session.employeeId, now);
+    await syncFilmPurchaseForSale(
+      env,
+      stored,
+      session.actor,
+      session.employeeId,
+      now,
+    );
     await recordFields(
       env,
       session.actor,
@@ -329,7 +348,13 @@ export async function cancelFilmSale(
         "cancelling a posted film sale requires a reason",
       );
     const stored = await cancelFilmSaleRecord(env, saleId, now);
-    await syncFilmPurchaseForSale(env, stored, session.employeeId, now);
+    await syncFilmPurchaseForSale(
+      env,
+      stored,
+      session.actor,
+      session.employeeId,
+      now,
+    );
     await recordChange(env, session.actor, {
       entity: "blowing_film_sale",
       entityId: saleId,

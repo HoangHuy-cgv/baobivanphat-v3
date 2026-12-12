@@ -51,11 +51,12 @@ export async function refundCreditFor(
     if (
       receipt.kind !== "receive" ||
       receipt.category !== "customer_receipt" ||
-      receipt.partnerId !== partnerId
+      receipt.partnerId !== partnerId ||
+      receipt.state !== "posted"
     ) {
       throw new MoneyError(
         "invalid_allocation",
-        `${receipt.code} is not a receipt of this customer`,
+        `${receipt.code} is not a posted receipt of this customer`,
       );
     }
     const lines = await listVoucherLines(env, receipt.id);
