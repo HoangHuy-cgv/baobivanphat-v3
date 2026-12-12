@@ -4,6 +4,7 @@ import zlib from "node:zlib";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { patchTypstGlue } from "./scripts/typst-wasm-patch.mjs";
 
 const TYPST_COMPILER_WASM_VIRTUAL_ID = "virtual:typst-compiler-wasm-bin";
 const TYPST_COMPILER_WASM_RESOLVED_ID = `\0${TYPST_COMPILER_WASM_VIRTUAL_ID}`;
@@ -12,23 +13,6 @@ const TYPST_COMPILER_WASM_SOURCE = path.resolve(
   import.meta.dirname,
   "node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm",
 );
-
-const SAFE_WASM_DISPATCHER_PREAMBLE = `const __safeWasmFunc = (body) => {
-  if (body === "return this") return () => globalThis;
-  if (body === "return 0") return () => 0;
-  if (body === "return true") return () => true;
-  const errMatch = /^throw new Error\\(['"](.+?)['"]\\)$/.exec(body);
-  if (errMatch) {
-    const msg = errMatch[1];
-    return () => { throw new Error(msg); };
-  }
-  throw new Error(\`Disallowed wasm-bindgen dynamic function: \${body}\`);
-};
-const __safeWasmFunc2 = (param, body) => {
-  if (body === \`return \${param}\`) return (p) => p;
-  throw new Error(\`Disallowed wasm-bindgen dynamic function(\${param}): \${body}\`);
-};
-`;
 
 function typstWasmPlugin(): Plugin {
   let isBuild = false;
@@ -82,24 +66,10 @@ function typstWasmPlugin(): Plugin {
       });
     },
     transform(code, id) {
-      const cleanId = id.split("?")[0] ?? "";
-      if (
-        !cleanId.endsWith("typst_ts_web_compiler.mjs") &&
-        !cleanId.endsWith("typst_ts_renderer.mjs")
-      ) {
-        return null;
-      }
-      let next = code.replaceAll(
-        "new Function(getStringFromWasm0(arg0, arg1), getStringFromWasm0(arg2, arg3))",
-        "__safeWasmFunc2(getStringFromWasm0(arg0, arg1), getStringFromWasm0(arg2, arg3))",
-      );
-      next = next.replaceAll(
-        "new Function(getStringFromWasm0(arg0, arg1))",
-        "__safeWasmFunc(getStringFromWasm0(arg0, arg1))",
-      );
-      if (next === code) return null;
+      const patched = patchTypstGlue(code, id);
+      if (!patched) return null;
       return {
-        code: `${SAFE_WASM_DISPATCHER_PREAMBLE}${next}`,
+        code: patched.code,
         map: null,
       };
     },
