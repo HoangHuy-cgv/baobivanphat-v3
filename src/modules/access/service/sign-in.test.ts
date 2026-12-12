@@ -149,6 +149,48 @@ describe("phone sign-in lockout", () => {
     expect(normalizePhone(PHONE)).toBe(PHONE);
   });
 
+  it("wrong credentials, an inactive account and a factory role return the identical body and status", async () => {
+    insertEmployee(db, {
+      id: "inactive",
+      code: "NV-00009",
+      name: "Da nghi viec",
+      phone: "0901000099",
+      role: "accountant",
+      status: "inactive",
+    });
+    insertEmployee(db, {
+      id: "technician",
+      code: "NV-00008",
+      name: "Tho ky thuat",
+      phone: "0901000098",
+      role: "technician",
+    });
+    holders.passwords = {
+      [PHONE]: PASSWORD,
+      "0901000099": "inactive-pass-1",
+      "0901000098": "factory-pass-1",
+    };
+    const bodies: string[] = [];
+    const statuses: number[] = [];
+    for (const [phone, password] of [
+      [PHONE, "wrong-password"],
+      ["0901000099", "inactive-pass-1"],
+      ["0901000099", "wrong-password"],
+      ["0901000098", "factory-pass-1"],
+      ["0901000077", "wrong-password"],
+    ] as const) {
+      const response = await attempt(phone, password);
+      statuses.push(response.status);
+      bodies.push(await response.text());
+    }
+    expect(new Set(statuses)).toEqual(new Set([401]));
+    expect(new Set(bodies).size).toBe(1);
+    expect(JSON.parse(bodies[0]!)).toEqual({
+      error: "wrong_credentials",
+      message: "Số điện thoại hoặc mật khẩu không đúng",
+    });
+  });
+
   it("a successful sign-in resets the failure run", async () => {
     for (let index = 0; index < 4; index += 1) {
       expect((await attempt(PHONE, "wrong-password")).status).toBe(401);
