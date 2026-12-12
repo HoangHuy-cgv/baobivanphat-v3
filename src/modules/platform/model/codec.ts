@@ -37,7 +37,7 @@ export function asArray(value: unknown, fail: CodecFail): unknown[] {
 
 export function asInteger(value: unknown, fail: CodecFail): number {
   const num = toNumber(value);
-  if (num === null || !Number.isInteger(num)) {
+  if (num === null || !Number.isSafeInteger(num)) {
     return fail(`expected an integer number, not ${describe(value)}`);
   }
   return num;

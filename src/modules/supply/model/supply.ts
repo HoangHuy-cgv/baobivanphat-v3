@@ -221,6 +221,12 @@ export function parseMicros(
   if (wholeUnit(unit) && micros % MICROS !== 0) {
     throw new SupplyError("invalid_quantity", `${unit} takes a whole quantity`);
   }
+  if (!Number.isSafeInteger(micros)) {
+    throw new SupplyError(
+      "invalid_quantity",
+      "Số lượng vượt quá giới hạn số nguyên an toàn",
+    );
+  }
   return micros;
 }
 
@@ -230,6 +236,12 @@ export function parsePrice(value: unknown): number {
     throw new SupplyError(
       "invalid_unit_price",
       "unit price is a whole number above zero",
+    );
+  }
+  if (!Number.isSafeInteger(num)) {
+    throw new SupplyError(
+      "invalid_unit_price",
+      "Đơn giá vượt quá giới hạn số nguyên an toàn",
     );
   }
   return num;
