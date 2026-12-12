@@ -79,6 +79,18 @@ describe("actions by role", () => {
     }
   });
 
+  it("lets only the Director reset an employee password and nobody else", () => {
+    expect(can("director", "reset_employee_password")).toBe("allow");
+    for (const role of [
+      "accountant",
+      "workshop_manager",
+      "sales",
+      "warehouse",
+    ] as const) {
+      expect(can(role, "reset_employee_password")).toBe("deny");
+    }
+  });
+
   it("lets only the Director approve a payment voucher and nobody else", () => {
     expect(can("director", "approve_payment_voucher")).toBe("allow");
     for (const role of [

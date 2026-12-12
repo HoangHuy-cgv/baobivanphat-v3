@@ -177,10 +177,12 @@ export function EmployeeRoleForm({
 export function EmployeeManageDrawer({
   employee,
   canEdit,
+  canResetPassword,
   onEdit,
 }: {
   employee: EmployeeWithLockout;
   canEdit: boolean;
+  canResetPassword: boolean;
   onEdit: () => void;
 }) {
   const active = employee.status === "active";
@@ -203,6 +205,25 @@ export function EmployeeManageDrawer({
                 {EMPLOYEE_LABEL.deactivate_employee}
               </button>
             </Form>
+            {canResetPassword ? (
+              <Form
+                method="post"
+                data-testid="reset-password-form"
+                style={{ display: "inline", marginInlineStart: "0.5rem" }}
+              >
+                <input type="hidden" name="intent" value="reset_password" />
+                <input type="hidden" name="id" value={employee.id} />
+                <button
+                  className="button button--secondary"
+                  type="submit"
+                  aria-label={EMPLOYEE_LABEL.reset_password}
+                  title={EMPLOYEE_LABEL.reset_password}
+                  data-testid="reset-employee-password-detail"
+                >
+                  {EMPLOYEE_LABEL.reset_password}
+                </button>
+              </Form>
+            ) : null}
           </div>
           <div className="drawer-footer__actions">
             <button

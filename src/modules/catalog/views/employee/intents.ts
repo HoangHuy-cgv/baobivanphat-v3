@@ -32,4 +32,9 @@ export const employeeIntents: CatalogIntentTable = {
     path: (id) => `/api/access/employees/${id}/deactivate`,
     historyBase: "/api/access/employees",
   },
+  reset_password: {
+    method: "POST",
+    path: (id) => `/api/access/employees/${id}/reset-password`,
+    historyBase: "/api/access/employees",
+  },
 };

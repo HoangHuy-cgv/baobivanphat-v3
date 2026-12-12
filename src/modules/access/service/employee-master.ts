@@ -9,6 +9,7 @@ import {
   listChanges,
   readRequestJson,
   recordChange,
+  resetCredentialPassword,
   revokeUserSessions,
   unauthorizedResponse as unauthorized,
   user,
@@ -43,6 +44,7 @@ export function generateTempPassword(): string {
 const CREATE_ACTION: ActionCode = "create_employee";
 const ROLE_ACTION: ActionCode = "change_employee_role";
 const DEACTIVATE_ACTION: ActionCode = "deactivate_employee";
+const RESET_PASSWORD_ACTION: ActionCode = "reset_employee_password";
 
 type EmployeeRow = {
   id: string;
@@ -303,6 +305,50 @@ export async function deactivateEmployeeMaster(
     .where(eq(employee.id, employeeId))
     .get();
   return json({ employee: updated ? toRow(updated) : null, changed: 1 }, 200);
+}
+
+export async function resetEmployeePassword(
+  env: Env,
+  request: Request,
+  employeeId: string,
+): Promise<Response> {
+  const session = await actorRole(env, request);
+  if (!session) return unauthorized();
+  if (can(session.role, RESET_PASSWORD_ACTION) !== "allow")
+    return forbidden(RESET_PASSWORD_ACTION);
+  const db = dbFor(env);
+  const current = await db
+    .select()
+    .from(employee)
+    .where(eq(employee.id, employeeId))
+    .get();
+  if (!current || current.status !== "active")
+    return json({ error: "employee_not_found" }, 404);
+  if (employeeId === session.employeeId)
+    return forbidden(RESET_PASSWORD_ACTION);
+  if (rankOf(parseEmployeeRoleCode(current.role)) <= ROLE_RANK[session.role])
+    return forbidden(RESET_PASSWORD_ACTION);
+  const tempPassword = generateTempPassword();
+  await resetCredentialPassword(env, {
+    userId: current.userId,
+    password: tempPassword,
+  });
+  await db
+    .update(employee)
+    .set({ mustChangePassword: true })
+    .where(eq(employee.id, employeeId));
+  await revokeUserSessions(env, current.userId);
+  await recordChange(env, session.actor, {
+    entity: "employee",
+    entityId: employeeId,
+    field: "password_reset",
+    before: null,
+    after: "reset",
+  });
+  return json(
+    { employee: toRow(current), tempPassword, passwordReset: true },
+    200,
+  );
 }
 
 export async function employeeHistory(

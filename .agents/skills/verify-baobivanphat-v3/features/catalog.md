@@ -9,6 +9,7 @@ The master-data hub: partners, materials, products with BOM, print cylinders, an
 - `catalog-product` keep pouch products with full spec, selling price, and a bill of materials per product.
 - `catalog-print-tool` keep rotogravure cylinders (`Trục in`) with size-class pricing.
 - `catalog-employee` keep employees with roles, workshop assignment, and active status.
+- `catalog-employee-password-reset` the Director resets a forgotten employee password from the employee row or its detail drawer and hands over the one-time temporary password; the employee must change it at first sign-in.
 - `catalog-concurrent-edit` when two people save the same master row, the newer save stays and the older screen shows a Vietnamese reload notice instead of overwriting it.
 
 ## How to get to it (user POV)

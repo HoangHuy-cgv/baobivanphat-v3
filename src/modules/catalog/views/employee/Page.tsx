@@ -28,11 +28,13 @@ export function EmployeePage({
   query,
   canEdit,
   canUnlock,
+  canResetPassword,
 }: {
   employees: EmployeeWithLockout[];
   query: string;
   canEdit: boolean;
   canUnlock: boolean;
+  canResetPassword: boolean;
 }) {
   const [drawer, setDrawer] = useState<{
     mode: "view" | "edit";
@@ -71,6 +73,7 @@ export function EmployeePage({
         }
         onSelect={(employee) => setDrawer({ mode: "view", employee })}
         canUnlock={canUnlock}
+        canResetPassword={canResetPassword}
       />
 
       <Drawer
@@ -108,6 +111,7 @@ export function EmployeePage({
           <EmployeeManageDrawer
             employee={drawer.employee}
             canEdit={canEdit}
+            canResetPassword={canResetPassword}
             onEdit={() =>
               setDrawer({ mode: "edit", employee: drawer.employee })
             }

@@ -16,6 +16,7 @@ import {
   createEmployeeMaster,
   deactivateEmployeeMaster,
   employeeHistory,
+  resetEmployeePassword,
   updateEmployeeRole,
 } from "./service/employee-master.ts";
 import {
@@ -115,6 +116,13 @@ export const routes: ApiRoute[] = [
     access: "employee",
     handler: (c) =>
       deactivateEmployeeMaster(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/access/employees/:id/reset-password",
+    access: "employee",
+    handler: (c) =>
+      resetEmployeePassword(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",
